@@ -67,8 +67,8 @@ export type ResolvedTheme = 'light' | 'dark';
  * 「文档创建时的起始倾向」，用于决定默认画布背景与首屏素材分类，不做任何能力限制。
  */
 
-/** 左面板页签。图层树在 M7 接入，此处先把页签结构立起来 */
-export type LeftPanelTab = 'layers' | 'components' | 'variables' | 'assets';
+/** 左面板页签。素材在 M4 接入并作为默认页签，图层树在 M7、组件与变量在 M10、资源在 M6 */
+export type LeftPanelTab = 'materials' | 'layers' | 'components' | 'variables' | 'assets';
 
 /** 右面板页签。原型交互面板在 M10 接入 */
 export type RightPanelTab = 'design' | 'prototype';

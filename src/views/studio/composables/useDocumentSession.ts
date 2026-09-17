@@ -158,12 +158,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
   );
 
-  // 路由参数变化（从一个项目直接跳到另一个项目）时重载同一外壳。
-  // load() 内部已把所有异常写进 errorText，不会 reject；这里的 catch 只为满足
-  // no-floating-promises，不给调用方留悬空 Promise
-  watch(projectId, () => {
-    load().catch(() => undefined);
-  });
+  // 首次进入与路由参数变化（从一个项目直接跳到另一个项目）都要重载同一外壳。
+  // 必须 immediate：watch 默认不立即执行，缺了它初次进入编辑器不会拉数据，
+  // 表现为「画布空白但也不报错」—— 因为 load() 从未被调用，errorText 也就永远是空的。
+  watch(
+    projectId,
+    () => {
+      // load() 内部已把所有异常写进 errorText，不会 reject；这里的 catch 只为满足
+      // no-floating-promises，不给调用方留悬空 Promise
+      load().catch(() => undefined);
+    },
+    { immediate: true }
+  );
 
   const docName = computed(() => documentStore.doc?.name || '未命名项目');
 

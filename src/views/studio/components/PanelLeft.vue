@@ -1,16 +1,25 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua
- * 左面板：图层 / 组件 / 变量 / 资源 四个页签的容器。
+ * 左面板：素材（可拖入画布）/ 图层 / 组件 / 变量 / 资源 五个页签。
  *
- * 依赖：route.ts（LeftPanelTab）
- * 被依赖：index.vue
- * 约束：M1 阶段只搭页签结构与占位说明，不渲染任何真实数据。
- *       各页签的真实内容按里程碑接入：图层树 M7、组件与变量 M10、资源 M6。
- *       页签切换必须真实生效 —— 点了没反应会让人误判为功能故障。
+ * 依赖：route.ts（LeftPanelTab）、materials/index.ts、composables/useDragFromPanel.ts
+ * 被依赖：editor/index.vue
+ * 约束：
+ *   1. 素材卡片只绑 pragmatic-drag-and-drop，绝不绑 es-drager —— 后者归画布内组件，
+ *      两者同时绑在一个 DOM 上会互相抢事件（DOM 隔离纪律，见文档 01 §4）。
+ *   2. 素材**不做模式过滤**：设计 / 原型 / 白板是融合的，四类素材同列。
+ *      曾经按"当前模式"过滤素材，那正是把三者重新拆开的写法，已删除。
+ *   3. 除素材外的页签仍是占位（图层 M7、组件与变量 M10、资源 M6），
+ *      页签切换必须真实生效 —— 点了没反应会让人误判为功能故障。
  */
 
+import { computed, ref } from 'vue';
+import type { ObjectDirective } from 'vue';
 import type { LeftPanelTab } from '../route';
+import { MATERIALS, MATERIAL_GROUPS } from '../materials';
+import type { MaterialItem } from '../types/material';
+import { useMaterialDrag } from '../composables/useDragFromPanel';
 
 const props = defineProps<{
   activeTab: LeftPanelTab;
@@ -25,11 +34,42 @@ const emit = defineEmits<{
 
 /** 页签清单。图标写成字面量类名，UnoCSS 才能静态提取（拼接变量会静默丢图标） */
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
+  { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
   { value: 'layers', label: '图层', icon: 'i-lucide-layers', hint: '图层树将在里程碑 M7 接入。' },
   { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '组件库与变体将在里程碑 M10 接入。' },
   { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: 'Design Token 变量体系将在里程碑 M10 接入。' },
   { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在里程碑 M6 接入。' }
 ];
+
+const { bind, unbind } = useMaterialDrag();
+
+/**
+ * 把素材卡片变成拖拽源。
+ * 用指令而不是函数 ref：函数 ref 每次重渲染都会重建绑定，
+ * 而指令只在挂载/卸载时各触发一次。
+ */
+const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
+  mounted(el, binding) {
+    bind(el, binding.value);
+  },
+  unmounted(el) {
+    unbind(el);
+  }
+};
+
+const keyword = ref('');
+
+/** 按关键字过滤后仍按分类分组；空分组直接不展示，避免出现空的分类标题 */
+const groups = computed(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  const matched = kw
+    ? MATERIALS.filter(item => item.label.toLowerCase().includes(kw) || item.key.toLowerCase().includes(kw))
+    : MATERIALS;
+  return MATERIAL_GROUPS.map(group => ({
+    ...group,
+    items: matched.filter(item => item.category === group.category)
+  })).filter(group => group.items.length > 0);
+});
 
 /** 当前页签的元信息，用于面板标题与占位说明 */
 function currentTab() {
@@ -68,7 +108,30 @@ function currentTab() {
       </div>
 
       <div class="studio-panel__content">
-        <p class="studio-panel__empty">{{ currentTab().hint }}</p>
+        <template v-if="activeTab === 'materials'">
+          <input v-model="keyword" class="studio-search" type="search" placeholder="搜索素材" />
+
+          <div v-if="groups.length === 0" class="studio-panel__empty">没有匹配的素材</div>
+
+          <section v-for="group in groups" :key="group.category" class="studio-materials">
+            <h4 class="studio-materials__title">{{ group.label }}</h4>
+            <div class="studio-materials__grid">
+              <button
+                v-for="material in group.items"
+                :key="material.key"
+                v-material-drag="material"
+                type="button"
+                class="studio-material-card"
+                :title="`拖到画布创建${material.label}`"
+              >
+                <span :class="material.icon" />
+                <span class="studio-material-card__label">{{ material.label }}</span>
+              </button>
+            </div>
+          </section>
+        </template>
+
+        <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
       </div>
     </div>
   </aside>

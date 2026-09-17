@@ -2,10 +2,12 @@
  * 文档与页面状态的单测
  *
  * 20260916-chenweihua
- * 重点验证两件事：
+ * 重点验证三件事：
  *   1. 兜底逻辑（空页面、失效的 currentPageId）真的生效 —— 它们是编辑器不白屏的前提；
  *   2. 节点保持「普通对象」，且 commitGeometry 原地修改、不替换数组引用。
  *      第 2 点是 DOM 模式性能的根，一旦有人把 shallowRef 换成 ref，本文件必须失败。
+ *   3. markStruct 必须让 doc 换成新对象（shallowRef 的响应式补偿），
+ *      否则「数据加了但界面不渲染」，而且不报错。
  */
 
 import { isReactive } from 'vue';
@@ -101,6 +103,24 @@ describe('stores/document', () => {
     expect(store.version).toBe(before + 2);
   });
 
+  it('markStruct 之后 doc 换成新对象，orderedComponents 立刻反映新增组件', () => {
+    // 20260917-chenweihua 守的是 shallowRef 那条坑：
+    // doc 是 shallowRef，只改它内部字段不会触发响应。若 markStruct 退回「只自增 version」，
+    // 或 orderedComponents 退回「经 currentPage 取数」，本用例就会失败 ——
+    // 症状是「组件已经进了数组，画布上一个都不渲染，而且全程不报错」，从界面上极难定位。
+    const store = useDocumentStore();
+    const page = createPage('页面 1');
+    store.load({ document: makeDocument([page], page.id) });
+    const docBefore = store.doc;
+    expect(store.orderedComponents).toHaveLength(0);
+
+    store.addComponent(makeNode('a'));
+
+    expect(store.doc).not.toBe(docBefore);
+    expect(store.orderedComponents).toHaveLength(1);
+    expect(store.orderedComponents[0].id).toBe('a');
+  });
+
   it('节点是普通对象，拖拽期原地改几何不会替换数组引用', () => {
     const store = useDocumentStore();
     const page = createPage('页面 1');
@@ -154,6 +174,125 @@ describe('stores/document', () => {
 
     expect(store.version).toBe(before);
     expect(page.components[0].zIndex).toBe(1);
+  });
+
+  /** 建一页并放入若干节点，zIndex 依次为 1..n */
+  function pageWith(ids: string[]) {
+    const store = useDocumentStore();
+    const page = createPage('页面 1');
+    store.load({ document: makeDocument([page], page.id) });
+    ids.forEach(id => store.addComponent(makeNode(id)));
+    return { store, page };
+  }
+
+  /** id → zIndex 映射，便于整体断言层级 */
+  function layers(page: StudioPage): Record<string, number> {
+    return Object.fromEntries(page.components.map(node => [node.id, node.zIndex]));
+  }
+
+  it('moveLayer up/down 让单选组件与相邻对象换位', () => {
+    const { store, page } = pageWith(['a', 'b', 'c']);
+
+    store.moveLayer(['b'], 'up');
+    expect(layers(page)).toEqual({ a: 1, c: 2, b: 3 });
+
+    store.moveLayer(['b'], 'down');
+    expect(layers(page)).toEqual({ a: 1, b: 2, c: 3 });
+  });
+
+  it('moveLayer 对连续多选按段整体移位，段内相对顺序不变', () => {
+    // 「逐项与相邻对象交换」的写法在这里会失效：段内两项互为邻居，交换时被跳过，
+    // 表现为「选中两个连着的组件按 Ctrl+] 毫无反应」。本用例就是为守住这条而设。
+    const { store, page } = pageWith(['a', 'b', 'c']);
+
+    store.moveLayer(['a', 'b'], 'up');
+
+    expect(layers(page)).toEqual({ c: 1, a: 2, b: 3 });
+  });
+
+  it('moveLayer front/back 置顶置底，且保持选中项的相对顺序', () => {
+    const { store, page } = pageWith(['a', 'b', 'c']);
+
+    store.moveLayer(['a', 'b'], 'front');
+    const front = layers(page);
+    expect(front.a).toBeGreaterThan(front.c);
+    expect(front.b).toBeGreaterThan(front.c);
+    expect(front.b).toBeGreaterThan(front.a);
+
+    store.moveLayer(['a', 'b'], 'back');
+    const back = layers(page);
+    expect(back.a).toBeLessThan(back.c);
+    expect(back.b).toBeLessThan(back.c);
+    expect(back.a).toBeLessThan(back.b);
+  });
+
+  it('moveLayer 在已处于顶端时上移不推进 version', () => {
+    const { store } = pageWith(['a', 'b']);
+    const before = store.version;
+
+    store.moveLayer(['b'], 'up');
+
+    expect(store.version).toBe(before);
+  });
+
+  it('setLocked / setHidden 批量生效，值未变时不推进 version', () => {
+    const { store, page } = pageWith(['a', 'b']);
+
+    store.setLocked(['a', 'b'], true);
+    store.setHidden(['a'], true);
+    expect(page.components.every(node => node.locked)).toBe(true);
+    expect(page.components.find(node => node.id === 'a')?.hidden).toBe(true);
+
+    const before = store.version;
+    store.setLocked(['a'], true);
+    store.setHidden(['a'], true);
+    expect(store.version).toBe(before);
+  });
+
+  it('commitGeometries 批量提交多个成员，只推进一次版本', () => {
+    // 「整组移动只压一条历史」的实现基础：逐个 commitGeometry 会推进 N 次版本
+    const { store, page } = pageWith(['a', 'b']);
+    const before = store.version;
+
+    store.commitGeometries([
+      { id: 'a', geometry: { left: 10, top: 10, width: 5, height: 5, rotate: 0 } },
+      { id: 'b', geometry: { left: 20, top: 20, width: 5, height: 5, rotate: 0 } }
+    ]);
+
+    expect(page.components.find(node => node.id === 'a')?.left).toBe(10);
+    expect(page.components.find(node => node.id === 'b')?.left).toBe(20);
+    expect(store.version).toBe(before + 1);
+  });
+
+  it('groupSelected 给选中项打同一个 groupId；少于两个对象不编组', () => {
+    const { store, page } = pageWith(['a', 'b', 'c']);
+
+    store.groupSelected(['a']);
+    expect(page.components.every(node => node.groupId === null)).toBe(true);
+
+    store.groupSelected(['a', 'b']);
+    const groupId = page.components.find(node => node.id === 'a')?.groupId;
+    expect(groupId).toBeTruthy();
+    expect(page.components.find(node => node.id === 'b')?.groupId).toBe(groupId);
+    expect(page.components.find(node => node.id === 'c')?.groupId).toBeNull();
+  });
+
+  it('expandToGroups 点组内任一成员即返回整组，未分组的原样返回', () => {
+    const { store } = pageWith(['a', 'b', 'c']);
+    store.groupSelected(['a', 'b']);
+
+    expect(store.expandToGroups(['a']).sort()).toEqual(['a', 'b']);
+    expect(store.expandToGroups(['c'])).toEqual(['c']);
+  });
+
+  it('ungroupSelected 解开整个组，而不是只解开传入的那个成员', () => {
+    // 只解开一半会留下不完整的组，之后点组内成员仍会被扩展成整组，行为无从解释
+    const { store, page } = pageWith(['a', 'b', 'c']);
+    store.groupSelected(['a', 'b']);
+
+    store.ungroupSelected(['a']);
+
+    expect(page.components.every(node => node.groupId === null)).toBe(true);
   });
 
   it('removeComponents 批量删除；没有命中时不推进 version', () => {

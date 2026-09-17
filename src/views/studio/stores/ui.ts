@@ -20,7 +20,8 @@ import { defineStore } from 'pinia';
 import type { LeftPanelTab, RightPanelTab } from '../route';
 
 export const useUiStore = defineStore('studio-ui', () => {
-  const leftTab = ref<LeftPanelTab>('layers');
+  // 默认停在素材页签：进入编辑器后第一件事通常是往画布上放东西
+  const leftTab = ref<LeftPanelTab>('materials');
   const rightTab = ref<RightPanelTab>('design');
   const leftCollapsed = ref(false);
   const rightCollapsed = ref(false);

@@ -28,6 +28,7 @@ const props = defineProps<{
 // emit 名统一用 camelCase：模板里的 @zoom-in 会被 Vue 归一化为 onZoomIn 匹配到 'zoomIn'，
 // 写成 kebab-case 则会触发 vue/custom-event-name-casing
 const emit = defineEmits<{
+  (e: 'back'): void;
   (e: 'update:theme', value: ThemeMode): void;
   (e: 'zoomIn'): void;
   (e: 'zoomOut'): void;
@@ -62,6 +63,10 @@ const themeTitle = computed(() => {
 <template>
   <header class="studio-topbar">
     <div class="studio-topbar__left">
+      <!-- 编辑器是全屏页，没有浏览器的「返回」可用，必须自带出口 -->
+      <button type="button" class="studio-icon-btn" title="返回文档列表" @click="emit('back')">
+        <span class="i-lucide-arrow-left" />
+      </button>
       <span class="studio-logo i-lucide-pen-tool" />
       <span class="studio-file-name">{{ docName }}</span>
     </div>

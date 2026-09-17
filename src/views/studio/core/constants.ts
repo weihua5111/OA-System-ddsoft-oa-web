@@ -47,12 +47,26 @@ export const GUIDE_CANDIDATE_PAD_RATIO = 1.5;
 /** 视口内对象数超过该值时才启用候选裁剪，避免小文档白跑一次空间索引查询 */
 export const GUIDE_CANDIDATE_TRIM_THRESHOLD = 400;
 
+/**
+ * 参考线分组判定的浮点容差（世界坐标 px）。
+ * 「两条对齐的距离相等」在浮点运算里几乎永不成立，必须按容差判定，
+ * 否则同轴多线会退化成只画一条 —— 这正是 es-drager 内置参考线的毛病。
+ */
+export const GUIDE_EPSILON = 0.01;
 /** 等间距判定容差（世界坐标，单位 px）。0.5 与 Figma 观感一致 */
 export const GAP_TOLERANCE = 0.5;
 /** 等间距标记的显示阈值：小于该值的间距不显示，避免元素挨太近时标记糊成一团 */
 export const GAP_MIN_DISPLAY = 2;
 /** 等间距 L2 邻域检测的邻居上限，超过则只做 L1 局部检测（文档 09 §3.2） */
 export const GAP_NEIGHBOR_LIMIT = 50;
+
+/**
+ * 对齐 / 分布回写的位移容差（世界坐标 px）。
+ *
+ * 小于该值的位移不回写：浮点运算下「本来就在目标位置」的对象会算出 1e-13 级的偏移，
+ * 把它写回去等于凭空制造一次改动，会让自动保存一直认为文档是脏的。
+ */
+export const ARRANGE_EPSILON = 0.01;
 
 /** 旋转手势的吸附步长（度）。按住 Shift 时按该步长吸附 */
 export const ROTATE_SNAP_STEP = 15;
@@ -109,3 +123,14 @@ export const OVERLAY_MAX_REPAINT_PER_FRAME = 1;
 export const VIEWPORT_CULL_MARGIN = 200;
 /** 超过该节点数时启用视口裁剪；小文档全量挂载反而更快（省去每帧求交） */
 export const VIEWPORT_CULL_THRESHOLD = 300;
+
+/**
+ * 空间索引的网格边长（世界坐标 px）。
+ *
+ * 取 256：多数组件在 100~300 之间，这个粒度下每个格子通常只落几个对象，
+ * 查询时命中的格子数少；格子再小会让跨格对象频繁重复登记，反而更慢。
+ */
+export const SPATIAL_CELL_SIZE = 256;
+
+/** 框选区域小于该值（屏幕像素）时视为点击，用于清空选中而不是圈选 */
+export const MARQUEE_MIN_SIZE_SCREEN = 4;

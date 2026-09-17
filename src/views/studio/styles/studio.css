@@ -202,6 +202,15 @@
   background: var(--st-accent-weak);
 }
 
+/* 禁用态：等距分布这类「条件不满足则无意义」的动作保留按钮位置但不可点。
+   隐藏按钮会让工具栏随选中数跳来跳去，固定位置反而更好认 */
+.studio-icon-btn:disabled,
+.studio-icon-btn:disabled:hover {
+  color: var(--st-text-3);
+  cursor: not-allowed;
+  background: transparent;
+}
+
 /* 文字按钮：顶栏右侧的「预览」用 */
 .studio-text-btn {
   display: flex;
@@ -701,4 +710,186 @@
 
 .studio-icon-btn.is-danger {
   color: var(--st-danger);
+}
+
+/* ============================================================
+   M4：素材面板与 DOM 画布
+   ============================================================ */
+
+.studio-search {
+  width: 100%;
+  height: 28px;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background-color: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  outline: none;
+}
+
+.studio-search:focus {
+  border-color: var(--st-accent);
+}
+
+.studio-materials {
+  margin-bottom: 12px;
+}
+
+.studio-materials__title {
+  margin: 0 0 6px;
+  font-size: var(--st-font-size-xs);
+  font-weight: 600;
+  color: var(--st-text-2);
+}
+
+.studio-materials__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.studio-material-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background-color: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  cursor: grab;
+}
+
+.studio-material-card:hover {
+  background-color: var(--st-bg-hover);
+}
+
+.studio-material-card:active {
+  cursor: grabbing;
+}
+
+.studio-material-card__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 画布视口只负责裁剪；平移与缩放全部由 .studio-world 的 transform 承担 */
+.studio-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 世界层必须是 positioned：es-drager 的 boundary 依赖 offsetParent，
+   容器不是定位元素时边界约束会静默失效 */
+.studio-world {
+  position: relative;
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+}
+
+.studio-app[data-theme='dark'] .studio-world {
+  background-color: #1e1e1e;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
+
+/* contain 把布局与绘制隔离在节点内，单个节点重绘不会波及整个世界层 */
+.studio-node {
+  contain: layout style paint;
+}
+
+.studio-node__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.studio-node__text {
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 选中态用 outline 而不是 border：border 改变盒模型，拖拽期会每帧触发重排 */
+.studio-node.is-selected .studio-node__body {
+  outline: 1px solid var(--st-accent);
+}
+
+.studio-node.is-locked {
+  cursor: not-allowed;
+}
+
+/* 覆盖层（框选矩形等）：不参与命中，指针事件一律穿透到画布与节点。
+   必须放在 .studio-world 之外，否则会跟着缩放，线宽在 400% 下变粗到 4px */
+.studio-overlay {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 框选进行中的实时反馈。用虚线以区别于已选中态（实线），
+   同样用 outline 而不是 border —— border 改变盒模型会触发重排 */
+.studio-node.is-marquee-hit .studio-node__body {
+  outline: 1px dashed var(--st-accent);
+}
+
+/* 右面板的分组标题与按钮行（M4：锁定 / 隐藏 / 层级） */
+.studio-group__title {
+  margin: 0 0 6px;
+  font-size: var(--st-font-size-xs);
+  font-weight: 600;
+  color: var(--st-text-2);
+}
+
+.studio-btn-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+/* 带文字的开关按钮。is-active 表示「当前已处于该状态」 */
+.studio-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background-color: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+}
+
+.studio-chip:hover {
+  background-color: var(--st-bg-hover);
+}
+
+.studio-chip.is-active {
+  color: var(--st-accent);
+  border-color: var(--st-accent);
+  background-color: var(--st-accent-weak);
+}
+
+.studio-panel__hint {
+  margin: 0;
+  font-size: var(--st-font-size-xs);
+  line-height: 1.6;
+  color: var(--st-text-3);
 }

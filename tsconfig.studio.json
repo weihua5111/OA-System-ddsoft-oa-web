@@ -1,0 +1,16 @@
+// Studio 模块的「作用域」类型检查配置。
+//
+// 为什么不直接用根 tsconfig.json：
+//   仓库根配置 include 了全仓文件，`vue-tsc -p tsconfig.json` 在本机需要 16GB 以上堆
+//   （package.json 的 typecheck 脚本给的是 --max-old-space-size=24576），
+//   8GB 会 FATAL ERROR: Reached heap limit。而 Studio 有 2 万条存量错误之外的
+//   独立错误集，只想确认「本次改动有没有引入新错误」时，全量检查既慢又跑不完。
+//
+// 用法（只看 studio 自己的错误）：
+//   NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vue-tsc --noEmit --skipLibCheck -p tsconfig.studio.json
+//   然后 grep 'views/studio' —— 其余路径的输出是仓库存量错误，与本模块无关。
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/views/studio/**/*.ts", "src/views/studio/**/*.vue"],
+  "exclude": ["node_modules", "dist", "tests"]
+}

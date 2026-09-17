@@ -21,7 +21,7 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
 import { studioRepository } from './repository';
-import type { StudioProjectRecord, StudioProjectType } from './repository';
+import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
 import { usePrefsStore } from './stores';
 import './styles/studio.css';
@@ -37,19 +37,6 @@ const PAGE_SIZE = 24;
 /** 搜索防抖。300ms 是「输入停顿」与「响应及时」的常见折中 */
 const SEARCH_DEBOUNCE_MS = 300;
 
-const TYPE_OPTIONS: { value: StudioProjectType | ''; label: string }[] = [
-  { value: '', label: '全部类型' },
-  { value: 'design', label: '设计' },
-  { value: 'proto', label: '原型' },
-  { value: 'whiteboard', label: '白板' }
-];
-
-const TYPE_LABELS: Record<StudioProjectType, string> = {
-  design: '设计',
-  proto: '原型',
-  whiteboard: '白板'
-};
-
 // ============================================================
 // 列表状态
 // ============================================================
@@ -62,13 +49,11 @@ const loading = ref(false);
 const errorText = ref('');
 
 const keyword = ref('');
-const typeFilter = ref<StudioProjectType | ''>('');
 const starredOnly = ref(false);
 
 /** 正在新建：显示内联表单。用内联而不是弹窗，省掉一层遮罩与焦点管理 */
 const creating = ref(false);
 const newName = ref('');
-const newType = ref<StudioProjectType>('design');
 const submitting = ref(false);
 
 /** 待确认删除的项目 id。二次确认做在卡片内，避免依赖全局弹窗组件 */
@@ -79,7 +64,7 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 const isEmpty = computed(() => !loading.value && !errorText.value && records.value.length === 0);
 /** 是否处于筛选态，用于区分「一个文档都没有」与「筛选后为空」两种空列表文案 */
-const filtered = computed(() => Boolean(keyword.value.trim() || typeFilter.value || starredOnly.value));
+const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
 
 // ============================================================
 // 数据
@@ -94,7 +79,7 @@ async function load() {
       pageSize: PAGE_SIZE,
       // 空字符串会被后端当作有效过滤值，因此必须传 undefined 而不是 ''
       projectName: keyword.value.trim() || undefined,
-      projectType: typeFilter.value || undefined,
+      // 融合口径：不再按类型筛选。projectType 后端仍保留该列，但前端不暴露筛选入口
       starred: starredOnly.value ? '1' : undefined
     });
     records.value = result.rows;
@@ -143,7 +128,6 @@ function openProject(record: StudioProjectRecord) {
 function openCreateForm() {
   creating.value = true;
   newName.value = `未命名项目 ${new Date().toLocaleDateString()}`;
-  newType.value = 'design';
 }
 
 function cancelCreate() {
@@ -157,7 +141,9 @@ async function submitCreate() {
   submitting.value = true;
   errorText.value = '';
   try {
-    const newId = await studioRepository.createProject({ projectName: name, projectType: newType.value });
+    // 融合口径：设计 / 原型 / 白板是同一个工具，新建不再让用户选类型。
+    // 后端 projectType 列仍必填，统一以 design 落库（仅作「起始倾向」，不做能力限制）。
+    const newId = await studioRepository.createProject({ projectName: name, projectType: 'design' });
     creating.value = false;
     // 直接进入编辑器：新建之后必然要继续编辑，让用户再点一次卡片是多余的一步
     router.push(studioEditorPath(newId));
@@ -241,10 +227,6 @@ onBeforeUnmount(() => {
           <input v-model="keyword" type="search" placeholder="搜索文档名称" @input="handleKeywordInput" />
         </label>
 
-        <select v-model="typeFilter" class="studio-home__select" @change="reloadFromFirstPage">
-          <option v-for="option in TYPE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
-
         <button class="studio-text-btn" :class="{ 'is-active': starredOnly }" type="button" @click="toggleStarredOnly">
           只看收藏
         </button>
@@ -258,11 +240,6 @@ onBeforeUnmount(() => {
 
     <form v-if="creating" class="studio-home__create" @submit.prevent="submitCreate">
       <input v-model="newName" class="studio-home__create-name" type="text" placeholder="文档名称" />
-      <select v-model="newType" class="studio-home__select">
-        <option v-for="option in TYPE_OPTIONS.slice(1)" :key="option.value" :value="option.value">
-          {{ option.label }}
-        </option>
-      </select>
       <button class="studio-text-btn is-primary" type="submit" :disabled="submitting || !newName.trim()">
         {{ submitting ? '创建中…' : '创建' }}
       </button>
@@ -292,7 +269,6 @@ onBeforeUnmount(() => {
             <button class="studio-card__name" type="button" :title="record.projectName" @click="openProject(record)">
               {{ record.projectName }}
             </button>
-            <span class="studio-card__type">{{ TYPE_LABELS[record.projectType] ?? record.projectType }}</span>
           </div>
 
           <div class="studio-card__foot">

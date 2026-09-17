@@ -1,0 +1,146 @@
+/**
+ * 20260917-chenweihua
+ * 拖拽/缩放期间的吸附会话：起手建索引、每帧只做一次决议、结束即清空。
+ *
+ * 依赖：core/align.ts、core/spacing.ts、core/snap.ts、core/geometry.ts、types/
+ * 被依赖：engine/dom/CanvasDom.vue
+ * 约束：
+ *   1. **结果不进响应式**。参考线与间距标记存在普通对象里，覆盖层按需读取 ——
+ *      每帧写 ref 会触发 Vue 全量 patch，300 组件直接掉到 15fps（文档 01 §5.2-①）。
+ *      这是本文件最重要的一条，改这里之前先回去看文档 09 §4-P1。
+ *   2. 索引在 `begin` 建一次，`end` 置空。拖拽期间对象集合不变，
+ *      每帧重建索引等于把 O(n) 摊到每一帧（文档 09 §4-P3）。
+ *   3. 本文件不知道 DOM 的存在：谁要重画由 `onInvalidate` 回调告诉。
+ */
+
+import { buildAlignIndex } from '../core/align';
+import { buildSpacingIndex } from '../core/spacing';
+import { resolveResizeSnap, resolveSnap } from '../core/snap';
+import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
+import type { SpacingIndex } from '../core/spacing';
+import { unionRects } from '../core/geometry';
+import type { GapMark, GuideLine, Rect, Size } from '../types/geometry';
+import type { NodeBox, ViewState } from '../types/schema';
+
+/** 一等公民的偏好快照。传值而不是传 store，core/ 层才能保持纯函数 */
+export interface SnapPrefs {
+  guideEnabled: boolean;
+  gridEnabled: boolean;
+  gridSize: number;
+}
+
+export interface SnapSession {
+  /** 本次参与拖拽的对象 id */
+  ids: string[];
+  /** 成员的**起始**包围盒，用于算多选外框 */
+  boxes: NodeBox[];
+  /** 静态候选池。必须已排除被拖对象与隐藏节点 */
+  pool: NodeBox[];
+  /** 视口尺寸，用于候选裁剪 */
+  viewSize: Size;
+}
+
+/** 一帧要绘制的内容。**刻意不是响应式对象** —— 见文件头约束 1 */
+export interface SnapFrame {
+  lines: GuideLine[];
+  gaps: GapMark[];
+}
+
+export interface UseSnapEngineOptions {
+  getView: () => ViewState;
+  getPrefs: () => SnapPrefs;
+  /** 内容变化后请求覆盖层重绘 */
+  onInvalidate: () => void;
+}
+
+export interface UseSnapEngineReturn {
+  frame: SnapFrame;
+  /** 起手：建索引。多选时外框只算一次 */
+  begin: (session: SnapSession) => void;
+  /** 移动：传入**原始**累计位移，返回需要叠加的修正量 */
+  move: (delta: { dx: number; dy: number }) => { dx: number; dy: number };
+  /** 缩放：传入被抓方位与库提议的新盒子，返回四边修正量 */
+  resize: (side: ResizeSide, box: Rect) => ResizeDecision;
+  /** 结束：清空索引与画面 */
+  end: () => void;
+}
+
+export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineReturn {
+  // 故意用普通对象：见文件头约束 1
+  const frame: SnapFrame = { lines: [], gaps: [] };
+
+  let alignIndex: AlignIndex = [];
+  let spacingIndex: SpacingIndex | null = null;
+  /** 多选外框的起始位置。整组平移时它跟着平移，所以参考线只对这一个框求解（文档 09 §4-P8） */
+  let startBox: Rect | null = null;
+
+  function begin(next: SnapSession) {
+    const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
+    const bounds = unionRects(members);
+    startBox = bounds;
+    alignIndex = buildAlignIndex({
+      nodes: next.pool,
+      draggingIds: next.ids,
+      dragBox: bounds ?? { left: 0, top: 0, width: 0, height: 0 },
+      viewSize: next.viewSize
+    });
+    // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
+    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(next.pool);
+  }
+
+  function clear() {
+    frame.lines = [];
+    frame.gaps = [];
+  }
+
+  function move(delta: { dx: number; dy: number }) {
+    if (!startBox) return { dx: 0, dy: 0 };
+    const prefs = options.getPrefs();
+    const rawBox: Rect = {
+      left: startBox.left + delta.dx,
+      top: startBox.top + delta.dy,
+      width: startBox.width,
+      height: startBox.height
+    };
+    const decision = resolveSnap({
+      box: rawBox,
+      alignIndex,
+      spacingIndex,
+      view: options.getView(),
+      guideEnabled: prefs.guideEnabled,
+      gridEnabled: prefs.gridEnabled,
+      gridSize: prefs.gridSize
+    });
+    frame.lines = decision.lines;
+    frame.gaps = decision.gaps;
+    options.onInvalidate();
+    return { dx: decision.dx, dy: decision.dy };
+  }
+
+  function resize(side: ResizeSide, box: Rect): ResizeDecision {
+    const prefs = options.getPrefs();
+    const decision = resolveResizeSnap({
+      side,
+      box,
+      alignIndex,
+      view: options.getView(),
+      guideEnabled: prefs.guideEnabled,
+      gridEnabled: prefs.gridEnabled,
+      gridSize: prefs.gridSize
+    });
+    frame.lines = decision.lines;
+    frame.gaps = [];
+    options.onInvalidate();
+    return decision;
+  }
+
+  function end() {
+    alignIndex = [];
+    spacingIndex = null;
+    startBox = null;
+    clear();
+    options.onInvalidate();
+  }
+
+  return { frame, begin, move, resize, end };
+}

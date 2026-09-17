@@ -1,0 +1,149 @@
+/**
+ * 20260917-chenweihua
+ * 覆盖层绘制：框选矩形、参考线、等间距标记。
+ *
+ * 依赖：types/geometry.ts、types/schema.ts（ViewState）、core/coords.ts
+ * 被依赖：engine/dom/CanvasDom.vue
+ * 约束：
+ *   1. 全部按**屏幕像素**绘制：世界坐标要先经 worldToLocal 换算。
+ *      覆盖层 canvas 放在 .world 之外，不受 transform 影响，
+ *      因此线宽恒为 1px —— 放进 .world 会随缩放到 400% 变粗 4 倍（文档 09 §2.8）。
+ *   2. **不创建任何 DOM / 不读 getComputedStyle**：每帧只做 clearRect + 十几次 path 调用。
+ *      用 DOM 画参考线会每帧触发 style recalc + layout，十几条线时肉眼可见地掉帧。
+ *   3. 颜色由调用方从 CSS 变量取好后传进来：拖拽中读 getComputedStyle 会强制样式重算。
+ */
+
+import { worldToLocal } from '../../core/coords';
+import type { ContainerSize } from '../../core/coords';
+import type { GapMark, GuideLine, Rect } from '../../types/geometry';
+import type { ViewState } from '../../types/schema';
+
+export interface OverlayPalette {
+  /** 参考线颜色：浅色 #f24822 / 深色 #ff6b57 */
+  guide: string;
+  /** 等间距标记颜色 */
+  gap: string;
+  /** 框选描边 */
+  marquee: string;
+  /** 框选填充 */
+  marqueeFill: string;
+}
+
+export interface PaintTarget {
+  ctx: CanvasRenderingContext2D;
+  /** 覆盖层可视尺寸（CSS 像素） */
+  size: ContainerSize;
+  view: ViewState;
+  palette: OverlayPalette;
+}
+
+/** 间距标记两端短线的长度（屏幕像素）。与 Figma 的间距标记视觉一致 */
+const TICK = 6;
+/** 数值标签的字号 */
+const LABEL_FONT = 10;
+
+/** 加 0.5 让 1px 线落在像素中心，否则边缘会糊成 2px */
+function crisp(value: number): number {
+  return Math.round(value) + 0.5;
+}
+
+/** 画框选矩形 */
+export function drawMarquee(target: PaintTarget, rect: Rect | null): void {
+  if (!rect) return;
+  const { ctx, view, palette } = target;
+  const start = worldToLocal({ x: rect.left, y: rect.top }, view);
+  const end = worldToLocal({ x: rect.left + rect.width, y: rect.top + rect.height }, view);
+
+  ctx.fillStyle = palette.marqueeFill;
+  ctx.fillRect(start.x, start.y, end.x - start.x, end.y - start.y);
+  ctx.strokeStyle = palette.marquee;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(crisp(start.x), crisp(start.y), Math.round(end.x - start.x), Math.round(end.y - start.y));
+}
+
+/** 画参考线。同轴多条线全部画出 —— 这正是自研引擎相对 es-drager 的核心差异 */
+export function drawGuides(target: PaintTarget, lines: GuideLine[]): void {
+  if (lines.length === 0) return;
+  const { ctx, view, palette } = target;
+
+  ctx.strokeStyle = palette.guide;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const line of lines) {
+    const from =
+      line.axis === 'x'
+        ? worldToLocal({ x: line.pos, y: line.from }, view)
+        : worldToLocal({ x: line.from, y: line.pos }, view);
+    const to =
+      line.axis === 'x'
+        ? worldToLocal({ x: line.pos, y: line.to }, view)
+        : worldToLocal({ x: line.to, y: line.pos }, view);
+    ctx.moveTo(crisp(from.x), crisp(from.y));
+    ctx.lineTo(crisp(to.x), crisp(to.y));
+  }
+  ctx.stroke();
+}
+
+/**
+ * 画等间距标记：间距段两端各一条垂直短线 + 中间连接线 + 中点数值标签。
+ *
+ * 与被拖对象直接相关的用主色，页面上「恰好同宽」的其它间距用弱色 ——
+ * 一屏同时出现十几段全是主色时，用户分不清该看哪个。
+ */
+export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
+  if (gaps.length === 0) return;
+  const { ctx, view, palette } = target;
+
+  ctx.strokeStyle = palette.gap;
+  ctx.lineWidth = 1;
+  ctx.font = `${LABEL_FONT}px ${'system-ui, sans-serif'}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (const mark of gaps) {
+    ctx.globalAlpha = mark.related ? 1 : 0.45;
+    const head =
+      mark.axis === 'x'
+        ? worldToLocal({ x: mark.from, y: mark.cross }, view)
+        : worldToLocal({ x: mark.cross, y: mark.from }, view);
+    const tail =
+      mark.axis === 'x'
+        ? worldToLocal({ x: mark.to, y: mark.cross }, view)
+        : worldToLocal({ x: mark.cross, y: mark.to }, view);
+
+    // 两端垂直于间距方向的短线
+    ctx.beginPath();
+    if (mark.axis === 'x') {
+      ctx.moveTo(crisp(head.x), head.y - TICK / 2);
+      ctx.lineTo(crisp(head.x), head.y + TICK / 2);
+      ctx.moveTo(crisp(tail.x), tail.y - TICK / 2);
+      ctx.lineTo(crisp(tail.x), tail.y + TICK / 2);
+    } else {
+      ctx.moveTo(head.x - TICK / 2, crisp(head.y));
+      ctx.lineTo(head.x + TICK / 2, crisp(head.y));
+      ctx.moveTo(tail.x - TICK / 2, crisp(tail.y));
+      ctx.lineTo(tail.x + TICK / 2, crisp(tail.y));
+    }
+    ctx.stroke();
+
+    // 连接线
+    ctx.beginPath();
+    ctx.moveTo(crisp(head.x), crisp(head.y));
+    ctx.lineTo(crisp(tail.x), crisp(tail.y));
+    ctx.stroke();
+
+    // 数值标签：沿间距方向测量，太短会盖住线本身，短于标签宽度时不画
+    const text = String(Math.round(mark.gap));
+    const width = ctx.measureText(text).width + 8;
+    const span = Math.abs(mark.axis === 'x' ? tail.x - head.x : tail.y - head.y);
+    if (span >= width + TICK) {
+      const centerX = (head.x + tail.x) / 2;
+      const centerY = (head.y + tail.y) / 2;
+      ctx.fillStyle = palette.gap;
+      ctx.fillRect(centerX - width / 2, centerY - LABEL_FONT * 0.8, width, LABEL_FONT * 1.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, centerX, centerY);
+    }
+  }
+  ctx.globalAlpha = 1;
+}

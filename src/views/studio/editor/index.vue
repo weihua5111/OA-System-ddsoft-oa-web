@@ -19,16 +19,21 @@
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
 import Toolbar from '../components/Toolbar.vue';
-import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../core/constants';
-import { usePrefsStore, useUiStore } from '../stores';
+import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
+import { useDocumentStore, usePrefsStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
+import type { ComponentGeometry } from '../stores';
 import { STUDIO_HOME_PATH } from '../route';
 import { useDocumentSession } from '../composables/useDocumentSession';
+import { alignItems, distributeItems, unionRect } from '../core/arrange';
+import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
+import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
+import type { Rect } from '../types/geometry';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioEditor' });
@@ -37,6 +42,10 @@ const route = useRoute();
 const router = useRouter();
 const prefs = usePrefsStore();
 const ui = useUiStore();
+const selection = useSelectionStore();
+const viewport = useViewportStore();
+// 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
+const document = useDocumentStore();
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, rightTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
 
@@ -67,44 +76,228 @@ function handleSystemThemeChange(event: MediaQueryListEvent) {
 }
 
 // ============================================================
-// 画布占位
-// ============================================================
-
-/**
- * 画布中央的形态说明。各渲染内核尚未接入，用文案说明进度而非留白。
- * 只有一个文案：设计 / 原型 / 白板是融合的同一个画布，不按形态给不同提示 ——
- * 分开提示等于暗示三者互斥。
- */
-const canvasHint = {
-  title: '统一画布',
-  desc: '设计、原型、白板在同一张画布上融合使用。双拖拽引擎将在里程碑 M4 接入。'
-};
-
-// ============================================================
 // 缩放
 // ============================================================
 
-const zoom = ref(1);
-
 /**
- * 缩放取整到两位小数。
- * 连续乘 1.2 会产生 2.4883199999999994 这类尾数，既让读数出现 249% 的怪值，
- * 也让「连续放大再连续缩小」回不到原位。
+ * 三个缩放动作都转发给 viewport store。
+ * 外壳不再自持 zoom —— 画布与顶栏各持一份会出现「顶栏 100% 而画布 80%」的双真源，
+ * 且滚轮缩放（画布内）与按钮缩放（顶栏）必须落到同一份状态上。
  */
-function normalizeZoom(value: number) {
-  return Number(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value)).toFixed(2));
-}
-
 function zoomIn() {
-  zoom.value = normalizeZoom(zoom.value * ZOOM_STEP);
+  viewport.zoomStep(1);
 }
 
 function zoomOut() {
-  zoom.value = normalizeZoom(zoom.value / ZOOM_STEP);
+  viewport.zoomStep(-1);
 }
 
 function zoomReset() {
-  zoom.value = 1;
+  viewport.zoomReset();
+}
+
+// ============================================================
+// 选中对象的操作（锁定 / 隐藏 / 层级）
+// ============================================================
+
+/** 当前选中的节点，用于判断「是否全部锁定/隐藏」 */
+const selectedNodes = computed(() => document.orderedComponents.filter(node => selection.isSelected(node.id)));
+
+/** 全锁才显示「已锁定」：部分锁定按未锁定处理，此时点击即把其余的一并锁定 */
+const allLocked = computed(() => selectedNodes.value.length > 0 && selectedNodes.value.every(node => node.locked));
+const allHidden = computed(() => selectedNodes.value.length > 0 && selectedNodes.value.every(node => node.hidden));
+
+function selectedIds(): string[] {
+  return [...selection.selectedIds];
+}
+
+function onSetLocked(locked: boolean) {
+  document.setLocked(selectedIds(), locked);
+}
+
+function onSetHidden(hidden: boolean) {
+  document.setHidden(selectedIds(), hidden);
+}
+
+function onMoveLayer(direction: 'up' | 'down' | 'front' | 'back') {
+  document.moveLayer(selectedIds(), direction);
+}
+
+// ============================================================
+// 对齐与分布（需求 P1-M3-10；快捷键 Alt + 字母）
+// ============================================================
+
+/** Alt + 字母 → 对齐方式。不带 Shift 的 H / V 是居中，见 CENTER_BY_CODE */
+const ALIGN_BY_CODE: Record<string, AlignMode> = {
+  KeyA: 'left',
+  KeyD: 'right',
+  KeyW: 'top',
+  KeyS: 'bottom'
+};
+
+/** Alt + H / Alt + V：把选中项在水平/竖直方向居中 */
+const CENTER_BY_CODE: Record<string, AlignMode> = {
+  KeyH: 'hcenter',
+  KeyV: 'vcenter'
+};
+
+/** Alt + Shift + H / V：等间距分布。与居中共用同一对字母，符合 Figma 的键位直觉 */
+const DISTRIBUTE_BY_CODE: Record<string, DistributeAxis> = {
+  KeyH: 'horizontal',
+  KeyV: 'vertical'
+};
+
+/** 选中项 → 排列输入。locked 一并带上，由算法决定动不动它 */
+function arrangeItems(): ArrangeItem[] {
+  return selectedNodes.value.map(node => ({
+    id: node.id,
+    rect: { left: node.left, top: node.top, width: node.width, height: node.height },
+    locked: node.locked
+  }));
+}
+
+/**
+ * 排列的基准框。
+ *
+ * 多选时用**选区包围盒**，单选时用**页面框** —— 这两个语义必须在调用侧定死：
+ * 单选用包围盒会得到「自己对自己对齐」的零位移，用户看到的就是「按了没反应」。
+ */
+function arrangeFrame(items: ArrangeItem[]): Rect | null {
+  if (items.length > 1) return unionRect(items.map(item => item.rect));
+  if (items.length === 0) return null;
+  // 文档尺寸缺失时退回默认画布尺寸：拿零框去对齐会把对象全挤到原点
+  return {
+    left: 0,
+    top: 0,
+    width: document.doc?.width ?? DEFAULT_CANVAS_WIDTH,
+    height: document.doc?.height ?? DEFAULT_CANVAS_HEIGHT
+  };
+}
+
+/**
+ * 一次提交全部位移：整次排列只压一条历史、只重渲染一次。
+ *
+ * 几何类型要求 left/top/width/height/rotate 齐全（见 stores/document.ts 的 ComponentGeometry），
+ * 所以这里按 id 回查节点补齐尺寸与旋转 —— 排列只改位置，尺寸与角度沿用原值。
+ */
+function applyMoves(moves: RectMove[]) {
+  if (moves.length === 0) return;
+  const byId = new Map(selectedNodes.value.map(node => [node.id, node]));
+  const entries: { id: string; geometry: ComponentGeometry }[] = [];
+  for (const move of moves) {
+    const node = byId.get(move.id);
+    if (node) {
+      entries.push({
+        id: move.id,
+        geometry: { left: move.left, top: move.top, width: node.width, height: node.height, rotate: node.rotate }
+      });
+    }
+  }
+  if (entries.length === 0) return;
+  document.commitGeometries(entries);
+}
+
+function onAlign(mode: AlignMode) {
+  const items = arrangeItems();
+  const frame = arrangeFrame(items);
+  if (!frame) return;
+  applyMoves(alignItems(items, mode, frame));
+}
+
+function onDistribute(axis: DistributeAxis) {
+  applyMoves(distributeItems(arrangeItems(), axis));
+}
+
+/**
+ * 把 Alt 组合键解析成一次排列动作。
+ *
+ * 解析与执行分开是为了让「未命中」这件事能被显式判断：
+ * Alt 是系统菜单键，按错了不该被这里吞掉（吞掉会让浏览器的 Alt 菜单失效）。
+ */
+function resolveArrangeKey(event: KeyboardEvent): { mode?: AlignMode; axis?: DistributeAxis } {
+  if (event.shiftKey) return { axis: DISTRIBUTE_BY_CODE[event.code] };
+  return { mode: ALIGN_BY_CODE[event.code] ?? CENTER_BY_CODE[event.code] };
+}
+
+function handleArrangeKey(event: KeyboardEvent): void {
+  const { mode, axis } = resolveArrangeKey(event);
+  if (!mode && !axis) return;
+  event.preventDefault();
+  if (mode) onAlign(mode);
+  if (axis) onDistribute(axis);
+}
+
+/** 焦点在输入类元素里、或没有选中项时，一律不拦截组合键 */
+function isTypingTarget(event: KeyboardEvent): boolean {
+  const target = event.target;
+  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA'].includes(target.tagName));
+}
+
+/**
+ * Ctrl / Cmd 组合键分支。
+ *
+ * 单独拆出来是为了控制 handleKeyDown 的分支数 —— 排列键加进来后
+ * 整个函数的分支复杂度会越过项目上限，拆一层比放宽门限更合理。
+ */
+function handleModifierKey(event: KeyboardEvent) {
+  const ids = selectedIds();
+  if (ids.length === 0) return;
+
+  // 20260917-chenweihua: 括号键必须用 event.code 而非 event.key。
+  // 按下 Shift 时 '[' / ']' 会变成 '{' / '}'，按 event.key 比较会让 Ctrl+Shift+[ / ]（置顶置底）
+  // 静默失效 —— browser 实测排到过：普通 Ctrl+] 正常，带 Shift 的一点反应没有。
+  // event.code 表示物理按键，与 shift 状态和键盘布局都无关。
+  if (event.code === 'BracketRight') {
+    event.preventDefault();
+    document.moveLayer(ids, event.shiftKey ? 'front' : 'up');
+    return;
+  }
+  if (event.code === 'BracketLeft') {
+    event.preventDefault();
+    document.moveLayer(ids, event.shiftKey ? 'back' : 'down');
+    return;
+  }
+  if (event.key === 'G' || event.key === 'g') {
+    event.preventDefault();
+    if (event.shiftKey) document.ungroupSelected(ids);
+    else document.groupSelected(ids);
+    return;
+  }
+
+  if (!event.shiftKey) return;
+
+  if (event.key === 'L' || event.key === 'l') {
+    event.preventDefault();
+    document.setLocked(ids, !allLocked.value);
+    return;
+  }
+  if (event.key === 'H' || event.key === 'h') {
+    event.preventDefault();
+    document.setHidden(ids, !allHidden.value);
+  }
+}
+
+/**
+ * 全局快捷键。
+ *
+ * 挂在 window 上而不是画布上：画布未必有焦点（刚点过面板），挂在画布上会「按了没反应」。
+ * 命中输入框时不拦截 —— 否则在搜索框里按 Ctrl+] 会莫名其妙改层级。
+ */
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    selection.clear();
+    return;
+  }
+  if (isTypingTarget(event)) return;
+
+  // Alt 组合键单独处理：它不带 Ctrl，若放在下面的 Ctrl 分支之后会永远走不到
+  if (event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (selectedIds().length > 0) handleArrangeKey(event);
+    return;
+  }
+
+  if (!(event.ctrlKey || event.metaKey)) return;
+  handleModifierKey(event);
 }
 
 // ============================================================
@@ -115,11 +308,13 @@ onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
   prefs.setSystemDark(themeMedia.matches);
   themeMedia.addEventListener('change', handleSystemThemeChange);
+  window.addEventListener('keydown', handleKeyDown);
 });
 
 onBeforeUnmount(() => {
   themeMedia?.removeEventListener('change', handleSystemThemeChange);
   themeMedia = null;
+  window.removeEventListener('keydown', handleKeyDown);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
   // 请求一旦发出就会完成，组件卸载不影响已发出的 PUT。
   // flush() 内部已吞掉异常（失败文案由 useDocumentSession 写到 errorText），
@@ -138,11 +333,12 @@ function backToHome() {
     <Toolbar
       :theme="theme"
       :doc-name="docName"
-      :zoom="zoom"
+      :zoom="viewport.view.zoom"
       @update:theme="prefs.setTheme($event)"
       @zoom-in="zoomIn"
       @zoom-out="zoomOut"
       @zoom-reset="zoomReset"
+      @back="backToHome"
     />
 
     <div class="studio-body">
@@ -165,18 +361,23 @@ function backToHome() {
           <button class="studio-text-btn" type="button" @click="reload">重试</button>
         </div>
 
-        <div v-else class="studio-canvas__hint">
-          <div class="studio-canvas__hint-title">{{ canvasHint.title }}</div>
-          <div>{{ canvasHint.desc }}</div>
-          <button class="studio-text-btn" type="button" @click="backToHome">返回文档列表</button>
-        </div>
+        <!-- 加载完成后才挂载画布：没有文档时画布尺寸为 0，挂载了也只是空白 -->
+        <StudioCanvasDom v-else />
       </main>
 
       <PanelRight
         :active-tab="rightTab"
         :collapsed="rightCollapsed"
+        :selected-count="selectedNodes.length"
+        :all-locked="allLocked"
+        :all-hidden="allHidden"
         @update:active-tab="ui.setRightTab($event)"
         @toggle-collapse="ui.toggleRightCollapse()"
+        @set-locked="onSetLocked"
+        @set-hidden="onSetHidden"
+        @move-layer="onMoveLayer"
+        @align="onAlign"
+        @distribute="onDistribute"
       />
     </div>
 
@@ -186,7 +387,7 @@ function backToHome() {
       <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
       <span class="studio-statusbar__spacer" />
       <span class="studio-statusbar__slot">画布 {{ canvasLabel }}</span>
-      <span class="studio-statusbar__slot">缩放 {{ Math.round(zoom * 100) }}%</span>
+      <span class="studio-statusbar__slot">缩放 {{ viewport.zoomPercent }}%</span>
     </footer>
   </div>
 </template>

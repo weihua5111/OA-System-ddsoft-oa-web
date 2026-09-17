@@ -70,15 +70,38 @@ export const useDocumentStore = defineStore('studio-document', () => {
    *
    * 单独抽一个 computed 而不是在渲染处排序：zIndex 只在结构性变更时改动，
    * 渲染期的排序应当只发生一次；同时返回新数组，避免调用方 sort 掉原数组顺序。
+   *
+   * 20260917-chenweihua: 这里刻意**不通过 currentPage 取组件**，而是直接查 doc。
+   * 原因：currentPage 是 computed，markStruct 之后它重算出来仍是**同一个页面对象**，
+   * Vue 用 Object.is 判定「值没变」，就不会通知下游 —— 于是新拖进来的组件
+   * 数据已经进了数组，画布却一个都不渲染，而且全程不报错（本轮实测踩到）。
+   * 直接依赖 doc（markStruct 会浅拷贝出新的文档对象）才能保证每次结构性变更都重算。
    */
   const orderedComponents = computed<ComponentSchema[]>(() => {
-    const list = currentPage.value?.components ?? [];
-    return [...list].sort((a, b) => a.zIndex - b.zIndex);
+    const value = doc.value;
+    if (!value) return [];
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    return [...(page?.components ?? [])].sort((a, b) => a.zIndex - b.zIndex);
   });
 
-  /** 显式通知一次结构性变更。所有改动了数据的动作，末尾都必须调用它 */
+  /**
+   * 显式通知一次结构性变更。所有改动了数据的动作，末尾都必须调用它。
+   * 对外也导出：缩放与平移由 stores/viewport.ts 改写页面的 view 字段，
+   * 同样需要触发一次重渲染并让自动保存把新视口落库。
+   *
+   * 20260917-chenweihua: 除了 version 自增，这里还把 doc **浅拷贝后重新赋值**。
+   * 原因是 doc 是 shallowRef —— 只改它内部字段（push 组件、切 currentPageId、
+   * 平移缩放改 view）不会触发响应，所有由 doc 派生的 computed
+   * （currentPage / orderedComponents / 底栏页码）都不会重算，
+   * 表现为「数据确实加了，但界面上什么都没有、也不报错」。
+   * 浅拷贝成新对象能让这些 computed 一次性全部失效，比在每个 computed 里手动
+   * 读一遍 version 更不容易漏 —— 漏一处就是一个「点了没反应」的 bug。
+   * 拷贝的只是文档对象的字段，pages 数组仍是同一引用，没有复制任何节点数据。
+   */
   function markStruct() {
     version.value += 1;
+    const current = doc.value;
+    if (current) doc.value = { ...current };
   }
 
   function findComponent(id: string): ComponentSchema | null {
@@ -178,6 +201,202 @@ export const useDocumentStore = defineStore('studio-document', () => {
     markStruct();
   }
 
+  /**
+   * 批量设置锁定。锁定的节点仍可选中（Figma 行为），但不能拖拽/缩放/旋转 ——
+   * 是否可拖由 DomNode 的 `disabled` 决定，store 只负责记录状态。
+   */
+  function setLocked(ids: string[], locked: boolean) {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const target = new Set(ids);
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id) && node.locked !== locked) {
+        node.locked = locked;
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /** 批量设置隐藏。隐藏的节点不渲染、不参与框选与对齐候选（需求第 9 条） */
+  function setHidden(ids: string[], hidden: boolean) {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const target = new Set(ids);
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id) && node.hidden !== hidden) {
+        node.hidden = hidden;
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /** 把升序索引合并成连续段，用于把「连续选中的一批」当作整体移动 */
+  function toSegments(indices: number[]): [number, number][] {
+    const segments: [number, number][] = [];
+    for (const index of indices) {
+      const last = segments[segments.length - 1];
+      if (last && index === last[1] + 1) last[1] = index;
+      else segments.push([index, index]);
+    }
+    return segments;
+  }
+
+  /**
+   * 调整层级。
+   *
+   * `front` / `back` 用「当前极值 ±1」而不是重排整页 zIndex ——
+   * 重排会改写全部节点，等于一次全量重渲染，2000 节点下代价不可接受。
+   *
+   * `up` / `down` 按**连续段整体移位**（段内相对顺序不变），而不是逐项与邻居交换。
+   * 逐项交换在「连续选中多个」时会部分失效：段内两项互为邻居，交换时被跳过，
+   * 表现为「选中两个连着的组件按 Ctrl+] 一点反应都没有」。
+   * 实现上把 zIndex 序列的一段整体旋转一格，只写回值真正变了的节点。
+   */
+  function moveLayer(ids: string[], direction: 'up' | 'down' | 'front' | 'back') {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const target = new Set(ids);
+    const sorted = [...page.components].sort((a, b) => a.zIndex - b.zIndex);
+    const indexOf = new Map(sorted.map((node, index) => [node.id, index]));
+    const next = sorted.map(node => node.zIndex);
+
+    if (direction === 'front') {
+      let cursor = sorted[sorted.length - 1].zIndex;
+      for (const node of sorted) {
+        if (target.has(node.id)) {
+          cursor += 1;
+          next[indexOf.get(node.id) as number] = cursor;
+        }
+      }
+    } else if (direction === 'back') {
+      let cursor = sorted[0].zIndex;
+      for (const node of [...sorted].reverse()) {
+        if (target.has(node.id)) {
+          cursor -= 1;
+          next[indexOf.get(node.id) as number] = cursor;
+        }
+      }
+    } else {
+      const indices = sorted.map((node, index) => (target.has(node.id) ? index : -1)).filter(index => index >= 0);
+      const segments = toSegments(indices);
+      // 上移从最后一段开始处理，下移从第一段开始：这样前一段的旋转不会影响后一段的判断
+      const ordered = direction === 'up' ? [...segments].reverse() : segments;
+      for (const [head, tail] of ordered) {
+        if (direction === 'up') {
+          if (tail + 1 < sorted.length) {
+            // 段 [head..tail] 整体上移一格 = 把 head..tail+1 这段左旋一格
+            const slice = next.slice(head, tail + 2);
+            slice.push(slice.shift() as number);
+            next.splice(head, slice.length, ...slice);
+          }
+        } else if (head - 1 >= 0) {
+          // 段整体下移一格 = 把 head-1..tail 这段右旋一格
+          const slice = next.slice(head - 1, tail + 1);
+          slice.unshift(slice.pop() as number);
+          next.splice(head - 1, slice.length, ...slice);
+        }
+      }
+    }
+
+    let changed = false;
+    sorted.forEach((node, index) => {
+      if (node.zIndex !== next[index]) {
+        node.zIndex = next[index];
+        changed = true;
+      }
+    });
+    if (changed) markStruct();
+  }
+
+  /**
+   * 批量提交几何（一次拖拽移动多个成员时用）。
+   *
+   * 与逐个调 `commitGeometry` 的区别在**末尾只推进一次版本** ——
+   * 等价于「整组移动只压一条历史」，也避免 N 次重渲染。
+   */
+  function commitGeometries(entries: { id: string; geometry: ComponentGeometry }[]) {
+    const page = currentPage.value;
+    if (!page || entries.length === 0) return;
+    let changed = false;
+    for (const entry of entries) {
+      const node = page.components.find(item => item.id === entry.id);
+      if (node) {
+        Object.assign(node, entry.geometry);
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
+   * 编组：给选中项打同一个 groupId。
+   * 只打标记、不做坐标换算 —— 编组后仍用绝对坐标，因此不影响已有的定位模型，
+   * 移动整组直接复用批量移动即可（文档 04 §6.3）。
+   */
+  function groupSelected(ids: string[]): void {
+    const page = currentPage.value;
+    // 少于两个对象编组没有意义，直接忽略比建出一个单成员组更好排查
+    if (!page || ids.length < 2) return;
+    const target = new Set(ids);
+    const groupId = nextId('gp');
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id) && node.groupId !== groupId) {
+        node.groupId = groupId;
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
+   * 解组。
+   * 作用于「这些对象所属的**整个**组」，而不是仅传入的 id ——
+   * 只解开一半会留下不完整的组，之后点组内成员仍会被扩展成整组，行为无从解释。
+   */
+  function ungroupSelected(ids: string[]): void {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const target = new Set(ids);
+    const groups = new Set<string>();
+    for (const node of page.components) {
+      if (target.has(node.id) && node.groupId) groups.add(node.groupId);
+    }
+    if (groups.size === 0) return;
+    let changed = false;
+    for (const node of page.components) {
+      if (node.groupId && groups.has(node.groupId)) {
+        node.groupId = null;
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
+   * 把选中集扩展到完整组：点组内任一成员即选中整组（Figma 行为）。
+   * 未分组的对象原样返回，因此选中单个游离对象不会有多余开销。
+   */
+  function expandToGroups(ids: string[]): string[] {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return ids;
+    const target = new Set(ids);
+    const groups = new Set<string>();
+    for (const node of page.components) {
+      if (target.has(node.id) && node.groupId) groups.add(node.groupId);
+    }
+    if (groups.size === 0) return ids;
+    const result = new Set(ids);
+    for (const node of page.components) {
+      if (node.groupId && groups.has(node.groupId)) result.add(node.id);
+    }
+    return [...result];
+  }
+
   function setPageRevision(pageId: string, revision: number) {
     pageRevisions.value[pageId] = revision;
   }
@@ -195,11 +414,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
     orderedComponents,
     load,
     reset,
+    markStruct,
     setCurrentPage,
     addComponent,
     removeComponents,
     commitGeometry,
+    commitGeometries,
     bringToFront,
+    setLocked,
+    setHidden,
+    moveLayer,
+    groupSelected,
+    ungroupSelected,
+    expandToGroups,
     setPageRevision,
     setProjectRevision
   };
