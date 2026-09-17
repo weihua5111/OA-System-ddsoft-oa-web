@@ -26,9 +26,17 @@ import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
 import Toolbar from '../components/Toolbar.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
-import { useDocumentStore, usePrefsStore, useSelectionStore, useUiStore, useViewportStore } from '../stores';
+import {
+  useDocumentStore,
+  usePrefsStore,
+  useSelectionStore,
+  useToolStore,
+  useUiStore,
+  useViewportStore
+} from '../stores';
 import type { ComponentGeometry } from '../stores';
 import { STUDIO_HOME_PATH } from '../route';
+import { TOOL_SHORTCUTS } from '../stores/tool';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
@@ -44,6 +52,7 @@ const prefs = usePrefsStore();
 const ui = useUiStore();
 const selection = useSelectionStore();
 const viewport = useViewportStore();
+const tool = useToolStore();
 // 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
 const document = useDocumentStore();
 const { theme, resolvedTheme } = storeToRefs(prefs);
@@ -106,6 +115,9 @@ const selectedNodes = computed(() => document.orderedComponents.filter(node => s
 /** 全锁才显示「已锁定」：部分锁定按未锁定处理，此时点击即把其余的一并锁定 */
 const allLocked = computed(() => selectedNodes.value.length > 0 && selectedNodes.value.every(node => node.locked));
 const allHidden = computed(() => selectedNodes.value.length > 0 && selectedNodes.value.every(node => node.hidden));
+
+/** 第一个选中节点的类型，传给右面板标题显示中文类型名 */
+const selectedType = computed(() => selectedNodes.value[0]?.type ?? '');
 
 function selectedIds(): string[] {
   return [...selection.selectedIds];
@@ -261,14 +273,16 @@ function handleModifierKey(event: KeyboardEvent) {
   // 按下 Shift 时 '[' / ']' 会变成 '{' / '}'，按 event.key 比较会让 Ctrl+Shift+[ / ]（置顶置底）
   // 静默失效 —— browser 实测排到过：普通 Ctrl+] 正常，带 Shift 的一点反应没有。
   // event.code 表示物理按键，与 shift 状态和键盘布局都无关。
+  //
+  // 20260917: BracketRight/Left 改为面板显隐（用户需求），层级调整改走菜单。
   if (event.code === 'BracketRight') {
     event.preventDefault();
-    document.moveLayer(ids, event.shiftKey ? 'front' : 'up');
+    ui.toggleRightCollapse();
     return;
   }
   if (event.code === 'BracketLeft') {
     event.preventDefault();
-    document.moveLayer(ids, event.shiftKey ? 'back' : 'down');
+    ui.toggleLeftCollapse();
     return;
   }
   if (event.key === 'G' || event.key === 'g') {
@@ -303,6 +317,18 @@ function handleKeyDown(event: KeyboardEvent) {
     return;
   }
   if (isTypingTarget(event)) return;
+
+  // 工具快捷键：无修饰键的 13 个字母（v/h/n/t/r/p/e/l/f/i/k/c/b，与 miro 一致）。
+  // 必须放在 Alt / Ctrl 分支之前：纯字母键不带任何修饰键，被分支吞掉就永远走不到。
+  // 用 event.key.toLowerCase() 而不是 event.code —— 对「工具切换」这类语义，
+  // 用户在心里想的是字母而不是物理位置。
+  if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+    const next = TOOL_SHORTCUTS[event.key.toLowerCase()];
+    if (next) {
+      tool.setTool(next);
+      return;
+    }
+  }
 
   // Alt 组合键单独处理：它不带 Ctrl，若放在下面的 Ctrl 分支之后会永远走不到
   if (event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -358,11 +384,15 @@ function backToHome() {
       :theme="theme"
       :doc-name="docName"
       :zoom="viewport.view.zoom"
+      :left-visible="!leftCollapsed"
+      :right-visible="!rightCollapsed"
       @update:theme="prefs.setTheme($event)"
       @zoom-in="zoomIn"
       @zoom-out="zoomOut"
       @zoom-reset="zoomReset"
       @back="backToHome"
+      @toggle-left-panel="ui.toggleLeftCollapse()"
+      @toggle-right-panel="ui.toggleRightCollapse()"
     />
 
     <div class="studio-body">
@@ -392,6 +422,7 @@ function backToHome() {
       <PanelRight
         :collapsed="rightCollapsed"
         :selected-count="selectedNodes.length"
+        :selected-type="selectedType"
         :all-locked="allLocked"
         :all-hidden="allHidden"
         @toggle-collapse="ui.toggleRightCollapse()"

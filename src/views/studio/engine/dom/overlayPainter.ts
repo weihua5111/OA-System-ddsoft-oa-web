@@ -15,7 +15,7 @@
 
 import { worldToLocal } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import type { GapMark, GuideLine, Rect } from '../../types/geometry';
+import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ViewState } from '../../types/schema';
 
 export interface OverlayPalette {
@@ -183,4 +183,61 @@ export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
     }
   }
   ctx.globalAlpha = 1;
+}
+
+// ============================================================
+// 工具预览与激光笔轨迹（都在覆盖层画，保证线宽恒定 1 屏幕像素）
+// ============================================================
+
+/**
+ * 画一条多段折线（世界坐标入参）。
+ *
+ * 画笔拖拽预览、连线拖拽预览共用：连线就是「首尾两点」的特例。
+ * 内部自行 worldToLocal，调用方无需关心覆盖层是屏幕像素。
+ */
+export function drawPolyline(target: PaintTarget, pts: Point[], color: string, width: number): void {
+  if (pts.length < 2) return;
+  const { ctx, view } = target;
+  const local = pts.map(p => worldToLocal(p, view));
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(local[0].x, local[0].y);
+  for (let i = 1; i < local.length; i += 1) ctx.lineTo(local[i].x, local[i].y);
+  ctx.stroke();
+  ctx.lineJoin = 'miter';
+  ctx.lineCap = 'butt';
+}
+
+/**
+ * 激光笔轨迹：红色光晕 + 亮芯两层描边。
+ *
+ * 输入已是**屏幕局部坐标**（激光笔的轨迹是「光标在视口里划过」，不随画布平移缩放重放），
+ * 与 marquee 的 rect 同一坐标系 —— 因此这里不再做 worldToLocal。
+ * 轨迹的生命周期（850ms 后淡出）由 CanvasDom 的定时器维护，本函数只负责画当前快照。
+ */
+export function drawLaser(target: PaintTarget, pts: Point[]): void {
+  if (pts.length < 2) return;
+  const { ctx } = target;
+
+  ctx.strokeStyle = 'rgba(255, 59, 48, 0.25)';
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ff3b30';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  ctx.lineJoin = 'miter';
+  ctx.lineCap = 'butt';
 }

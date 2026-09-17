@@ -21,14 +21,17 @@
  *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
  */
 
+import { computed } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 
-defineProps<{
+const props = defineProps<{
   collapsed: boolean;
   /** 当前选中对象数。为 0 时展示空态 */
   selectedCount: number;
+  /** 第一个选中对象的类型，用于标题展示中文类型名 */
+  selectedType: string;
   /** 选中对象是否全部处于锁定态（全锁才显示「已锁定」） */
   allLocked: boolean;
   /** 选中对象是否全部隐藏 */
@@ -71,50 +74,108 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
   { axis: 'horizontal', icon: 'i-lucide-align-horizontal-distribute-center', title: '水平等距分布 Alt+Shift+H' },
   { axis: 'vertical', icon: 'i-lucide-align-vertical-distribute-center', title: '竖直等距分布 Alt+Shift+V' }
 ];
+
+/** 节点类型 → 中文名，用于面板标题。与素材库 label 保持一致 */
+const TYPE_NAMES: Record<string, string> = {
+  rect: '矩形',
+  ellipse: '椭圆',
+  line: '直线',
+  polygon: '多边形',
+  star: '星形',
+  text: '文本',
+  button: '按钮',
+  input: '输入框',
+  textarea: '文本域',
+  select: '下拉框',
+  checkbox: '复选框',
+  radio: '单选框',
+  switch: '开关',
+  image: '图片',
+  icon: '图标',
+  divider: '分割线',
+  avatar: '头像',
+  badge: '徽章',
+  tag: '标签',
+  progress: '进度条',
+  table: '表格',
+  frame: '画框',
+  group: '分组',
+  scroll: '滚动容器',
+  modal: '弹窗',
+  tabs: '页签',
+  nav: '导航',
+  card: '卡片',
+  vector: '矢量',
+  sticky: '便签',
+  pen: '画笔',
+  connector: '连接线',
+  comment: '评论',
+  shapeRect: '矩形',
+  shapeRound: '圆角矩形',
+  shapeEllipse: '椭圆',
+  shapeTriangle: '三角形',
+  shapeDiamond: '菱形',
+  shapeArrow: '箭头',
+  shapeLine: '直线',
+  shapeStar: '星形',
+  shapeSpeech: '对话气泡'
+};
+
+/** 面板标题：多选显示数量，单选显示对象类型中文名 */
+const panelTitle = computed(() => {
+  if (props.selectedCount === 0) return '文档';
+  if (props.selectedCount > 1) return `${props.selectedCount} 个对象`;
+  return TYPE_NAMES[props.selectedType] ?? '对象';
+});
 </script>
 
 <template>
   <aside class="studio-panel studio-panel--right" :class="[{ 'is-collapsed': collapsed }]">
     <div class="studio-panel__head">
-      <button
-        type="button"
-        class="studio-icon-btn"
-        :title="collapsed ? '展开面板' : '折叠面板'"
-        @click="emit('toggleCollapse')"
-      >
-        <span v-if="collapsed" class="i-lucide-chevron-left" />
-        <span v-else class="i-lucide-chevron-right" />
-      </button>
+      <!-- 未选中时显示「文档」，选中时显示对象类型中文标题 -->
+      <span class="studio-panel__title">{{ panelTitle }}</span>
+      <div class="studio-panel__head-actions">
+        <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
+          <span class="i-lucide-component" />
+        </button>
+        <button v-if="selectedCount > 1" type="button" class="studio-icon-btn" title="布尔运算">
+          <span class="i-lucide-figma" />
+        </button>
+        <button
+          type="button"
+          class="studio-icon-btn"
+          :title="collapsed ? '展开面板' : '折叠面板'"
+          @click="emit('toggleCollapse')"
+        >
+          <span v-if="collapsed" class="i-lucide-chevron-left" />
+          <span v-else class="i-lucide-chevron-right" />
+        </button>
+      </div>
     </div>
 
     <div class="studio-panel__content">
       <template v-if="selectedCount > 0">
-        <h4 class="studio-group__title">对象</h4>
-        <div class="studio-btn-row">
+        <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
+        <div class="studio-quick-bar">
           <button
             type="button"
-            class="studio-chip"
+            class="studio-icon-btn"
             :class="[{ 'is-active': allLocked }]"
             :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
             @click="emit('setLocked', !allLocked)"
           >
             <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
-            <span>{{ allLocked ? '已锁定' : '锁定' }}</span>
           </button>
           <button
             type="button"
-            class="studio-chip"
+            class="studio-icon-btn"
             :class="[{ 'is-active': allHidden }]"
             :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
             @click="emit('setHidden', !allHidden)"
           >
             <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
-            <span>{{ allHidden ? '已隐藏' : '隐藏' }}</span>
           </button>
-        </div>
-
-        <h4 class="studio-group__title">层级</h4>
-        <div class="studio-btn-row">
+          <div class="studio-quick-bar__sep" />
           <button
             v-for="action in LAYER_ACTIONS"
             :key="action.value"
@@ -125,10 +186,7 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
           >
             <span :class="action.icon" />
           </button>
-        </div>
-
-        <h4 class="studio-group__title">排列</h4>
-        <div class="studio-btn-row">
+          <div class="studio-quick-bar__sep" />
           <button
             v-for="action in ALIGN_ACTIONS"
             :key="action.mode"
@@ -139,8 +197,6 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
           >
             <span :class="action.icon" />
           </button>
-        </div>
-        <div class="studio-btn-row">
           <button
             v-for="action in DISTRIBUTE_ACTIONS"
             :key="action.axis"
@@ -158,10 +214,6 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
         <StylePanel />
       </template>
 
-      <!--
-        未选中时右面板是「画布属性」的位置（Figma 行为）：
-        背景与网格吸附都属于文档/画布级设置，没有选中对象时才该出现
-      -->
       <BackgroundPanel v-else />
     </div>
   </aside>

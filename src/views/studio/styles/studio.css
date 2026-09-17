@@ -19,8 +19,9 @@
 .studio-home {
   /* ===== 尺寸令牌（文档 06 §4.2）===== */
   --studio-topbar-h: 48px;
-  --studio-panel-w: 240px;
-  --studio-panel-w-collapsed: 48px;
+  --studio-panel-w: 260px;
+  /* 折叠后只剩 rail（40px），不要再加空气 —— 多出的宽度会让折叠态显得「没折干净」 */
+  --studio-panel-w-collapsed: 40px;
   --studio-statusbar-h: 32px;
   --studio-rail-w: 40px;
   --studio-row-h: 28px;
@@ -244,6 +245,190 @@
 }
 
 /* ============================================================
+   中部工具条（自 miro-whiteboard 迁移：34px 按钮 → 28px 适配顶栏 40px，
+   pill 分组 + active 高亮 + has-menu 三角，快捷键见 TOOL_SHORTCUTS）
+   ============================================================ */
+.studio-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+}
+
+.studio-toolbar__group {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--st-bg-hover);
+  border-radius: var(--studio-radius-md);
+}
+
+.studio-toolbar__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 5px 0;
+  background: var(--st-border-strong);
+}
+
+.studio-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-tool:hover {
+  color: var(--st-text);
+  background: var(--st-bg-active);
+}
+
+.studio-tool.is-active {
+  color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
+/* 有弹出菜单的工具：右下角小三角（与 miro 的 has-menu 一致） */
+.studio-tool.has-menu::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* 图形弹出菜单：16 形状 4 列 grid + 「其他 → 插入表格」行 */
+.studio-tool-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: var(--st-z-pop, 60);
+  width: 272px;
+  padding: 8px;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-lg);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.12),
+    0 2px 8px rgb(0 0 0 / 0.08);
+  transform: translateX(-50%);
+}
+
+.studio-tool-menu__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.studio-tool-menu__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 52px;
+  font-size: 11px;
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-tool-menu__cell u {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+}
+
+.studio-tool-menu__cell:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.studio-tool-menu__cell.is-on {
+  color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
+.studio-tool-menu__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-3);
+  border-top: 1px solid var(--st-border);
+}
+
+.studio-tool-menu__chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+}
+
+.studio-tool-menu__chip:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+/* pen / connector 的矢量渲染（DomNode 内 SVG），铺满节点框避免溢出 */
+.studio-node__vector {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 白板参数化形状：SVG 作为底色层，文本渲染在其上（同一 flex 容器内后出现的元素在上层） */
+.studio-node__shape {
+  position: absolute;
+  inset: 0;
+}
+
+.studio-node__body.is-shape .studio-node__text {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  text-align: center;
+  word-break: break-word;
+}
+
+/* ============================================================
    主体三栏
    ============================================================ */
 
@@ -264,19 +449,25 @@
 }
 
 .studio-panel--left {
+  flex-direction: row;
   border-right: 1px solid var(--st-border);
+  /* 左面板总宽 = 内容区（与右面板等宽）+ rail，保证两边内容区宽度一致 */
+  width: calc(var(--studio-panel-w) + var(--studio-rail-w));
 }
 
 .studio-panel--right {
   border-left: 1px solid var(--st-border);
 }
 
-/* 折叠后只留图标栏；内容整体隐藏，避免出现被压扁的半截面板 */
+/* 折叠后只留 rail；内容区整体隐藏，避免出现被压扁的半截面板。
+   折叠按钮在 rail 上（见 .studio-rail__collapse），内容消失后仍有出口。
+   左面板的内容在 .studio-panel__main 里，右面板没有 __main、直接用 __content，
+   两条都要隐藏 —— 只藏其中一条会造成「折叠了还有半截面板露出来」 */
 .studio-panel.is-collapsed {
   width: var(--studio-panel-w-collapsed);
 }
 
-.studio-panel.is-collapsed .studio-panel__title,
+.studio-panel.is-collapsed .studio-panel__main,
 .studio-panel.is-collapsed .studio-panel__content {
   display: none;
 }
@@ -286,7 +477,7 @@
   flex: none;
   align-items: center;
   height: 40px;
-  padding: 0 4px 0 8px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--st-border);
 }
 
@@ -299,7 +490,63 @@
   white-space: nowrap;
 }
 
-/* 面板内的图标竖栏（Figma 的 rail） */
+/* 右面板专用头：折叠按钮在右侧 */
+.studio-panel--right .studio-panel__head {
+  justify-content: space-between;
+}
+
+.studio-panel__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 快速操作栏：紧贴面板顶部，图标排成一行，带分隔线 */
+.studio-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--st-border);
+}
+
+.studio-quick-bar__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 3px;
+  background: var(--st-border);
+}
+
+/* 圆角四向网格：2x2 排列 */
+.studio-radius-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+
+.studio-radius-grid .studio-input--num {
+  flex: none;
+  width: 100%;
+}
+
+/* 文本属性行：紧凑排列 */
+.studio-text-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.studio-text-row .studio-icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+/* 面板内的图标竖栏（Figma 的 rail）：独立于内容区常驻，
+   折叠时面板只剩这一条，因此折叠/展开按钮必须沉底放在这里 */
 .studio-rail {
   display: flex;
   flex: none;
@@ -307,15 +554,29 @@
   gap: 2px;
   align-items: center;
   width: var(--studio-rail-w);
-  padding: 4px 0;
+  padding: 8px 0;
   border-right: 1px solid var(--st-border);
 }
 
-/* 面板主体：竖向 rail + 内容区 */
-.studio-panel__body {
+.studio-rail__spacer {
+  flex: 1 1 auto;
+}
+
+/* 折叠按钮：展开态箭头朝左，折叠后旋转 180° 朝右，语义可见 */
+.studio-rail__collapse {
+  transition: transform 0.16s ease;
+}
+
+.studio-rail__collapse.is-rotated {
+  transform: rotate(180deg);
+}
+
+/* 面板主体：rail 旁的横向内容区 */
+.studio-panel__main {
   display: flex;
   flex: 1 1 auto;
-  min-height: 0;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .studio-panel__content {
@@ -719,62 +980,174 @@
    M4：素材面板与 DOM 画布
    ============================================================ */
 
+/* 搜索框：图标 + 输入框一体，focus 时描边高亮（Figma 式输入） */
 .studio-search {
-  width: 100%;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
   height: 28px;
-  margin-bottom: 8px;
+  margin: 10px 12px 8px;
   padding: 0 8px;
-  font-family: var(--st-font);
-  font-size: var(--st-font-size-sm);
-  color: var(--st-text);
-  background-color: var(--st-bg);
   border: 1px solid var(--st-border);
   border-radius: var(--studio-radius-sm);
-  outline: none;
+  background-color: var(--st-bg);
+  transition: border-color 0.12s ease;
 }
 
-.studio-search:focus {
+.studio-search:focus-within {
   border-color: var(--st-accent);
 }
 
-.studio-materials {
-  margin-bottom: 12px;
+.studio-search__icon {
+  flex: none;
+  font-size: 14px;
+  color: var(--st-text-3);
 }
 
+.studio-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-family: var(--st-font);
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  border: none;
+  background: transparent;
+  outline: none;
+}
+
+/* 搜索框的清除按钮颜色弱化，避免系统默认高亮抢视觉 */
+.studio-search__input::-webkit-search-cancel-button {
+  opacity: 0.4;
+}
+
+.studio-materials {
+  margin-bottom: 2px;
+}
+
+/* 分类标题 = 整行的折叠按钮：chevron + 名称 + 数量，
+   可点击折叠整组，hover 有浅灰底，视觉上比纯文字标题更「可交互」 */
 .studio-materials__title {
-  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: calc(100% - 8px);
+  height: 26px;
+  margin: 0 4px;
+  padding: 0 6px;
+  font-family: var(--st-font);
   font-size: var(--st-font-size-xs);
   font-weight: 600;
   color: var(--st-text-2);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-materials__title:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.studio-materials__chevron {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: 12px;
+  transition: transform 0.12s ease;
+}
+
+/* 折叠态箭头朝右，展开态朝下（Figma 的分组惯例） */
+.studio-materials.is-collapsed .studio-materials__chevron {
+  transform: rotate(90deg);
+}
+
+.studio-materials__label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 数量徽标：灰字小号，让用户一眼看出这组还有多少 */
+.studio-materials__count {
+  flex: none;
+  min-width: 16px;
+  font-weight: 400;
+  color: var(--st-text-3);
+  text-align: right;
 }
 
 .studio-materials__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  padding: 4px 10px 12px;
 }
 
+/* 折叠时整组隐藏 */
+.studio-materials.is-collapsed .studio-materials__grid {
+  display: none;
+}
+
+/* 素材卡片：无边框、浅灰 hover、图标 hover 变主色（Figma 资产面板的行式卡片） */
 .studio-material-card {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 8px;
+  gap: 8px;
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
   font-family: var(--st-font);
   font-size: var(--st-font-size-sm);
   color: var(--st-text);
+  text-align: left;
   background-color: var(--st-bg);
   border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
+  border-radius: var(--studio-radius-md);
   cursor: grab;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .studio-material-card:hover {
   background-color: var(--st-bg-hover);
+  border-color: var(--st-border-strong);
+}
+
+/* 素材图标：UnoCSS 静态扫描后可能丢尺寸，显式指定宽高 */
+.studio-material-card > [class*="i-lucide"] {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.studio-material-card:hover .studio-material-card__icon {
+  color: var(--st-accent);
 }
 
 .studio-material-card:active {
   cursor: grabbing;
+}
+
+.studio-material-card__icon {
+  flex: none;
+  font-size: 16px;
+  color: var(--st-text-2);
+  transition: color 0.12s ease;
 }
 
 .studio-material-card__label {
@@ -789,6 +1162,22 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* 空格键临时平移（Figma 行为）：按住空格光标变抓手，左键拖动画布；
+   !important 覆盖节点上的 es-drager 光标，保证整画布统一。
+   is-space-pan = 空格按住（grab）；is-panning = 拖拽进行中（grabbing），
+   二者独立：空格拖动中松开空格，光标保持 grabbing 直到松手。 */
+.studio-viewport.is-space-pan,
+.studio-viewport.is-space-pan .studio-world,
+.studio-viewport.is-space-pan .studio-node {
+  cursor: grab !important;
+}
+
+.studio-viewport.is-panning,
+.studio-viewport.is-panning .studio-world,
+.studio-viewport.is-panning .studio-node {
+  cursor: grabbing !important;
 }
 
 /* 世界层必须是 positioned：es-drager 的 boundary 依赖 offsetParent，
@@ -825,6 +1214,26 @@
   white-space: nowrap;
 }
 
+/* 双击编辑浮层：铺满节点、透明底（能看到形状路径）、继承文本样式 */
+.studio-node__editor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  outline: 1px solid var(--st-accent);
+  border-radius: inherit;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* 选中态用 outline 而不是 border：border 改变盒模型，拖拽期会每帧触发重排 */
 .studio-node.is-selected .studio-node__body {
   outline: 1px solid var(--st-accent);
@@ -851,37 +1260,62 @@
   outline: 1px dashed var(--st-accent);
 }
 
-/* 右面板的分组标题与按钮行（M4：锁定 / 隐藏 / 层级） */
-.studio-group__title {
-  margin: 0 0 6px;
-  font-size: var(--st-font-size-xs);
-  font-weight: 600;
-  color: var(--st-text-2);
+/* ============================================================
+   右面板属性面板 —— Figma UI3 风格重构
+   ============================================================ */
+
+/* 面板内容区统一内边距，让内容与边缘有呼吸感 */
+.studio-panel__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 12px;
 }
 
+/* 分组标题：Figma 式粗体大写标签 + 充足上边距 */
+.studio-group__title {
+  margin: 18px 0 8px;
+  font-size: var(--st-font-size-sm);
+  font-weight: 600;
+  color: var(--st-text);
+  letter-spacing: 0.2px;
+}
+
+.studio-group__title:first-child {
+  margin-top: 0;
+}
+
+/* 按钮行：gap 加大，让 pill 按钮之间有足够空气 */
 .studio-btn-row {
   display: flex;
-  gap: 4px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
-/* 带文字的开关按钮。is-active 表示「当前已处于该状态」 */
+/* Pill 开关按钮：Figma 风格，圆角更大，hover/active 更明显 */
 .studio-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
   font-family: var(--st-font);
   font-size: var(--st-font-size-sm);
   color: var(--st-text);
   background-color: var(--st-bg);
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
+  border: 1px solid var(--st-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .studio-chip:hover {
   background-color: var(--st-bg-hover);
+  border-color: var(--st-border-strong);
 }
 
 .studio-chip.is-active {
@@ -890,8 +1324,17 @@
   background-color: var(--st-accent-weak);
 }
 
+.studio-chip:disabled,
+.studio-chip:disabled:hover {
+  color: var(--st-text-3);
+  cursor: not-allowed;
+  background-color: transparent;
+  border-color: var(--st-border);
+}
+
+/* 提示文字 */
 .studio-panel__hint {
-  margin: 0;
+  margin: 0 0 12px;
   font-size: var(--st-font-size-xs);
   line-height: 1.6;
   color: var(--st-text-3);
@@ -924,18 +1367,55 @@
    属性面板控件（M6）
    ============================================================ */
 
-/* 一行属性：左侧固定宽标签 + 右侧自适应控件。行高固定，避免不同控件把面板撑得一高一低 */
+/* ============================================================
+   属性行：Figma 风格标签 + 控件组
+   ============================================================ */
+
 .studio-prop {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: var(--studio-row-h);
-  margin-bottom: 4px;
+  gap: 8px;
+  min-height: 30px;
+  margin-bottom: 6px;
+}
+
+/* Figma 式双列字段（X/Y、宽/高）：label 在上、输入在下，避免两列并排时溢出 */
+.studio-prop--duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 6px;
+}
+
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.studio-field .studio-prop__label {
+  flex: none;
+  font-size: var(--st-font-size-xs);
+  font-weight: 500;
+  color: var(--st-text-3);
+  line-height: 1;
+}
+
+.studio-field .studio-input--num {
+  flex: none;
+  width: 100%;
+}
+
+.studio-field__action {
+  align-self: end;
 }
 
 .studio-prop__label {
-  flex: 0 0 52px;
+  flex: 0 0 56px;
   font-size: var(--st-font-size-xs);
+  font-weight: 500;
   color: var(--st-text-2);
 }
 
@@ -943,51 +1423,68 @@
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
 }
+
+/* ============================================================
+   输入控件：更大的圆角、更柔和的边框、focus 高亮
+   ============================================================ */
 
 .studio-input,
 .studio-select {
   width: 100%;
   min-width: 0;
-  height: 24px;
-  padding: 0 6px;
+  height: 28px;
+  padding: 0 8px;
   font-family: inherit;
   font-size: var(--st-font-size-sm);
   color: var(--st-text);
   background-color: var(--st-bg);
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
   outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .studio-input:focus,
 .studio-select:focus {
   border-color: var(--st-accent);
+  box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
-/* 数值输入配滑块时只占固定宽度，剩下的留给滑块 */
 .studio-input--num {
-  flex: 0 0 56px;
+  flex: 0 0 60px;
   text-align: center;
 }
 
-/* 滑块用 accent-color 而不是自定义 thumb：颜色跟随 --st-accent，
-   换主题时不需要再维护一套伪元素样式 */
+/* Text 属性面板的文本内容输入框：textarea 不受单行 28px 高度限制 */
+.studio-text-content {
+  height: auto;
+  min-height: 56px;
+  padding: 6px 8px;
+  resize: vertical;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+/* 滑块 */
 .studio-range {
   flex: 1 1 auto;
   min-width: 0;
-  height: 24px;
+  height: 28px;
   accent-color: var(--st-accent);
 }
 
-/* 色板：固定 8 列，色块等大。用 grid 而不是 flex-wrap，
-   行末不足 8 个时不会被拉伸成不同宽度 */
+/* ============================================================
+   色板与取色器
+   ============================================================ */
+
 .studio-swatches {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
-  margin-bottom: 6px;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 
 .studio-swatch {
@@ -997,6 +1494,11 @@
   border: 1px solid var(--st-border);
   border-radius: var(--studio-radius-sm);
   cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.studio-swatch:hover {
+  transform: scale(1.08);
 }
 
 .studio-swatch.is-active {
@@ -1004,19 +1506,22 @@
   outline-offset: -2px;
 }
 
-/* 当前颜色块：同时是原生取色器的触发区 */
+/* 当前颜色触发块 */
 .studio-color-trigger {
   position: relative;
-  flex: 0 0 24px;
-  height: 24px;
+  flex: 0 0 28px;
+  height: 28px;
   overflow: hidden;
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
   cursor: pointer;
+  transition: box-shadow 0.12s ease;
 }
 
-/* 原生取色器铺满整个色块并透明：既保留了系统取色面板，
-   又不必为它单独留一个突兀的 input */
+.studio-color-trigger:hover {
+  box-shadow: 0 0 0 2px var(--st-accent-weak);
+}
+
 .studio-color-trigger input {
   position: absolute;
   inset: 0;
@@ -1028,23 +1533,25 @@
   cursor: pointer;
 }
 
-/* 渐变预览条：色标就画在这条上，点击条上任意位置新增一个色标 */
+/* ============================================================
+   渐变编辑器
+   ============================================================ */
+
 .studio-gradient__bar {
   position: relative;
-  height: 22px;
-  margin-bottom: 8px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--studio-radius-sm);
+  height: 24px;
+  margin-bottom: 10px;
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
   cursor: copy;
 }
 
-/* 色标手柄：2px 白边保证在深色与浅色渐变上都看得见 */
 .studio-gradient__stop {
   position: absolute;
-  top: -3px;
-  width: 12px;
-  height: 28px;
-  margin-left: -6px;
+  top: -4px;
+  width: 14px;
+  height: 32px;
+  margin-left: -7px;
   padding: 0;
   background: transparent;
   border: none;
@@ -1053,38 +1560,102 @@
 
 .studio-gradient__stop::after {
   display: block;
-  width: 12px;
-  height: 12px;
-  margin-top: 8px;
+  width: 14px;
+  height: 14px;
+  margin-top: 9px;
   content: '';
   background: inherit;
   border: 2px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
 }
 
 .studio-gradient__stop.is-active::after {
   border-color: var(--st-accent);
+  box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
-/* 渐变色标列表：一行一个，便于用键盘精确调位置 */
 .studio-stop-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
-/* 背景类型选择：6 个类型挤在一行会换行错位，用 grid 两列 */
+/* ============================================================
+   背景类型与作用域
+   ============================================================ */
+
 .studio-bg-types {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
-/* 作用域切换（本页 / 全部页）用文字按钮，比图标更好认出语义 */
 .studio-scope {
   display: flex;
-  gap: 4px;
-  margin-bottom: 6px;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+/* ============================================================
+   下拉菜单（面板显隐菜单）
+   ============================================================ */
+
+.studio-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--st-z-pop, 60);
+  min-width: 200px;
+  padding: 6px;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.12),
+    0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.studio-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  cursor: pointer;
+  border-radius: var(--studio-radius-sm);
+  transition: background-color 0.12s ease;
+}
+
+.studio-dropdown__item:hover {
+  background: var(--st-bg-hover);
+}
+
+.studio-dropdown__item input[type="checkbox"] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--st-accent);
+}
+
+.studio-dropdown__item span:first-of-type {
+  flex: 1 1 auto;
+}
+
+.studio-shortcut {
+  flex: none;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 顶栏分隔线 */
+.studio-topbar__sep {
+  width: 1px;
+  height: 20px;
+  background: var(--st-border);
 }

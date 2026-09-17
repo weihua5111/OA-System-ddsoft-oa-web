@@ -412,6 +412,46 @@ export const MATERIALS: MaterialItem[] = [
     { category: 'whiteboard', name: 'shapeDocument', label: '文档', icon: 'i-lucide-file-text', type: 'shapeDocument' },
     { width: 120, height: 140 },
     { style: { fill: { type: 'solid', color: '#f8fafc', opacity: 1 }, stroke: { color: '#334155', width: 2 } } }
+  ),
+  // 工具条图形菜单的其余形状（2026-09-17 补齐）：菜单里有 16 个形状可选，
+  // 若画布上创建时找不到素材会静默失败，这 4 个必须与菜单一一对应
+  item(
+    { category: 'whiteboard', name: 'shapeCross', label: '十字', icon: 'i-lucide-x', type: 'shapeCross' },
+    { width: 100, height: 100 },
+    { style: { fill: { type: 'solid', color: '#fef2f2', opacity: 1 }, stroke: { color: '#b91c1c', width: 2 } } }
+  ),
+  item(
+    {
+      category: 'whiteboard',
+      name: 'shapeTerminator',
+      label: '起止框',
+      icon: 'i-lucide-git-commit',
+      type: 'shapeTerminator'
+    },
+    { width: 140, height: 70 },
+    { style: { fill: { type: 'solid', color: '#eff6ff', opacity: 1 }, stroke: { color: '#1d4ed8', width: 2 } } }
+  ),
+  item(
+    {
+      category: 'whiteboard',
+      name: 'shapeParallelogram',
+      label: '平行四边形',
+      icon: 'i-lucide-stretch-horizontal',
+      type: 'shapeParallelogram'
+    },
+    { width: 150, height: 90 },
+    { style: { fill: { type: 'solid', color: '#f0fdf4', opacity: 1 }, stroke: { color: '#15803d', width: 2 } } }
+  ),
+  item(
+    {
+      category: 'whiteboard',
+      name: 'shapeCallout',
+      label: '对话气泡',
+      icon: 'i-lucide-message-square',
+      type: 'shapeCallout'
+    },
+    { width: 140, height: 90 },
+    { style: { fill: { type: 'solid', color: '#faf5ff', opacity: 1 }, stroke: { color: '#7e22ce', width: 2 } } }
   )
 ];
 

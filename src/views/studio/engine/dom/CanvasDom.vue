@@ -22,13 +22,21 @@
  */
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useDocumentStore, usePrefsStore, useSelectionStore, useTransientStore, useViewportStore } from '../../stores';
+import {
+  useDocumentStore,
+  usePrefsStore,
+  useSelectionStore,
+  useToolStore,
+  useTransientStore,
+  useViewportStore
+} from '../../stores';
+import { SHAPE_TO_COMPONENT } from '../../stores/tool';
 import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { useBatchDrag } from '../../composables/useBatchDrag';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import { useSnapEngine } from '../../composables/useSnapEngine';
 import { useMarquee } from '../../composables/useMarquee';
-import { clampToCanvas } from '../../core/coords';
+import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
 import { boxRect, rectContainsPoint } from '../../core/geometry';
 import { inferResizeSide } from '../../core/snap';
@@ -39,7 +47,7 @@ import type { ComponentSchema, NodeBox } from '../../types/schema';
 import CanvasBackground from './CanvasBackground.vue';
 import DomNode from './DomNode.vue';
 import OverlayCanvas from './OverlayCanvas.vue';
-import { drawGaps, drawGrid, drawGuides, drawMarquee } from './overlayPainter';
+import { drawGaps, drawGrid, drawGuides, drawLaser, drawMarquee, drawPolyline } from './overlayPainter';
 import type { OverlayPalette } from './overlayPainter';
 
 defineOptions({ name: 'StudioCanvasDom' });
@@ -49,6 +57,7 @@ const viewport = useViewportStore();
 const selection = useSelectionStore();
 const prefs = usePrefsStore();
 const transient = useTransientStore();
+const tool = useToolStore();
 
 const viewportEl = ref<HTMLElement | null>(null);
 const overlayRef = ref<InstanceType<typeof OverlayCanvas> | null>(null);
@@ -292,6 +301,9 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   drawMarquee(target, marquee.rect.value);
   drawGuides(target, snap.frame.lines);
   drawGaps(target, snap.frame.gaps);
+  // 工具预览与激光轨迹压在最上层：它们是最临时的反馈，不该被参考线盖住
+  if (drawing) drawPolyline(target, drawing.pts, palette.marquee, 2);
+  if (laserPts.length > 1) drawLaser(target, laserPts);
 }
 
 // 框选区域、视图变化与网格偏好都要重画覆盖层。参考线变化由 useSnapEngine 的
@@ -331,36 +343,291 @@ let panning = false;
 let panStart = { x: 0, y: 0 };
 
 /**
+ * 空格键临时平移（Figma 行为：按住空格光标变抓手，左键拖动画布）。
+ * keydown 挂在 window 上，不依赖画布焦点；检测到输入类元素聚焦时让位，
+ * 避免「双击编辑文本时按空格」误触发平移。
+ */
+let spaceDown = false;
+
+/** 焦点是否在可编辑元素上（输入框 / 文本域 / contenteditable） */
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.code !== 'Space') return;
+  // 正在编辑文本时，空格是正常输入字符，不进入平移态
+  if (isEditableTarget(event.target)) return;
+  if (!spaceDown) {
+    spaceDown = true;
+    // 阻止空格滚动页面 / 激活聚焦按钮等浏览器默认行为
+    event.preventDefault();
+    viewportEl.value?.classList.add('is-space-pan');
+  }
+}
+
+function handleKeyUp(event: KeyboardEvent) {
+  if (event.code !== 'Space') return;
+  spaceDown = false;
+  viewportEl.value?.classList.remove('is-space-pan');
+}
+
+/** 窗口失焦时清空空格态，避免切走再切回时空格被「卡住」 */
+function handleWindowBlur() {
+  spaceDown = false;
+  viewportEl.value?.classList.remove('is-space-pan');
+}
+
+/**
+ * 空格平移必须在捕获阶段拦截左键按下：
+ * 节点上的 es-drager 绑定在子元素（冒泡阶段先于父级触发），
+ * 若等模板上的 @pointerdown 冒泡到视口再处理，节点拖拽已经启动了。
+ */
+function onCanvasPointerDownCapture(event: PointerEvent) {
+  if (event.button !== 0 || !spaceDown) return;
+  event.preventDefault();
+  event.stopPropagation();
+  panning = true;
+  panStart = { x: event.clientX, y: event.clientY };
+  viewportEl.value?.classList.add('is-panning');
+  window.addEventListener('pointermove', onPanMove);
+  window.addEventListener('pointerup', onPanEnd);
+}
+
+/**
  * 本次按下是否落在空白处。
  * 用来区分「点空白」与「点组件」：只有前者才在松手时清空选中，
  * 否则点一下组件就会把刚选中的对象清掉。
  */
 let downOnEmpty = false;
 
+/** 本次按下时的世界坐标。创建类工具用它决定新节点的落点 */
+let downWorld: Point = { x: 0, y: 0 };
+
 function isBackground(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target === viewportEl.value || target.classList.contains('studio-world');
 }
 
+/** 事件客户端坐标 → 画布世界坐标（所有工具行为的落点都从这里取） */
+function eventWorld(event: PointerEvent): Point {
+  const el = viewportEl.value;
+  if (!el) return { x: 0, y: 0 };
+  const rect = el.getBoundingClientRect();
+  return clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+}
+
+/** 从顶层往下找首个命中（非隐藏、非锁定）的节点。橡皮的点击删除用它 */
+function hitTopNode(world: Point): ComponentSchema | null {
+  const nodes = document.orderedComponents;
+  for (let i = nodes.length - 1; i >= 0; i -= 1) {
+    const node = nodes[i];
+    if (!node.hidden && !node.locked && rectContainsPoint(boxRect(node), world)) return node;
+  }
+  return null;
+}
+
+// ============================================================
+// 工具行为（从 miro-whiteboard 迁移的 13 工具，2026-09-17）
+// ============================================================
+
+/**
+ * 创建类工具 → 素材 key。
+ * 素材注册表（materials/）与图形子类型共用同一套命名，shape 走 SHAPE_TO_COMPONENT 映射。
+ * 返回 null 表示当前工具不是「点击放置」类（select / hand / eraser / laser / pen / connector）。
+ */
+function materialKeyForTool(): string | null {
+  switch (tool.tool) {
+    case 'sticky':
+      return 'whiteboard.sticky';
+    case 'text':
+      return 'basic.text';
+    case 'shape':
+      return `whiteboard.${SHAPE_TO_COMPONENT[tool.shape]}`;
+    case 'table':
+      return 'layout.table';
+    case 'frame':
+      return 'layout.frame';
+    case 'image':
+      return 'basic.image';
+    case 'comment':
+      return 'whiteboard.comment';
+    default:
+      return null;
+  }
+}
+
+/**
+ * 点击空白处放置一个素材节点（默认尺寸、以落点为中心）。
+ * 返回 true 表示已创建并选中。素材缺失（如尚未注册的形状）时返回 false，
+ * 调用方按「未创建」处理（保留原有「点空白清空选中」的行为）。
+ */
+function placeFromTool(world: Point): boolean {
+  const key = materialKeyForTool();
+  if (!key) return false;
+  const material = getMaterial(key);
+  if (!material) return false;
+  const size = material.defaultSize;
+  const rect = clampToCanvas(
+    { left: world.x - size.width / 2, top: world.y - size.height / 2, width: size.width, height: size.height },
+    canvasSize.value
+  );
+  const node = material.create(rect.left, rect.top);
+  document.addComponent(node);
+  selection.select(node.id);
+  return true;
+}
+
+/**
+ * 画笔 / 连线的拖拽绘制会话。
+ * kind 决定提交语义：pen 提交折线 points，connector 提交首尾两点连线。
+ */
+let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
+
+function onDrawMove(event: PointerEvent) {
+  if (!drawing) return;
+  drawing.pts.push(eventWorld(event));
+  overlayRef.value?.requestDraw();
+}
+
+function onDrawEnd() {
+  window.removeEventListener('pointermove', onDrawMove);
+  window.removeEventListener('pointerup', onDrawEnd);
+  if (!drawing) return;
+  const draft = drawing;
+  drawing = null;
+  overlayRef.value?.requestDraw();
+  commitDrawing(draft);
+}
+
+function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
+  const pts = draft.pts;
+  if (pts.length < 2) return;
+  // 起终点几乎重合视为误点击（拖拽轨迹至少要有肉眼可见的跨度），丢弃
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  if (Math.hypot(last.x - first.x, last.y - first.y) < 4) return;
+
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const p of pts) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+
+  const rect = clampToCanvas(
+    {
+      left: Math.floor(minX),
+      top: Math.floor(minY),
+      width: Math.max(1, Math.ceil(maxX - minX)),
+      height: Math.max(1, Math.ceil(maxY - minY))
+    },
+    canvasSize.value
+  );
+
+  // 以素材工厂为基座：id 前缀、默认样式、style 字段与左面板拖入的画笔/连线完全一致，
+  // 只有几何与轨迹被覆盖成用户刚画的内容
+  const material = getMaterial(draft.kind === 'pen' ? 'whiteboard.pen' : 'whiteboard.connector');
+  if (!material) return;
+  const node = material.create(rect.left, rect.top);
+  node.width = rect.width;
+  node.height = rect.height;
+  if (draft.kind === 'pen') {
+    node.points = pts.flatMap(p => [Math.round(p.x - rect.left), Math.round(p.y - rect.top)]);
+  } else if (draft.kind === 'connector') {
+    node.from = { x: Math.round(first.x - rect.left), y: Math.round(first.y - rect.top) };
+    node.to = { x: Math.round(last.x - rect.left), y: Math.round(last.y - rect.top) };
+  }
+  document.addComponent(node);
+  selection.select(node.id);
+}
+
+/**
+ * 激光笔轨迹（屏幕局部坐标）与淡出定时器。
+ * 轨迹画在覆盖层上（drawLaser），850ms 无新点则整段清空 —— 与 miro 的激光衰减一致。
+ */
+const laserPts: Point[] = [];
+let laserTimer: number | null = null;
+
+function handleViewportMove(event: PointerEvent) {
+  // 空格平移期间不收集激光轨迹（Figma：平移与绘制互斥）
+  if (spaceDown) return;
+  if (tool.tool !== 'laser') return;
+  // 按住左键才画（与 miro 的 downLaser 只在按下时收集一致），松手即停
+  if ((event.buttons & 1) === 0) return;
+  const el = viewportEl.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  laserPts.push({ x: event.clientX - rect.left, y: event.clientY - rect.top });
+  if (laserPts.length > 60) laserPts.shift();
+  overlayRef.value?.requestDraw();
+
+  // 重置淡出计时：连续挥动时轨迹不断，停顿 850ms 后整体消失
+  if (laserTimer !== null) window.clearTimeout(laserTimer);
+  laserTimer = window.setTimeout(() => {
+    laserTimer = null;
+    laserPts.length = 0;
+    overlayRef.value?.requestDraw();
+  }, 850);
+}
+
 function onPointerDown(event: PointerEvent) {
-  if (event.button === 1) {
+  // 中键一贯是平移；左键在手型工具下也平移（miro 的手型 = 左键拖画布）
+  if (event.button === 1 || (event.button === 0 && tool.tool === 'hand')) {
     event.preventDefault();
     panning = true;
     panStart = { x: event.clientX, y: event.clientY };
+    viewportEl.value?.classList.add('is-panning');
     window.addEventListener('pointermove', onPanMove);
     window.addEventListener('pointerup', onPanEnd);
     return;
   }
   if (event.button !== 0) return;
+
   downOnEmpty = isBackground(event.target);
+  downWorld = eventWorld(event);
+
+  // 橡皮：点中节点即删除（锁定节点不受影响）。命中后不再进框选，
+  // 否则一次点击会同时完成「删除」和「启动 marquee」两件事
+  if (tool.tool === 'eraser') {
+    const hit = hitTopNode(downWorld);
+    if (hit) {
+      selection.clear();
+      document.removeComponents([hit.id]);
+      return;
+    }
+    marquee.onPointerDown(event);
+    return;
+  }
+
+  // 画笔 / 连线：只在空白处起笔（画到节点上 = 触发既有选择/拖拽逻辑）
+  if ((tool.tool === 'pen' || tool.tool === 'connector') && downOnEmpty) {
+    drawing = { kind: tool.tool, pts: [downWorld] };
+    window.addEventListener('pointermove', onDrawMove);
+    window.addEventListener('pointerup', onDrawEnd);
+    event.preventDefault();
+    return;
+  }
+
   marquee.onPointerDown(event);
 }
 
 function onPointerUp(event: PointerEvent) {
   if (event.button !== 0 || !downOnEmpty) return;
   downOnEmpty = false;
-  // 没有产生框选区域 = 只是点了一下空白。Shift 时保留选中（用户正在加选）
-  if (!marquee.rect.value && !event.shiftKey) selection.clear();
+  // 没有产生框选区域 = 只是点了一下空白。
+  // Shift 时保留选中（用户正在加选）；否则创建类工具在此放置节点，
+  // 非创建类工具维持原行为（清空选中）。
+  if (!marquee.rect.value && !event.shiftKey) {
+    const created = placeFromTool(downWorld);
+    if (!created) selection.clear();
+  }
 }
 
 function onPanMove(event: PointerEvent) {
@@ -371,6 +638,7 @@ function onPanMove(event: PointerEvent) {
 
 function onPanEnd() {
   panning = false;
+  viewportEl.value?.classList.remove('is-panning');
   window.removeEventListener('pointermove', onPanMove);
   window.removeEventListener('pointerup', onPanEnd);
 }
@@ -385,6 +653,14 @@ onMounted(() => {
   const el = viewportEl.value;
   if (!el) return;
   el.addEventListener('wheel', handleWheel, { passive: false });
+  // 空格平移：捕获阶段拦截左键（必须在 es-drager 之前），见 onCanvasPointerDownCapture
+  el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
+  // 激光笔的轨迹收集挂在意指移动事件上：它不依赖按下（指针按下与否只决定是否画）
+  el.addEventListener('pointermove', handleViewportMove);
+  // 空格键临时平移：window 级监听保证画布未聚焦时也能响应
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('blur', handleWindowBlur);
 
   // 视口尺寸变化要同步给 store：顶栏缩放按钮以视口中心为锚点，依赖这份尺寸。
   // 用 ResizeObserver 而不是 window.resize —— 面板折叠也会改变画布宽度，那时窗口尺寸没变。
@@ -399,10 +675,17 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   viewportEl.value?.removeEventListener('wheel', handleWheel);
+  viewportEl.value?.removeEventListener('pointerdown', onCanvasPointerDownCapture, true);
+  viewportEl.value?.removeEventListener('pointermove', handleViewportMove);
+  window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keyup', handleKeyUp);
+  window.removeEventListener('blur', handleWindowBlur);
   resizeObserver?.disconnect();
   resizeObserver = null;
   window.removeEventListener('pointermove', onPanMove);
   window.removeEventListener('pointerup', onPanEnd);
+  window.removeEventListener('pointermove', onDrawMove);
+  window.removeEventListener('pointerup', onDrawEnd);
 });
 </script>
 

@@ -433,6 +433,30 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 批量设置节点类型专属属性（props 里的 text / placeholder / title 等）。
+   *
+   * 与 setNodeField 的区别：setNodeField 写 schema 顶层标量字段（radius/opacity/name），
+   * 这里写 `node.props` 对象内部。用「合并」而不是「覆盖」，与 setNodeStyle 同理由。
+   * 双击内联编辑文本就走这条路：setNodeProps([id], { text: value })。
+   */
+  function setNodeProps(ids: string[], patch: Record<string, unknown>) {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const clean = withoutUndefined(patch);
+    if (Object.keys(clean).length === 0) return;
+
+    const target = new Set(ids);
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id)) {
+        node.props = { ...node.props, ...clean };
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
    * 编组：给选中项打同一个 groupId。
    * 只打标记、不做坐标换算 —— 编组后仍用绝对坐标，因此不影响已有的定位模型，
    * 移动整组直接复用批量移动即可（文档 04 §6.3）。
@@ -527,6 +551,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setBackground,
     setNodeStyle,
     setNodeField,
+    setNodeProps,
     moveLayer,
     groupSelected,
     ungroupSelected,

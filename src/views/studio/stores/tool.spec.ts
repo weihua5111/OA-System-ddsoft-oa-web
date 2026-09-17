@@ -1,0 +1,100 @@
+/**
+ * 工具状态 store 的单测
+ *
+ * 20260917-chenweihua
+ * 这里守四条不变式：
+ *   1. 默认 select + rect：进编辑器不切工具时点击/框选/拖拽必须可用；
+ *   2. 13 工具全部进 TOOL_GROUPS 且不重复、不漏配；
+ *   3. 16 形状 SHAPE_TO_COMPONENT 映射唯一且都落在 schema 的 shape* 系列
+ *      （工具条每个形状点击都必须能生成对应节点）；
+ *   4. 快捷键映射覆盖 13 工具（与 miro-whiteboard 的 interact.js 一致）。
+ */
+
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ComponentType } from '../types/schema';
+import { SHAPE_IDS, SHAPE_TO_COMPONENT, TOOL_GROUPS, TOOL_IDS, TOOL_SHORTCUTS, useToolStore } from './tool';
+
+/** schema 里所有 shape* 系列节点类型 */
+const SHAPE_COMPONENT_TYPES = new Set<ComponentType>([
+  'shapeRect',
+  'shapeRound',
+  'shapeEllipse',
+  'shapeTriangle',
+  'shapeDiamond',
+  'shapeHexagon',
+  'shapePentagon',
+  'shapeStar',
+  'shapeCross',
+  'shapeArrow',
+  'shapeTerminator',
+  'shapeParallelogram',
+  'shapeDocument',
+  'shapeDatabase',
+  'shapeCallout',
+  'shapeCloud'
+]);
+
+describe('stores/tool', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('默认值是 select + rect', () => {
+    const store = useToolStore();
+    expect(store.tool).toBe('select');
+    expect(store.shape).toBe('rect');
+  });
+
+  it('setTool 只切工具，不动形状子类型', () => {
+    const store = useToolStore();
+    store.pickShape('diamond');
+    store.setTool('hand');
+    expect(store.tool).toBe('hand');
+    // 切走再切回图形，沿用上次选中的形状（与 miro 双状态一致）
+    expect(store.shape).toBe('diamond');
+  });
+
+  it('pickShape 切到图形工具并记下子类型', () => {
+    const store = useToolStore();
+    store.pickShape('cloud');
+    expect(store.tool).toBe('shape');
+    expect(store.shape).toBe('cloud');
+  });
+
+  it('reset 回到默认状态', () => {
+    const store = useToolStore();
+    store.pickShape('star');
+    store.setTool('laser');
+    store.reset();
+    expect(store.tool).toBe('select');
+    expect(store.shape).toBe('rect');
+  });
+
+  it('TOOL_GROUPS 恰好覆盖 13 工具：不重复、不漏配', () => {
+    const flat = TOOL_GROUPS.flat();
+    expect(flat).toHaveLength(TOOL_IDS.length);
+    expect(new Set(flat).size).toBe(TOOL_IDS.length);
+    for (const id of TOOL_IDS) {
+      expect(flat).toContain(id);
+    }
+  });
+
+  it('SHAPE_TO_COMPONENT 16 种映射唯一且都在 schema 的 shape* 系列', () => {
+    const values = Object.values(SHAPE_TO_COMPONENT);
+    expect(values).toHaveLength(SHAPE_IDS.length);
+    expect(new Set(values).size).toBe(SHAPE_IDS.length);
+    for (const value of values) {
+      expect(SHAPE_COMPONENT_TYPES.has(value)).toBe(true);
+    }
+  });
+
+  it('TOOL_SHORTCUTS 覆盖 13 工具且快捷键不冲突', () => {
+    const mapped = Object.values(TOOL_SHORTCUTS);
+    expect(mapped).toHaveLength(TOOL_IDS.length);
+    expect(new Set(mapped).size).toBe(TOOL_IDS.length);
+    for (const id of TOOL_IDS) {
+      expect(mapped).toContain(id);
+    }
+  });
+});
