@@ -123,6 +123,20 @@ function onMoveLayer(direction: 'up' | 'down' | 'front' | 'back') {
   document.moveLayer(selectedIds(), direction);
 }
 
+/**
+ * 删除选中组件（U1：键盘 Delete / Backspace 的落点）。
+ *
+ * 调 `document.removeComponents` 删数据，再 `selection.clear()` 清掉选中态 ——
+ * 删完若不清选中集，选中 store 仍持有已不存在的 id，属性面板会读到一个空对象、
+ * 框选也会命中幽灵 id。两个动作都必须做，缺一不可。
+ */
+function onDeleteSelected() {
+  const ids = selectedIds();
+  if (ids.length === 0) return;
+  document.removeComponents(ids);
+  selection.clear();
+}
+
 // ============================================================
 // 对齐与分布（需求 P1-M3-10；快捷键 Alt + 字母）
 // ============================================================
@@ -293,6 +307,16 @@ function handleKeyDown(event: KeyboardEvent) {
   // Alt 组合键单独处理：它不带 Ctrl，若放在下面的 Ctrl 分支之后会永远走不到
   if (event.altKey && !event.ctrlKey && !event.metaKey) {
     if (selectedIds().length > 0) handleArrangeKey(event);
+    return;
+  }
+
+  // 删除选中组件：Delete / Backspace。仅在无修饰键时触发 ——
+  // Ctrl/Meta 组合（如 Ctrl+Backspace 删一词）交给系统处理，外壳不拦截；
+  // 同时 preventDefault 掉 Backspace 在旧浏览器里「后退历史」的默认行为。
+  // 注意放在 Ctrl/Meta 分支之前：带修饰键的删除一律不当作删除组件，避免误删。
+  if ((event.key === 'Delete' || event.key === 'Backspace') && !event.ctrlKey && !event.metaKey) {
+    onDeleteSelected();
+    event.preventDefault();
     return;
   }
 
