@@ -28,9 +28,9 @@ import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
+import { nodeVisualStyle } from '../../core/paint';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema } from '../../types/schema';
-import type { ComponentStyle, Paint } from '../../types/paint';
 import { nodeRegistry } from './nodeRegistry';
 
 const props = defineProps<{
@@ -129,54 +129,18 @@ const TEXTUAL_TYPES = new Set(['text', 'button', 'badge', 'tag', 'sticky', 'comm
 
 defineOptions({ name: 'StudioDomNode' });
 
-/** 填充 → CSS background。渐变转 linear-gradient，其余按纯色/透明处理 */
-function paintToBackground(paint: Paint | undefined): string {
-  if (!paint) return 'transparent';
-  if (paint.type === 'solid') return paint.color;
-  if (paint.type === 'linear') {
-    const stops = paint.stops.map(stop => `${stop.color} ${stop.pos * 100}%`).join(', ');
-    return `linear-gradient(${paint.angle}deg, ${stops})`;
-  }
-  if (paint.type === 'radial') {
-    const stops = paint.stops.map(stop => `${stop.color} ${stop.pos * 100}%`).join(', ');
-    return `radial-gradient(circle, ${stops})`;
-  }
-  if (paint.type === 'image') return `url(${paint.url}) center / ${paint.fit} no-repeat`;
-  return 'transparent';
-}
-
-/** 圆角：number 直接取，数组按 CSS 四角顺序展开 */
-function radiusToCss(radius: number | [number, number, number, number]): string {
-  return Array.isArray(radius) ? radius.map(value => `${value}px`).join(' ') : `${radius}px`;
-}
-
 /**
- * 外观样式 → 行内样式。只映射渲染所需的字段，避免把完整 style 对象塞进 DOM。
+ * 外观样式 → 行内样式。
  *
- * 写成**普通函数**而不是 computed：节点是普通对象，computed 的依赖不会因字段变化而失效，
+ * 映射本身在 `core/paint.ts`：画布背景层、缩略图、预览态都要用同一套规则，
+ * 各写一份时「组件上的渐变与画布上的渐变颜色不同」这类问题会极难定位。
+ *
+ * 这里写成**普通函数**而不是 computed：节点是普通对象，computed 的依赖不会因字段变化而失效，
  * 会一直返回第一次算出的缓存。普通函数在每次重渲染时重新执行，
- * 配合 `revision` prop 才能让"改外观"立即生效。
+ * 配合 `revision` prop 才能让「改外观」立即生效。
  */
 function visualStyle(): Record<string, string> {
-  const style: ComponentStyle = props.node.style ?? {};
-  const result: Record<string, string> = {
-    background: paintToBackground(style.fill),
-    borderRadius: radiusToCss(props.node.radius),
-    opacity: String(props.node.opacity)
-  };
-  if (style.stroke) {
-    result.border = `${style.stroke.width}px solid ${style.stroke.color}`;
-  }
-  if (style.color) result.color = style.color;
-  if (style.fontSize) result.fontSize = `${style.fontSize}px`;
-  if (style.fontWeight) result.fontWeight = String(style.fontWeight);
-  if (style.textAlign) result.textAlign = style.textAlign;
-  if (style.shadow?.length) {
-    result.boxShadow = style.shadow
-      .map(layer => `${layer.x}px ${layer.y}px ${layer.blur}px ${layer.spread}px ${layer.color}`)
-      .join(', ');
-  }
-  return result;
+  return nodeVisualStyle(props.node);
 }
 
 /** 节点文案。与 visualStyle 同理写成普通函数，保证改 props.text 后立即反映 */

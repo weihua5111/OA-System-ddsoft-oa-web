@@ -10,7 +10,7 @@
  *      否则「数据加了但界面不渲染」，而且不报错。
  */
 
-import { isReactive } from 'vue';
+import { computed, isReactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
@@ -346,5 +346,149 @@ describe('stores/document', () => {
     expect(store.currentPage).toBeNull();
     expect(store.pageRevisions).toEqual({});
     expect(store.projectRevision).toBe(0);
+  });
+
+  describe('背景（M6）', () => {
+    it('页级为 null 时继承文档背景，设了覆盖就优先用覆盖', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+
+      // 出厂文档背景是白色纯色
+      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ffffff' });
+
+      store.setBackground({ type: 'grid', size: 40, color: '#ccc', bg: '#fff' }, 'page');
+      expect(store.effectiveBackground.type).toBe('grid');
+
+      // 传 null = 恢复继承，与「设成 none」是两件事
+      store.setBackground(null, 'page');
+      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ffffff' });
+    });
+
+    it('「全部页」写文档背景，本页覆盖仍在时本页优先', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.setBackground({ type: 'solid', color: '#ff0000' }, 'page');
+
+      store.setBackground({ type: 'solid', color: '#00ff00' }, 'document');
+
+      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ff0000' });
+      store.setBackground(null, 'page');
+      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#00ff00' });
+    });
+
+    it('文档背景不接受 null，避免画布失去兜底', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+
+      store.setBackground(null, 'document');
+
+      expect(store.doc?.background).toEqual({ type: 'solid', color: '#ffffff' });
+    });
+
+    it('改背景会推进 version 并换掉 doc 引用（否则界面不变色）', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      const before = store.doc;
+      const version = store.version;
+
+      store.setBackground({ type: 'none' }, 'page');
+
+      expect(store.version).toBe(version + 1);
+      expect(store.doc).not.toBe(before);
+    });
+  });
+
+  describe('外观写入（M6）', () => {
+    /** 装配一个含单节点的文档，返回该节点便于断言 */
+    function withNode(store: ReturnType<typeof useDocumentStore>, node: ComponentSchema) {
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      page.components.push(node);
+      return node;
+    }
+
+    it('setNodeStyle 是合并而不是覆盖：改填充不会清掉描边', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, makeNode('a'));
+      node.style = { stroke: { color: '#123456', width: 2 } };
+
+      store.setNodeStyle(['a'], { fill: { type: 'solid', color: '#ff0000' } });
+
+      expect(node.style.fill).toEqual({ type: 'solid', color: '#ff0000' });
+      expect(node.style.stroke).toEqual({ color: '#123456', width: 2 });
+    });
+
+    it('setNodeStyle 丢掉 undefined 的键（它存不进后端，允许生效会「存回去就丢」）', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, makeNode('a'));
+      const before = store.version;
+
+      store.setNodeStyle(['a'], { color: undefined });
+
+      // 全部键都是 undefined = 没有实际修改，不该留下一条脏记录
+      expect(store.version).toBe(before);
+      expect(node.style.color).toBeUndefined();
+    });
+
+    it('setNodeField 同时改圆角与透明度，并作用于整批选中对象', () => {
+      const store = useDocumentStore();
+      const first = withNode(store, makeNode('a'));
+      const second = makeNode('b');
+      store.currentPage?.components.push(second);
+
+      store.setNodeField(['a', 'b'], { radius: 12, opacity: 0.5 });
+
+      expect(first.radius).toBe(12);
+      expect(second.opacity).toBe(0.5);
+    });
+
+    it('未命中任何 id 时不推进 version，避免无意义的自动保存', () => {
+      const store = useDocumentStore();
+      withNode(store, makeNode('a'));
+      const before = store.version;
+
+      store.setNodeField(['不存在'], { opacity: 0.2 });
+
+      expect(store.version).toBe(before);
+    });
+
+    /**
+     * 这条守的是「属性面板为什么必须把派生值挂到 version 上」。
+     *
+     * 节点是就地改写的，`nodes -> base -> 具体字段` 这条链在 `base` 那一层拿到的
+     * 永远是同一个节点对象，Vue 的 `hasChanged` 判定「值没变」就不再往下传播。
+     * 后果是画布变了、面板不动：点「无描边」后画布立刻出现边框，面板却仍写着
+     * 「无描边」、「虚线」按钮一直禁用（M6 浏览器实测抓到的问题）。
+     */
+    it('节点就地改写时派生链必须挂 version，否则停在旧值', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, makeNode('a'));
+
+      // 复刻面板的取数结构：一层「按选中过滤」，再往下取字段
+      const nodes = computed(() => store.orderedComponents.filter(item => item.id === 'a'));
+      const base = computed(() => nodes.value[0] ?? null);
+      const stale = computed(() => (base.value?.style.stroke?.width ?? 0) > 0);
+
+      // 面板的修法：让中间层产出新对象（把版本号一起装进快照），依赖链就不会断
+      const revision = computed(() => store.version);
+      const freshNodes = computed(() => ({ revision: revision.value, node: nodes.value[0] ?? null }));
+      const fresh = computed(() => (freshNodes.value.node?.style.stroke?.width ?? 0) > 0);
+
+      expect(stale.value).toBe(false);
+      expect(fresh.value).toBe(false);
+
+      store.setNodeStyle(['a'], { stroke: { color: '#d9d9d9', width: 1 } });
+
+      // 数据确实写进去了，但节点对象引用没变 —— 就是这一条让下游 computed 不再重算
+      expect(node.style.stroke?.width).toBe(1);
+      expect(base.value).toBe(node);
+
+      expect(stale.value).toBe(false);
+      expect(fresh.value).toBe(true);
+    });
   });
 });

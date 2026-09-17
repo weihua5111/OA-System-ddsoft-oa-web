@@ -53,6 +53,8 @@
   --st-warn: #ffcd29;
   --st-guide: #f24822;
   --st-gap-mark: #f24822;
+  /* 辅助网格线：必须比参考线弱得多，网格只是背景参照 */
+  --st-grid: #e8e8e8;
 
   display: flex;
   flex-direction: column;
@@ -86,6 +88,7 @@
   /* 深色底上纯红对比度过低，提亮到 #ff6b57 才能看清 */
   --st-guide: #ff6b57;
   --st-gap-mark: #ff6b57;
+  --st-grid: #3a3a3a;
 }
 
 /* ============================================================
@@ -892,4 +895,196 @@
   font-size: var(--st-font-size-xs);
   line-height: 1.6;
   color: var(--st-text-3);
+}
+
+/* ============================================================
+   画布背景层（M6）
+   ============================================================ */
+
+/* 背景层是「画布内容」，挂在 .world 内，必须与画布逻辑尺寸等大。
+   不能用 inset:0 —— 左右同时给 0 会与显式 width 冲突，部分浏览器下宽度会被拉伸。 */
+.studio-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* 不参与命中：否则点空白会被背景层吃掉，框选与「点空白清空选中」一起失效 */
+  pointer-events: none;
+}
+
+/* 图片层与底色层拆开，才能让图片单独透明而露出用户设的底色（见 core/paint.ts） */
+.studio-bg__image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ============================================================
+   属性面板控件（M6）
+   ============================================================ */
+
+/* 一行属性：左侧固定宽标签 + 右侧自适应控件。行高固定，避免不同控件把面板撑得一高一低 */
+.studio-prop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--studio-row-h);
+  margin-bottom: 4px;
+}
+
+.studio-prop__label {
+  flex: 0 0 52px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-2);
+}
+
+.studio-prop__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+
+.studio-input,
+.studio-select {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background-color: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  outline: none;
+}
+
+.studio-input:focus,
+.studio-select:focus {
+  border-color: var(--st-accent);
+}
+
+/* 数值输入配滑块时只占固定宽度，剩下的留给滑块 */
+.studio-input--num {
+  flex: 0 0 56px;
+  text-align: center;
+}
+
+/* 滑块用 accent-color 而不是自定义 thumb：颜色跟随 --st-accent，
+   换主题时不需要再维护一套伪元素样式 */
+.studio-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--st-accent);
+}
+
+/* 色板：固定 8 列，色块等大。用 grid 而不是 flex-wrap，
+   行末不足 8 个时不会被拉伸成不同宽度 */
+.studio-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.studio-swatch {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  cursor: pointer;
+}
+
+.studio-swatch.is-active {
+  outline: 2px solid var(--st-accent);
+  outline-offset: -2px;
+}
+
+/* 当前颜色块：同时是原生取色器的触发区 */
+.studio-color-trigger {
+  position: relative;
+  flex: 0 0 24px;
+  height: 24px;
+  overflow: hidden;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  cursor: pointer;
+}
+
+/* 原生取色器铺满整个色块并透明：既保留了系统取色面板，
+   又不必为它单独留一个突兀的 input */
+.studio-color-trigger input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 渐变预览条：色标就画在这条上，点击条上任意位置新增一个色标 */
+.studio-gradient__bar {
+  position: relative;
+  height: 22px;
+  margin-bottom: 8px;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  cursor: copy;
+}
+
+/* 色标手柄：2px 白边保证在深色与浅色渐变上都看得见 */
+.studio-gradient__stop {
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.studio-gradient__stop::after {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin-top: 8px;
+  content: '';
+  background: inherit;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
+}
+
+.studio-gradient__stop.is-active::after {
+  border-color: var(--st-accent);
+}
+
+/* 渐变色标列表：一行一个，便于用键盘精确调位置 */
+.studio-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+/* 背景类型选择：6 个类型挤在一行会换行错位，用 grid 两列 */
+.studio-bg-types {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+/* 作用域切换（本页 / 全部页）用文字按钮，比图标更好认出语义 */
+.studio-scope {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
 }

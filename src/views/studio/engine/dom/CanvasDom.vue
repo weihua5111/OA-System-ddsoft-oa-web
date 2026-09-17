@@ -36,9 +36,10 @@ import { ZOOM_STEP } from '../../core/constants';
 import { getMaterial } from '../../materials';
 import type { Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, NodeBox } from '../../types/schema';
+import CanvasBackground from './CanvasBackground.vue';
 import DomNode from './DomNode.vue';
 import OverlayCanvas from './OverlayCanvas.vue';
-import { drawGaps, drawGuides, drawMarquee } from './overlayPainter';
+import { drawGaps, drawGrid, drawGuides, drawMarquee } from './overlayPainter';
 import type { OverlayPalette } from './overlayPainter';
 
 defineOptions({ name: 'StudioCanvasDom' });
@@ -282,18 +283,22 @@ const marqueeHits = computed(() => new Set(marquee.hits.value));
  * 覆盖层绘制回调。**必须是稳定引用**（在 setup 里只定义一次），
  * 否则每次渲染都会让 OverlayCanvas 重新挂 watch。
  *
- * 顺序固定为「框选 → 参考线 → 间距标记」：数值标签画在最上层才不会被线压住（文档 09 §3.3）。
+ * 顺序固定为「网格 → 框选 → 参考线 → 间距标记」：
+ * 网格是最底层参照，参考线与数值标签必须压在最上面才不会被盖住（文档 09 §3.3）。
  */
 function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palette: OverlayPalette) {
   const target = { ctx, size, view: viewport.view, palette };
+  drawGrid(target, prefs.prefs.gridSize, prefs.prefs.showGrid);
   drawMarquee(target, marquee.rect.value);
   drawGuides(target, snap.frame.lines);
   drawGaps(target, snap.frame.gaps);
 }
 
-// 框选区域与视图变化都要重画覆盖层。参考线变化由 useSnapEngine 的 onInvalidate 主动通知，
-// 不进响应式 —— 拖拽中每帧写 ref 会拖垮帧率（文档 09 §4-P1）。
-watch([() => marquee.rect.value, () => viewport.view], () => overlayRef.value?.requestDraw());
+// 框选区域、视图变化与网格偏好都要重画覆盖层。参考线变化由 useSnapEngine 的
+// onInvalidate 主动通知，不进响应式 —— 拖拽中每帧写 ref 会拖垮帧率（文档 09 §4-P1）。
+watch([() => marquee.rect.value, () => viewport.view, () => prefs.prefs.showGrid, () => prefs.prefs.gridSize], () =>
+  overlayRef.value?.requestDraw()
+);
 
 // ============================================================
 // 指针与滚轮
@@ -404,6 +409,14 @@ onBeforeUnmount(() => {
 <template>
   <div ref="viewportEl" class="studio-viewport" @pointerdown="onPointerDown" @pointerup="onPointerUp">
     <div class="studio-world" :style="worldStyle">
+      <!-- 背景层必须排在节点之前：它属于画布内容，要随缩放平移与节点严格同步 -->
+      <CanvasBackground
+        :background="document.effectiveBackground"
+        :width="canvasSize.width"
+        :height="canvasSize.height"
+        :zoom="viewport.view.zoom"
+      />
+
       <DomNode
         v-for="node in visibleNodes"
         :key="node.id"

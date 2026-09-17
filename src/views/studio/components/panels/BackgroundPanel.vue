@@ -1,0 +1,385 @@
+<script setup lang="ts">
+/**
+ * 20260917-chenweihua
+ * 画布背景面板：五种背景类型 + 作用域（本页 / 全部页）+ 网格与吸附偏好（M6）。
+ *
+ * 依赖：stores/document.ts、stores/prefs.ts、core/paint.ts、components/commons/*
+ * 被依赖：components/PanelRight.vue
+ * 约束：
+ *   1. **面板直接读 store**，不再由外壳逐项透传 props。
+ *      背景面板要读写十几项数据（类型、颜色、渐变、网格、吸附开关…），
+ *      全部经 PanelRight 中转会让它长成一个几十项 props 的纯管道；
+ *      PanelRight 仍然不碰 store，只负责「选中与否决定显示哪个面板」。
+ *   2. 作用域是本面板最容易理解错的一处：
+ *      「全部页」写文档背景（所有未覆盖页面的兜底），「本页」写页面覆盖。
+ *      页面覆盖为 null 才叫「继承」，与「设成 none」是两件事。
+ *   3. 切换背景类型时**保留能保留的参数**（纯色→网格沿用颜色、线性↔径向沿用色标），
+ *      每次切换都重置成默认值会让用户反复重配。
+ */
+
+import { computed } from 'vue';
+import type { CanvasBackground, GradientStop } from '../../types/paint';
+import { useDocumentStore, usePrefsStore } from '../../stores';
+import GradientEditor from '../commons/GradientEditor.vue';
+import ColorPicker from '../commons/ColorPicker.vue';
+
+defineOptions({ name: 'StudioBackgroundPanel' });
+
+const document = useDocumentStore();
+const prefs = usePrefsStore();
+
+type BackgroundType = CanvasBackground['type'];
+type GridBackground = Extract<CanvasBackground, { type: 'grid' }>;
+type LinearBackground = Extract<CanvasBackground, { type: 'linear' }>;
+type ImageBackground = Extract<CanvasBackground, { type: 'image' }>;
+
+const TYPES: { value: BackgroundType; label: string; icon: string }[] = [
+  { value: 'none', label: '无', icon: 'i-lucide-ban' },
+  { value: 'solid', label: '纯色', icon: 'i-lucide-square' },
+  { value: 'grid', label: '网格', icon: 'i-lucide-grid-3x3' },
+  { value: 'linear', label: '线性', icon: 'i-lucide-align-horizontal-justify-center' },
+  { value: 'radial', label: '径向', icon: 'i-lucide-circle-dot' },
+  { value: 'image', label: '图片', icon: 'i-lucide-image' }
+];
+
+const FIT_OPTIONS: { value: ImageBackground['fit']; label: string }[] = [
+  { value: 'fill', label: '拉伸' },
+  { value: 'contain', label: '完整显示' },
+  { value: 'cover', label: '裁剪填满' },
+  { value: 'tile', label: '平铺' }
+];
+
+/** 当前页是否设了覆盖。用于提示与「恢复继承」按钮 */
+const pageOverride = computed(() => document.currentPage?.background ?? null);
+const current = computed<CanvasBackground>(() => document.effectiveBackground);
+const currentType = computed<BackgroundType>(() => current.value.type);
+
+/** 新建渐变时的默认色标。用画布底衬到强调色的过渡，比纯黑白更容易看出方向 */
+const DEFAULT_STOPS = [
+  { pos: 0, color: '#ffffff' },
+  { pos: 1, color: '#a5d8ff' }
+];
+
+function set(background: CanvasBackground) {
+  document.setBackground(background, 'page');
+}
+
+/**
+ * 切换背景类型。
+ * 参数能沿用的就沿用：纯色与网格共享底色、线性与径向共享色标，
+ * 每次切换都重置会让「试一圈再选回来」变成一件很烦的事。
+ */
+function switchType(type: BackgroundType) {
+  if (type === currentType.value) return;
+  if (type === 'none') {
+    set({ type: 'none' });
+    return;
+  }
+  if (type === 'solid') {
+    set({ type: 'solid', color: reusableBaseColor() });
+    return;
+  }
+  if (type === 'grid') {
+    set({ type: 'grid', size: prefs.prefs.gridSize, color: '#e0e0e0', bg: reusableBaseColor(), style: 'line' });
+    return;
+  }
+  if (type === 'radial') {
+    set({ type: 'radial', stops: reusableStops() });
+    return;
+  }
+  if (type === 'linear') {
+    const previous = current.value;
+    set({ type: 'linear', angle: previous.type === 'linear' ? previous.angle : 90, stops: reusableStops() });
+    return;
+  }
+  set({ type: 'image', url: '', fit: 'cover', opacity: 1, bg: '#ffffff' });
+}
+
+/** 可沿用的底色：网格取底色、纯色取颜色，其余给白色 */
+function reusableBaseColor(): string {
+  const previous = current.value;
+  if (previous.type === 'grid') return previous.bg;
+  if (previous.type === 'solid') return previous.color;
+  return '#ffffff';
+}
+
+/** 可沿用的色标：线性与径向通用，其余给一套默认渐变 */
+function reusableStops(): GradientStop[] {
+  const previous = current.value;
+  if (previous.type === 'linear' || previous.type === 'radial') return previous.stops;
+  return DEFAULT_STOPS;
+}
+
+/** 类型相关的局部更新。只在类型匹配时生效，避免把网格参数写进渐变对象 */
+function patchGrid(patch: Partial<GridBackground>) {
+  if (current.value.type !== 'grid') return;
+  set({ ...current.value, ...patch });
+}
+
+function patchLinear(patch: Partial<LinearBackground>) {
+  if (current.value.type !== 'linear') return;
+  set({ ...current.value, ...patch });
+}
+
+function patchRadial(stops: Extract<CanvasBackground, { type: 'radial' }>['stops']) {
+  if (current.value.type !== 'radial') return;
+  set({ ...current.value, stops });
+}
+
+function patchImage(patch: Partial<ImageBackground>) {
+  if (current.value.type !== 'image') return;
+  set({ ...current.value, ...patch });
+}
+
+function onGridSize(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value);
+  // 间距为 0 或负数会让网格退化成满屏实色，这里直接拒绝而不是写进去再兜底
+  if (!Number.isFinite(value) || value <= 0) return;
+  patchGrid({ size: value });
+}
+
+function onImageUrl(event: Event) {
+  patchImage({ url: (event.target as HTMLInputElement).value.trim() });
+}
+
+/**
+ * 下拉框的取值一律走具名处理器。
+ *
+ * 不在模板里写 `($event.target as HTMLSelectElement).value as Fit`：
+ * 模板表达式走模板编译器，不保证支持 TS 的类型断言，
+ * 把断言留在 script 里可避免「开发态能跑、构建态才报错」。
+ */
+function onGridStyle(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  patchGrid({ style: value === 'dot' ? 'dot' : 'line' });
+}
+
+function onFit(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  const fit = FIT_OPTIONS.find(option => option.value === value);
+  if (fit) patchImage({ fit: fit.value });
+}
+
+function onImageOpacity(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value) / 100;
+  if (!Number.isFinite(value)) return;
+  patchImage({ opacity: Math.min(1, Math.max(0, value)) });
+}
+
+function onTileScale(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value) / 100;
+  if (!Number.isFinite(value) || value <= 0) return;
+  patchImage({ tileScale: value });
+}
+
+function onGridGapSize(event: Event) {
+  const value = Number((event.target as HTMLInputElement).value);
+  if (!Number.isFinite(value) || value <= 0) return;
+  prefs.updatePrefs({ gridSize: value });
+}
+</script>
+
+<template>
+  <div class="studio-bg-panel">
+    <h4 class="studio-group__title">背景作用域</h4>
+    <div class="studio-scope">
+      <button type="button" class="studio-chip" :class="[{ 'is-active': pageOverride !== null }]" @click="set(current)">
+        本页
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': pageOverride === null }]"
+        @click="document.setBackground(current, 'document')"
+      >
+        全部页
+      </button>
+      <button
+        v-if="pageOverride !== null"
+        type="button"
+        class="studio-chip"
+        title="恢复成跟随文档背景"
+        @click="document.setBackground(null, 'page')"
+      >
+        恢复继承
+      </button>
+    </div>
+    <p class="studio-panel__hint">「全部页」写入文档背景，作为所有未单独设置的页面兜底；「本页」只影响当前页。</p>
+
+    <h4 class="studio-group__title">背景类型</h4>
+    <div class="studio-bg-types">
+      <button
+        v-for="item in TYPES"
+        :key="item.value"
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': item.value === currentType }]"
+        @click="switchType(item.value)"
+      >
+        <span :class="item.icon" />
+        <span>{{ item.label }}</span>
+      </button>
+    </div>
+
+    <template v-if="current.type === 'solid'">
+      <ColorPicker
+        label="颜色"
+        :model-value="current.color"
+        @update:model-value="set({ type: 'solid', color: $event })"
+      />
+    </template>
+
+    <template v-else-if="current.type === 'grid'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">间距</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="1"
+            :value="current.size"
+            @input="onGridSize"
+          />
+          <select class="studio-select" :value="current.style ?? 'line'" @change="onGridStyle">
+            <option value="line">线</option>
+            <option value="dot">点</option>
+          </select>
+        </div>
+      </div>
+      <ColorPicker label="网格线" :model-value="current.color" @update:model-value="patchGrid({ color: $event })" />
+      <ColorPicker label="底色" :model-value="current.bg" @update:model-value="patchGrid({ bg: $event })" />
+    </template>
+
+    <template v-else-if="current.type === 'linear'">
+      <GradientEditor
+        mode="linear"
+        :model-value="current.stops"
+        :angle="current.angle"
+        @update:model-value="patchLinear({ stops: $event })"
+        @update:angle="patchLinear({ angle: $event })"
+      />
+    </template>
+
+    <template v-else-if="current.type === 'radial'">
+      <GradientEditor mode="radial" :model-value="current.stops" @update:model-value="patchRadial" />
+    </template>
+
+    <template v-else-if="current.type === 'image'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">图片地址</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            :value="current.url"
+            placeholder="粘贴图片链接"
+            spellcheck="false"
+            @change="onImageUrl"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">铺放</span>
+        <div class="studio-prop__body">
+          <select class="studio-select" :value="current.fit" @change="onFit">
+            <option v-for="option in FIT_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div v-if="current.fit === 'tile'" class="studio-prop">
+        <span class="studio-prop__label">平铺缩放</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-range"
+            type="range"
+            min="5"
+            max="200"
+            :value="Math.round((current.tileScale ?? 1) * 100)"
+            @input="onTileScale"
+          />
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            :value="Math.round((current.tileScale ?? 1) * 100)"
+            @input="onTileScale"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">透明度</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-range"
+            type="range"
+            min="0"
+            max="100"
+            :value="Math.round(current.opacity * 100)"
+            @input="onImageOpacity"
+          />
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            :value="Math.round(current.opacity * 100)"
+            @input="onImageOpacity"
+          />
+        </div>
+      </div>
+      <ColorPicker
+        label="底色"
+        :model-value="current.bg ?? '#ffffff'"
+        @update:model-value="patchImage({ bg: $event })"
+      />
+      <p class="studio-panel__hint">图片透明区域会露出底色。</p>
+    </template>
+
+    <h4 class="studio-group__title">网格与吸附</h4>
+    <div class="studio-btn-row">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.showGrid }]"
+        title="显示辅助网格（不属于文档内容）"
+        @click="prefs.updatePrefs({ showGrid: !prefs.prefs.showGrid })"
+      >
+        <span class="i-lucide-grid-3x3" />
+        <span>辅助网格</span>
+      </button>
+    </div>
+    <div class="studio-prop">
+      <span class="studio-prop__label">网格间距</span>
+      <div class="studio-prop__body">
+        <input
+          class="studio-input studio-input--num"
+          type="number"
+          min="1"
+          :value="prefs.prefs.gridSize"
+          @input="onGridGapSize"
+        />
+      </div>
+    </div>
+    <div class="studio-btn-row">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.snapToGuide }]"
+        title="对齐时吸附参考线"
+        @click="prefs.updatePrefs({ snapToGuide: !prefs.prefs.snapToGuide })"
+      >
+        <span class="i-lucide-align-center-horizontal" />
+        <span>吸附参考线</span>
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.snapToGrid }]"
+        title="对齐时吸附网格（与参考线互斥，网格优先）"
+        @click="prefs.updatePrefs({ snapToGrid: !prefs.prefs.snapToGrid })"
+      >
+        <span class="i-lucide-grid-3x3" />
+        <span>吸附网格</span>
+      </button>
+    </div>
+    <p class="studio-panel__hint">参考线与网格互斥：开启吸附网格后只吸网格，不再产生参考线。</p>
+  </div>
+</template>

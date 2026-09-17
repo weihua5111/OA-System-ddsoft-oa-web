@@ -27,6 +27,8 @@ export interface OverlayPalette {
   marquee: string;
   /** 框选填充 */
   marqueeFill: string;
+  /** 辅助网格线。刻意比参考线弱得多：网格是背景参照，抢眼会盖住真正的对齐信息 */
+  grid: string;
 }
 
 export interface PaintTarget {
@@ -41,10 +43,45 @@ export interface PaintTarget {
 const TICK = 6;
 /** 数值标签的字号 */
 const LABEL_FONT = 10;
+/** 网格线的屏幕间距下限。比这更密等于糊上一层灰，反而看不清内容 */
+const GRID_MIN_SCREEN_SPACING = 4;
 
 /** 加 0.5 让 1px 线落在像素中心，否则边缘会糊成 2px */
 function crisp(value: number): number {
   return Math.round(value) + 0.5;
+}
+
+/**
+ * 画辅助网格（工作区网格，不落文档）。
+ *
+ * 画在覆盖层而不是 DOM 背景里，是为了让线宽恒为 1 屏幕像素：
+ * 放进 `.world` 会跟着缩放，400% 下网格线粗到 4px，把内容全糊住。
+ * 因此这里按屏幕像素算间距，并用取模把起点对到最近的格线，
+ * 平移时网格跟着动而不会「粘」在视口上。
+ */
+export function drawGrid(target: PaintTarget, size: number, enabled: boolean): void {
+  if (!enabled || !Number.isFinite(size) || size <= 0) return;
+  const { ctx, view, palette } = target;
+
+  const step = size * view.zoom;
+  if (step < GRID_MIN_SCREEN_SPACING) return;
+
+  // 世界原点在屏幕上的位置：screen = world * zoom + view（与 core/coords.ts 一致）
+  const offsetX = ((view.x % step) + step) % step;
+  const offsetY = ((view.y % step) + step) % step;
+
+  ctx.strokeStyle = palette.grid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = offsetX; x <= target.size.width; x += step) {
+    ctx.moveTo(crisp(x), 0);
+    ctx.lineTo(crisp(x), target.size.height);
+  }
+  for (let y = offsetY; y <= target.size.height; y += step) {
+    ctx.moveTo(0, crisp(y));
+    ctx.lineTo(target.size.width, crisp(y));
+  }
+  ctx.stroke();
 }
 
 /** 画框选矩形 */

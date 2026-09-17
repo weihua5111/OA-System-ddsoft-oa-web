@@ -3,18 +3,24 @@
  * 20260916-chenweihua
  * 右面板：设计（属性）/ 原型（交互）页签容器。
  *
- * 依赖：route.ts（RightPanelTab）
+ * 依赖：route.ts（RightPanelTab）、panels/StylePanel.vue、panels/BackgroundPanel.vue
  * 被依赖：editor/index.vue
  * 约束：
  *   1. 本组件不直接访问 store —— 选中数与开关状态由外壳以 props 传入，操作以 emit 上抛。
  *      与 PanelLeft 保持同一风格，也让本组件可以在没有 pinia 的环境下渲染。
- *   2. 未选中时给的是「为什么空」的说明而不是空白：空白会被误读成加载失败。
- *   3. 属性编辑（填充、描边、圆角等）在 M6 接入；本阶段只提供需求明确要求的
- *      锁定 / 隐藏（第 9 条）与层级（第 7 条）两项操作。
+ *      **例外**：`panels/` 下的两个属性面板自己读 store。它们要读写十几项数据，
+ *      全部经本组件中转会让这里退化成一个几十项 props 的纯管道；
+ *      本组件仍然只负责「选中与否决定显示哪个面板」，职责没有被破坏。
+ *   2. 未选中时给的是「画布背景面板」而不是空白：Figma 也是这个行为 ——
+ *      没选对象时右面板就是文档/画布属性的位置。空白会被误读成加载失败。
+ *   3. 属性编辑（填充、描边、圆角、阴影、透明度）自 M6 起由 StylePanel 承载；
+ *      本文件只保留需求明确要求的锁定 / 隐藏（第 9 条）与层级、排列（第 7 条）。
  */
 
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import type { RightPanelTab } from '../route';
+import BackgroundPanel from './panels/BackgroundPanel.vue';
+import StylePanel from './panels/StylePanel.vue';
 
 defineProps<{
   activeTab: RightPanelTab;
@@ -168,16 +174,14 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
         </div>
         <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
-        <p class="studio-panel__hint">
-          已选中 {{ selectedCount }} 个对象。填充、描边、圆角等属性编辑将在里程碑 M6 接入。
-        </p>
+        <StylePanel />
       </template>
 
-      <p v-else class="studio-panel__empty">
-        未选中任何对象。
-        <br />
-        属性面板将在里程碑 M6 接入；原型交互面板在里程碑 M10 接入。
-      </p>
+      <!--
+        未选中时右面板是「画布属性」的位置（Figma 行为）：
+        背景与网格吸附都属于文档/画布级设置，没有选中对象时才该出现
+      -->
+      <BackgroundPanel v-else />
     </div>
   </aside>
 </template>

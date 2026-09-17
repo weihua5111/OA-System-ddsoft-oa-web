@@ -17,8 +17,9 @@
 import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import type { ResolvedTheme, ThemeMode } from '../route';
-import { LS_PREFS, LS_THEME } from '../route';
+import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
 import { GRID_DEFAULT_SIZE } from '../core/constants';
+import { RECENT_COLOR_LIMIT } from '../core/paint';
 
 /** 编辑器偏好。字段均为纯数据，便于整体 JSON 落盘 */
 export interface StudioPrefs {
@@ -71,6 +72,35 @@ export function readThemeMode(): ThemeMode {
 }
 
 /**
+ * 读取最近使用颜色。
+ *
+ * 只保留「看起来像颜色」的字符串并去重：这一项是用户自己攒出来的，
+ * 一旦写坏了（比如手工编辑 localStorage），宁可从空列表重新开始，
+ * 也不要让取色器里出现一堆无法解析的项 —— 那种情况下点一下反而会写坏节点颜色。
+ */
+export function readRecentColors(): string[] {
+  const raw = readStorage(LS_RECENT_COLORS);
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of parsed) {
+    const usable = typeof item === 'string' && item.length > 0 && !seen.has(item);
+    if (usable && result.length < RECENT_COLOR_LIMIT) {
+      seen.add(item);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+/**
  * 读取偏好
  *
  * 逐字段校验而不是整体信任：旧版本可能没有新增字段，手工编辑也可能只改坏一个键，
@@ -105,6 +135,8 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   const systemDark = ref(false);
   /** 编辑器偏好 */
   const prefs = ref<StudioPrefs>(readPrefs());
+  /** 最近使用颜色。所有取色器共用一份，去重后按「最近在前」排列 */
+  const recentColors = ref<string[]>(readRecentColors());
 
   /**
    * 折算后的实际主题
@@ -129,8 +161,31 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     prefs.value = { ...prefs.value, ...patch };
   }
 
+  /**
+   * 记一笔最近使用的颜色。
+   *
+   * 去重后置顶而不是追加：颜色列表的价值在于「刚用过的那几个就在手边」，
+   * 追加到末尾等于每次都要滚到最下面去找。
+   */
+  function pushRecentColor(color: string) {
+    if (typeof color !== 'string' || color.length === 0) return;
+    const next = [color, ...recentColors.value.filter(item => item !== color)];
+    recentColors.value = next.slice(0, RECENT_COLOR_LIMIT);
+  }
+
   watch(theme, mode => writeStorage(LS_THEME, mode));
   watch(prefs, value => writeStorage(LS_PREFS, JSON.stringify(value)), { deep: true });
+  watch(recentColors, value => writeStorage(LS_RECENT_COLORS, JSON.stringify(value)));
 
-  return { theme, systemDark, prefs, resolvedTheme, setTheme, setSystemDark, updatePrefs };
+  return {
+    theme,
+    systemDark,
+    prefs,
+    recentColors,
+    resolvedTheme,
+    setTheme,
+    setSystemDark,
+    updatePrefs,
+    pushRecentColor
+  };
 });

@@ -18,7 +18,7 @@
 
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
-import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
+import type { CanvasBackground, ComponentSchema, ComponentStyle, StudioDocument, StudioPage } from '../types';
 import { nextId } from '../core/id';
 
 /**
@@ -82,6 +82,20 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value) return [];
     const page = value.pages.find(item => item.id === value.currentPageId);
     return [...(page?.components ?? [])].sort((a, b) => a.zIndex - b.zIndex);
+  });
+
+  /**
+   * 当前生效的画布背景：页级覆盖优先，未覆盖则继承文档背景（文档 02 §2.2）。
+   *
+   * 与 orderedComponents 同理，这里**直接读 doc** 而不是经 currentPage ——
+   * markStruct 之后 currentPage 仍返回同一个页面对象，Vue 用 Object.is 判定
+   * 「值没变」就不会通知下游，表现为「改了背景颜色，画布纹丝不动」。
+   */
+  const effectiveBackground = computed<CanvasBackground>(() => {
+    const value = doc.value;
+    if (!value) return { type: 'none' };
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    return page?.background ?? value.background ?? { type: 'none' };
   });
 
   /**
@@ -333,6 +347,92 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 剔除值为 undefined 的键。
+   *
+   * undefined 只存在于内存里：JSON.stringify 会直接丢掉这个键，
+   * 存到后端再读回来就变成「字段不存在」。允许它生效会造成
+   * 「本地看着改对了、保存后重进又变回默认值」这类最费时间的缺陷。
+   */
+  function withoutUndefined<T extends object>(source: Partial<T>): Partial<T> {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(source) as [string, unknown][]) {
+      if (value !== undefined) result[key] = value;
+    }
+    return result as Partial<T>;
+  }
+
+  /**
+   * 设置画布背景（用户需求第 3 条）。
+   *
+   * `scope='page'` 且 `background` 传 null 表示**恢复继承文档背景** ——
+   * 这与「设成 none」是两件事：none 是「本页刻意不要背景」，
+   * null 是「本页没有自己的背景，跟着文档走」，后者在改文档背景时会一起变。
+   */
+  function setBackground(background: CanvasBackground | null, scope: 'page' | 'document' = 'page') {
+    const value = doc.value;
+    if (!value) return;
+    if (scope === 'document') {
+      // 文档背景不允许为空：它是所有未覆盖页面的兜底，置空会让画布直接透出 DOM 底衬
+      if (!background) return;
+      value.background = background;
+      markStruct();
+      return;
+    }
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    if (!page) return;
+    page.background = background;
+    markStruct();
+  }
+
+  /**
+   * 批量合并组件外观字段。
+   *
+   * 用「合并」而不是「覆盖」：属性面板每次只改一个字段（比如只调填充色），
+   * 覆盖式写入会把同一时刻的描边、阴影一起清掉。
+   */
+  function setNodeStyle(ids: string[], patch: Partial<ComponentStyle>) {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const clean = withoutUndefined(patch);
+    if (Object.keys(clean).length === 0) return;
+
+    const target = new Set(ids);
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id)) {
+        // 换一个新对象而不是原地改：节点是普通对象，原地改与替换在渲染上没有区别，
+        // 但新对象让「这一份 style 属于哪次修改」在调试时看得清
+        node.style = { ...node.style, ...clean };
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
+   * 批量设置几何与外观之外的标量字段（圆角 / 透明度 / 图层名）。
+   *
+   * 与 setNodeStyle 分开是因为这三项在数据模型里与 `style` 平级（types/schema.ts），
+   * 混进同一个 patch 会让调用方以为它们也在 style 里。
+   */
+  function setNodeField(ids: string[], patch: Partial<Pick<ComponentSchema, 'radius' | 'opacity' | 'name'>>) {
+    const page = currentPage.value;
+    if (!page || ids.length === 0) return;
+    const clean = withoutUndefined(patch);
+    if (Object.keys(clean).length === 0) return;
+
+    const target = new Set(ids);
+    let changed = false;
+    for (const node of page.components) {
+      if (target.has(node.id)) {
+        Object.assign(node, clean);
+        changed = true;
+      }
+    }
+    if (changed) markStruct();
+  }
+
+  /**
    * 编组：给选中项打同一个 groupId。
    * 只打标记、不做坐标换算 —— 编组后仍用绝对坐标，因此不影响已有的定位模型，
    * 移动整组直接复用批量移动即可（文档 04 §6.3）。
@@ -412,6 +512,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     projectRevision,
     currentPage,
     orderedComponents,
+    effectiveBackground,
     load,
     reset,
     markStruct,
@@ -423,6 +524,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     bringToFront,
     setLocked,
     setHidden,
+    setBackground,
+    setNodeStyle,
+    setNodeField,
     moveLayer,
     groupSelected,
     ungroupSelected,

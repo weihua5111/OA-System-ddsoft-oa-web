@@ -34,7 +34,8 @@ const FALLBACK: OverlayPalette = {
   guide: '#f24822',
   gap: '#f24822',
   marquee: '#0d99ff',
-  marqueeFill: 'rgba(13, 153, 255, 0.12)'
+  marqueeFill: 'rgba(13, 153, 255, 0.12)',
+  grid: '#e8e8e8'
 };
 
 const canvasEl = ref<HTMLCanvasElement | null>(null);
@@ -54,7 +55,8 @@ function resolvePalette() {
     guide: readToken(style, '--st-guide', FALLBACK.guide),
     gap: readToken(style, '--st-gap-mark', FALLBACK.gap),
     marquee: readToken(style, '--st-accent', FALLBACK.marquee),
-    marqueeFill: readToken(style, '--st-accent-weak', FALLBACK.marqueeFill)
+    marqueeFill: readToken(style, '--st-accent-weak', FALLBACK.marqueeFill),
+    grid: readToken(style, '--st-grid', FALLBACK.grid)
   };
 }
 

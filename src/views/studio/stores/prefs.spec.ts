@@ -10,8 +10,9 @@
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LS_PREFS, LS_THEME } from '../route';
-import { DEFAULT_PREFS, readPrefs, readThemeMode, usePrefsStore } from './prefs';
+import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
+import { RECENT_COLOR_LIMIT } from '../core/paint';
+import { DEFAULT_PREFS, readPrefs, readRecentColors, readThemeMode, usePrefsStore } from './prefs';
 
 describe('stores/prefs', () => {
   beforeEach(() => {
@@ -106,6 +107,50 @@ describe('stores/prefs', () => {
         gridSize: 16,
         snapToGuide: false
       });
+    });
+  });
+
+  describe('最近使用颜色（M6）', () => {
+    it('去重后置顶，最多保留 RECENT_COLOR_LIMIT 条', () => {
+      const store = usePrefsStore();
+
+      store.pushRecentColor('#ff0000');
+      store.pushRecentColor('#00ff00');
+      store.pushRecentColor('#ff0000');
+
+      expect(store.recentColors).toEqual(['#ff0000', '#00ff00']);
+    });
+
+    it('超出上限时淘汰最旧的', () => {
+      const store = usePrefsStore();
+      // 用互不相同的色号，否则会被去重逻辑提前收敛，测不到淘汰
+      for (let index = 0; index < RECENT_COLOR_LIMIT + 3; index += 1) {
+        store.pushRecentColor(`#0000${(index + 16).toString(16)}`);
+      }
+      expect(store.recentColors).toHaveLength(RECENT_COLOR_LIMIT);
+      // 最近一次推入的必须还在
+      expect(store.recentColors[0]).toBe(`#0000${(RECENT_COLOR_LIMIT + 2 + 16).toString(16)}`);
+    });
+
+    it('空串不记入，避免色板里出现一个点不动的空格子', () => {
+      const store = usePrefsStore();
+      store.pushRecentColor('');
+      expect(store.recentColors).toEqual([]);
+    });
+
+    it('落盘后能读回；内容损坏时回落空列表而不是抛错', async () => {
+      const store = usePrefsStore();
+      store.pushRecentColor('#abcdef');
+      await nextTick();
+
+      expect(readRecentColors()).toEqual(['#abcdef']);
+
+      localStorage.setItem(LS_RECENT_COLORS, '{坏掉的 JSON');
+      expect(readRecentColors()).toEqual([]);
+
+      // 非数组、含非字符串项时都只挑可用的，不允许把坏值带进色板
+      localStorage.setItem(LS_RECENT_COLORS, JSON.stringify(['#111111', 42, '#111111', null]));
+      expect(readRecentColors()).toEqual(['#111111']);
     });
   });
 });
