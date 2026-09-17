@@ -163,6 +163,7 @@ let stopLoginWatch: (() => void) | null = null;
 
 onBeforeMount(() => {
   mainStore.setEditorShellReady(false);
+  mainStore.setFabricCanvasReady(false);
 });
 
 onMounted(async () => {

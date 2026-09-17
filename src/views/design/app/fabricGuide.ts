@@ -7,6 +7,7 @@ import { GeomCache } from '@/views/design/app/geomCache';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
 import { isSnapEligibleObject } from '@/views/design/app/getSnapCandidates';
 import { SNAP_ON_LINE, worldSnapTolerance } from '@/views/design/app/snapPolicy';
+import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 
 type VerticalLineCoords = {
   x: number;
@@ -114,6 +115,7 @@ export class FabricGuide extends Disposable {
 
   /**
    * 2026-09-17 chenweihua：静物角点+中心入 AlignLineMap（拖拽内复用 geomCache）。
+   * 另注入工作区垂直/水平中线，支持居中吸附。
    */
   private rebuildAlignLineMap(objects: FabricObject[]) {
     this.alignLineMap.clear();
@@ -135,6 +137,19 @@ export class FabricGuide extends Disposable {
       const uniqY = new Set(ys);
       uniqX.forEach(x => this.alignLineMap.addVertical(x, minY, maxY));
       uniqY.forEach(y => this.alignLineMap.addHorizontal(y, minX, maxX));
+    }
+    // 2026-09-17 chenweihua：工作区中线（画布内容区居中）
+    const ws = this.canvas.getObjects().find((o: any) => o.id === WorkSpaceDrawType);
+    if (ws && typeof (ws as any).getBoundingRect === 'function') {
+      const r = (ws as FabricObject).getBoundingRect();
+      const left = r.left;
+      const top = r.top;
+      const right = left + (r.width ?? 0);
+      const bottom = top + (r.height ?? 0);
+      const cx = (left + right) / 2;
+      const cy = (top + bottom) / 2;
+      this.alignLineMap.addVertical(cx, top, bottom);
+      this.alignLineMap.addHorizontal(cy, left, right);
     }
     this.lineMapReady = true;
   }
@@ -172,6 +187,7 @@ export class FabricGuide extends Disposable {
     };
 
     if (check.isActiveSelection(target)) {
+      // 2026-09-17 chenweihua：P1.3 审计——多选按现网 forEachObject 收集兄弟画线；不改为仅外包络（会少线）
       const needAddParent = new Set<Group | Canvas | StaticCanvas>();
       target.forEachObject(obj => {
         const parent = obj.group ? obj.group : this.canvas;

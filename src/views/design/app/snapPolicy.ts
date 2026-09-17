@@ -15,6 +15,36 @@ export const MAX_SOFT_DELTA = 8;
 export const SNAP_ON_LINE = 0.75;
 
 /**
+ * 2026-09-17 chenweihua：Spacing「活动最近间隙」查询外扩 / 间隙上限（世界坐标）。
+ * 企业实践：近邻够用即可（Moveable 类 maxSnap 距离）；原 5000 在典型页几乎不裁剪、无性能收益。
+ * 1500：大组件旁仍能找到最近邻；更远的间隙线/吸附本就少用手感。
+ * 仅用于活动最近间隙扫描；Guide 边对齐仍走 LineMap 全候选；静物同间距缓存另用 SNAP_GAP_MAX。
+ */
+export const SNAP_QUERY_MARGIN = 1500;
+
+/**
+ * 2026-09-17 chenweihua：静物两两间隙宽度上限（建缓存时）。与近邻查询半径分离，避免误砍跨页同距统计。
+ */
+export const SNAP_GAP_MAX = 5000;
+
+/**
+ * 2026-09-17 chenweihua：静物 AABB 是否落入活动框外扩 margin（含边重叠）。
+ */
+export function aabbInQueryMargin(
+  aLeft: number,
+  aTop: number,
+  aRight: number,
+  aBottom: number,
+  oLeft: number,
+  oTop: number,
+  oRight: number,
+  oBottom: number,
+  margin: number = SNAP_QUERY_MARGIN
+): boolean {
+  return oRight >= aLeft - margin && oLeft <= aRight + margin && oBottom >= aTop - margin && oTop <= aBottom + margin;
+}
+
+/**
  * 2026-09-17 chenweihua：移动/对齐用世界坐标容差。
  * zoom 参数预留；当前忽略，始终返回 SNAP_TOLERANCE。
  */

@@ -149,6 +149,45 @@ const remDrawAreaFocus = () => {
   if (drawAreaFocus.value) mainStore.setDrawAreaFocus(false);
 };
 
+/**
+ * 2026-09-17 chenweihua：按用户模板 ID 独立打开编辑（原先调用未定义会直接抛错）。
+ */
+const loadUserTemplate = async (userTemplateId: string): Promise<boolean> => {
+  if (!userTemplateId) return false;
+  try {
+    const { getUserTemplateDetail } = await import('@/views/design/api/userTemplate');
+    const { isBizSuccess, bizErrorMessage } = await import('@/views/design/utils/apiResponse');
+    const response = await getUserTemplateDetail(userTemplateId);
+    if (!isBizSuccess(response) || !response.data) {
+      ElMessage.error(bizErrorMessage(response, '获取用户模板失败'));
+      return false;
+    }
+    const fullTemplate = response.data as any;
+    const raw = fullTemplate.data ? JSON.parse(fullTemplate.data) : null;
+    if (!raw) {
+      ElMessage.error('模板数据为空');
+      return false;
+    }
+    templatesStore.editingUserTemplateId = userTemplateId;
+    templatesStore.editingUserTemplateSnapshot = {
+      category: fullTemplate.category,
+      isPublic: fullTemplate.isPublic != null ? String(fullTemplate.isPublic) : '0',
+      preview: fullTemplate.preview || '',
+      description: fullTemplate.description || '',
+      extraJson: fullTemplate.extraJson ?? fullTemplate.extra_json ?? null
+    };
+    const ok = await templatesStore.changeTemplate(raw, {
+      fromUserTemplate: true,
+      skipWorkspaceSave: true
+    });
+    return Boolean(ok);
+  } catch (e) {
+    console.error('[CanvasCenter] loadUserTemplate 失败', e);
+    ElMessage.error('用户模板加载失败');
+    return false;
+  }
+};
+
 // 模板详情：crypto-js + pako 异步导入，不堵首屏
 const getTemplateDetail = async (pk: number) => {
   const result = await getTemplateData(pk);
@@ -176,6 +215,18 @@ onMounted(async () => {
   // 初始化网格设置
   initGridSettings();
 
+  const bootEditor = async (templateId?: number) => {
+    try {
+      // 2026-09-17 chenweihua：必须 await；未就绪不得 setEditorShellReady
+      await initEditor(templateId);
+    } catch (e) {
+      console.error('[CanvasCenter] initEditor 失败', e);
+      ElMessage.error('画布初始化失败，请刷新页面重试');
+      mainStore.setFabricCanvasReady(false);
+      throw e;
+    }
+  };
+
   // 使用此模板且 appendToWorkspace：duplicate 先加载工作区再加一页
   if (query.templateId && query.appendToWorkspace === '1') {
     const tid = query.templateId as string;
@@ -183,7 +234,7 @@ onMounted(async () => {
       const ok = await templatesStore.appendUserTemplateFromDuplicate(tid);
       if (ok) {
         await router.replace({ name: 'editor' });
-        initEditor(undefined);
+        await bootEditor(undefined);
         document.addEventListener('keydown', keydownListener);
         document.addEventListener('keyup', keyupListener);
         window.addEventListener('blur', keyupListener);
@@ -195,7 +246,7 @@ onMounted(async () => {
       await router.replace({ name: 'editor', query: { templateId: tid } });
       const loaded = await loadUserTemplate(tid);
       if (loaded) {
-        initEditor(undefined);
+        await bootEditor(undefined);
         document.addEventListener('keydown', keydownListener);
         document.addEventListener('keyup', keyupListener);
         window.addEventListener('blur', keyupListener);
@@ -213,12 +264,16 @@ onMounted(async () => {
   if (query.templateId) {
     const loaded = await loadUserTemplate(query.templateId as string);
     if (loaded) {
-      initEditor(undefined);
-      document.addEventListener('keydown', keydownListener);
-      document.addEventListener('keyup', keyupListener);
-      window.addEventListener('blur', keyupListener);
-      window.addEventListener('paste', pasteListener as any);
-      mainStore.setEditorShellReady(true);
+      try {
+        await bootEditor(undefined);
+        document.addEventListener('keydown', keydownListener);
+        document.addEventListener('keyup', keyupListener);
+        window.addEventListener('blur', keyupListener);
+        window.addEventListener('paste', pasteListener as any);
+        mainStore.setEditorShellReady(true);
+      } catch {
+        /* bootEditor 已提示 */
+      }
       return;
     }
     mainStore.setEditorShellReady(true);
@@ -228,22 +283,30 @@ onMounted(async () => {
   if (query.userTemplate) {
     const loaded = await loadUserTemplate(query.userTemplate as string);
     if (loaded) {
-      initEditor(undefined);
-      document.addEventListener('keydown', keydownListener);
-      document.addEventListener('keyup', keyupListener);
-      window.addEventListener('blur', keyupListener);
-      window.addEventListener('paste', pasteListener as any);
-      mainStore.setEditorShellReady(true);
+      try {
+        await bootEditor(undefined);
+        document.addEventListener('keydown', keydownListener);
+        document.addEventListener('keyup', keyupListener);
+        window.addEventListener('blur', keyupListener);
+        window.addEventListener('paste', pasteListener as any);
+        mainStore.setEditorShellReady(true);
+      } catch {
+        /* bootEditor 已提示 */
+      }
       return;
     }
     mainStore.setEditorShellReady(true);
   }
 
-  initEditor(query.template);
-  document.addEventListener('keydown', keydownListener);
-  document.addEventListener('keyup', keyupListener);
-  window.addEventListener('blur', keyupListener);
-  window.addEventListener('paste', pasteListener as any);
+  try {
+    await bootEditor(query.template as number | undefined);
+    document.addEventListener('keydown', keydownListener);
+    document.addEventListener('keyup', keyupListener);
+    window.addEventListener('blur', keyupListener);
+    window.addEventListener('paste', pasteListener as any);
+  } catch {
+    /* bootEditor 已提示；保持 fabricCanvasReady=false，壳不亮屏 */
+  }
 });
 
 onUnmounted(() => {

@@ -2,9 +2,21 @@
  * 2026-09-14 chenweihua：拖拽多源吸附一帧决议（统一专业吸附）
  * 模式 move：写 left/top；模式 resize：写被拖边世界坐标（钉固定边），禁止整块平移
  * 优先级见 snapPolicy：edge > spacing > grid
+ *
+ * 2026-09-17 chenweihua：拖拽热路径协议（学 ES Drager「拖中轻提交」，不引库）
+ * 允许：Guide/Spacing/Grid → propose*；本类 RAF 一帧写 left/top 或钉边；
+ *       BC Overlay 跟矩阵；topContext 画辅助线；内嵌字跟中心（节流）。
+ * 禁止：object:moving 里写模板 JSON、历史快照、全局 Pinia 大同步、频繁 requestRenderAll 旁路。
+ * 落库/历史：只在 object:modified（见 useCanvas.initEvent）。
  */
 import type { Object as FabricObject } from 'fabric';
-import { DESIGN_SNAP_PERF, dragDebugLog, dragDebugWarn, snapPerfRecordFrame } from '@/views/design/app/dragDebug';
+import {
+  DESIGN_SNAP_PERF,
+  dragDebugLog,
+  dragDebugWarn,
+  noteSnapFrameMs,
+  snapPerfRecordFrame
+} from '@/views/design/app/dragDebug';
 import {
   MAX_SOFT_DELTA,
   SNAP_KIND_PRIORITY,
@@ -286,8 +298,8 @@ class DragSnapCoordinator {
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
       this.runningFrame = true;
-      // 2026-09-17 chenweihua：Phase0 帧耗时探针（DESIGN_SNAP_PERF）；关闭时无额外分配
-      const perfT0 = DESIGN_SNAP_PERF ? performance.now() : 0;
+      // 2026-09-17 chenweihua：每帧计时（智能降级始终要；PERF 额外打报表）
+      const t0 = performance.now();
       try {
         const obj = this.target;
         const left0 = obj?.left;
@@ -310,7 +322,9 @@ class DragSnapCoordinator {
           canvas?.requestRenderAll?.();
         }
       } finally {
-        if (DESIGN_SNAP_PERF) snapPerfRecordFrame(performance.now() - perfT0);
+        const dt = performance.now() - t0;
+        if (DESIGN_SNAP_PERF) snapPerfRecordFrame(dt);
+        else noteSnapFrameMs(dt);
         this.runningFrame = false;
       }
     });

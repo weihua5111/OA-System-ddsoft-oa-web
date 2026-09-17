@@ -8,7 +8,16 @@ import type { ResizeEdge } from '@/views/design/app/dragSnapCoordinator';
 import { dragDebugLog, dragDebugWarn } from '@/views/design/app/dragDebug';
 import { isSnapEligibleObject } from '@/views/design/app/getSnapCandidates';
 import { buildEqualDistanceSet, countRoundedDistances } from '@/views/design/app/equalDistance';
-import { SNAP_ON_LINE, SNAP_TOLERANCE, worldSnapTolerance } from '@/views/design/app/snapPolicy';
+import { SnapSpatialIndex } from '@/views/design/app/snapSpatialIndex';
+import {
+  SNAP_GAP_MAX,
+  SNAP_ON_LINE,
+  SNAP_QUERY_MARGIN,
+  SNAP_TOLERANCE,
+  aabbInQueryMargin,
+  worldSnapTolerance
+} from '@/views/design/app/snapPolicy';
+import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
 
 // 20260318-陈伟华-间距信息：含线段端点与可选项闭合矩形，用于间距时绘制参考线格式的彩色填充条
 type SpacingInfo = {
@@ -28,9 +37,12 @@ type SpacingInfo = {
 type HeightAlignmentInfo = {
   obj1: FabricObject;
   obj2: FabricObject;
+  /** 对齐的尺寸值（高或宽，px） */
   height: number;
   rect1: any;
   rect2: any;
+  /** 2026-09-17 chenweihua：选中/移动/释放同显等高或等宽 */
+  kind: 'height' | 'width';
 };
 
 type SizeAlignmentInfo = {
@@ -132,10 +144,10 @@ export class FabricSpacing extends Disposable {
   private lastScaleCorner: string | undefined = undefined;
   private stabilityThreshold = 100; // 稳定时间阈值（毫秒）
   private maxSpacingsToShow = 3; // 最大显示的间距数量（减少到3个）
-  private lastRenderTime = 0;
-  private renderThrottle = 66; // 20260317-陈伟华-优化：从 50ms 增加到 66ms（约15fps），减少渲染开销同时保持流畅体验
   // 缓存静态对象的 Rect，避免每次移动都重新计算
   private cachedTargetObjects: { rect: any; obj: FabricObject }[] | null = null;
+  // 2026-09-17 chenweihua：静物 rbush，与 cachedTargetObjects 同生同灭
+  private spatialIndex = new SnapSpatialIndex();
   // 2026-09-13 chenweihua：静物两两间距缓存；拖动中静物不动，每帧复用，同间距结果与全量扫描等价
   private staticGapsCache: SpacingInfo[] | null = null;
   // 2026-09-17 chenweihua：静物距离计数（与 staticGapsCache 同生同灭），同距判定不再每帧全表重计
@@ -176,7 +188,9 @@ export class FabricSpacing extends Disposable {
       'mouse:down': this.onMouseDownCaptureStart.bind(this),
       'mouse:up': this.onMouseUp.bind(this),
       'selection:updated': this.onSelectionChange.bind(this),
-      'selection:created': this.onSelectionChange.bind(this)
+      'selection:created': this.onSelectionChange.bind(this),
+      // 2026-09-17 chenweihua：取消选中才清辅助层；选中态要一直显示间距/画布边距
+      'selection:cleared': this.onSelectionCleared.bind(this)
     };
 
     canvas.on(this.canvasEvents as any);
@@ -264,6 +278,7 @@ export class FabricSpacing extends Disposable {
   }
 
   // 20260317-陈伟华-新增，检测元素与工作区边缘的对齐和距离
+  // 2026-09-17 chenweihua：选中/移动/释放始终显示到画布左/右/上/下四边距（不再要求居中才显示）
   private checkWorkSpaceAlignment(
     activeObj: FabricObject,
     activeRectIn?: { left: number; top: number; width: number; height: number }
@@ -284,113 +299,55 @@ export class FabricSpacing extends Disposable {
     const wsRect = this.cachedWorkSpaceRect;
     const activeRect = activeRectIn || activeObj.getBoundingRect();
 
-    // 20260317-陈伟华-修复 NaNpx：TBBox 可能只有 left/top/width/height，无 right/bottom，用计算值避免 undefined 导致 NaN
     const wsRight = (wsRect as any).right ?? wsRect.left + (wsRect.width || 0);
     const wsBottom = (wsRect as any).bottom ?? wsRect.top + (wsRect.height || 0);
     const activeRight = (activeRect as any).right ?? activeRect.left + (activeRect.width || 0);
     const activeBottom = (activeRect as any).bottom ?? activeRect.top + (activeRect.height || 0);
+    const midX = activeRect.left + (activeRect.width || 0) / 2;
+    const midY = activeRect.top + (activeRect.height || 0) / 2;
 
-    const centerTolerance = 10; // 中心对齐偏差 10px
-
-    // 计算元素中心点
-    const activeCenterX = activeRect.left + (activeRect.width || 0) / 2;
-    const activeCenterY = activeRect.top + (activeRect.height || 0) / 2;
-
-    // 计算工作区中心点
-    const wsCenterX = wsRect.left + (wsRect.width || 0) / 2;
-    const wsCenterY = wsRect.top + (wsRect.height || 0) / 2;
-
-    // 20260317-陈伟华-检测水平居中（元素中心与工作区中心的X坐标偏差在范围内）
-    const isHorizontalCenter = Math.abs(activeCenterX - wsCenterX) <= centerTolerance;
-
-    // 20260317-陈伟华-检测垂直居中（元素中心与工作区中心的Y坐标偏差在范围内）
-    const isVerticalCenter = Math.abs(activeCenterY - wsCenterY) <= centerTolerance;
-
-    // 如果没有在任何线上，不显示边界长度
-    if (!isHorizontalCenter && !isVerticalCenter) return;
-
-    // 20260317-陈伟华-计算并显示边界距离（使用 wsRight/wsBottom/activeRight/activeBottom 避免 NaN）
-    if (isHorizontalCenter) {
-      // 左边缘到工作区左边缘的距离
+    const push = (
+      orientation: 'horizontal' | 'vertical',
+      distance: number,
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      edgeType: 'left' | 'right' | 'top' | 'bottom',
+      targetEdge: 'workSpaceLeft' | 'workSpaceRight' | 'workSpaceTop' | 'workSpaceBottom'
+    ) => {
+      if (!Number.isFinite(distance) || distance < 0) return;
       this.workSpaceAlignments.push({
-        orientation: 'horizontal',
-        distance: activeRect.left - wsRect.left,
-        coord: activeRect.left,
-        x1: wsRect.left,
-        y1: activeRect.top + (activeRect.height || 0) / 2,
-        x2: activeRect.left,
-        y2: activeRect.top + (activeRect.height || 0) / 2,
-        edgeType: 'left',
-        targetEdge: 'workSpaceLeft'
+        orientation,
+        distance,
+        coord: orientation === 'horizontal' ? (edgeType === 'left' || edgeType === 'right' ? x2 : x1) : y1,
+        x1,
+        y1,
+        x2,
+        y2,
+        edgeType,
+        targetEdge
       });
+    };
 
-      // 右边缘到工作区右边缘的距离
-      this.workSpaceAlignments.push({
-        orientation: 'horizontal',
-        distance: wsRight - activeRight,
-        coord: activeRight,
-        x1: activeRight,
-        y1: activeRect.top + (activeRect.height || 0) / 2,
-        x2: wsRight,
-        y2: activeRect.top + (activeRect.height || 0) / 2,
-        edgeType: 'right',
-        targetEdge: 'workSpaceRight'
-      });
+    // 左：组件左 → 画布左（对应属性 X）
+    push(
+      'horizontal',
+      activeRect.left - wsRect.left,
+      wsRect.left,
+      midY,
+      activeRect.left,
+      midY,
+      'left',
+      'workSpaceLeft'
+    );
+    // 右：组件右 → 画布右
+    push('horizontal', wsRight - activeRight, activeRight, midY, wsRight, midY, 'right', 'workSpaceRight');
+    // 上：组件上 → 画布上（对应属性 Y）
+    push('vertical', activeRect.top - wsRect.top, midX, wsRect.top, midX, activeRect.top, 'top', 'workSpaceTop');
+    // 下：组件下 → 画布下
+    push('vertical', wsBottom - activeBottom, midX, activeBottom, midX, wsBottom, 'bottom', 'workSpaceBottom');
 
-      // 上边缘到工作区上边缘的距离
-      this.workSpaceAlignments.push({
-        orientation: 'vertical',
-        distance: activeRect.top - wsRect.top,
-        coord: activeRect.top,
-        x1: activeRect.left + (activeRect.width || 0) / 2,
-        y1: wsRect.top,
-        x2: activeRect.left + (activeRect.width || 0) / 2,
-        y2: activeRect.top,
-        edgeType: 'top',
-        targetEdge: 'workSpaceTop'
-      });
-
-      // 下边缘到工作区下边缘的距离
-      this.workSpaceAlignments.push({
-        orientation: 'vertical',
-        distance: wsBottom - activeBottom,
-        coord: activeBottom,
-        x1: activeRect.left + (activeRect.width || 0) / 2,
-        y1: activeBottom,
-        x2: activeRect.left + (activeRect.width || 0) / 2,
-        y2: wsBottom,
-        edgeType: 'bottom',
-        targetEdge: 'workSpaceBottom'
-      });
-    }
-
-    if (isVerticalCenter) {
-      this.workSpaceAlignments.push({
-        orientation: 'vertical',
-        distance: activeRect.top - wsRect.top,
-        coord: activeRect.top,
-        x1: activeRect.left + (activeRect.width || 0) / 2,
-        y1: wsRect.top,
-        x2: activeRect.left + (activeRect.width || 0) / 2,
-        y2: activeRect.top,
-        edgeType: 'top',
-        targetEdge: 'workSpaceTop'
-      });
-
-      this.workSpaceAlignments.push({
-        orientation: 'vertical',
-        distance: wsBottom - activeBottom,
-        coord: activeBottom,
-        x1: activeRect.left + (activeRect.width || 0) / 2,
-        y1: activeBottom,
-        x2: activeRect.left + (activeRect.width || 0) / 2,
-        y2: wsBottom,
-        edgeType: 'bottom',
-        targetEdge: 'workSpaceBottom'
-      });
-    }
-
-    // 标记需要渲染
     if (this.workSpaceAlignments.length > 0) {
       this._pendingRender = true;
     }
@@ -410,6 +367,8 @@ export class FabricSpacing extends Disposable {
         obj,
         rect: obj.getBoundingRect()
       }));
+      // 2026-09-17 chenweihua：与 ensureScaleCache 一致，补建 rbush
+      this.spatialIndex.load(this.cachedTargetObjects);
       // 2026-09-13 chenweihua：此处若首次建静物列表，同步建静物间距缓存
       this.rebuildStaticGapsFromCache();
     }
@@ -1229,6 +1188,8 @@ export class FabricSpacing extends Disposable {
       obj,
       rect: obj.getBoundingRect()
     }));
+    // 2026-09-17 chenweihua：静物入 rbush，近邻查询走索引
+    this.spatialIndex.load(this.cachedTargetObjects);
     // 2026-09-13 chenweihua：缓存建立时一并算静物间距，拖动帧内不再两两扫静物
     this.rebuildStaticGapsFromCache();
   }
@@ -1236,6 +1197,7 @@ export class FabricSpacing extends Disposable {
   /** 2026-09-13 chenweihua：静物 AABB/间距缓存失效（选区变、改完、键盘微移后重建） */
   private invalidateStaticCache() {
     this.cachedTargetObjects = null;
+    this.spatialIndex.clear();
     this.staticGapsCache = null;
     this.staticDistanceCounts = null;
     this.objIndexMapCache = null;
@@ -1287,7 +1249,7 @@ export class FabricSpacing extends Disposable {
       const vOverlapBottom = Math.min(r1Bottom, r2Bottom);
       if (vOverlapBottom > vOverlapTop) {
         const distance = r2.left - r1Right;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_GAP_MAX) {
           const key = this.getSpacingPairKey(itemA.obj, itemB.obj, true);
           if (!addedPairs.has(key)) {
             addedPairs.add(key);
@@ -1312,7 +1274,7 @@ export class FabricSpacing extends Disposable {
       const vOverlapBottom = Math.min(r1Bottom, r2Bottom);
       if (vOverlapBottom > vOverlapTop) {
         const distance = r1.left - r2Right;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_GAP_MAX) {
           const key = this.getSpacingPairKey(itemA.obj, itemB.obj, true);
           if (!addedPairs.has(key)) {
             addedPairs.add(key);
@@ -1337,7 +1299,7 @@ export class FabricSpacing extends Disposable {
       const hOverlapRight = Math.min(r1Right, r2Right);
       if (hOverlapRight > hOverlapLeft) {
         const distance = r2.top - r1Bottom;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_GAP_MAX) {
           const key = this.getSpacingPairKey(itemA.obj, itemB.obj, false);
           if (!addedPairs.has(key)) {
             addedPairs.add(key);
@@ -1362,7 +1324,7 @@ export class FabricSpacing extends Disposable {
       const hOverlapRight = Math.min(r1Right, r2Right);
       if (hOverlapRight > hOverlapLeft) {
         const distance = r1.top - r2Bottom;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_GAP_MAX) {
           const key = this.getSpacingPairKey(itemA.obj, itemB.obj, false);
           if (!addedPairs.has(key)) {
             addedPairs.add(key);
@@ -1475,20 +1437,73 @@ export class FabricSpacing extends Disposable {
     this.delayedClear();
   }
 
+  /**
+   * 2026-09-17 chenweihua：选中/移动/释放统一刷新辅助显示（同距色带、画布四边距等）。
+   * skipPositionSnap：只画不算吸附改位。
+   * 灌画布中跳过；选中路径用 rAF 延后，避免阻塞 Computer 异步 chunk 加载导致 30s 超时。
+   */
+  private refreshGuideDisplay(
+    target: FabricObject | null | undefined,
+    opts?: { skipPositionSnap?: boolean; defer?: boolean }
+  ) {
+    if (!target || (target as any).id === WorkSpaceDrawType) {
+      this.clear();
+      return;
+    }
+    if (isDesignCanvasPaintInFlight()) return;
+
+    const run = () => {
+      if (isDesignCanvasPaintInFlight()) return;
+      const active = this.canvas.getActiveObject() as FabricObject | undefined;
+      if (!active || active !== target) return;
+      if (this.clearTimer !== null) {
+        clearTimeout(this.clearTimer);
+        this.clearTimer = null;
+      }
+      this.activeObject = target;
+      this.calculate({ target }, false, undefined, { skipPositionSnap: opts?.skipPositionSnap !== false });
+      this.canvas.requestRenderAll();
+    };
+
+    if (opts?.defer) {
+      requestAnimationFrame(run);
+      return;
+    }
+    run();
+  }
+
   private delayedClear() {
     if (this.clearTimer !== null) {
       clearTimeout(this.clearTimer);
     }
     this.clearTimer = window.setTimeout(() => {
-      this.clear();
       this.clearTimer = null;
-    }, 800); // 800ms 后清除，让用户看最终间距
+      // 2026-09-17 chenweihua：仍选中则保持显示，不抹掉松手后的同距/边距
+      const active = this.canvas.getActiveObject() as FabricObject | undefined;
+      if (active && (active as any).id !== WorkSpaceDrawType) {
+        this.refreshGuideDisplay(active, { skipPositionSnap: true, defer: true });
+        return;
+      }
+      this.clear();
+    }, 800);
   }
 
-  private onSelectionChange(e: any) {
-    // 选择变化时清空缓存和显示，准备下次移动
+  private onSelectionChange() {
+    if (isDesignCanvasPaintInFlight()) return;
+    // 2026-09-17 chenweihua：换选必须重建静物缓存，否则沿用上个选中的缓存会漏邻居间距/颜色
+    this.invalidateStaticCache();
+    const active = this.canvas.getActiveObject() as FabricObject | undefined;
+    this.refreshGuideDisplay(active, { skipPositionSnap: true, defer: true });
+  }
+
+  private onSelectionCleared() {
+    if (this.clearTimer !== null) {
+      clearTimeout(this.clearTimer);
+      this.clearTimer = null;
+    }
     this.invalidateStaticCache();
     this.clear();
+    this.canvas.requestRenderAll();
   }
 
   // 20260317-陈伟华-计算间距/对齐的核心方法- isScaling表示是否是缩放操作，scalingCorner传递缩放的控制点
@@ -1505,9 +1520,12 @@ export class FabricSpacing extends Disposable {
 
     this.spacings = [];
     this.sizeAlignments = []; // 清空尺寸对齐
+    this.heightAlignments = [];
+    this.workSpaceAlignments = [];
     if (!options?.skipEdgeAlignments) this.edgeAlignments = []; // 缩放 RAF 路径不清空，用同步计算好的
     const activeObj = e.target;
     if (!activeObj) return;
+    if ((activeObj as any).id === WorkSpaceDrawType) return;
 
     // 2026-09-13 chenweihua：静物 AABB 只在缓存建立时取一次；拖动帧不再对静物 getBoundingRect
     this.ensureScaleCache(activeObj);
@@ -1521,11 +1539,7 @@ export class FabricSpacing extends Disposable {
       }
     });
     if (this.cachedTargetObjects.length !== beforeLen) {
-      this.rebuildStaticGapsFromCache();
-    }
-
-    if (this.cachedTargetObjects.length === 0) return;
-    if (!this.staticGapsCache || !this.objIndexMapCache) {
+      this.spatialIndex.load(this.cachedTargetObjects);
       this.rebuildStaticGapsFromCache();
     }
 
@@ -1535,6 +1549,23 @@ export class FabricSpacing extends Disposable {
     const aRight = aLeft + (activeRect.width ?? 0);
     const aBottom = aTop + (activeRect.height ?? 0);
 
+    // 2026-09-17 chenweihua：画布四边距始终算（不依赖是否有兄弟元素）
+    this.checkWorkSpaceAlignment(activeObj, activeRect);
+
+    if (!this.cachedTargetObjects || this.cachedTargetObjects.length === 0) {
+      this.overlayBasisRect = {
+        left: aLeft,
+        top: aTop,
+        width: activeRect.width ?? 0,
+        height: activeRect.height ?? 0
+      };
+      this._pendingRender = false;
+      return;
+    }
+    if (!this.staticGapsCache || !this.objIndexMapCache) {
+      this.rebuildStaticGapsFromCache();
+    }
+
     // 2026-09-14 chenweihua：功能1——当前元素四向只取「最近一个」有重叠投影的邻居（更远的不算不画）；静物同间距见下段，不砍
     type NearestGap = SpacingInfo;
     let nearestLeft: NearestGap | null = null;
@@ -1542,11 +1573,25 @@ export class FabricSpacing extends Disposable {
     let nearestTop: NearestGap | null = null;
     let nearestBottom: NearestGap | null = null;
 
-    for (const { obj: otherObj, rect: r } of this.cachedTargetObjects) {
+    // 2026-09-17 chenweihua：近邻优先 rbush；失败回退全表 + AABB 预筛
+    const nearItems =
+      this.spatialIndex.searchNear(aLeft, aTop, aRight, aBottom, SNAP_QUERY_MARGIN) ?? this.cachedTargetObjects;
+
+    for (const item of nearItems) {
+      const otherObj = item.obj;
+      const r = item.rect;
       const oLeft = r.left;
       const oTop = r.top;
       const oRight = oLeft + (r.width ?? 0);
       const oBottom = oTop + (r.height ?? 0);
+
+      // 回退全表时仍做 margin 裁剪；rbush 结果已在框内
+      if (
+        nearItems === this.cachedTargetObjects &&
+        !aabbInQueryMargin(aLeft, aTop, aRight, aBottom, oLeft, oTop, oRight, oBottom, SNAP_QUERY_MARGIN)
+      ) {
+        continue;
+      }
 
       // 垂直重叠区间（用于水平间距）
       const vOverlapTop = Math.max(aTop, oTop);
@@ -1563,7 +1608,7 @@ export class FabricSpacing extends Disposable {
       // 左方：其他元素在活动元素左边
       if (oRight <= aLeft && hasVerticalOverlap) {
         const distance = aLeft - oRight;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_QUERY_MARGIN) {
           if (!nearestLeft || distance < nearestLeft.distance) {
             nearestLeft = {
               distance,
@@ -1582,7 +1627,7 @@ export class FabricSpacing extends Disposable {
       // 右方：其他元素在活动元素右边
       if (oLeft >= aRight && hasVerticalOverlap) {
         const distance = oLeft - aRight;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_QUERY_MARGIN) {
           if (!nearestRight || distance < nearestRight.distance) {
             nearestRight = {
               distance,
@@ -1601,7 +1646,7 @@ export class FabricSpacing extends Disposable {
       // 上方：其他元素在活动元素上边
       if (oBottom <= aTop && hasHorizontalOverlap) {
         const distance = aTop - oBottom;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_QUERY_MARGIN) {
           if (!nearestTop || distance < nearestTop.distance) {
             nearestTop = {
               distance,
@@ -1620,7 +1665,7 @@ export class FabricSpacing extends Disposable {
       // 下方：其他元素在活动元素下边
       if (oTop >= aBottom && hasHorizontalOverlap) {
         const distance = oTop - aBottom;
-        if (Number.isFinite(distance) && distance > 0 && distance < 5000) {
+        if (Number.isFinite(distance) && distance > 0 && distance < SNAP_QUERY_MARGIN) {
           if (!nearestBottom || distance < nearestBottom.distance) {
             nearestBottom = {
               distance,
@@ -1643,19 +1688,36 @@ export class FabricSpacing extends Disposable {
     if (nearestTop) this.spacings.push(nearestTop);
     if (nearestBottom) this.spacings.push(nearestBottom);
 
-    // 2026-09-13 chenweihua：功能2 增量——静物间距用缓存（同间距同色仍靠全量静物间隙+活动最近间隙合并分组）
+    // 2026-09-17 chenweihua：先算同距集合，再只合并「同距」静物间隙进绘制列表。
+    // 意图：拖中不再把 staticGapsCache 全表画一遍（主卡顿）；同距高亮与吸附语义完整保留。
     const activeOnly = this.spacings.slice();
+    const equalDistances = buildEqualDistanceSet(
+      this.staticDistanceCounts,
+      activeOnly.map(s => s.distance)
+    );
     const addedPairs = new Set<string>();
     activeOnly.forEach(s => {
       addedPairs.add(this.getSpacingPairKey(s.obj1, s.obj2, s.isHorizontal));
+      s.isEqualDistance = equalDistances.has(Math.round(s.distance));
     });
-    if (this.staticGapsCache) {
+    if (this.staticGapsCache && equalDistances.size > 0) {
       for (const g of this.staticGapsCache) {
+        const rounded = Math.round(g.distance);
+        if (!equalDistances.has(rounded)) continue;
         const key = this.getSpacingPairKey(g.obj1, g.obj2, g.isHorizontal);
         if (addedPairs.has(key)) continue;
         addedPairs.add(key);
+        g.isEqualDistance = true;
         this.spacings.push(g);
       }
+    }
+
+    // 2026-09-17 chenweihua：最终列表再打同距标，保证选中/移动/释放同距色一致（防计数边界漏标）
+    const finalEqual = countRoundedDistances(this.spacings.map(s => s.distance));
+    for (let i = 0; i < this.spacings.length; i++) {
+      const s = this.spacings[i];
+      const r = Math.round(s.distance);
+      if ((finalEqual.get(r) || 0) >= 2) s.isEqualDistance = true;
     }
 
     // 20260318-陈伟华-对同一对象对同一方向只保留一条间距线（中心线），避免左/中/右出现三条线
@@ -1667,21 +1729,6 @@ export class FabricSpacing extends Disposable {
       return true;
     });
 
-    // 2026-09-17 chenweihua：同距集合 = 静物直方图 + 本帧活动边（≤4），与全量再统计等价
-    const equalDistances = buildEqualDistanceSet(
-      this.staticDistanceCounts,
-      activeOnly.map(s => s.distance)
-    );
-    this.spacings.forEach(spacing => {
-      spacing.isEqualDistance = equalDistances.has(Math.round(spacing.distance));
-    });
-
-    // 不再限制显示数量，显示所有检测到的间距
-    // if (this.spacings.length > this.maxSpacingsToShow) {
-    //   this.spacings.sort((a, b) => a.distance - b.distance)
-    //   this.spacings = this.spacings.slice(0, this.maxSpacingsToShow)
-    // }
-
     // 计算尺寸对齐和边缘对齐（仅在调整大小时）
     if (isScaling) {
       this.calculateSizeAlignments(activeObj, activeRect);
@@ -1691,18 +1738,14 @@ export class FabricSpacing extends Disposable {
       this.calculateEdgeAlignmentDuringMove(activeObj, activeRect);
     }
 
-    // 20260317-陈伟华-新增，检测元素与工作区边缘的对齐和距离
-    this.checkWorkSpaceAlignment(activeObj, activeRect);
+    // 画布四边距已在上方 checkWorkSpaceAlignment 算过
 
-    // 检测并应用间距吸附
+    // 检测并应用间距吸附（活动边 ∩ 同距集合）
     if (!options?.skipPositionSnap) {
-      this.applySpacingSnap(
-        activeObj,
-        this.spacings.map(s => Math.round(s.distance))
-      );
+      this.applySpacingSnap(activeObj, activeOnly, equalDistances);
     }
 
-    // 检测高度相近的元素对
+    // 检测等高/等宽（选中/移动/释放同显，永不降级）
     this.calculateHeightAlignments(activeObj, activeRect);
 
     // 2026-09-14 chenweihua：记录本帧计算所用 AABB，供绘制前与真元素对齐
@@ -1718,54 +1761,34 @@ export class FabricSpacing extends Disposable {
     this._pendingRender = false;
   }
 
-  private applySpacingSnap(activeObj: FabricObject, allDistances: number[]) {
-    if (allDistances.length < 2) return;
-
-    // 优化：使用简单位计数而不是数组
-    const distanceCounts = new Map<number, number>();
-    allDistances.forEach(dist => {
-      const rounded = Math.round(dist);
-      distanceCounts.set(rounded, (distanceCounts.get(rounded) || 0) + 1);
-    });
-
-    // 找到最常见的间距值（有多个相同间距）
-    let targetDistance: number | null = null;
-    let maxCount = 0;
-
-    for (const [distance, count] of distanceCounts) {
-      if (count > 1 && count > maxCount) {
-        maxCount = count;
-        targetDistance = distance;
-      }
-    }
-
-    // 如果找到相同间距，微调对象位置使其对齐到更精确的间距
-    if (targetDistance !== null && this.spacings.length > 0) {
-      const firstSpacing = this.spacings.find(
-        s => Math.abs(Math.round(s.distance) - targetDistance!) <= this.snapTolerance
-      );
-
-      if (firstSpacing) {
-        const currentDist = firstSpacing.distance;
-        const offset = targetDistance - currentDist;
-
-        if (Math.abs(offset) <= this.snapTolerance) {
-          const newLeft = firstSpacing.isHorizontal ? (activeObj.left || 0) + offset : null;
-          const newTop = firstSpacing.isHorizontal ? null : (activeObj.top || 0) + offset;
-
-          // 2026-09-14 chenweihua：等距吸附用统一容差，去掉 0.5～1 窄窗
-          dragSnapCoordinator.proposeLeftTop(newLeft, newTop, 'spacing', activeObj);
-          this.isSnapping = true;
-          this.snapPosition = {
-            left: newLeft ?? (activeObj.left || 0),
-            top: newTop ?? (activeObj.top || 0)
-          };
-        }
-      }
-    } else {
-      // 没有找到相同间距，清除吸附位置
+  /**
+   * 2026-09-17 chenweihua：等距吸附——活动四向中间距若落在同距集合，微调到整数同距。
+   * 不再依赖全表 spacings 计数（拖中已不合并非同距静物）。
+   */
+  private applySpacingSnap(activeObj: FabricObject, activeSpacings: SpacingInfo[], equalDistances: Set<number>) {
+    if (!activeSpacings.length || !equalDistances.size) {
       this.snapPosition = null;
+      return;
     }
+
+    for (const spacing of activeSpacings) {
+      const targetDistance = Math.round(spacing.distance);
+      if (!equalDistances.has(targetDistance)) continue;
+      const offset = targetDistance - spacing.distance;
+      if (Math.abs(offset) > this.snapTolerance) continue;
+
+      const newLeft = spacing.isHorizontal ? (activeObj.left || 0) + offset : null;
+      const newTop = spacing.isHorizontal ? null : (activeObj.top || 0) + offset;
+      dragSnapCoordinator.proposeLeftTop(newLeft, newTop, 'spacing', activeObj);
+      this.isSnapping = true;
+      this.snapPosition = {
+        left: newLeft ?? (activeObj.left || 0),
+        top: newTop ?? (activeObj.top || 0)
+      };
+      return;
+    }
+
+    this.snapPosition = null;
   }
 
   private clear() {
@@ -2069,18 +2092,15 @@ export class FabricSpacing extends Disposable {
   private render() {
     if (!this.enabled || this.isRendering) return;
 
+    // 2026-09-17 chenweihua：无辅助内容早退；有内容必须每帧重画（before:render 会清 topContext）
     const hasContent =
       this.spacings.length > 0 ||
       this.sizeAlignments.length > 0 ||
       this.edgeAlignments.length > 0 ||
       this.workSpaceAlignments.length > 0 ||
       this.heightAlignments.length > 0;
-
-    const now = Date.now();
-    // 2026-09-14 chenweihua：选中罩已停用，不再为选中态每帧进热路径/清空顶层 canvas
-    if (!hasContent && now - this.lastRenderTime < this.renderThrottle) return;
     if (!hasContent) return;
-    this.lastRenderTime = now;
+
     this.isRendering = true;
 
     this.syncOverlayToLiveActive();
@@ -2180,9 +2200,8 @@ export class FabricSpacing extends Disposable {
       const dy = p2.y - p1.y;
       const len = Math.sqrt(dx * dx + dy * dy);
 
-      // 2026-09-14 chenweihua：移动中跳过等间距大色带 fillRect（保留同色线+数值，功能语义不变，显著减绘）
-      const isMoving = Boolean((activeObj as any)?.isMoving);
-      if (isEqualDistance && !isMoving) {
+      // 2026-09-17 chenweihua：同距色带+配色在选中/移动/释放始终绘制，降级不得裁掉
+      if (isEqualDistance) {
         const gapRect = spacing.gapRect;
         const hasValidGapRect = gapRect && gapRect.width > 0 && gapRect.height > 0;
         if (hasValidGapRect && gapRect) {
@@ -2220,6 +2239,8 @@ export class FabricSpacing extends Disposable {
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
+      // 2026-09-17 chenweihua：间距数值与颜色标签始终绘制（降级不得裁掉选中/移动/释放 UX）
+
       // 数值标签：法线标签方向略偏移到间距外侧，避免压元素边框造成"压的是谁呀"的困惑；统一白底深圆角框，明确是数量信息
       const labelOffset = 16;
       const perpNormX = len >= 1 ? -dy / len : 0;
@@ -2247,17 +2268,18 @@ export class FabricSpacing extends Disposable {
     });
   }
 
-  // 渲染高度对齐高亮
+  // 渲染等高/等宽标注（选中/移动/释放同显，永不降级）
   private renderHeightAlignments(ctx: CanvasRenderingContext2D, vpt: any) {
     if (this.heightAlignments.length === 0) return;
 
     ctx.save();
 
-    // 2026-09-14 chenweihua：不再对元素 fillRect 罩色（会污染业务容器标题栏）；只保留高度文案
+    // 2026-09-14 chenweihua：不再对元素 fillRect 罩色（会污染业务容器标题栏）；只保留尺寸文案
     this.heightAlignments.forEach((alignment: HeightAlignmentInfo) => {
-      const activeHeight = Math.round(alignment.rect1.height);
-      const targetHeight = Math.round(alignment.rect2.height);
-      const heightDiff = Math.abs(activeHeight - targetHeight);
+      const isWidth = alignment.kind === 'width';
+      const activeVal = Math.round(isWidth ? alignment.rect1.width : alignment.rect1.height);
+      const targetVal = Math.round(isWidth ? alignment.rect2.width : alignment.rect2.height);
+      const diff = Math.abs(activeVal - targetVal);
 
       const p1_1 = util.transformPoint(new Point(alignment.rect1.left, alignment.rect1.top), vpt);
       const p2_1 = util.transformPoint(new Point(alignment.rect2.left, alignment.rect2.top), vpt);
@@ -2266,23 +2288,27 @@ export class FabricSpacing extends Disposable {
         vpt
       );
 
-      const midX = (p1_1.x + p2_2.x) / 2;
-      const midY = Math.min(p1_1.y, p2_1.y) - 15;
-      ctx.font = heightDiff === 2 ? 'bold 16px Arial' : 'bold 14px Arial';
+      // 高度标签在上方；宽度标签偏左侧，避免叠在一起
+      const midX = isWidth ? Math.min(p1_1.x, p2_1.x) - 8 : (p1_1.x + p2_2.x) / 2;
+      const midY = isWidth
+        ? (Math.min(p1_1.y, p2_1.y) + Math.max(p1_1.y + (alignment.rect1.height || 0), p2_2.y)) / 2
+        : Math.min(p1_1.y, p2_1.y) - 15;
+      ctx.font = diff === 2 ? 'bold 16px Arial' : 'bold 14px Arial';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const text = heightDiff === 0 ? `高度: ${alignment.height}px` : `高度差 ${heightDiff}px (可吸附)`;
+      const label = isWidth ? '宽度' : '高度';
+      const text = diff === 0 ? `${label}: ${alignment.height}px` : `${label}差 ${diff}px (可吸附)`;
       const textWidth = ctx.measureText(text).width;
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
       ctx.fillRect(midX - textWidth / 2 - 5, midY - 9, textWidth + 10, 18);
 
-      ctx.strokeStyle = heightDiff === 0 ? '#FF69B4' : heightDiff === 2 ? '#FF9800' : '#FFC107';
-      ctx.lineWidth = heightDiff === 2 ? 2 : 1;
+      ctx.strokeStyle = diff === 0 ? '#FF69B4' : diff === 2 ? '#FF9800' : '#FFC107';
+      ctx.lineWidth = diff === 2 ? 2 : 1;
       ctx.strokeRect(midX - textWidth / 2 - 5, midY - 9, textWidth + 10, 18);
 
-      ctx.fillStyle = heightDiff === 0 ? '#FF1493' : heightDiff === 2 ? '#FF5722' : '#FF9800';
+      ctx.fillStyle = diff === 0 ? '#FF1493' : diff === 2 ? '#FF5722' : '#FF9800';
       ctx.fillText(text, midX, midY);
     });
 
@@ -2293,40 +2319,85 @@ export class FabricSpacing extends Disposable {
     return this._enabled;
   }
 
-  // 检测高度相近的元素对
+  // 检测等高/等宽（选中/移动/释放同显，永不降级）
   private calculateHeightAlignments(activeObj: FabricObject, activeRect: any) {
     if (!this.cachedTargetObjects) return;
 
     this.heightAlignments = [];
     const activeHeight = Math.round(activeRect.height);
-    if (activeHeight <= 0) return;
+    const activeWidth = Math.round(activeRect.width);
+    if (activeHeight <= 0 && activeWidth <= 0) return;
 
-    // 2026-09-14 chenweihua：移动中最多保留 3 对（优先完全等高），避免上百 fillRect
-    const isMoving = Boolean((activeObj as any).isMoving);
-    const maxPairs = isMoving ? 3 : 12;
-    const exact: HeightAlignmentInfo[] = [];
-    const near: HeightAlignmentInfo[] = [];
+    // 2026-09-17 chenweihua：选中/移动/释放同显；高/宽各留足近邻对
+    const maxPairs = 12;
+    const exactH: HeightAlignmentInfo[] = [];
+    const nearH: HeightAlignmentInfo[] = [];
+    const exactW: HeightAlignmentInfo[] = [];
+    const nearW: HeightAlignmentInfo[] = [];
 
     for (const item of this.cachedTargetObjects) {
       const obj = item.obj;
       const rect = item.rect;
-      const objHeight = Math.round(rect.height);
-      if (objHeight <= 0) continue;
-      const heightDiff = Math.abs(activeHeight - objHeight);
-      if (heightDiff > 3) continue;
-      const info: HeightAlignmentInfo = {
-        obj1: activeObj,
-        obj2: obj,
-        height: objHeight,
-        rect1: activeRect,
-        rect2: rect
-      };
-      if (heightDiff === 0) exact.push(info);
-      else near.push(info);
-      if (isMoving && exact.length + near.length >= maxPairs * 2) break;
+      if (
+        !aabbInQueryMargin(
+          activeRect.left,
+          activeRect.top,
+          activeRect.left + (activeRect.width ?? 0),
+          activeRect.top + (activeRect.height ?? 0),
+          rect.left,
+          rect.top,
+          rect.left + (rect.width ?? 0),
+          rect.top + (rect.height ?? 0),
+          SNAP_QUERY_MARGIN
+        )
+      ) {
+        continue;
+      }
+
+      if (activeHeight > 0) {
+        const objHeight = Math.round(rect.height);
+        if (objHeight > 0) {
+          const heightDiff = Math.abs(activeHeight - objHeight);
+          if (heightDiff <= 3) {
+            const info: HeightAlignmentInfo = {
+              obj1: activeObj,
+              obj2: obj,
+              height: objHeight,
+              rect1: activeRect,
+              rect2: rect,
+              kind: 'height'
+            };
+            if (heightDiff === 0) exactH.push(info);
+            else nearH.push(info);
+          }
+        }
+      }
+
+      if (activeWidth > 0) {
+        const objWidth = Math.round(rect.width);
+        if (objWidth > 0) {
+          const widthDiff = Math.abs(activeWidth - objWidth);
+          if (widthDiff <= 3) {
+            const info: HeightAlignmentInfo = {
+              obj1: activeObj,
+              obj2: obj,
+              height: objWidth,
+              rect1: activeRect,
+              rect2: rect,
+              kind: 'width'
+            };
+            if (widthDiff === 0) exactW.push(info);
+            else nearW.push(info);
+          }
+        }
+      }
+
+      if (exactH.length + nearH.length >= maxPairs * 2 && exactW.length + nearW.length >= maxPairs * 2) {
+        break;
+      }
     }
 
-    this.heightAlignments = exact.concat(near).slice(0, maxPairs);
+    this.heightAlignments = exactH.concat(nearH).slice(0, maxPairs).concat(exactW.concat(nearW).slice(0, maxPairs));
   }
 
   // 应用高度吸附
@@ -2590,8 +2661,36 @@ export class FabricSpacing extends Disposable {
     ];
 
     activeEdges.forEach(edge => {
-      this.cachedTargetObjects!.forEach(item => {
+      const nearItems =
+        this.spatialIndex.searchNear(
+          activeRect.left,
+          activeRect.top,
+          activeRect.left + activeRect.width,
+          activeRect.top + activeRect.height,
+          SNAP_QUERY_MARGIN
+        ) ?? this.cachedTargetObjects!;
+      nearItems.forEach(item => {
         const rect = item.rect;
+        // 2026-09-17 chenweihua：回退全表时预筛；rbush 已裁近邻。远距共线仍由 Guide 负责
+        if (nearItems === this.cachedTargetObjects) {
+          const oR = rect.left + (rect.width ?? 0);
+          const oB = rect.top + (rect.height ?? 0);
+          if (
+            !aabbInQueryMargin(
+              activeRect.left,
+              activeRect.top,
+              activeRect.left + activeRect.width,
+              activeRect.top + activeRect.height,
+              rect.left,
+              rect.top,
+              oR,
+              oB,
+              SNAP_QUERY_MARGIN
+            )
+          ) {
+            return;
+          }
+        }
         if (edge.orientation === 'vertical') {
           const candidates = [rect.left, rect.left + rect.width];
           candidates.forEach(candidate => {
@@ -2762,15 +2861,16 @@ export class FabricSpacing extends Disposable {
     ctx.restore();
   }
 
-  // 20260317-陈伟华-新增，渲染工作区边界对齐信息 - 显示元素在工作区中间时，边到工作区边缘的距离
-  // 性能：使用Canvas状态保存恢复、提前返回避免无效绘制
+  // 20260317-陈伟华-新增，渲染工作区边界对齐信息
+  // 2026-09-17 chenweihua：画布四边距（粉线+数值），选中/移动/释放同显；降级不得隐藏
   private renderWorkSpaceAlignments(ctx: CanvasRenderingContext2D, vpt: any) {
     if (this.workSpaceAlignments.length === 0) return;
 
     ctx.save();
-    ctx.strokeStyle = '#2196F3'; // 蓝色对齐线
+    const stroke = '#E91E63';
+    ctx.strokeStyle = stroke;
     ctx.lineWidth = 1;
-    ctx.setLineDash([4, 2]); // 虚线
+    ctx.setLineDash([]);
 
     ctx.font = 'bold 12px Arial';
     ctx.textAlign = 'center';
@@ -2780,32 +2880,23 @@ export class FabricSpacing extends Disposable {
       const p1 = util.transformPoint(new Point(alignment.x1, alignment.y1), vpt);
       const p2 = util.transformPoint(new Point(alignment.x2, alignment.y2), vpt);
 
-      // 绘制对齐线
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
-      // 计算中点坐标
       const midX = (p1.x + p2.x) / 2;
       const midY = (p1.y + p2.y) / 2;
-
-      // 显示距离数值（20260317-陈伟华-修复 NaNpx：若 distance 非数则显示 0）
       const dist = Number(alignment.distance);
-      const text = `${Number.isFinite(dist) ? Math.round(dist) : 0}px`;
+      const text = `${Number.isFinite(dist) ? Math.round(dist) : 0}`;
 
-      // 文字背景
       const textWidth = ctx.measureText(text).width;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
       ctx.fillRect(midX - textWidth / 2 - 4, midY - 8, textWidth + 8, 16);
-
-      // 文字边框
-      ctx.strokeStyle = '#2196F3';
+      ctx.strokeStyle = stroke;
       ctx.lineWidth = 1;
       ctx.strokeRect(midX - textWidth / 2 - 4, midY - 8, textWidth + 8, 16);
-
-      // 文字内容
-      ctx.fillStyle = '#2196F3';
+      ctx.fillStyle = stroke;
       ctx.fillText(text, midX, midY);
     });
 

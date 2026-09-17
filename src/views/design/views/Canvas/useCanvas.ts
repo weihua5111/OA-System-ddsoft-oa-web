@@ -28,6 +28,91 @@ import useCommon from './useCommon';
 
 let canvas: null | FabricCanvas = null;
 
+/** 挂在 DOM 上，模块热更/单例丢失后可回收同一 Fabric 实例 */
+const DESIGN_FABRIC_KEY = '__designFabricCanvas';
+/** 标记间距/辅助线插件已挂上，回收实例时若缺失必须补挂，否则选中无间距色值 */
+const DESIGN_SPACING_KEY = '__designFabricSpacing';
+
+// 2026-09-17 chenweihua：HMR 重载本模块时保留实例，避免壳已亮屏但 useCanvas() 变 null
+if (import.meta.hot) {
+  const hotData = import.meta.hot.data as { canvas?: FabricCanvas | null };
+  if (hotData.canvas) canvas = hotData.canvas;
+  import.meta.hot.dispose(data => {
+    data.canvas = canvas;
+  });
+}
+
+const isCanvasAlive = (c: FabricCanvas | null | undefined): c is FabricCanvas => {
+  if (!c) return false;
+  try {
+    if (typeof (c as any).getObjects !== 'function') return false;
+    const el = typeof (c as any).getElement === 'function' ? (c as any).getElement() : (c as any).lowerCanvasEl;
+    return Boolean(el);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 2026-09-17 chenweihua：补挂 Spacing，并打标防双绑。
+ */
+const ensureSpacingPlugin = (c: FabricCanvas) => {
+  if ((c as any)[DESIGN_SPACING_KEY]) return;
+  new FabricSpacing(c);
+  (c as any)[DESIGN_SPACING_KEY] = true;
+};
+
+/** 取当前可用画布（含 DOM 回收），无则 null */
+export const getDesignCanvas = (): FabricCanvas | null => {
+  if (isCanvasAlive(canvas)) {
+    // 旧会话可能已有 Spacing 无标记：有 ruler 视为插件齐全，只打标
+    if (!(canvas as any)[DESIGN_SPACING_KEY]) {
+      if ((canvas as any).ruler) (canvas as any)[DESIGN_SPACING_KEY] = true;
+      else ensureSpacingPlugin(canvas);
+    }
+    return canvas;
+  }
+  try {
+    const el = useFabricStore().canvasRef as (HTMLCanvasElement & Record<string, unknown>) | null;
+    const tagged = el?.[DESIGN_FABRIC_KEY] as FabricCanvas | undefined;
+    if (isCanvasAlive(tagged)) {
+      if (!(tagged as any)[DESIGN_SPACING_KEY]) {
+        if ((tagged as any).ruler) (tagged as any)[DESIGN_SPACING_KEY] = true;
+        else ensureSpacingPlugin(tagged);
+      }
+      canvas = tagged;
+      return canvas;
+    }
+  } catch {
+    /* Pinia 未就绪 */
+  }
+  canvas = null;
+  return null;
+};
+
+/**
+ * 2026-09-17 chenweihua：保证拿到可用 Fabric 实例；canvasRef 晚到时短暂重试。
+ * 失败返回 null，由调用方阻断亮屏/操作，禁止带「未初始化」继续用。
+ */
+export const ensureDesignCanvas = async (maxWaitMs = 8000): Promise<FabricCanvas | null> => {
+  const ready = getDesignCanvas();
+  if (ready) {
+    useMainStore().setFabricCanvasReady(true);
+    return ready;
+  }
+  const started = Date.now();
+  while (Date.now() - started < maxWaitMs) {
+    if (initCanvas()) {
+      useMainStore().setFabricCanvasReady(true);
+      return canvas;
+    }
+    await new Promise<void>(resolve => setTimeout(resolve, 50));
+  }
+  const last = getDesignCanvas();
+  useMainStore().setFabricCanvasReady(Boolean(last));
+  return last;
+};
+
 // 20260317-陈伟华：新增，文字同步节流变量
 let _lastTextSyncTime = 0;
 const _textSyncThrottle = 50;
@@ -149,13 +234,46 @@ const setCanvasTransform = () => {
   canvas.absolutePan(new Point(centerX, centerY).scalarMultiply(nextZoom).subtract(canvas.getCenterPoint()), true);
 };
 
-const initCanvas = () => {
+const initCanvas = (): boolean => {
+  // 已有存活实例：保证 Spacing 标记/补挂后复用
+  if (isCanvasAlive(canvas)) {
+    if (!(canvas as any)[DESIGN_SPACING_KEY]) {
+      if ((canvas as any).ruler) (canvas as any)[DESIGN_SPACING_KEY] = true;
+      else ensureSpacingPlugin(canvas);
+    }
+    return true;
+  }
+
   const fabricStore = useFabricStore();
   const { canvasRef } = storeToRefs(fabricStore);
+  const el = canvasRef.value as (HTMLCanvasElement & Record<string, unknown>) | null;
+  if (!el) return false;
+
+  // 模块单例丢失但 DOM 上仍挂着上次实例
+  const tagged = el[DESIGN_FABRIC_KEY] as FabricCanvas | undefined;
+  if (isCanvasAlive(tagged)) {
+    if (!(tagged as any)[DESIGN_SPACING_KEY]) {
+      if ((tagged as any).ruler) {
+        (tagged as any)[DESIGN_SPACING_KEY] = true;
+      } else {
+        // 半初始化（有 canvas 无插件）：丢掉再建，否则选中永无间距色值
+        try {
+          tagged.dispose();
+        } catch {
+          /* ignore */
+        }
+        delete el[DESIGN_FABRIC_KEY];
+      }
+    }
+    if (isCanvasAlive(tagged) && (tagged as any)[DESIGN_SPACING_KEY]) {
+      canvas = tagged;
+      return true;
+    }
+  }
+
   const fabricWidth = fabricStore.getWidth();
   const fabricHeight = fabricStore.getHeight();
-  if (!canvasRef.value) return;
-  canvas = new FabricCanvas(canvasRef.value, {
+  canvas = new FabricCanvas(el, {
     width: fabricWidth,
     height: fabricHeight,
     // 2026-09-14 chenweihua：默认自由缩放（对角固定跟手）；按住 Shift 才等比，避免拖角整块位移
@@ -187,6 +305,9 @@ const initCanvas = () => {
   new FabricTouch(canvas);
   // 2026-09-14 chenweihua：角控制点仅靠近时显示
   installCornerHoverControls(canvas);
+  // 2026-09-17 chenweihua：插件挂完再打标，避免半初始化被回收后丢间距
+  (canvas as any)[DESIGN_SPACING_KEY] = true;
+  el[DESIGN_FABRIC_KEY] = canvas;
   canvas.preserveObjectStacking = true;
 
   // 2026-09-14 chenweihua：历史/模板反序列化可能带 hasBorders:true 或未带 lockScalingFlip，入画统一纠正
@@ -228,6 +349,7 @@ const initCanvas = () => {
 
   // 添加拖放支持
   setupCanvasDragDrop();
+  return true;
 };
 
 const initEvent = () => {
@@ -237,7 +359,7 @@ const initEvent = () => {
   const mainStore = useMainStore();
   const { templateId } = storeToRefs(templatesStore);
 
-  // 监听对象修改事件
+  // 2026-09-17 chenweihua：历史快照只挂 object:modified（松手/变换结束），勿挪到 object:moving
   canvas.on('object:modified', (e: ModifiedEvent) => {
     const { transform, action } = e;
     const target = canvas?._activeObject?.toObject(propertiesToInclude);
@@ -504,9 +626,20 @@ const initTemplate = async (templateId?: number) => {
 
 export const initEditor = async (templateId?: number) => {
   const fabricStore = useFabricStore();
+  const mainStore = useMainStore();
   const { wrapperRef } = storeToRefs(fabricStore);
   initConf();
-  initCanvas();
+  // 2026-09-17 chenweihua：必须先拿到存活实例再派发 ready；禁止 canvasRef 空时静默跳过仍亮屏
+  const readyCanvas = await ensureDesignCanvas(8000);
+  if (!readyCanvas) {
+    mainStore.setFabricCanvasReady(false);
+    console.error('[initEditor] 画布初始化失败：canvasRef 超时未就绪');
+    throw new Error('画布初始化失败');
+  }
+  mainStore.setFabricCanvasReady(true);
+  // 2026-09-17 chenweihua：进编辑器清降解级，避免残留状态藏掉间距数值/颜色
+  const { resetSnapDegrade } = await import('@/views/design/app/dragDebug');
+  resetSnapDegrade();
   // 20260321-陈伟华：性能优化，Canvas 初始化完成后触发事件，CanvasCenter 网格设置监听器收到后将同步
   window.dispatchEvent(new CustomEvent('__canvas_ready__'));
 
@@ -521,4 +654,4 @@ export const initEditor = async (templateId?: number) => {
   });
 };
 
-export default (): [FabricCanvas] => [canvas as FabricCanvas];
+export default (): [FabricCanvas] => [getDesignCanvas() as FabricCanvas];

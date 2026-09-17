@@ -113,6 +113,10 @@ const dropImageDirective: ObjectDirective<HTMLElement, DropImageOptions> = {
 
           // 获取鼠标释放位置
           const [canvas] = useCanvas();
+          // 2026-09-17 chenweihua：画布未就绪时勿 getPointer，避免 null 抛错
+          if (!canvas || typeof (canvas as any).getPointer !== 'function') {
+            return;
+          }
           const pointer = canvas.getPointer(event, false);
           const mousePosition = { x: pointer.x, y: pointer.y };
 

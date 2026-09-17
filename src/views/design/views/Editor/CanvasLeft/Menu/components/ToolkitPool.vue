@@ -23,7 +23,7 @@ import {
   rendererRound
 } from 'beautify-qrcode';
 import JsBarCode from 'jsbarcode';
-import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import { ensureDesignCanvas } from '@/views/design/views/Canvas/useCanvas';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { useTemplatesStore } from '@/views/design/store';
 import type { QRCodeType } from '@/views/design/types/canvas';
@@ -95,9 +95,10 @@ const isWorkSpaceBroken = (ws: any, canvas: any): string | null => {
 };
 
 const restoreWorkSpace = async () => {
-  const [canvas] = useCanvas();
+  // 2026-09-17 chenweihua：禁止「未初始化还能点」；先确保实例，再恢复工作区
+  const canvas = await ensureDesignCanvas(3000);
   if (!canvas) {
-    ElMessage.error('画布未初始化');
+    ElMessage.error('画布初始化失败，请刷新页面重试');
     return;
   }
 
@@ -140,6 +141,7 @@ const restoreWorkSpace = async () => {
   }
 
   // 获取当前模板的尺寸，确保有效值
+  // 2026-09-17 chenweihua：currentTemplate 可能尚未就绪，禁止对 null 写 width
   let width = currentTemplate.value?.width;
   let height = currentTemplate.value?.height;
   let zoom = currentTemplate.value?.zoom;
@@ -148,9 +150,13 @@ const restoreWorkSpace = async () => {
   if (!height || isNaN(height) || height <= 0) height = 1080;
   if (!zoom || isNaN(zoom) || zoom <= 0) zoom = 1;
 
-  currentTemplate.value.width = width;
-  currentTemplate.value.height = height;
-  currentTemplate.value.zoom = zoom;
+  if (currentTemplate.value) {
+    currentTemplate.value.width = width;
+    currentTemplate.value.height = height;
+    currentTemplate.value.zoom = zoom;
+  } else {
+    ElMessage.warning('当前模板未就绪，已按默认尺寸 1920×1080 重建工作区');
+  }
 
   const workSpace = new Rect({
     id: WorkSpaceDrawType,

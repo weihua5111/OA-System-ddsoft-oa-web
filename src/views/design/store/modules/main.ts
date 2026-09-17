@@ -41,6 +41,8 @@ export interface MainState {
   poolShow: boolean;
   /** 20260327-陈伟华-设计编辑器首屏骨架屏：false 时显示占位，数据/画布就绪后设为 true */
   editorShellReady: boolean;
+  /** 2026-09-17 chenweihua：Fabric 实例已创建；未就绪时禁止亮屏与工具栏操作 */
+  fabricCanvasReady: boolean;
 }
 
 const nanoid = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz');
@@ -74,7 +76,8 @@ export const useMainStore = defineStore('main', {
     lastHelp: 'editor', // 左边栏
     poolType: 'editor', // 左边栏
     poolShow: false, // 显示左边栏
-    editorShellReady: false
+    editorShellReady: false,
+    fabricCanvasReady: false
   }),
 
   getters: {
@@ -177,6 +180,10 @@ export const useMainStore = defineStore('main', {
 
     setEditorShellReady(ready: boolean) {
       this.editorShellReady = ready;
+    },
+
+    setFabricCanvasReady(ready: boolean) {
+      this.fabricCanvasReady = ready;
     },
 
     // setDisableHotkeysState(disable: boolean) {

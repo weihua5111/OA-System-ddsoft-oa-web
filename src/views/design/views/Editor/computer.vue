@@ -65,11 +65,12 @@ const CanvasDom = defineAsyncComponent({
 
 const { versionDialogVisible: pvVersionVisible } = storeToRefs(usePageVersionStore());
 const mainStore = useMainStore();
-const { editorShellReady } = storeToRefs(mainStore);
+const { editorShellReady, fabricCanvasReady } = storeToRefs(mainStore);
 
 /** 2026-09-16 chenweihua：左右/顶栏/中心 chunk 全部到位才允许撤骨架，避免亮屏后面板再弹 */
+/** 2026-09-17 chenweihua：再加 fabricCanvasReady，禁止「画布未初始化」仍可点工具栏 */
 const shellPanelsReady = ref(false);
-const shellVisible = computed(() => editorShellReady.value && shellPanelsReady.value);
+const shellVisible = computed(() => editorShellReady.value && shellPanelsReady.value && fabricCanvasReady.value);
 
 onMounted(async () => {
   try {
