@@ -181,39 +181,42 @@ export class FabricTool extends Disposable {
     /** 鼠标移动开始的vpt */
     let vpt = canvas.viewportTransform;
     const { spaceKeyState } = storeToRefs(useKeyboardStore());
-    const { lengthX, lengthY, isSwiping } = useCanvasSwipe({
-      onSwipeStart: (e: any) => {
-        if (e.e.buttons === 2 || (spaceKeyState.value && e.e.buttons === 1)) {
-          isSwiping.value = true;
-          vpt = canvas.viewportTransform;
-          this.handMoveActivate = true;
-          this.applyOption('handMove');
+    const { lengthX, lengthY, isSwiping } = useCanvasSwipe(
+      {
+        onSwipeStart: (e: any) => {
+          if (e.e.buttons === 2 || (spaceKeyState.value && e.e.buttons === 1)) {
+            isSwiping.value = true;
+            vpt = canvas.viewportTransform;
+            this.handMoveActivate = true;
+            this.applyOption('handMove');
+            canvas.setCursor('grab');
+          }
+        },
+        onSwipe: () => {
+          if (!this.handMoveActivate) return;
+
           canvas.setCursor('grab');
+
+          // 2026-09-14 chenweihua：平移当帧立刻改视口并渲染，Overlay 在 after:render 同步跟上；
+          // 再套 RAF 会让 HTML 内容慢画布一拍，松手才跳过来。
+          const deltaPoint = new Point(lengthX.value, lengthY.value)
+            .scalarDivide(canvas.getZoom())
+            .transform(vpt)
+            .scalarMultiply(-1);
+          canvas.absolutePan(deltaPoint);
+        },
+        onSwipeEnd: () => {
+          // 恢复鼠标指针
+          this.applyOption(spaceKeyState.value ? 'handMove' : 'move');
+          if (!this.handMoveActivate) return;
+          // 关闭 handMove
+          if (!spaceKeyState.value) {
+            this.handMoveActivate = false;
+          }
         }
       },
-      onSwipe: () => {
-        if (!this.handMoveActivate) return;
-
-        canvas.setCursor('grab');
-
-        // 2026-09-14 chenweihua：平移当帧立刻改视口并渲染，Overlay 在 after:render 同步跟上；
-        // 再套 RAF 会让 HTML 内容慢画布一拍，松手才跳过来。
-        const deltaPoint = new Point(lengthX.value, lengthY.value)
-          .scalarDivide(canvas.getZoom())
-          .transform(vpt)
-          .scalarMultiply(-1);
-        canvas.absolutePan(deltaPoint);
-      },
-      onSwipeEnd: () => {
-        // 恢复鼠标指针
-        this.applyOption(spaceKeyState.value ? 'handMove' : 'move');
-        if (!this.handMoveActivate) return;
-        // 关闭 handMove
-        if (!spaceKeyState.value) {
-          this.handMoveActivate = false;
-        }
-      }
-    });
+      canvas
+    );
 
     // 空格键切换移动工具
     const activeElement = useActiveElement();

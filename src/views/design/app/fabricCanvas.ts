@@ -7,6 +7,7 @@ import { check } from '@/views/design/utils/check';
 import { nonid } from '@/views/design/utils/common';
 import { WorkSpaceDrawType } from '@/views/design/configs/canvas';
 import { dragSnapCoordinator } from '@/views/design/app/dragSnapCoordinator';
+import { clampObjectKeepInWorkspace } from '@/views/design/utils/designWorkspace';
 import { toRef } from './attribute/toRef';
 import type { FabricRuler } from './fabricRuler';
 import type { FabricSpacing } from './fabricSpacing';
@@ -49,6 +50,9 @@ export class FabricCanvas extends Canvas {
     this.on('object:moving', this.handleObjectMoving);
     // 2026-09-14 chenweihua：每帧 moving 记下合法位置，松手 settleRelease 钉回
     this.on('object:moving', this.noteDragPosition);
+    // 2026-09-17 chenweihua：禁止整块拖出工作区（允许部分出界）
+    this.on('object:moving', this.clampStayInWorkspace);
+    this.on('object:modified', this.clampStayInWorkspace);
     // 20260318-陈伟华-移动结束后清除上次吸附位置，确保下次移动时方向判断正确
     this.on('object:modified', this._clearGridSnapLastPosition);
     // 20260317-陈伟华-新增：缩放前设置 origin
@@ -56,6 +60,13 @@ export class FabricCanvas extends Canvas {
     // 20260317-陈伟华-新增：缩放结束后对齐到网格
     this.on('object:scaled', this.handleObjectScaled);
   }
+
+  /** 2026-09-17 chenweihua：拖中/松手纠正——AABB 至少与工作区相交 1px */
+  private clampStayInWorkspace = (e: any) => {
+    const obj = e?.target;
+    if (!obj) return;
+    clampObjectKeepInWorkspace(obj, this, 1);
+  };
 
   /** 2026-09-14 chenweihua：记录拖拽中元素位置，供松手钉位兜底 */
   private noteDragPosition = (e: any) => {

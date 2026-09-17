@@ -109,10 +109,11 @@ export default {
 </script>
 <script lang="ts" setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, shallowRef, toRaw } from 'vue'
-import { util } from 'fabric'
+import { Point, util } from 'fabric'
 import { ElMessage } from 'element-plus'
 import { BusinessContainer } from '@/views/design/extension/object/BusinessContainer'
 import { ElementNames } from '@/views/design/types/elements'
+import { WorkSpaceCommonType } from '@/views/design/configs/canvas'
 import useCanvas from '@/views/design/views/Canvas/useCanvas'
 import { useTemplatesStore } from '@/views/design/store'
 import Toolbar from './Toolbar.vue'
@@ -268,6 +269,86 @@ const normalizeBusinessContainer = (container: BusinessContainer) => {
 }
 
 /**
+ * 2026-09-17 chenweihua：HTML Overlay 固定盖在 canvas 上，Fabric 栈序无法穿透。
+ * 对压在本 BC 之上且相交的对象，在 Overlay 上挖洞，让上层图形露出来。
+ */
+const getTopLevelObject = (obj: any) => {
+  let cur = obj
+  while (cur?.group) cur = cur.group
+  return cur
+}
+
+const isWorkspaceLayerObject = (obj: any) => {
+  const id = obj?.id
+  return typeof id === 'string' && (WorkSpaceCommonType as readonly string[]).includes(id)
+}
+
+const buildOverlayClipPath = (container: any, canvas: any, vpt: number[]): string => {
+  if (!container || !canvas?.getObjects) return 'none'
+  const topLevel = getTopLevelObject(container)
+  const objects = canvas.getObjects() as any[]
+  const idx = objects.indexOf(topLevel)
+  if (idx < 0 || idx >= objects.length - 1) return 'none'
+
+  const width = Math.abs(container.width || 0)
+  const height = Math.abs(container.height || 0)
+  if (width <= 0 || height <= 0) return 'none'
+
+  let inv: number[]
+  try {
+    const fullM = util.multiplyTransformMatrices(vpt, container.calcTransformMatrix())
+    inv = util.invertTransform(fullM)
+  } catch {
+    return 'none'
+  }
+
+  const cx = width / 2
+  const cy = height / 2
+  const holes: string[] = []
+
+  for (let i = idx + 1; i < objects.length; i++) {
+    const upper = objects[i]
+    if (!upper || upper.visible === false) continue
+    if (isWorkspaceLayerObject(upper)) continue
+    if (upper === topLevel) continue
+    try {
+      upper.setCoords?.()
+      const ur = upper.getBoundingRect?.()
+      if (!ur || (ur.width ?? 0) <= 0 || (ur.height ?? 0) <= 0) continue
+
+      const corners = [
+        util.transformPoint(new Point(ur.left, ur.top), inv),
+        util.transformPoint(new Point(ur.left + ur.width, ur.top), inv),
+        util.transformPoint(new Point(ur.left + ur.width, ur.top + ur.height), inv),
+        util.transformPoint(new Point(ur.left, ur.top + ur.height), inv)
+      ]
+      // CSS：matrix 后再算 local；元素内先 translate(-50%,-50%)，故 object-local + 中心 → 元素坐标
+      const xs = corners.map(p => p.x + cx)
+      const ys = corners.map(p => p.y + cy)
+      let minX = Math.min(...xs)
+      let maxX = Math.max(...xs)
+      let minY = Math.min(...ys)
+      let maxY = Math.max(...ys)
+      // 与容器无重叠则无需挖洞
+      if (maxX <= 0 || maxY <= 0 || minX >= width || minY >= height) continue
+      minX = Math.max(0, minX)
+      minY = Math.max(0, minY)
+      maxX = Math.min(width, maxX)
+      maxY = Math.min(height, maxY)
+      if (maxX - minX < 1 || maxY - minY < 1) continue
+      holes.push(
+        `${minX}px ${minY}px, ${maxX}px ${minY}px, ${maxX}px ${maxY}px, ${minX}px ${maxY}px, ${minX}px ${minY}px`
+      )
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!holes.length) return 'none'
+  return `polygon(evenodd, 0px 0px, ${width}px 0px, ${width}px ${height}px, 0px ${height}px, 0px 0px, ${holes.join(', ')})`
+}
+
+/**
  * 20260914-chenweihua-从单个业务容器构建 Overlay 数据
  * 意图：全量 rebuild 与单容器 patch 共用同一构建，避免两套逻辑漂移
  */
@@ -359,6 +440,9 @@ const buildOverlayFromContainer = (
   const transformStr =
     `matrix(${fullM[0]}, ${fullM[1]}, ${fullM[2]}, ${fullM[3]}, ${fullM[4]}, ${fullM[5]}) ` +
     `translate(-50%, -50%)`
+  // 2026-09-17 chenweihua：首帧也按栈序挖洞，避免拖入矩形后要等 after:render 才露出
+  const [canvasForClip] = useCanvas()
+  const clipPath = buildOverlayClipPath(container, canvasForClip, vpt)
 
   const br = (containerData.borderRadius || {}) as {
     topLeft?: number
@@ -405,7 +489,8 @@ const buildOverlayFromContainer = (
       transform: transformStr,
       borderRadius: borderRadiusCss,
       overflow: 'visible',
-      pointerEvents: 'none'
+      pointerEvents: 'none',
+      clipPath
     }
   }
 }
@@ -528,7 +613,7 @@ const getOverlayEl = (id: string): HTMLElement | null => {
  * 意图：一律直写 DOM + toRaw（拖动/空格平移都跟手）；不走 Vue :style 批更新，避免慢一帧。
  * 内容始终显示，不藏层、不填蓝/白底。
  */
-const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: number[]) => {
+const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: number[], canvas?: any) => {
   container.objectCaching = false
   if (container.fill && container.fill !== 'rgba(0,0,0,0)' && container.fill !== 'transparent') {
     container.fill = 'rgba(0,0,0,0)'
@@ -542,6 +627,7 @@ const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: numb
     `translate(-50%, -50%)`
   const wPx = `${width}px`
   const hPx = `${height}px`
+  const clipPath = buildOverlayClipPath(container, canvas || container.canvas, vpt)
 
   if (!overlay.style) overlay.style = {} as any
   // toRaw：改数据不触发重渲染；同时直写 DOM 立刻跟手
@@ -550,6 +636,7 @@ const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: numb
   rawStyle.height = hPx
   rawStyle.transformOrigin = '0 0'
   rawStyle.transform = transformStr
+  rawStyle.clipPath = clipPath
 
   const el =
     transformingOverlayId.value === overlay.id && transformingOverlayEl
@@ -563,6 +650,7 @@ const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: numb
     el.style.height = hPx
     el.style.transformOrigin = '0 0'
     el.style.transform = transformStr
+    el.style.clipPath = clipPath
     return
   }
 
@@ -571,12 +659,14 @@ const applyOverlayMatrix = (overlay: ContainerOverlay, container: any, vpt: numb
   overlay.style.height = hPx
   overlay.style.transformOrigin = '0 0'
   overlay.style.transform = transformStr
+  ;(overlay.style as any).clipPath = clipPath
 }
 
 /**
  * 2026-09-14 chenweihua：轻量跟矩阵。
  * - 对象拖动：默认只同步正在拖的那个，减负
  * - 空格/滚轮视口：all=true 同步全部，内容与画布一起动
+ * - 2026-09-17 chenweihua：挖洞（clip）始终全量刷新，否则上层矩形移动时 Overlay 仍挡住
  */
 const syncOverlayTransforms = (opts?: { all?: boolean }) => {
   const [canvas] = useCanvas()
@@ -588,11 +678,18 @@ const syncOverlayTransforms = (opts?: { all?: boolean }) => {
     byId.set(obj.id, obj)
   })
 
-  containerOverlays.value.forEach((overlay) => {
-    if (transformingId && overlay.id !== transformingId) return
+  containerOverlays.value.forEach(overlay => {
     const container = byId.get(overlay.id)
     if (!container || container.visible === false) return
-    applyOverlayMatrix(overlay, container, vpt)
+    // 矩阵：拖本容器时只更自己；挖洞始终算（上层图形移动也要穿洞）
+    if (transformingId && overlay.id !== transformingId) {
+      const clipPath = buildOverlayClipPath(container, canvas, vpt)
+      const el = getOverlayEl(String(overlay.id))
+      if (el) el.style.clipPath = clipPath
+      if (overlay.style) (toRaw(overlay.style) as any).clipPath = clipPath
+      return
+    }
+    applyOverlayMatrix(overlay, container, vpt, canvas)
   })
 }
 

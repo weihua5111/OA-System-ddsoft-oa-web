@@ -45,9 +45,8 @@ if (import.meta.hot) {
 const isCanvasAlive = (c: FabricCanvas | null | undefined): c is FabricCanvas => {
   if (!c) return false;
   try {
-    if (typeof (c as any).getObjects !== 'function') return false;
-    const el = typeof (c as any).getElement === 'function' ? (c as any).getElement() : (c as any).lowerCanvasEl;
-    return Boolean(el);
+    // 2026-09-17 chenweihua：只校验可绑事件即可；勿依赖 getElement（构造瞬间可能尚未就绪）
+    return typeof (c as any).on === 'function' && typeof (c as any).getObjects === 'function';
   } catch {
     return false;
   }
@@ -62,7 +61,7 @@ const ensureSpacingPlugin = (c: FabricCanvas) => {
   (c as any)[DESIGN_SPACING_KEY] = true;
 };
 
-/** 取当前可用画布（含 DOM 回收），无则 null */
+/** 取当前可用画布（含 DOM 回收）。未创建前可返回 null；已创建过则不主动清空单例。 */
 export const getDesignCanvas = (): FabricCanvas | null => {
   if (isCanvasAlive(canvas)) {
     // 旧会话可能已有 Spacing 无标记：有 ruler 视为插件齐全，只打标
@@ -72,6 +71,7 @@ export const getDesignCanvas = (): FabricCanvas | null => {
     }
     return canvas;
   }
+  const prev = canvas;
   try {
     const el = useFabricStore().canvasRef as (HTMLCanvasElement & Record<string, unknown>) | null;
     const tagged = el?.[DESIGN_FABRIC_KEY] as FabricCanvas | undefined;
@@ -86,31 +86,53 @@ export const getDesignCanvas = (): FabricCanvas | null => {
   } catch {
     /* Pinia 未就绪 */
   }
-  canvas = null;
+  // 2026-09-17 chenweihua：禁止把已有实例清成 null；短暂判定失败仍保留引用
+  if (prev && typeof (prev as any).on === 'function') {
+    canvas = prev;
+    return canvas;
+  }
   return null;
 };
 
 /**
- * 2026-09-17 chenweihua：保证拿到可用 Fabric 实例；canvasRef 晚到时短暂重试。
- * 失败返回 null，由调用方阻断亮屏/操作，禁止带「未初始化」继续用。
+ * 2026-09-17 chenweihua：画布必须存在——同步取/建，失败抛错，不允许 null 继续跑业务。
  */
-export const ensureDesignCanvas = async (maxWaitMs = 8000): Promise<FabricCanvas | null> => {
-  const ready = getDesignCanvas();
-  if (ready) {
+export const requireDesignCanvas = (): FabricCanvas => {
+  const existing = getDesignCanvas();
+  if (existing) {
     useMainStore().setFabricCanvasReady(true);
-    return ready;
+    return existing;
+  }
+  if (initCanvas()) {
+    const created = getDesignCanvas();
+    if (created) {
+      useMainStore().setFabricCanvasReady(true);
+      return created;
+    }
+  }
+  throw new Error('[design] 画布必须存在：当前无法取得 Fabric 实例');
+};
+
+/**
+ * 2026-09-17 chenweihua：保证拿到可用 Fabric 实例；canvasRef 晚到时短暂重试。
+ * 失败抛错（不再返回 null），调用方不得带「无画布」继续操作。
+ */
+export const ensureDesignCanvas = async (maxWaitMs = 8000): Promise<FabricCanvas> => {
+  try {
+    return requireDesignCanvas();
+  } catch {
+    /* 继续等 DOM */
   }
   const started = Date.now();
   while (Date.now() - started < maxWaitMs) {
-    if (initCanvas()) {
-      useMainStore().setFabricCanvasReady(true);
-      return canvas;
+    try {
+      return requireDesignCanvas();
+    } catch {
+      await new Promise<void>(resolve => setTimeout(resolve, 50));
     }
-    await new Promise<void>(resolve => setTimeout(resolve, 50));
   }
-  const last = getDesignCanvas();
-  useMainStore().setFabricCanvasReady(Boolean(last));
-  return last;
+  useMainStore().setFabricCanvasReady(false);
+  throw new Error('[design] 画布初始化超时：canvas 必须存在');
 };
 
 // 20260317-陈伟华：新增，文字同步节流变量
@@ -629,13 +651,8 @@ export const initEditor = async (templateId?: number) => {
   const mainStore = useMainStore();
   const { wrapperRef } = storeToRefs(fabricStore);
   initConf();
-  // 2026-09-17 chenweihua：必须先拿到存活实例再派发 ready；禁止 canvasRef 空时静默跳过仍亮屏
-  const readyCanvas = await ensureDesignCanvas(8000);
-  if (!readyCanvas) {
-    mainStore.setFabricCanvasReady(false);
-    console.error('[initEditor] 画布初始化失败：canvasRef 超时未就绪');
-    throw new Error('画布初始化失败');
-  }
+  // 2026-09-17 chenweihua：画布必须存在；ensure 失败直接抛，禁止无画布亮屏
+  await ensureDesignCanvas(8000);
   mainStore.setFabricCanvasReady(true);
   // 2026-09-17 chenweihua：进编辑器清降解级，避免残留状态藏掉间距数值/颜色
   const { resetSnapDegrade } = await import('@/views/design/app/dragDebug');
@@ -654,4 +671,22 @@ export const initEditor = async (templateId?: number) => {
   });
 };
 
-export default (): [FabricCanvas] => [getDesignCanvas() as FabricCanvas];
+/**
+ * 2026-09-17 chenweihua：优先取存活实例；能建则建。
+ * 壳已亮（editorShellReady / fabricCanvasReady）时不允许 null，重建失败直接抛。
+ * 未亮屏前允许暂空（组件 setup 预热）；业务写入请用 requireDesignCanvas / ensureDesignCanvas。
+ */
+export default (): [FabricCanvas] => {
+  const c = getDesignCanvas();
+  if (c) return [c];
+  try {
+    return [requireDesignCanvas()];
+  } catch (e) {
+    const main = useMainStore();
+    if (main.fabricCanvasReady || main.editorShellReady) {
+      console.error('[useCanvas] 画布必须存在：壳已亮却无法取得实例', e);
+      throw e;
+    }
+    return [null as unknown as FabricCanvas];
+  }
+};

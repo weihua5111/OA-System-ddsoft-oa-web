@@ -17,6 +17,7 @@ import {
   noteSnapFrameMs,
   snapPerfRecordFrame
 } from '@/views/design/app/dragDebug';
+import { clampObjectKeepInWorkspace } from '@/views/design/utils/designWorkspace';
 import {
   MAX_SOFT_DELTA,
   SNAP_KIND_PRIORITY,
@@ -286,9 +287,12 @@ class DragSnapCoordinator {
 
   private applyPin(pin: { obj: FabricObject; left: number; top: number }) {
     const { obj, left, top } = pin;
-    if (obj.left === left && obj.top === top) return;
-    obj.set({ left, top });
-    obj.setCoords();
+    if (obj.left !== left || obj.top !== top) {
+      obj.set({ left, top });
+      obj.setCoords();
+    }
+    // 2026-09-17 chenweihua：松手钉位后仍禁止整块出工作区
+    clampObjectKeepInWorkspace(obj, obj.canvas, 1);
     const canvas = obj.canvas as { requestRenderAll?: () => void } | undefined;
     canvas?.requestRenderAll?.();
   }
@@ -400,10 +404,15 @@ class DragSnapCoordinator {
         }
       }
       this.pinAabbToGrid(obj, gridSize);
+      // 2026-09-17 chenweihua：贴格后再钳，避免整块出工作区
+      clampObjectKeepInWorkspace(obj, canvas, 1);
+      this.notePosition(obj);
+      this.needsRender = true;
       return;
     }
 
     if (!px && !py) {
+      clampObjectKeepInWorkspace(obj, canvas, 1);
       this.notePosition(obj);
       return;
     }
@@ -413,12 +422,14 @@ class DragSnapCoordinator {
     if (nextLeft == null || nextTop == null) return;
     if (!Number.isFinite(nextLeft) || !Number.isFinite(nextTop)) return;
     if (nextLeft === obj.left && nextTop === obj.top) {
+      clampObjectKeepInWorkspace(obj, canvas, 1);
       this.notePosition(obj);
       return;
     }
 
     obj.set({ left: nextLeft, top: nextTop });
     obj.setCoords();
+    clampObjectKeepInWorkspace(obj, canvas, 1);
     this.syncActiveTransformOriginal(obj);
     this.notePosition(obj);
     this.needsRender = true;

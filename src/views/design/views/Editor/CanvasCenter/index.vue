@@ -7,7 +7,7 @@ import { debounce } from 'lodash-es';
 import { useFabricStore, useMainStore, useTemplatesStore } from '@/views/design/store';
 import { getTemplateData } from '@/views/design/api/template';
 import { contextMenus } from '@/views/design/configs/contextMenu';
-import useCanvas, { initEditor } from '@/views/design/views/Canvas/useCanvas';
+import useCanvas, { ensureDesignCanvas, initEditor } from '@/views/design/views/Canvas/useCanvas';
 import useCanvasHotkey from '@/views/design/hooks/useCanvasHotkey';
 // 2026-09-16 chenweihua：BC 外壳异步挂载，避免首开 CanvasCenter 同步拉 Toolbar/Settings 大包
 const BusinessContainerWrapper = defineAsyncComponent(
@@ -24,6 +24,8 @@ const { keydownListener, keyupListener, pasteListener } = useCanvasHotkey();
 
 // 画布网格对齐设置状态
 let canvasInstance: any = null;
+/** 2026-09-17 chenweihua：canvasRef 监听停句柄，卸载时释放 */
+let stopCanvasRefWatch: (() => void) | null = null;
 
 // 性能优化：只尝试一次 + 事件驱动，替代反复轮询 setTimeout
 // 之前版本最多轮询 10 次、间隔 100ms、初始化延迟 500ms，最大约 1.5s
@@ -215,13 +217,28 @@ onMounted(async () => {
   // 初始化网格设置
   initGridSettings();
 
+  // 2026-09-17 chenweihua：DOM canvas 一出现就强制创建 Fabric，不允许「壳在画布不在」
+  stopCanvasRefWatch?.();
+  stopCanvasRefWatch = watch(
+    canvasRef,
+    el => {
+      if (!el) return;
+      void ensureDesignCanvas(8000).catch(err => {
+        console.error('[CanvasCenter] canvasRef 就绪后仍无法创建画布', err);
+        ElMessage.error('画布必须存在，创建失败请刷新页面');
+        mainStore.setFabricCanvasReady(false);
+      });
+    },
+    { immediate: true }
+  );
+
   const bootEditor = async (templateId?: number) => {
     try {
-      // 2026-09-17 chenweihua：必须 await；未就绪不得 setEditorShellReady
+      // 2026-09-17 chenweihua：必须 await；画布不存在则抛错，不得 setEditorShellReady
       await initEditor(templateId);
     } catch (e) {
       console.error('[CanvasCenter] initEditor 失败', e);
-      ElMessage.error('画布初始化失败，请刷新页面重试');
+      ElMessage.error('画布必须存在，初始化失败请刷新页面');
       mainStore.setFabricCanvasReady(false);
       throw e;
     }
@@ -310,6 +327,8 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  stopCanvasRefWatch?.();
+  stopCanvasRefWatch = null;
   document.removeEventListener('keydown', keydownListener);
   document.removeEventListener('keyup', keyupListener);
   window.removeEventListener('blur', keyupListener);

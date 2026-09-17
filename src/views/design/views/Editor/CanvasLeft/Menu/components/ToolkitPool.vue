@@ -95,10 +95,13 @@ const isWorkSpaceBroken = (ws: any, canvas: any): string | null => {
 };
 
 const restoreWorkSpace = async () => {
-  // 2026-09-17 chenweihua：禁止「未初始化还能点」；先确保实例，再恢复工作区
-  const canvas = await ensureDesignCanvas(3000);
-  if (!canvas) {
-    ElMessage.error('画布初始化失败，请刷新页面重试');
+  // 2026-09-17 chenweihua：画布必须存在；ensure 失败抛错，禁止无画布操作
+  let canvas;
+  try {
+    canvas = await ensureDesignCanvas(8000);
+  } catch (e) {
+    console.error('[ToolkitPool] 画布不存在', e);
+    ElMessage.error('画布必须存在，初始化失败请刷新页面');
     return;
   }
 

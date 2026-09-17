@@ -1,13 +1,12 @@
-﻿import { tryOnScopeDispose } from '@vueuse/shared'
-import { reactive, ref, computed } from 'vue'
-import { useCanvasEvent } from './useCanvasEvent'
-import type { TPointerEventInfo, TPointerEvent, Point } from 'fabric'
-
+import { computed, reactive, ref } from 'vue';
+import { tryOnScopeDispose } from '@vueuse/shared';
+import type { Canvas, Point, TPointerEvent, TPointerEventInfo } from 'fabric';
+import { useCanvasEvent } from './useCanvasEvent';
 
 class TouchEvent extends UIEvent {
-  public touches: any
-  public targetTouches: any
-  public changedTouches: any
+  public touches: any;
+  public targetTouches: any;
+  public changedTouches: any;
   constructor(name: any, initDict: any) {
     super(name, initDict);
     this.touches = initDict.touches;
@@ -17,60 +16,64 @@ class TouchEvent extends UIEvent {
 }
 
 export interface UseSwipeOptions {
-  onSwipeStart?: (e: TPointerEventInfo<TPointerEvent>) => void
-  onSwipe?: (e: TPointerEventInfo<TPointerEvent>) => void
-  onSwipeEnd?: (e: TPointerEventInfo<TPointerEvent>) => void
+  onSwipeStart?: (e: TPointerEventInfo<TPointerEvent>) => void;
+  onSwipe?: (e: TPointerEventInfo<TPointerEvent>) => void;
+  onSwipeEnd?: (e: TPointerEventInfo<TPointerEvent>) => void;
 }
 
-export default(options: UseSwipeOptions = {}) => {
-  const { onSwipe, onSwipeEnd, onSwipeStart } = options
+/** 2026-09-17 chenweihua：第二参传入 Fabric 实例，避免 init 阶段 useCanvas() 仍为 null */
+export default (options: UseSwipeOptions = {}, fabricCanvas?: Canvas | null) => {
+  const { onSwipe, onSwipeEnd, onSwipeStart } = options;
 
-  const coordsStart = reactive({ x: 0, y: 0 })
-  const coordsEnd = reactive({ x: 0, y: 0 })
+  const coordsStart = reactive({ x: 0, y: 0 });
+  const coordsEnd = reactive({ x: 0, y: 0 });
 
-  const isSwiping = ref(false)
-  const isPointerDown = ref(false)
+  const isSwiping = ref(false);
+  const isPointerDown = ref(false);
 
-  const diffX = computed(() => coordsEnd.x - coordsStart.x)
-  const diffY = computed(() => coordsEnd.y - coordsStart.y)
+  const diffX = computed(() => coordsEnd.x - coordsStart.x);
+  const diffY = computed(() => coordsEnd.y - coordsStart.y);
 
   const updateCoordsStart = (point: Point) => {
-    coordsStart.x = point.x
-    coordsStart.y = point.y
-  }
+    coordsStart.x = point.x;
+    coordsStart.y = point.y;
+  };
 
   const updateCoordsEnd = (point: Point) => {
-    coordsEnd.x = point.x
-    coordsEnd.y = point.y
-  }
+    coordsEnd.x = point.x;
+    coordsEnd.y = point.y;
+  };
 
   const mouseDown = (e: TPointerEventInfo<TPointerEvent>) => {
-    if (e.e instanceof TouchEvent && e.e.touches.length !== 1) return
-    isPointerDown.value = true
-    updateCoordsStart(e.viewportPoint)
-    updateCoordsEnd(e.viewportPoint)
-    onSwipeStart?.(e)
-  }
+    if (e.e instanceof TouchEvent && e.e.touches.length !== 1) return;
+    isPointerDown.value = true;
+    updateCoordsStart(e.viewportPoint);
+    updateCoordsEnd(e.viewportPoint);
+    onSwipeStart?.(e);
+  };
   const mouseMove = (e: TPointerEventInfo<TPointerEvent>) => {
-    if (!isPointerDown.value) return
-    if (e.e instanceof TouchEvent && e.e.touches.length !== 1) return
-    updateCoordsEnd(e.viewportPoint)
-    isSwiping.value = true
-    onSwipe?.(e)
-  }
+    if (!isPointerDown.value) return;
+    if (e.e instanceof TouchEvent && e.e.touches.length !== 1) return;
+    updateCoordsEnd(e.viewportPoint);
+    isSwiping.value = true;
+    onSwipe?.(e);
+  };
   const mouseUp = (e: TPointerEventInfo<TPointerEvent>) => {
-    if (isSwiping.value) onSwipeEnd?.(e)
-    isPointerDown.value = false
-    isSwiping.value = false
-  }
+    if (isSwiping.value) onSwipeEnd?.(e);
+    isPointerDown.value = false;
+    isSwiping.value = false;
+  };
 
-  const stop = useCanvasEvent({
-    'mouse:down': mouseDown,
-    'mouse:move': mouseMove,
-    'mouse:up': mouseUp,
-  })
+  const stop = useCanvasEvent(
+    {
+      'mouse:down': mouseDown,
+      'mouse:move': mouseMove,
+      'mouse:up': mouseUp
+    },
+    fabricCanvas
+  );
 
-  tryOnScopeDispose(stop)
+  tryOnScopeDispose(stop);
 
   return {
     isSwiping,
@@ -78,6 +81,6 @@ export default(options: UseSwipeOptions = {}) => {
     coordsEnd,
     lengthX: diffX,
     lengthY: diffY,
-    stop,
-  }
-}
+    stop
+  };
+};

@@ -18,6 +18,7 @@ import {
   worldSnapTolerance
 } from '@/views/design/app/snapPolicy';
 import { isDesignCanvasPaintInFlight } from '@/views/design/store/modules/template';
+import { clampObjectKeepInWorkspace } from '@/views/design/utils/designWorkspace';
 
 // 20260318-陈伟华-间距信息：含线段端点与可选项闭合矩形，用于间距时绘制参考线格式的彩色填充条
 type SpacingInfo = {
@@ -213,6 +214,8 @@ export class FabricSpacing extends Disposable {
     if (isArrowKey) {
       // 延迟计算，等待对象位置更新
       setTimeout(() => {
+        // 2026-09-17 chenweihua：键盘微移同样不允许整块出工作区
+        clampObjectKeepInWorkspace(activeObj, this.canvas, 1);
         this.invalidateStaticCache();
         this.activeObject = activeObj;
         this.calculate({ target: activeObj });

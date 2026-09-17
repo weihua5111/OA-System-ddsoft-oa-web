@@ -3,7 +3,7 @@ import { ElMessage } from 'element-plus';
 import { loadSVGFromString } from 'fabric';
 import JsBarCode from 'jsbarcode';
 import { encodeData, rendererRect } from 'beautify-qrcode';
-import useCanvas from '@/views/design/views/Canvas/useCanvas';
+import { requireDesignCanvas } from '@/views/design/views/Canvas/useCanvas';
 import { getImageText } from '@/views/design/utils/image';
 import useHandleTemplate from '@/views/design/hooks/useHandleTemplate';
 import useHandleCreate from '@/views/design/hooks/useHandleCreate';
@@ -48,7 +48,8 @@ const defaultUpload = async (files: FileList, uploadUrl: string): Promise<void> 
   const templatesStore = useTemplatesStore();
   const { setCanvasTransform } = useCanvasScale();
   Array.from(files).forEach(async file => {
-    const [canvas] = useCanvas();
+    // 2026-09-17 chenweihua：拖入文件时画布必须存在
+    const canvas = requireDesignCanvas();
     const curFileSuffix: string | undefined = file.name.split('.').pop();
     if (!fileAccept.split(',').includes(`.${curFileSuffix}`)) {
       if (isPosterImportSuffix(curFileSuffix || '')) {
@@ -111,12 +112,8 @@ const dropImageDirective: ObjectDirective<HTMLElement, DropImageOptions> = {
         try {
           const dragData = JSON.parse(jsonData);
 
-          // 获取鼠标释放位置
-          const [canvas] = useCanvas();
-          // 2026-09-17 chenweihua：画布未就绪时勿 getPointer，避免 null 抛错
-          if (!canvas || typeof (canvas as any).getPointer !== 'function') {
-            return;
-          }
+          // 2026-09-17 chenweihua：拖入素材时画布必须存在
+          const canvas = requireDesignCanvas();
           const pointer = canvas.getPointer(event, false);
           const mousePosition = { x: pointer.x, y: pointer.y };
 

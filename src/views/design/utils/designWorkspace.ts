@@ -442,3 +442,55 @@ export function normalizeWorkSpaceDrawLocksInSerialized(serialized: any[]): void
     }
   });
 }
+
+/**
+ * 2026-09-17 chenweihua：元素不允许整块拖出工作区；允许部分出界，但 AABB 至少保留 minOverlap px 与工作区相交。
+ * @returns 是否发生了位置纠正
+ */
+export function clampObjectKeepInWorkspace(obj: any, canvas: any, minOverlap = 1): boolean {
+  if (!obj || !canvas?.getObjects) return false;
+  if (obj.id === WorkSpaceDrawType) return false;
+  if (obj.lockMovementX && obj.lockMovementY) return false;
+
+  const ws = canvas.getObjects().find((o: any) => o?.id === WorkSpaceDrawType);
+  if (!ws?.getBoundingRect) return false;
+
+  try {
+    obj.setCoords?.();
+    const wr = ws.getBoundingRect();
+    const br = obj.getBoundingRect();
+    const w = br.width ?? 0;
+    const h = br.height ?? 0;
+    if (w <= 0 || h <= 0) return false;
+
+    const wsLeft = wr.left;
+    const wsTop = wr.top;
+    const wsRight = wr.left + (wr.width ?? 0);
+    const wsBottom = wr.top + (wr.height ?? 0);
+    const brRight = br.left + w;
+    const brBottom = br.top + h;
+    const overlap = Math.max(1, minOverlap);
+
+    let dx = 0;
+    let dy = 0;
+    // 完全在左外侧 → 拉回使右边压进 overlap
+    if (brRight <= wsLeft) dx = wsLeft + overlap - brRight;
+    // 完全在右外侧
+    else if (br.left >= wsRight) dx = wsRight - overlap - br.left;
+    // 完全在上外侧
+    if (brBottom <= wsTop) dy = wsTop + overlap - brBottom;
+    // 完全在下外侧
+    else if (br.top >= wsBottom) dy = wsBottom - overlap - br.top;
+
+    if (dx === 0 && dy === 0) return false;
+
+    obj.set({
+      left: (obj.left ?? 0) + dx,
+      top: (obj.top ?? 0) + dy
+    });
+    obj.setCoords?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
