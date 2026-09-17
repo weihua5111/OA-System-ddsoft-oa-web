@@ -529,6 +529,8 @@ export class BusinessContainer extends Rect {
    * 对照：诊断已是 drag + scale=1 + fill 透明仍见大蓝三角 → 色块不是已知 fill/scale 条件能解释的，
    * 可能来自脏缓存/父类绘制旁路。内容一律 HTML Overlay；选中框在 upper canvas，不依赖下画布填色。
    * 2026-09-16 chenweihua：补画 shadow（ElementShadow 已写入对象）；仍绝不实心填色。
+   * 2026-09-17 chenweihua：destination-out 挖穿本容器区域，露出下方 HTML Overlay。
+   * 意图：Overlay 改到画布下层后，栈序与矩形相同——后画的对象自然盖在布局之上，置于顶层生效。
    */
   render(ctx: CanvasRenderingContext2D): void {
     if (this.isNotVisible()) return;
@@ -542,37 +544,49 @@ export class BusinessContainer extends Rect {
 
     const hasStroke = Boolean(this.stroke && this.strokeWidth);
     const hasShadow = Boolean(this.shadow);
-    if (!hasStroke && !hasShadow) {
+    const w = this.width || 0;
+    const h = this.height || 0;
+    if (w <= 0 || h <= 0) {
       this.dirty = false;
       return;
     }
 
     ctx.save();
     this.transform(ctx);
-    const w = this.width || 0;
-    const h = this.height || 0;
+
+    // 挖穿内容区+标题栏，露出下层 Overlay；之后绘制的上层对象会画在洞上
+    const titleH = typeof this.getTitleBarHeight === 'function' ? this.getTitleBarHeight() : 0;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
     ctx.beginPath();
-    ctx.rect(-w / 2, -h / 2, w, h);
+    ctx.rect(-w / 2, -h / 2 - titleH, w, h + titleH);
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    ctx.restore();
 
-    // 阴影：走 Fabric _setShadow，与其它元素同一套像素
-    if (hasShadow && typeof (this as any)._setShadow === 'function') {
-      (this as any)._setShadow(ctx);
+    if (hasStroke || hasShadow) {
+      ctx.beginPath();
+      ctx.rect(-w / 2, -h / 2, w, h);
+
+      if (hasShadow && typeof (this as any)._setShadow === 'function') {
+        (this as any)._setShadow(ctx);
+      }
+
+      if (hasStroke) {
+        ctx.strokeStyle = this.stroke as string;
+        ctx.lineWidth = this.strokeWidth as number;
+        ctx.stroke();
+      } else if (hasShadow) {
+        ctx.fillStyle = 'rgba(0,0,0,0.002)';
+        ctx.fill();
+      }
+
+      if (hasShadow && typeof (this as any)._removeShadow === 'function') {
+        (this as any)._removeShadow(ctx);
+      }
+      ctx.beginPath();
     }
 
-    if (hasStroke) {
-      ctx.strokeStyle = this.stroke as string;
-      ctx.lineWidth = this.strokeWidth as number;
-      ctx.stroke();
-    } else if (hasShadow) {
-      // 无描边时极低透明填充，托出阴影轮廓（全透明 fill 在 Canvas 上不产生阴影）
-      ctx.fillStyle = 'rgba(0,0,0,0.002)';
-      ctx.fill();
-    }
-
-    if (hasShadow && typeof (this as any)._removeShadow === 'function') {
-      (this as any)._removeShadow(ctx);
-    }
-    ctx.beginPath();
     ctx.restore();
     this.dirty = false;
   }

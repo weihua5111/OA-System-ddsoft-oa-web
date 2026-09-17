@@ -10,9 +10,11 @@ import { contextMenus } from '@/views/design/configs/contextMenu';
 import useCanvas, { ensureDesignCanvas, initEditor } from '@/views/design/views/Canvas/useCanvas';
 import useCanvasHotkey from '@/views/design/hooks/useCanvasHotkey';
 // 2026-09-16 chenweihua：BC 外壳异步挂载，避免首开 CanvasCenter 同步拉 Toolbar/Settings 大包
-const BusinessContainerWrapper = defineAsyncComponent(
-  () => import('@/views/design/components/BusinessContainer/index.vue')
-);
+// 2026-09-17 chenweihua：不设 timeout，避免与画布大包首编叠在一起误报 30s 超时
+const BusinessContainerWrapper = defineAsyncComponent({
+  loader: () => import('@/views/design/components/BusinessContainer/index.vue'),
+  delay: 0
+});
 
 const fabricStore = useFabricStore();
 const mainStore = useMainStore();
@@ -344,7 +346,7 @@ onUnmounted(() => {
     class="canvas-center-wrapper"
     @mousedown="addDrawAreaFocus"
   >
-    <canvas ref="canvasRef" class="background-grid"></canvas>
+    <canvas ref="canvasRef"></canvas>
     <!-- 画布网格对齐工作栏 -->
     <div class="grid-toolbar">
       <div class="grid-toolbar-item">
@@ -382,20 +384,6 @@ onUnmounted(() => {
   height: 100%;
   width: 100%;
 }
-.background-grid {
-  --offsetX: 0px;
-  --offsetY: 0px;
-  --size: 8px;
-  /* 20260914-chenweihua-Figma 风格：工作区网格底色由 #dedcdc 调淡为 #e2e2e2，层次更干净 */
-  --color: #e2e2e2;
-  background-image:
-    linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0),
-    linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0);
-  background-position:
-    var(--offsetX) var(--offsetY),
-    calc(var(--size) + var(--offsetX)) calc(var(--size) + var(--offsetY));
-  background-size: calc(var(--size) * 2) calc(var(--size) * 2);
-}
 
 .canvas-center-wrapper {
   position: relative;
@@ -403,6 +391,30 @@ onUnmounted(() => {
   height: 100%;
   overflow: hidden;
   isolation: isolate;
+  /* 2026-09-17 chenweihua：编辑区底纹放到 wrapper；画布须透明才能透出下层 BC Overlay */
+  --offsetX: 0px;
+  --offsetY: 0px;
+  --size: 8px;
+  --color: #e2e2e2;
+  background-color: #f0f0f0;
+  background-image:
+    linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0),
+    linear-gradient(45deg, var(--color) 25%, transparent 0, transparent 75%, var(--color) 0);
+  background-position:
+    var(--offsetX) var(--offsetY),
+    calc(var(--size) + var(--offsetX)) calc(var(--size) + var(--offsetY));
+  background-size: calc(var(--size) * 2) calc(var(--size) * 2);
+
+  // 2026-09-17 chenweihua：Fabric 画布压在 BC Overlay 之上，栈序与矩形一致
+  :deep(.canvas-container) {
+    position: absolute !important;
+    z-index: 2;
+    background: transparent !important;
+  }
+  :deep(.lower-canvas),
+  :deep(.upper-canvas) {
+    background: transparent !important;
+  }
 }
 
 .grid-toolbar {

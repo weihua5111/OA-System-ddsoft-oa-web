@@ -18,7 +18,7 @@ const Computer = defineAsyncComponent({
   loader: () => import('@/views/design/views/Editor/computer.vue'),
   loadingComponent: EditorPageSkeleton,
   delay: 0,
-  timeout: 30000,
+  // 2026-09-17 chenweihua：取消 30s 超时，避免首编大包误杀
   suspensible: false
 });
 
@@ -26,7 +26,6 @@ const Mobile = defineAsyncComponent({
   loader: () => import('@/views/design/views/Editor/mobile.vue'),
   loadingComponent: EditorPageSkeleton,
   delay: 0,
-  timeout: 30000,
   suspensible: false
 });
 

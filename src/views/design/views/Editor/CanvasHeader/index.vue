@@ -45,8 +45,10 @@ const canUnGroup = computed(() => {
 });
 
 const canIntersection = computed(() => {
-  const [canvas] = useCanvas();
   if (!handleElement.value) return false;
+  // 2026-09-17 chenweihua：画布未就绪时不算可相交，避免 render 期 require 抛错
+  const [canvas] = useCanvas();
+  if (!canvas || typeof (canvas as any).getActiveObjects !== 'function') return false;
   if (handleElement.value.type === ElementNames.GROUP) {
     const groupObject = handleElement.value as Group;
     const sonObjects = groupObject._objects.filter(ele => ele.type === ElementNames.PATH);

@@ -88,6 +88,10 @@ export default () => {
     canvas.add(element);
     canvas.setActiveObject(element);
     rightState.value = RightStates.ELEMENT_STYLE;
+    // 2026-09-17 chenweihua：新拖入元素先置于栈顶（在布局容器之上），再由 setZindex 把工作区 mask/clip 置顶
+    if (typeof (canvas as any).bringObjectToFront === 'function') {
+      (canvas as any).bringObjectToFront(element);
+    }
     setZindex(canvas);
     canvas.renderAll();
     templatesStore.addElement(element);

@@ -17,50 +17,62 @@ import EditorPageSkeleton from './EditorPageSkeleton.vue';
 
 // 20260810-陈伟华-性能优化：Computer 内 Canvas* 改为 defineAsyncComponent，减小首包。
 // 2026-09-16 chenweihua：左右栏同挂、壳未就绪时预拉 chunk；亮屏时左右一起出现，避免右栏后弹卡顿
+// 2026-09-17 chenweihua：关键四栏取消 30s 超时——首编/HMR 后 chunk 重，超时只会白屏报错；已有骨架+onMounted 预拉
 const loadCanvasLeft = () => import('./CanvasLeft/index.vue');
 const loadCanvasRight = () => import('./CanvasRight/index.vue');
 const loadCanvasHeader = () => import('./CanvasHeader/index.vue');
 const loadCanvasCenter = () => import('./CanvasCenter/index.vue');
 
+const loadWithRetry =
+  (loader: () => Promise<any>, retries = 1) =>
+  async () => {
+    let lastErr: unknown;
+    for (let i = 0; i <= retries; i++) {
+      try {
+        return await loader();
+      } catch (e) {
+        lastErr = e;
+        console.warn(`[Editor] 异步面板加载失败，重试 ${i + 1}/${retries}`, e);
+      }
+    }
+    throw lastErr;
+  };
+
 const CanvasLeft = defineAsyncComponent({
-  loader: loadCanvasLeft,
-  delay: 0,
-  timeout: 30000
+  loader: loadWithRetry(loadCanvasLeft),
+  delay: 0
 });
 const CanvasHeader = defineAsyncComponent({
-  loader: loadCanvasHeader,
-  delay: 0,
-  timeout: 30000
+  loader: loadWithRetry(loadCanvasHeader),
+  delay: 0
 });
 const CanvasCenter = defineAsyncComponent({
-  loader: loadCanvasCenter,
-  delay: 0,
-  timeout: 30000
+  loader: loadWithRetry(loadCanvasCenter),
+  delay: 0
 });
 const CanvasRight = defineAsyncComponent({
-  loader: loadCanvasRight,
-  delay: 0,
-  timeout: 30000
+  loader: loadWithRetry(loadCanvasRight),
+  delay: 0
 });
 const CanvasFooter = defineAsyncComponent({
   loader: () => import('./CanvasFooter/index.vue'),
   delay: 200,
-  timeout: 30000
+  timeout: 60000
 });
 const CanvasICP = defineAsyncComponent({
   loader: () => import('./CanvasICP/index.vue'),
   delay: 200,
-  timeout: 30000
+  timeout: 60000
 });
 const CanvasAffix = defineAsyncComponent({
   loader: () => import('./CanvasAffix/index.vue'),
   delay: 200,
-  timeout: 30000
+  timeout: 60000
 });
 const CanvasDom = defineAsyncComponent({
   loader: () => import('./CanvasDom/index.vue'),
   delay: 200,
-  timeout: 30000
+  timeout: 60000
 });
 
 const { versionDialogVisible: pvVersionVisible } = storeToRefs(usePageVersionStore());

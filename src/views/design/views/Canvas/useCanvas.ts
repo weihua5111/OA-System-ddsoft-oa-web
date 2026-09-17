@@ -299,7 +299,9 @@ const initCanvas = (): boolean => {
     width: fabricWidth,
     height: fabricHeight,
     // 2026-09-14 chenweihua：默认自由缩放（对角固定跟手）；按住 Shift 才等比，避免拖角整块位移
-    uniformScaling: false
+    uniformScaling: false,
+    // 2026-09-17 chenweihua：画布须透明，才能透过 BC 的 destination-out 看到下层 Overlay
+    backgroundColor: undefined as any
   });
 
   // 20260811-陈伟华：新 canvas 实例创建，清空工作区缓存（灌画布已改走 renderTemplate）
@@ -353,6 +355,8 @@ const initCanvas = (): boolean => {
     if (isBC) {
       patch.fill = 'rgba(0,0,0,0)';
       patch.objectCaching = false;
+      // 2026-09-17 chenweihua：透明 fill 不能走逐像素命中，否则点选会穿透到下层矩形
+      patch.perPixelTargetFind = false;
     }
     if (Object.keys(patch).length) obj.set(patch);
     if (isBC) {
@@ -672,21 +676,23 @@ export const initEditor = async (templateId?: number) => {
 };
 
 /**
- * 2026-09-17 chenweihua：优先取存活实例；能建则建。
- * 壳已亮（editorShellReady / fabricCanvasReady）时不允许 null，重建失败直接抛。
- * 未亮屏前允许暂空（组件 setup 预热）；业务写入请用 requireDesignCanvas / ensureDesignCanvas。
+ * 2026-09-17 chenweihua：读取路径（含模板 render / computed）不得抛错。
+ * 壳已亮、canvasRef 晚到时尝试同步重建；仍失败返回 null，由调用方 if (!canvas) 守卫。
+ * 业务写入请用 requireDesignCanvas / ensureDesignCanvas（失败才抛）。
  */
 export default (): [FabricCanvas] => {
   const c = getDesignCanvas();
   if (c) return [c];
   try {
-    return [requireDesignCanvas()];
-  } catch (e) {
-    const main = useMainStore();
-    if (main.fabricCanvasReady || main.editorShellReady) {
-      console.error('[useCanvas] 画布必须存在：壳已亮却无法取得实例', e);
-      throw e;
+    if (initCanvas()) {
+      const created = getDesignCanvas();
+      if (created) {
+        useMainStore().setFabricCanvasReady(true);
+        return [created];
+      }
     }
-    return [null as unknown as FabricCanvas];
+  } catch (e) {
+    console.warn('[useCanvas] 同步重建画布失败', e);
   }
+  return [null as unknown as FabricCanvas];
 };
