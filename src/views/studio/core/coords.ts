@@ -51,6 +51,26 @@ export function worldToLocal(world: Point, view: ViewState): Point {
   };
 }
 
+/** 世界 X → 容器局部 X（标尺顶轴专用薄封装） */
+export function worldToScreenX(worldX: number, view: ViewState): number {
+  return worldX * view.zoom + view.x;
+}
+
+/** 世界 Y → 容器局部 Y（标尺左轴专用薄封装） */
+export function worldToScreenY(worldY: number, view: ViewState): number {
+  return worldY * view.zoom + view.y;
+}
+
+/** 容器局部 X → 世界 X */
+export function screenToWorldX(screenX: number, view: ViewState): number {
+  return (screenX - view.x) / view.zoom;
+}
+
+/** 容器局部 Y → 世界 Y */
+export function screenToWorldY(screenY: number, view: ViewState): number {
+  return (screenY - view.y) / view.zoom;
+}
+
 /** 世界坐标 → 客户端坐标。逆运算，用于把画布内的点换算给浏览器原生 API */
 export function worldToClient(world: Point, box: ContainerBox, view: ViewState): Point {
   const local = worldToLocal(world, view);

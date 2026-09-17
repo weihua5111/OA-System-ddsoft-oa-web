@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import type { Rect } from '../types/geometry';
 import type { NodeBox, ViewState } from '../types/schema';
 import { buildAlignIndex } from './align';
+import { createGuide, guidesToAlignCandidates } from './guides';
 import { buildSpacingIndex } from './spacing';
 import { inferResizeSide, resolveResizeSnap, resolveSnap } from './snap';
 
@@ -102,6 +103,47 @@ describe('core/snap resolveSnap', () => {
     const decision = resolveSnap(makeOptions({ gridEnabled: true, gridSize: 0 }));
     expect(decision.dx).toBe(0);
     expect(decision.dy).toBe(0);
+  });
+
+  it('页面竖参考线：左边缘靠近时主动吸附，不牵动 y', () => {
+    const guide = createGuide('x', 200);
+    const decision = resolveSnap(
+      makeOptions({
+        box: rect([195, 50, 100, 80]),
+        alignIndex: guidesToAlignCandidates([guide]),
+        spacingIndex: null
+      })
+    );
+    expect(decision.dx).toBeCloseTo(5, 6);
+    expect(decision.dy).toBe(0);
+    expect(decision.lines.some(line => line.axis === 'x' && line.pos === 200)).toBe(true);
+  });
+
+  it('页面横参考线：上边缘靠近时主动吸附，不牵动 x', () => {
+    const guide = createGuide('y', 120);
+    const decision = resolveSnap(
+      makeOptions({
+        box: rect([40, 117, 100, 80]),
+        alignIndex: guidesToAlignCandidates([guide]),
+        spacingIndex: null
+      })
+    );
+    expect(decision.dy).toBeCloseTo(3, 6);
+    expect(decision.dx).toBe(0);
+    expect(decision.lines.some(line => line.axis === 'y' && line.pos === 120)).toBe(true);
+  });
+
+  it('横参考线不在原点误吸 x（异轴 Infinity）', () => {
+    const guide = createGuide('y', 300);
+    const decision = resolveSnap(
+      makeOptions({
+        box: rect([3, 298, 100, 80]),
+        alignIndex: guidesToAlignCandidates([guide]),
+        spacingIndex: null
+      })
+    );
+    expect(decision.dx).toBe(0);
+    expect(decision.dy).toBeCloseTo(2, 6);
   });
 });
 

@@ -24,6 +24,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   useDocumentStore,
+  useGuidesStore,
   usePrefsStore,
   useSelectionStore,
   useToolStore,
@@ -38,16 +39,23 @@ import { useSnapEngine } from '../../composables/useSnapEngine';
 import { useMarquee } from '../../composables/useMarquee';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import { boxRect, rectContainsPoint } from '../../core/geometry';
+import { boxRect, quantizeBoxForDom, rectContainsPoint } from '../../core/geometry';
+import {
+  GUIDE_DELETE_NEAR_SCREEN,
+  GUIDE_HIT_SCREEN,
+  hitTestGuide,
+  nodeAxisTargets,
+  snapGuidePosition
+} from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
-import { ZOOM_STEP } from '../../core/constants';
+import { SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { getMaterial } from '../../materials';
 import type { Point, Rect } from '../../types/geometry';
-import type { ComponentSchema, NodeBox } from '../../types/schema';
+import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
 import CanvasBackground from './CanvasBackground.vue';
 import DomNode from './DomNode.vue';
 import OverlayCanvas from './OverlayCanvas.vue';
-import { drawGaps, drawGrid, drawGuides, drawLaser, drawMarquee, drawPolyline } from './overlayPainter';
+import { drawGaps, drawGrid, drawGuides, drawLaser, drawMarquee, drawPageGuides, drawPolyline } from './overlayPainter';
 import type { OverlayPalette } from './overlayPainter';
 
 defineOptions({ name: 'StudioCanvasDom' });
@@ -58,6 +66,7 @@ const selection = useSelectionStore();
 const prefs = usePrefsStore();
 const transient = useTransientStore();
 const tool = useToolStore();
+const guidesStore = useGuidesStore();
 
 const viewportEl = ref<HTMLElement | null>(null);
 const overlayRef = ref<InstanceType<typeof OverlayCanvas> | null>(null);
@@ -87,7 +96,6 @@ const visibleNodes = computed(() => document.orderedComponents.filter(node => !n
 
 useCanvasDropTarget({
   canvas: viewportEl,
-  scroll: viewportEl,
   getView: () => viewport.view,
   onDrop: (materialKey, world) => {
     const material = getMaterial(materialKey);
@@ -150,11 +158,27 @@ const batchDrag = useBatchDrag({
 // 吸附（参考线 / 等间距 / 网格，见文档 09）
 // ============================================================
 
+/** Alt 临时关闭吸附；拖/缩过程中可强制移出 */
+let snapSuppress = false;
+
+function onSnapModifierKey(event: KeyboardEvent) {
+  if (event.key !== 'Alt') return;
+  const next = event.type === 'keydown';
+  if (next === snapSuppress) return;
+  snapSuppress = next;
+  overlayRef.value?.requestDraw();
+}
+
+function clearSnapSuppress() {
+  snapSuppress = false;
+}
+
 const snap = useSnapEngine({
   getView: () => viewport.view,
   getPrefs: () => ({
-    guideEnabled: prefs.prefs.snapToGuide,
-    gridEnabled: prefs.prefs.snapToGrid,
+    // Alt 按住 = 临时关吸附（文档 11 P1-T26-02），可强制移出参考线
+    guideEnabled: prefs.prefs.snapToGuide && !snapSuppress,
+    gridEnabled: prefs.prefs.snapToGrid && !snapSuppress,
     gridSize: prefs.prefs.gridSize
   }),
   // 参考线数据刻意不进响应式，所以这里要显式通知覆盖层重绘
@@ -185,7 +209,14 @@ function beginDragSession() {
       });
     }
   }
-  snap.begin({ ids, boxes, pool: staticPool(own), viewSize: viewport.size });
+  snap.begin({
+    ids,
+    boxes,
+    pool: staticPool(own),
+    viewSize: viewport.size,
+    // 起手快照：吸附只读这份，不读标尺；标尺只负责拖出线
+    pageGuides: snapshotPageGuidesForSnap()
+  });
 }
 
 /** 单选缩放：只有这一个对象在动 */
@@ -194,8 +225,15 @@ function beginResizeSession(node: ComponentSchema) {
     ids: [node.id],
     boxes: [{ id: node.id, left: node.left, top: node.top, width: node.width, height: node.height }],
     pool: staticPool(new Set([node.id])),
-    viewSize: viewport.size
+    viewSize: viewport.size,
+    pageGuides: snapshotPageGuidesForSnap()
   });
+}
+
+/** 拖/缩起手：可见且已开吸附时拷参考线进会话（拖出线会联动打开吸附） */
+function snapshotPageGuidesForSnap(): Guide[] {
+  if (!prefs.prefs.guidesVisible || !prefs.prefs.snapToGuide) return [];
+  return [...guidesStore.pageGuides];
 }
 
 function onNodeDragStart(node: ComponentSchema) {
@@ -211,6 +249,12 @@ function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
     const adjust = snap.move({ dx: payload.left - start.left, dy: payload.top - start.top });
     payload.left += adjust.dx;
     payload.top += adjust.dy;
+    // es-drager 用 parseInt 画 DOM：整数化后边与参考线像素级贴齐
+    const q = quantizeBoxForDom(payload);
+    payload.left = q.left;
+    payload.top = q.top;
+    payload.width = q.width;
+    payload.height = q.height;
   }
   batchDrag.onDrag(node, payload);
 }
@@ -244,6 +288,12 @@ function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
   payload.top += decision.dTop;
   payload.width += decision.dWidth;
   payload.height += decision.dHeight;
+  // 与拖移相同：整数化，避免 parseInt 截断造成「线亮了边没贴上」
+  const q = quantizeBoxForDom(payload);
+  payload.left = q.left;
+  payload.top = q.top;
+  payload.width = q.width;
+  payload.height = q.height;
 }
 
 function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
@@ -284,6 +334,11 @@ const marquee = useMarquee({
 /** 框选命中集合。用 Set 做 O(1) 查询，节点数多时逐节点 includes 会退化成 O(n²) */
 const marqueeHits = computed(() => new Set(marquee.hits.value));
 
+// 画笔 / 激光状态提前声明：paintOverlay 闭包会引用它们（定义顺序早于赋值点）
+let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
+const laserPts: Point[] = [];
+let laserTimer: number | null = null;
+
 // ============================================================
 // 覆盖层绘制（框选 + 参考线 + 等间距）
 // ============================================================
@@ -292,12 +347,39 @@ const marqueeHits = computed(() => new Set(marquee.hits.value));
  * 覆盖层绘制回调。**必须是稳定引用**（在 setup 里只定义一次），
  * 否则每次渲染都会让 OverlayCanvas 重新挂 watch。
  *
- * 顺序固定为「网格 → 框选 → 参考线 → 间距标记」：
- * 网格是最底层参照，参考线与数值标签必须压在最上面才不会被盖住（文档 09 §3.3）。
+ * 顺序：网格 → 持久参考线 → 框选 → 对齐辅助线 → 间距 → 工具预览
  */
 function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palette: OverlayPalette) {
   const target = { ctx, size, view: viewport.view, palette };
   drawGrid(target, prefs.prefs.gridSize, prefs.prefs.showGrid);
+
+  // 本帧吸附命中的页面参考线 id → 把该标尺线改成橙色高亮
+  const pageGuideIdSet = new Set(guidesStore.pageGuides.map(g => g.id));
+  const snapHitIds = new Set<string>();
+  for (const line of snap.frame.lines) {
+    for (const id of line.participants) {
+      if (pageGuideIdSet.has(id)) snapHitIds.add(id);
+    }
+  }
+
+  if (prefs.prefs.guidesVisible) {
+    const selected = new Set(guidesStore.selectedIds);
+    const tr = guidesStore.transient;
+    // 普通拖动隐藏原线防双影；Alt 复制时保留原线
+    const hideId = tr?.id && !tr.copying ? tr.id : null;
+    const drawList = guidesStore.pageGuides
+      .filter(g => g.id !== hideId)
+      .map(g => ({
+        id: g.id,
+        axis: g.axis,
+        position: g.position,
+        selected: selected.has(g.id),
+        color: g.color
+      }));
+    const transientDraw = tr ? { axis: tr.axis, position: tr.position } : null;
+    drawPageGuides(target, { guides: drawList, transient: transientDraw, snapHitIds });
+  }
+
   drawMarquee(target, marquee.rect.value);
   drawGuides(target, snap.frame.lines);
   drawGaps(target, snap.frame.gaps);
@@ -308,8 +390,18 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
 
 // 框选区域、视图变化与网格偏好都要重画覆盖层。参考线变化由 useSnapEngine 的
 // onInvalidate 主动通知，不进响应式 —— 拖拽中每帧写 ref 会拖垮帧率（文档 09 §4-P1）。
-watch([() => marquee.rect.value, () => viewport.view, () => prefs.prefs.showGrid, () => prefs.prefs.gridSize], () =>
-  overlayRef.value?.requestDraw()
+watch(
+  [
+    () => marquee.rect.value,
+    () => viewport.view,
+    () => prefs.prefs.showGrid,
+    () => prefs.prefs.gridSize,
+    () => prefs.prefs.guidesVisible,
+    () => document.version,
+    () => guidesStore.transient,
+    () => guidesStore.selectedIds.length
+  ],
+  () => overlayRef.value?.requestDraw()
 );
 
 // ============================================================
@@ -374,9 +466,10 @@ function handleKeyUp(event: KeyboardEvent) {
   viewportEl.value?.classList.remove('is-space-pan');
 }
 
-/** 窗口失焦时清空空格态，避免切走再切回时空格被「卡住」 */
+/** 窗口失焦时清空空格态与 Alt 吸附压制，避免切走再切回时被「卡住」 */
 function handleWindowBlur() {
   spaceDown = false;
+  clearSnapSuppress();
   viewportEl.value?.classList.remove('is-space-pan');
 }
 
@@ -483,8 +576,8 @@ function placeFromTool(world: Point): boolean {
 /**
  * 画笔 / 连线的拖拽绘制会话。
  * kind 决定提交语义：pen 提交折线 points，connector 提交首尾两点连线。
+ * drawing 变量已在覆盖层绘制段提前声明。
  */
-let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
 
 function onDrawMove(event: PointerEvent) {
   if (!drawing) return;
@@ -551,16 +644,16 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
 /**
  * 激光笔轨迹（屏幕局部坐标）与淡出定时器。
  * 轨迹画在覆盖层上（drawLaser），850ms 无新点则整段清空 —— 与 miro 的激光衰减一致。
+ * drawing / laserPts 已在上方提前声明。
  */
-const laserPts: Point[] = [];
-let laserTimer: number | null = null;
-
 function handleViewportMove(event: PointerEvent) {
   // 空格平移期间不收集激光轨迹（Figma：平移与绘制互斥）
   if (spaceDown) return;
   if (tool.tool !== 'laser') return;
   // 按住左键才画（与 miro 的 downLaser 只在按下时收集一致），松手即停
-  if ((event.buttons & 1) === 0) return;
+  // buttons 的低位表示左键；不用位运算以过 no-bitwise
+  const leftPressed = event.buttons % 2 === 1;
+  if (!leftPressed) return;
   const el = viewportEl.value;
   if (!el) return;
   const rect = el.getBoundingClientRect();
@@ -593,6 +686,30 @@ function onPointerDown(event: PointerEvent) {
   downOnEmpty = isBackground(event.target);
   downWorld = eventWorld(event);
 
+  // 持久参考线命中：优先于框选 / 空白点击
+  if (prefs.prefs.guidesVisible && tool.tool === 'select' && downOnEmpty) {
+    const threshold = GUIDE_HIT_SCREEN / viewport.view.zoom;
+    const hitId = hitTestGuide(guidesStore.pageGuides, downWorld, threshold);
+    if (hitId) {
+      const guide = guidesStore.pageGuides.find(g => g.id === hitId);
+      if (guide && !guide.locked) {
+        selection.clear();
+        guidesStore.select([hitId]);
+        guidesStore.setTransient({
+          axis: guide.axis,
+          position: guide.position,
+          id: hitId,
+          copying: event.altKey
+        });
+        window.addEventListener('pointermove', onGuideMove);
+        window.addEventListener('pointerup', onGuideUp);
+        event.preventDefault();
+        return;
+      }
+    }
+    guidesStore.clearSelection();
+  }
+
   // 橡皮：点中节点即删除（锁定节点不受影响）。命中后不再进框选，
   // 否则一次点击会同时完成「删除」和「启动 marquee」两件事
   if (tool.tool === 'eraser') {
@@ -616,6 +733,47 @@ function onPointerDown(event: PointerEvent) {
   }
 
   marquee.onPointerDown(event);
+}
+
+function onGuideMove(event: PointerEvent) {
+  const tr = guidesStore.transient;
+  if (!tr?.id) return;
+  const world = eventWorld(event);
+  let position = tr.axis === 'x' ? world.x : world.y;
+  // Alt = 复制，同时作强制不吸附；否则吸到其它参考线 / 可见对象边中线
+  if (!event.altKey && prefs.prefs.snapToGuide && prefs.prefs.guidesVisible) {
+    const others = guidesStore.pageGuides.filter(g => g.id !== tr.id && g.axis === tr.axis).map(g => g.position);
+    const nodes = document.orderedComponents.filter(n => !n.hidden);
+    const targets = [...others, ...nodeAxisTargets(nodes, tr.axis)];
+    position = snapGuidePosition({
+      position,
+      targets,
+      thresholdWorld: SNAP_THRESHOLD_SCREEN / viewport.view.zoom
+    });
+  }
+  guidesStore.setTransient({ ...tr, position, copying: event.altKey || tr.copying });
+  overlayRef.value?.requestDraw();
+}
+
+function onGuideUp(event: PointerEvent) {
+  window.removeEventListener('pointermove', onGuideMove);
+  window.removeEventListener('pointerup', onGuideUp);
+  const tr = guidesStore.transient;
+  if (!tr?.id) {
+    guidesStore.setTransient(null);
+    return;
+  }
+  const el = viewportEl.value;
+  let nearRuler = false;
+  if (el) {
+    const rect = el.getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    if (tr.axis === 'x' && localX < GUIDE_DELETE_NEAR_SCREEN) nearRuler = true;
+    if (tr.axis === 'y' && localY < GUIDE_DELETE_NEAR_SCREEN) nearRuler = true;
+  }
+  guidesStore.commitMove({ id: tr.id, position: tr.position, remove: nearRuler, copy: tr.copying });
+  overlayRef.value?.requestDraw();
 }
 
 function onPointerUp(event: PointerEvent) {
@@ -660,6 +818,8 @@ onMounted(() => {
   // 空格键临时平移：window 级监听保证画布未聚焦时也能响应
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('keydown', onSnapModifierKey);
+  window.addEventListener('keyup', onSnapModifierKey);
   window.addEventListener('blur', handleWindowBlur);
 
   // 视口尺寸变化要同步给 store：顶栏缩放按钮以视口中心为锚点，依赖这份尺寸。
@@ -679,6 +839,8 @@ onBeforeUnmount(() => {
   viewportEl.value?.removeEventListener('pointermove', handleViewportMove);
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('keyup', handleKeyUp);
+  window.removeEventListener('keydown', onSnapModifierKey);
+  window.removeEventListener('keyup', onSnapModifierKey);
   window.removeEventListener('blur', handleWindowBlur);
   resizeObserver?.disconnect();
   resizeObserver = null;

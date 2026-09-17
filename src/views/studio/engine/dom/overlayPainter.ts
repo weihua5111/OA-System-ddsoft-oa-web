@@ -19,8 +19,10 @@ import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ViewState } from '../../types/schema';
 
 export interface OverlayPalette {
-  /** 参考线颜色：浅色 #f24822 / 深色 #ff6b57 */
+  /** 对齐辅助线颜色：浅色 #f24822 / 深色 #ff6b57 */
   guide: string;
+  /** 持久参考线颜色（与对齐线可辨） */
+  pageGuide: string;
   /** 等间距标记颜色 */
   gap: string;
   /** 框选描边 */
@@ -98,7 +100,7 @@ export function drawMarquee(target: PaintTarget, rect: Rect | null): void {
   ctx.strokeRect(crisp(start.x), crisp(start.y), Math.round(end.x - start.x), Math.round(end.y - start.y));
 }
 
-/** 画参考线。同轴多条线全部画出 —— 这正是自研引擎相对 es-drager 的核心差异 */
+/** 画对齐辅助线。一律用吸附高亮色（橙/红），靠近参考线时用户能明显看到「吸住了」 */
 export function drawGuides(target: PaintTarget, lines: GuideLine[]): void {
   if (lines.length === 0) return;
   const { ctx, view, palette } = target;
@@ -119,6 +121,53 @@ export function drawGuides(target: PaintTarget, lines: GuideLine[]): void {
     ctx.lineTo(crisp(to.x), crisp(to.y));
   }
   ctx.stroke();
+}
+
+export interface PageGuideDraw {
+  axis: 'x' | 'y';
+  position: number;
+  /** 选中高亮 */
+  selected?: boolean;
+  color?: string;
+  /** 页面参考线 id；吸附命中时用来把该线改成橙色 */
+  id?: string;
+}
+
+/**
+ * 画页面持久参考线（贯穿视口）。
+ * 默认 pageGuide 蓝；若本帧吸附命中该线，改为橙色高亮（与对齐辅助线同色），
+ * 让用户一眼看出「吸到了这条标尺线」。
+ * 20260918-chenweihua
+ */
+export function drawPageGuides(
+  target: PaintTarget,
+  input: {
+    guides: PageGuideDraw[];
+    transient: PageGuideDraw | null;
+    snapHitIds?: Set<string>;
+  }
+): void {
+  const { ctx, size, view, palette } = target;
+  const all = input.transient ? [...input.guides, input.transient] : input.guides;
+  if (all.length === 0) return;
+  const snapHitIds = input.snapHitIds;
+
+  for (const g of all) {
+    const hit = Boolean(g.id && snapHitIds?.has(g.id));
+    ctx.strokeStyle = hit ? palette.guide : g.color || palette.pageGuide;
+    ctx.lineWidth = g.selected || hit ? 2 : 1;
+    ctx.beginPath();
+    if (g.axis === 'x') {
+      const x = crisp(worldToLocal({ x: g.position, y: 0 }, view).x);
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, size.height);
+    } else {
+      const y = crisp(worldToLocal({ x: 0, y: g.position }, view).y);
+      ctx.moveTo(0, y);
+      ctx.lineTo(size.width, y);
+    }
+    ctx.stroke();
+  }
 }
 
 /**
@@ -195,6 +244,7 @@ export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
  * 画笔拖拽预览、连线拖拽预览共用：连线就是「首尾两点」的特例。
  * 内部自行 worldToLocal，调用方无需关心覆盖层是屏幕像素。
  */
+// eslint-disable-next-line max-params -- 折线绘制入参固定为四点，拆对象无收益
 export function drawPolyline(target: PaintTarget, pts: Point[], color: string, width: number): void {
   if (pts.length < 2) return;
   const { ctx, view } = target;

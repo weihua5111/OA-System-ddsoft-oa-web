@@ -20,6 +20,8 @@ import type { ResolvedTheme, ThemeMode } from '../route';
 import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
 import { GRID_DEFAULT_SIZE } from '../core/constants';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
+import type { StudioUnit } from '../core/unit';
+import { STUDIO_UNITS } from '../core/unit';
 
 /** 编辑器偏好。字段均为纯数据，便于整体 JSON 落盘 */
 export interface StudioPrefs {
@@ -31,14 +33,26 @@ export interface StudioPrefs {
   snapToGuide: boolean;
   /** 是否吸附网格。与参考线同时开启时参考线优先，见 core/snap.ts */
   snapToGrid: boolean;
+  /** 是否显示标尺 */
+  rulerVisible: boolean;
+  /** 标尺厚度（CSS px） */
+  rulerThickness: number;
+  /** 显示单位（内部仍存世界 px） */
+  unit: StudioUnit;
+  /** 是否显示持久参考线 */
+  guidesVisible: boolean;
 }
 
-/** 默认偏好：不显示网格（避免新建文档就满屏线），吸附参考线开、吸附网格关 */
+/** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关 */
 export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
   gridSize: GRID_DEFAULT_SIZE,
   snapToGuide: true,
-  snapToGrid: false
+  snapToGrid: false,
+  rulerVisible: true,
+  rulerThickness: 20,
+  unit: 'px',
+  guidesVisible: true
 };
 
 const THEME_MODES: ThemeMode[] = ['auto', 'light', 'dark'];
@@ -119,12 +133,24 @@ export function readPrefs(): StudioPrefs {
   if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_PREFS };
 
   const source = parsed as Partial<Record<keyof StudioPrefs, unknown>>;
+  const unitRaw = source.unit;
+  const unit =
+    typeof unitRaw === 'string' && STUDIO_UNITS.includes(unitRaw as StudioUnit)
+      ? (unitRaw as StudioUnit)
+      : DEFAULT_PREFS.unit;
   return {
     showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
     // 网格间距为 0 或负数会让吸附除零、网格线画满整屏，因此要求正数才采纳
     gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
     snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,
-    snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid
+    snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid,
+    rulerVisible: typeof source.rulerVisible === 'boolean' ? source.rulerVisible : DEFAULT_PREFS.rulerVisible,
+    rulerThickness:
+      typeof source.rulerThickness === 'number' && source.rulerThickness >= 12 && source.rulerThickness <= 40
+        ? source.rulerThickness
+        : DEFAULT_PREFS.rulerThickness,
+    unit,
+    guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible
   };
 }
 

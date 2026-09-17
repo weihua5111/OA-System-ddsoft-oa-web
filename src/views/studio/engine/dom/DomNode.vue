@@ -351,6 +351,7 @@ function onPointerDown(event: PointerEvent) {
     :scale-ratio="zoom"
     :snap="false"
     :markline="false"
+    :border="false"
     :snap-threshold="SNAP_THRESHOLD_SCREEN / zoom"
     :boundary="true"
     :disabled="node.locked"

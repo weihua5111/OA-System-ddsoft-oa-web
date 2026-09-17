@@ -24,10 +24,12 @@ import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
+import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import {
   useDocumentStore,
+  useGuidesStore,
   usePrefsStore,
   useSelectionStore,
   useToolStore,
@@ -38,8 +40,13 @@ import type { ComponentGeometry } from '../stores';
 import { STUDIO_HOME_PATH } from '../route';
 import { TOOL_SHORTCUTS } from '../stores/tool';
 import { useDocumentSession } from '../composables/useDocumentSession';
+import { useHistoryActions } from '../composables/useHistoryActions';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
+import { buildAlignIndex } from '../core/align';
+import { guidesToAlignCandidates } from '../core/guides';
+import { quantizeBoxForDom } from '../core/geometry';
+import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import type { Rect } from '../types/geometry';
 import '../styles/studio.css';
@@ -55,6 +62,7 @@ const viewport = useViewportStore();
 const tool = useToolStore();
 // 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
 const document = useDocumentStore();
+const guidesStore = useGuidesStore();
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
 
@@ -70,6 +78,7 @@ const projectId = computed(() => {
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
 const { loading, errorText, autosave, docName, pageLabel, canvasLabel, reload } = useDocumentSession(projectId);
 const { saving } = autosave;
+const historyActions = useHistoryActions();
 
 // ============================================================
 // 系统深色偏好
@@ -143,6 +152,11 @@ function onMoveLayer(direction: 'up' | 'down' | 'front' | 'back') {
  * 框选也会命中幽灵 id。两个动作都必须做，缺一不可。
  */
 function onDeleteSelected() {
+  const guideIds = guidesStore.selectedIds;
+  if (guideIds.length > 0) {
+    guidesStore.removeSelected();
+    return;
+  }
   const ids = selectedIds();
   if (ids.length === 0) return;
   document.removeComponents(ids);
@@ -306,48 +320,163 @@ function handleModifierKey(event: KeyboardEvent) {
 }
 
 /**
+ * Ctrl/Cmd + Z/Y：撤销重做。单独拆出以控制 handleKeyDown 复杂度。
+ * 用 event.code，避免 Shift 把 key 变成别的字符。
+ */
+function handleHistoryKey(event: KeyboardEvent): boolean {
+  if (!(event.ctrlKey || event.metaKey)) return false;
+  if (event.code === 'KeyZ') {
+    event.preventDefault();
+    if (event.shiftKey) historyActions.redo();
+    else historyActions.undo();
+    return true;
+  }
+  if (event.code === 'KeyY' && !event.shiftKey) {
+    event.preventDefault();
+    historyActions.redo();
+    return true;
+  }
+  return false;
+}
+
+/**
  * 全局快捷键。
  *
  * 挂在 window 上而不是画布上：画布未必有焦点（刚点过面板），挂在画布上会「按了没反应」。
  * 命中输入框时不拦截 —— 否则在搜索框里按 Ctrl+] 会莫名其妙改层级。
  */
+/**
+ * Shift+R 标尺 / Ctrl+; 参考线。单独拆出以控制 handleKeyDown 复杂度。
+ * 命中返回 true（调用方应 stop）。
+ */
+function handleViewChromeKey(event: KeyboardEvent): boolean {
+  if (event.shiftKey && event.code === 'KeyR' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    prefs.updatePrefs({ rulerVisible: !prefs.prefs.rulerVisible });
+    event.preventDefault();
+    return true;
+  }
+  if ((event.ctrlKey || event.metaKey) && event.code === 'Semicolon' && !event.shiftKey && !event.altKey) {
+    prefs.updatePrefs({ guidesVisible: !prefs.prefs.guidesVisible });
+    event.preventDefault();
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 全局快捷键。
+ *
+ * 挂在 window 上而不是画布上：画布未必有焦点（刚点过面板），挂在画布上会「按了没反应」。
+ * 命中输入框时不拦截 —— 否则在搜索框里按 Ctrl+] 会莫名其妙改层级。
+ */
+/**
+ * 方向键微移选中组件；靠近参考线/对象时吸附（与拖拽同决议）。
+ * Shift = 大步；Alt = 强制不吸附（精确移出）。
+ * 20260918-chenweihua
+ */
+function handleNudgeKey(event: KeyboardEvent): boolean {
+  const dir = arrowDirection(event.code);
+  if (!dir) return false;
+  if (event.ctrlKey || event.metaKey) return false;
+  // Alt+字母排列已在上游处理；此处 Alt+方向键 = 关吸附微移
+  const ids = selectedIds();
+  if (ids.length === 0) return false;
+  const nodes = selectedNodes.value.filter(n => !n.locked && !n.hidden);
+  if (nodes.length === 0) return false;
+
+  event.preventDefault();
+  const delta = nudgeDelta(dir, event.shiftKey);
+  const bounds = unionRect(nodes.map(n => ({ left: n.left, top: n.top, width: n.width, height: n.height })));
+  if (!bounds) return true;
+
+  const own = new Set(nodes.map(n => n.id));
+  const pool = document.orderedComponents
+    .filter(n => !n.hidden && !own.has(n.id))
+    .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height }));
+  const pageGuides = prefs.prefs.guidesVisible && prefs.prefs.snapToGuide ? [...guidesStore.pageGuides] : [];
+  const guideIndex = pageGuides.length ? guidesToAlignCandidates(pageGuides) : [];
+  const elementIndex = buildAlignIndex({
+    nodes: pool,
+    draggingIds: [...own],
+    dragBox: bounds,
+    viewSize: viewport.size
+  });
+
+  const snapEnabled = prefs.prefs.snapToGuide && !event.altKey;
+  const result = resolveNudgeSnap({
+    bounds,
+    delta,
+    alignIndex: [...guideIndex, ...elementIndex],
+    view: viewport.view,
+    snapEnabled,
+    gridEnabled: prefs.prefs.snapToGrid && !event.altKey,
+    gridSize: prefs.prefs.gridSize
+  });
+
+  const entries: { id: string; geometry: ComponentGeometry }[] = [];
+  for (const node of nodes) {
+    const q = quantizeBoxForDom({
+      left: node.left + result.dx,
+      top: node.top + result.dy,
+      width: node.width,
+      height: node.height
+    });
+    entries.push({
+      id: node.id,
+      geometry: {
+        left: q.left,
+        top: q.top,
+        width: q.width,
+        height: q.height,
+        rotate: node.rotate
+      }
+    });
+  }
+  document.commitGeometries(entries);
+  return true;
+}
+
 function handleKeyDown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     selection.clear();
+    guidesStore.clearSelection();
     return;
   }
   if (isTypingTarget(event)) return;
+  if (handleViewChromeKey(event)) return;
+  if (handleToolLetterKey(event)) return;
 
-  // 工具快捷键：无修饰键的 13 个字母（v/h/n/t/r/p/e/l/f/i/k/c/b，与 miro 一致）。
-  // 必须放在 Alt / Ctrl 分支之前：纯字母键不带任何修饰键，被分支吞掉就永远走不到。
-  // 用 event.key.toLowerCase() 而不是 event.code —— 对「工具切换」这类语义，
-  // 用户在心里想的是字母而不是物理位置。
-  if (!event.altKey && !event.ctrlKey && !event.metaKey) {
-    const next = TOOL_SHORTCUTS[event.key.toLowerCase()];
-    if (next) {
-      tool.setTool(next);
+  if (event.altKey && !event.ctrlKey && !event.metaKey) {
+    // Alt+方向键走微移（关吸附）；Alt+字母走排列
+    if (arrowDirection(event.code)) {
+      handleNudgeKey(event);
       return;
     }
-  }
-
-  // Alt 组合键单独处理：它不带 Ctrl，若放在下面的 Ctrl 分支之后会永远走不到
-  if (event.altKey && !event.ctrlKey && !event.metaKey) {
     if (selectedIds().length > 0) handleArrangeKey(event);
     return;
   }
 
-  // 删除选中组件：Delete / Backspace。仅在无修饰键时触发 ——
-  // Ctrl/Meta 组合（如 Ctrl+Backspace 删一词）交给系统处理，外壳不拦截；
-  // 同时 preventDefault 掉 Backspace 在旧浏览器里「后退历史」的默认行为。
-  // 注意放在 Ctrl/Meta 分支之前：带修饰键的删除一律不当作删除组件，避免误删。
+  if (handleNudgeKey(event)) return;
+
   if ((event.key === 'Delete' || event.key === 'Backspace') && !event.ctrlKey && !event.metaKey) {
     onDeleteSelected();
     event.preventDefault();
     return;
   }
 
+  if (handleHistoryKey(event)) return;
   if (!(event.ctrlKey || event.metaKey)) return;
+  if (handleViewChromeKey(event)) return;
   handleModifierKey(event);
+}
+
+/** 无修饰键工具字母切换 */
+function handleToolLetterKey(event: KeyboardEvent): boolean {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+  const next = TOOL_SHORTCUTS[event.key.toLowerCase()];
+  if (!next) return false;
+  tool.setTool(next);
+  return true;
 }
 
 // ============================================================
@@ -416,7 +545,9 @@ function backToHome() {
         </div>
 
         <!-- 加载完成后才挂载画布：没有文档时画布尺寸为 0，挂载了也只是空白 -->
-        <StudioCanvasDom v-else />
+        <RulerArea v-else>
+          <StudioCanvasDom />
+        </RulerArea>
       </main>
 
       <PanelRight

@@ -18,9 +18,10 @@ import { buildSpacingIndex } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import type { SpacingIndex } from '../core/spacing';
+import { guidesToAlignCandidates } from '../core/guides';
 import { unionRects } from '../core/geometry';
 import type { GapMark, GuideLine, Rect, Size } from '../types/geometry';
-import type { NodeBox, ViewState } from '../types/schema';
+import type { Guide, NodeBox, ViewState } from '../types/schema';
 
 /** 一等公民的偏好快照。传值而不是传 store，core/ 层才能保持纯函数 */
 export interface SnapPrefs {
@@ -38,6 +39,8 @@ export interface SnapSession {
   pool: NodeBox[];
   /** 视口尺寸，用于候选裁剪 */
   viewSize: Size;
+  /** 页面持久参考线（优先级高于元素，低于网格） */
+  pageGuides?: Guide[];
 }
 
 /** 一帧要绘制的内容。**刻意不是响应式对象** —— 见文件头约束 1 */
@@ -78,12 +81,15 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
     const bounds = unionRects(members);
     startBox = bounds;
-    alignIndex = buildAlignIndex({
+    const elementIndex = buildAlignIndex({
       nodes: next.pool,
       draggingIds: next.ids,
       dragBox: bounds ?? { left: 0, top: 0, width: 0, height: 0 },
       viewSize: next.viewSize
     });
+    // 参考线候选排在元素之前：等距时 prefer 靠前（网格仍由 resolveSnap 整体优先）
+    const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
+    alignIndex = [...guideIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
     spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(next.pool);
   }

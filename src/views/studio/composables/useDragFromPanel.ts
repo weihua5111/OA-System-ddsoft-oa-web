@@ -16,9 +16,7 @@
 
 import { onBeforeUnmount, watch } from 'vue';
 import type { Ref } from 'vue';
-import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
-import { combine } from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
 import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/utils/set-custom-native-drag-preview';
 import { clientToWorld } from '../core/coords';
 import type { MaterialItem } from '../types/material';
@@ -37,8 +35,6 @@ const PREVIEW_OFFSET = { x: 8, y: 8 };
 export interface CanvasDropOptions {
   /** 画布视口元素（用于取容器矩形） */
   canvas: Ref<HTMLElement | null>;
-  /** 可滚动容器，拖到边缘时自动滚动。通常与画布是同一个元素 */
-  scroll: Ref<HTMLElement | null>;
   /** 实时读取当前视图状态。传函数而不是值：缩放会变，闭包捕获旧值会导致落点偏移 */
   getView: () => ViewState;
   /** 投放到世界坐标的回调 */
@@ -132,6 +128,10 @@ function buildPreview(material: MaterialItem): HTMLElement {
  *
  * 元素可能晚于 composable 挂载（v-if、懒加载），所以用 watch + flush:'post' 等 DOM 就绪；
  * 每次重绑前先执行上一次的 cleanup，避免同一个元素被绑两次。
+ *
+ * 不挂 pragmatic autoScroll：视口是 transform 平移 + overflow:hidden，
+ * 不是原生可滚动容器，挂上去只会打 console 警告且永无效。
+ * 边缘自动平移若需要，应走 viewport.panBy，另开能力。
  */
 export function useCanvasDropTarget(options: CanvasDropOptions) {
   let cleanup: (() => void) | null = null;
@@ -142,29 +142,26 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
     const canvasEl = options.canvas.value;
     if (!canvasEl) return;
 
-    cleanup = combine(
-      dropTargetForElements({
-        element: canvasEl,
-        canDrop: ({ source }) => source.data.kind === MATERIAL_KIND,
-        onDrop({ source, location }) {
-          const key = source.data.materialKey;
-          if (typeof key !== 'string') return;
-          const input = location.current.input;
-          const rect = canvasEl.getBoundingClientRect();
-          // 减掉预览偏移：光标在预览内部的 (8,8) 处，落点应当对齐预览左上角
-          const world = clientToWorld(
-            { x: input.clientX - PREVIEW_OFFSET.x, y: input.clientY - PREVIEW_OFFSET.y },
-            rect,
-            options.getView()
-          );
-          options.onDrop(key, world);
-        }
-      }),
-      autoScrollForElements({ element: options.scroll.value ?? canvasEl })
-    );
+    cleanup = dropTargetForElements({
+      element: canvasEl,
+      canDrop: ({ source }) => source.data.kind === MATERIAL_KIND,
+      onDrop({ source, location }) {
+        const key = source.data.materialKey;
+        if (typeof key !== 'string') return;
+        const input = location.current.input;
+        const rect = canvasEl.getBoundingClientRect();
+        // 减掉预览偏移：光标在预览内部的 (8,8) 处，落点应当对齐预览左上角
+        const world = clientToWorld(
+          { x: input.clientX - PREVIEW_OFFSET.x, y: input.clientY - PREVIEW_OFFSET.y },
+          rect,
+          options.getView()
+        );
+        options.onDrop(key, world);
+      }
+    });
   }
 
-  watch([options.canvas, options.scroll], setup, { immediate: true, flush: 'post' });
+  watch(options.canvas, setup, { immediate: true, flush: 'post' });
 
   onBeforeUnmount(() => {
     cleanup?.();

@@ -32,6 +32,7 @@ defineOptions({ name: 'StudioOverlayCanvas' });
 /** CSS 变量取不到时的兜底，与 studio.css 的浅色令牌一致 */
 const FALLBACK: OverlayPalette = {
   guide: '#f24822',
+  pageGuide: '#0d99ff',
   gap: '#f24822',
   marquee: '#0d99ff',
   marqueeFill: 'rgba(13, 153, 255, 0.12)',
@@ -53,6 +54,7 @@ function resolvePalette() {
   const style = getComputedStyle(el);
   palette.value = {
     guide: readToken(style, '--st-guide', FALLBACK.guide),
+    pageGuide: readToken(style, '--st-page-guide', FALLBACK.pageGuide),
     gap: readToken(style, '--st-gap-mark', FALLBACK.gap),
     marquee: readToken(style, '--st-accent', FALLBACK.marquee),
     marqueeFill: readToken(style, '--st-accent-weak', FALLBACK.marqueeFill),

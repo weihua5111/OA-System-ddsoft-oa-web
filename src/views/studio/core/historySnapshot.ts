@@ -1,0 +1,103 @@
+/**
+ * 20260918-chenweihua
+ * 撤销历史的纯函数：深拷贝页面可编辑片段、估算字节、判定是否可合并。
+ *
+ * 依赖：types、core/constants
+ * 被依赖：stores/history.ts、stores/document.ts
+ * 约束：无 Vue / store 依赖，便于单测；快照必须与源数据脱钩，避免后续就地改写污染历史。
+ */
+
+import type { CanvasBackground, ComponentSchema, Guide } from '../types';
+import { HISTORY_MERGE_WINDOW_MS } from './constants';
+
+/** 一页上可撤销的编辑态（不含 view：缩放平移不进栈） */
+export interface PageEditSnapshot {
+  components: ComponentSchema[];
+  background: CanvasBackground | null;
+  /** 页面参考线；缺省按 [] */
+  guides: Guide[];
+}
+
+export interface HistoryEntryInput {
+  label: string;
+  pageId: string;
+  before: PageEditSnapshot;
+  after: PageEditSnapshot;
+  /** 文档级背景变更（setBackground scope=document）时才有 */
+  documentBackground?: { before: CanvasBackground; after: CanvasBackground };
+  at?: number;
+}
+
+export interface HistoryEntry extends HistoryEntryInput {
+  at: number;
+  bytes: number;
+}
+
+/** 深拷贝。优先 structuredClone；失败时回落 JSON（防 Proxy / 不可克隆值） */
+export function cloneValue<T>(value: T): T {
+  try {
+    return structuredClone(value);
+  } catch {
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+}
+
+export function snapshotPageEdit(
+  components: ComponentSchema[],
+  background: CanvasBackground | null,
+  guides: Guide[] = []
+): PageEditSnapshot {
+  return {
+    components: cloneValue(components),
+    background: background === null ? null : cloneValue(background),
+    guides: cloneValue(guides)
+  };
+}
+
+/** UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪 */
+export function estimateEntryBytes(entry: Pick<HistoryEntryInput, 'before' | 'after' | 'documentBackground'>): number {
+  const payload = {
+    before: entry.before,
+    after: entry.after,
+    documentBackground: entry.documentBackground
+  };
+  return JSON.stringify(payload).length * 2;
+}
+
+export function buildHistoryEntry(input: HistoryEntryInput): HistoryEntry {
+  const at = input.at ?? Date.now();
+  const entry: HistoryEntry = {
+    label: input.label,
+    pageId: input.pageId,
+    before: input.before,
+    after: input.after,
+    documentBackground: input.documentBackground,
+    at,
+    bytes: 0
+  };
+  entry.bytes = estimateEntryBytes(entry);
+  return entry;
+}
+
+/**
+ * 栈顶与新条目是否应合并：同页、同标签、且在合并窗口内。
+ * 合并时保留栈顶 before、换用新 after（连续滑条只回退到拖前）。
+ */
+export function canMergeEntries(
+  top: HistoryEntry | undefined,
+  next: Pick<HistoryEntry, 'label' | 'pageId' | 'at'> & { windowMs?: number; now?: number }
+): boolean {
+  if (!top) return false;
+  if (top.label !== next.label || top.pageId !== next.pageId) return false;
+  const now = next.now ?? next.at;
+  const windowMs = next.windowMs ?? HISTORY_MERGE_WINDOW_MS;
+  return now - top.at <= windowMs;
+}
+
+/** 就地合并：保留 before，更新 after / 文档背景 / 字节 / 时间 */
+export function mergeIntoTop(top: HistoryEntry, next: HistoryEntry): void {
+  top.after = next.after;
+  top.documentBackground = next.documentBackground ?? top.documentBackground;
+  top.at = next.at;
+  top.bytes = estimateEntryBytes(top);
+}

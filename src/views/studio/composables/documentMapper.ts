@@ -13,6 +13,7 @@
  */
 
 import { MAX_CONTENT_CHARS } from '../core/constants';
+import { normalizeGuides } from '../core/guides';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { PageContent, StudioDocument, StudioPage } from '../types';
 
@@ -34,7 +35,7 @@ function emptyView() {
  */
 export function toPageContent(raw: string | null | undefined): PageContent {
   if (!raw) {
-    return { nodes: [], comments: [], view: emptyView(), background: null };
+    return { nodes: [], comments: [], view: emptyView(), background: null, guides: [] };
   }
   try {
     const parsed = JSON.parse(raw) as Partial<PageContent>;
@@ -42,11 +43,12 @@ export function toPageContent(raw: string | null | undefined): PageContent {
       nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
       comments: Array.isArray(parsed.comments) ? parsed.comments : [],
       view: parsed.view ?? emptyView(),
-      background: parsed.background ?? null
+      background: parsed.background ?? null,
+      guides: normalizeGuides(parsed.guides)
     };
   } catch {
     // 内容损坏时保留空页而不是抛错：用户还能看到页面结构并重画，比白屏可挽回
-    return { nodes: [], comments: [], view: emptyView(), background: null };
+    return { nodes: [], comments: [], view: emptyView(), background: null, guides: [] };
   }
 }
 
@@ -63,7 +65,8 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
       components: content.nodes,
       comments: content.comments,
       view: content.view,
-      background: content.background
+      background: content.background,
+      guides: content.guides ?? []
     };
   });
 
@@ -98,7 +101,8 @@ export function serializePage(page: StudioPage): string {
     nodes: page.components,
     comments: page.comments,
     view: page.view,
-    background: page.background
+    background: page.background,
+    guides: page.guides ?? []
   };
   const json = JSON.stringify(content);
   if (json.length > MAX_CONTENT_CHARS) {

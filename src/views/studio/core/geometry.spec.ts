@@ -12,6 +12,7 @@ import {
   boxRect,
   clamp,
   normalizeRect,
+  quantizeBoxForDom,
   rectContainsPoint,
   rectContainsRect,
   rectCorners,
@@ -243,5 +244,18 @@ describe('rectCorners', () => {
 
   it('负坐标矩形同样成立', () => {
     expect(rectCorners({ left: -10, top: -20, width: 10, height: 10 })[0]).toEqual({ x: -10, y: -20 });
+  });
+});
+
+describe('quantizeBoxForDom', () => {
+  it('右缘与 left+width 同为整数，避免各自 round 错位', () => {
+    const q = quantizeBoxForDom({ left: 100.6, top: 10.2, width: 99.4, height: 40.7 });
+    expect(q.left).toBe(101);
+    expect(q.left + q.width).toBe(200);
+    expect(q.top + q.height).toBe(Math.round(10.2 + 40.7));
+  });
+
+  it('宽高至少为 1', () => {
+    expect(quantizeBoxForDom({ left: 5.2, top: 5.2, width: 0.1, height: 0.1 }).width).toBeGreaterThanOrEqual(1);
   });
 });

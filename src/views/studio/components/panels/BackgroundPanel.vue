@@ -363,7 +363,7 @@ function onGridGapSize(event: Event) {
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToGuide }]"
-        title="对齐时吸附参考线"
+        title="对齐时吸附参考线（从标尺拖出线会自动打开）"
         @click="prefs.updatePrefs({ snapToGuide: !prefs.prefs.snapToGuide })"
       >
         <span class="i-lucide-align-center-horizontal" />

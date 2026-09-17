@@ -56,6 +56,12 @@
   --st-gap-mark: #f24822;
   /* 辅助网格线：必须比参考线弱得多，网格只是背景参照 */
   --st-grid: #e8e8e8;
+  --st-page-guide: #0d99ff;
+  --st-ruler-bg: #f5f5f5;
+  --st-ruler-tick: #c9cdd4;
+  --st-ruler-text: #757575;
+  --st-ruler-sel: rgba(13, 153, 255, 0.16);
+  --st-ruler-guide: #0d99ff;
 
   display: flex;
   flex-direction: column;
@@ -90,6 +96,12 @@
   --st-guide: #ff6b57;
   --st-gap-mark: #ff6b57;
   --st-grid: #3a3a3a;
+  --st-page-guide: #0d99ff;
+  --st-ruler-bg: #2c2c2c;
+  --st-ruler-tick: #5a5a5a;
+  --st-ruler-text: #b3b3b3;
+  --st-ruler-sel: rgba(13, 153, 255, 0.22);
+  --st-ruler-guide: #0d99ff;
 }
 
 /* ============================================================
@@ -1239,6 +1251,19 @@
   outline: 1px solid var(--st-accent);
 }
 
+/*
+ * 关掉 es-drager 自带描边：默认 border:1px（border-box 下内容内缩 1px），
+ * 吸附按几何外缘对齐参考线时，可视边会差 1px「线亮了却没贴上」。
+ * 选中反馈只走上面的 body outline。
+ * 20260918-chenweihua
+ */
+.studio-node.es-drager.border {
+  border: none;
+}
+.studio-node.es-drager.selected::after {
+  display: none;
+}
+
 .studio-node.is-locked {
   cursor: not-allowed;
 }
@@ -1252,6 +1277,92 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* ============================================================
+   标尺区（文档 11 §4 / 15）
+   ============================================================ */
+
+.studio-ruler-area {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: var(--ruler-thickness, 20px) 1fr;
+  grid-template-rows: var(--ruler-thickness, 20px) 1fr;
+  overflow: hidden;
+}
+
+.studio-ruler-area.is-hidden {
+  grid-template-columns: 0 1fr;
+  grid-template-rows: 0 1fr;
+}
+
+.studio-ruler-corner {
+  z-index: 2;
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--st-text-2);
+  text-transform: uppercase;
+  cursor: pointer;
+  background: var(--st-ruler-bg);
+  border: 0;
+  border-right: 1px solid var(--st-border);
+  border-bottom: 1px solid var(--st-border);
+}
+
+.studio-ruler-corner:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.studio-ruler-top {
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 1;
+  overflow: hidden;
+  cursor: ns-resize;
+  background: var(--st-ruler-bg);
+}
+
+.studio-ruler-left {
+  z-index: 2;
+  grid-column: 1;
+  grid-row: 2;
+  overflow: hidden;
+  cursor: ew-resize;
+  background: var(--st-ruler-bg);
+}
+
+.studio-ruler-viewport {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.studio-ruler-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-ruler-canvas.is-top {
+  height: var(--ruler-thickness, 20px);
+}
+
+.studio-ruler-canvas.is-left {
+  width: var(--ruler-thickness, 20px);
+  height: 100%;
 }
 
 /* 框选进行中的实时反馈。用虚线以区别于已选中态（实线），
@@ -1603,6 +1714,10 @@
    下拉菜单（面板显隐菜单）
    ============================================================ */
 
+.studio-dropdown {
+  position: relative;
+}
+
 .studio-dropdown__menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -1651,6 +1766,121 @@
   font-size: var(--st-font-size-xs);
   color: var(--st-text-3);
   font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   页面切换（顶栏 U2）
+   ============================================================ */
+
+.studio-page-switcher {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+
+.studio-page-switcher__trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 160px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-2);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--studio-radius-sm);
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.studio-page-switcher__trigger:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+  border-color: var(--st-border);
+}
+
+.studio-page-switcher__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-page-switcher__caret {
+  flex: none;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.studio-page-switcher__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--st-z-pop, 60);
+  min-width: 200px;
+  max-width: 280px;
+  padding: 6px;
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  box-shadow:
+    0 8px 24px rgb(0 0 0 / 0.12),
+    0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.studio-page-switcher__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  transition: background-color 0.12s ease;
+}
+
+.studio-page-switcher__item:hover:not(:disabled) {
+  background: var(--st-bg-hover);
+}
+
+.studio-page-switcher__item:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.studio-page-switcher__item.is-active {
+  color: var(--st-accent);
+}
+
+.studio-page-switcher__item-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-page-switcher__sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--st-border);
+}
+
+.studio-page-switcher__create {
+  color: var(--st-text-2);
+}
+
+.studio-page-switcher__error {
+  margin: 4px 8px 2px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-danger, #e5484d);
 }
 
 /* 顶栏分隔线 */

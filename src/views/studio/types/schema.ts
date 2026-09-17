@@ -12,7 +12,7 @@
  */
 
 import type { CanvasBackground, ComponentStyle } from './paint';
-import type { Point, Rect } from './geometry';
+import type { Axis, Point, Rect } from './geometry';
 
 /** 子路径锚点的手柄方向，用于平滑锚点的切线联动。 */
 export interface PathAnchor {
@@ -204,6 +204,20 @@ export interface CommentPin {
   replies?: CommentPin[];
 }
 
+/**
+ * 页面级持久参考线（文档 11 §4.5）。
+ * 挂在页面 content JSON，零 DDL；不属于节点。
+ */
+export interface Guide {
+  id: string;
+  /** x = 垂直线（固定世界 x）；y = 水平线（固定世界 y） */
+  axis: Axis;
+  /** 世界坐标 px */
+  position: number;
+  locked?: boolean;
+  color?: string;
+}
+
 export interface StudioPage {
   id: string;
   name: string;
@@ -213,6 +227,8 @@ export interface StudioPage {
   view: ViewState;
   /** null 表示继承文档背景 */
   background: CanvasBackground | null;
+  /** 页面级参考线；缺省视为 [] */
+  guides?: Guide[];
 }
 
 export interface StudioDocument {
@@ -256,6 +272,8 @@ export interface PageContent {
   comments: CommentPin[];
   view: ViewState;
   background: CanvasBackground | null;
+  /** 缺省 []；旧数据无此字段 */
+  guides?: Guide[];
 }
 
 /** 供布局算法使用的节点尺寸快照，避免算法层依赖完整节点对象。 */

@@ -15,6 +15,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { createPage, useDocumentStore } from './document';
+import { useHistoryStore } from './history';
 
 /** 造一个字段齐全的节点。样式全部可选，因此取空对象即可 */
 function makeNode(id: string, zIndex = 0): ComponentSchema {
@@ -324,6 +325,24 @@ describe('stores/document', () => {
     expect(store.currentPage?.id).toBe(second.id);
   });
 
+  it('addPage 追加页面并写入 revision；同 id 不重复', () => {
+    const store = useDocumentStore();
+    const first = createPage('页面 1');
+    store.load({ document: makeDocument([first], first.id), pageRevisions: { [first.id]: 1 } });
+
+    const second = createPage('页面 2');
+    store.addPage(second, 3);
+    expect(store.doc?.pages.map(page => page.id)).toEqual([first.id, second.id]);
+    expect(store.doc?.pageCount).toBe(2);
+    expect(store.pageRevisions[second.id]).toBe(3);
+
+    const before = store.version;
+    store.addPage(second, 9);
+    expect(store.doc?.pages).toHaveLength(2);
+    expect(store.pageRevisions[second.id]).toBe(3);
+    expect(store.version).toBe(before);
+  });
+
   it('orderedComponents 按 zIndex 升序，且不改动原数组顺序', () => {
     const store = useDocumentStore();
     const page = createPage('页面 1');
@@ -489,6 +508,32 @@ describe('stores/document', () => {
 
       expect(stale.value).toBe(false);
       expect(fresh.value).toBe(true);
+    });
+  });
+
+  describe('参考线 setGuides', () => {
+    it('连续两次写入各占一条历史，Undo 可逐步回退', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      const history = useHistoryStore();
+
+      store.setGuides([{ id: 'g1', axis: 'x', position: 10 }], '添加参考线');
+      store.setGuides(
+        [
+          { id: 'g1', axis: 'x', position: 10 },
+          { id: 'g2', axis: 'y', position: 20 }
+        ],
+        '添加参考线'
+      );
+      expect(history.past).toHaveLength(2);
+      expect(store.currentPage?.guides).toHaveLength(2);
+
+      const last = history.popPast();
+      expect(last).not.toBeNull();
+      if (last) store.applyPageEdit(last.pageId, last.before);
+      expect(store.currentPage?.guides).toHaveLength(1);
+      expect(store.currentPage?.guides?.[0].id).toBe('g1');
     });
   });
 });

@@ -19,3 +19,6 @@ export { useTransientStore } from './transient';
 export type { DragBatchPayload, DragMember } from './transient';
 export { useToolStore } from './tool';
 export type { ShapeTypeId, StudioToolId } from './tool';
+export { useHistoryStore } from './history';
+export { useGuidesStore } from './guides';
+export type { TransientGuide } from './guides';

@@ -29,6 +29,8 @@ import {
   TOOL_SHORTCUTS,
   useToolStore
 } from '../stores/tool';
+import { useHistoryActions } from '../composables/useHistoryActions';
+import PageSwitcher from './PageSwitcher.vue';
 
 const props = defineProps<{
   /** 文档名。未落库时由外壳传入占位名 */
@@ -59,6 +61,7 @@ const emit = defineEmits<{
 defineOptions({ name: 'StudioToolbar' });
 
 const toolStore = useToolStore();
+const { canUndo, canRedo, undo, redo } = useHistoryActions();
 
 const zoomPercent = computed(() => `${Math.round(props.zoom * 100)}%`);
 /** 到达两端时禁用按钮，避免用户点了没反应以为卡住 */
@@ -176,12 +179,15 @@ onBeforeUnmount(() => {
       </button>
       <span class="studio-logo i-lucide-pen-tool" />
       <span class="studio-file-name">{{ docName }}</span>
+      <!-- U2：页面切换入口，仿 Figma 页名位置 -->
+      <PageSwitcher />
     </div>
 
     <!-- 中部工具条：13 工具按 miro-whiteboard 的分组排布（选择类 | 创建类 | 关系与演示类） -->
     <div class="studio-topbar__center">
       <div class="studio-toolbar">
-        <template v-for="(group, groupIndex) in TOOL_GROUPS" :key="groupIndex">
+        <!-- Vue3：template v-for 的 key 必须挂在 template 上，不能挂在子节点 -->
+        <template v-for="(group, groupIndex) in TOOL_GROUPS" :key="`group-${groupIndex}`">
           <div v-if="groupIndex > 0" class="studio-toolbar__sep" />
           <div class="studio-toolbar__group">
             <button
@@ -224,6 +230,15 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="studio-topbar__right">
+      <button type="button" class="studio-icon-btn" title="撤销 (Ctrl+Z)" :disabled="!canUndo" @click="undo">
+        <span class="i-lucide-undo-2" />
+      </button>
+      <button type="button" class="studio-icon-btn" title="重做 (Ctrl+Shift+Z)" :disabled="!canRedo" @click="redo">
+        <span class="i-lucide-redo-2" />
+      </button>
+
+      <div class="studio-topbar__sep" />
+
       <button type="button" class="studio-icon-btn" title="缩小" :disabled="!canZoomOut" @click="emit('zoomOut')">
         <span class="i-lucide-zoom-out" />
       </button>
@@ -235,7 +250,7 @@ onBeforeUnmount(() => {
       <div class="studio-topbar__sep" />
 
       <!-- 面板显隐菜单 -->
-      <div class="studio-dropdown" style="position: relative">
+      <div class="studio-dropdown">
         <button type="button" class="studio-icon-btn" title="视图" @click="panelMenuOpen = !panelMenuOpen">
           <span class="i-lucide-layout-template" />
         </button>

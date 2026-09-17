@@ -18,8 +18,10 @@
 
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
-import type { CanvasBackground, ComponentSchema, ComponentStyle, StudioDocument, StudioPage } from '../types';
+import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
+import type { CanvasBackground, ComponentSchema, ComponentStyle, Guide, StudioDocument, StudioPage } from '../types';
+import { useHistoryStore } from './history';
 
 /**
  * 几何提交字段
@@ -49,7 +51,8 @@ export function createPage(name: string): StudioPage {
     components: [],
     comments: [],
     view: { x: 0, y: 0, zoom: 1 },
-    background: null
+    background: null,
+    guides: []
   };
 }
 
@@ -118,6 +121,56 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (current) doc.value = { ...current };
   }
 
+  /**
+   * 可撤销写入的统一出口（文档 14）。
+   * 先拍 before 快照 → 执行变更 → 拍 after → 推入 history。
+   * mutate 返回 false 表示无实际改动，不入栈。
+   */
+  function runUndoable(
+    label: string,
+    mutate: () => boolean,
+    options?: { documentBackgroundBefore?: CanvasBackground; merge?: boolean }
+  ) {
+    const value = doc.value;
+    const page = currentPage.value;
+    if (!value || !page) {
+      mutate();
+      return;
+    }
+    const pageId = page.id;
+    const before = snapshotPageEdit(page.components, page.background, page.guides ?? []);
+    const changed = mutate();
+    if (!changed) return;
+    const pageAfter = value.pages.find(item => item.id === pageId);
+    if (!pageAfter) return;
+    const after = snapshotPageEdit(pageAfter.components, pageAfter.background, pageAfter.guides ?? []);
+    const documentBackground =
+      options?.documentBackgroundBefore !== undefined
+        ? { before: options.documentBackgroundBefore, after: cloneValue(value.background) }
+        : undefined;
+    useHistoryStore().push({ label, pageId, before, after, documentBackground }, { merge: options?.merge });
+  }
+
+  /**
+   * 静默应用历史快照（undo/redo 专用）。不再入栈。
+   * 目标页不存在时返回 false，由调用方跳过该条目。
+   */
+  function applyPageEdit(pageId: string, snapshot: PageEditSnapshot, documentBackground?: CanvasBackground): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const page = value.pages.find(item => item.id === pageId);
+    if (!page) return false;
+    page.components = cloneValue(snapshot.components);
+    page.background = snapshot.background === null ? null : cloneValue(snapshot.background);
+    page.guides = cloneValue(snapshot.guides ?? []);
+    if (documentBackground !== undefined) {
+      value.background = cloneValue(documentBackground);
+    }
+    if (value.currentPageId !== pageId) value.currentPageId = pageId;
+    markStruct();
+    return true;
+  }
+
   function findComponent(id: string): ComponentSchema | null {
     return currentPage.value?.components.find(node => node.id === id) ?? null;
   }
@@ -138,6 +191,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     doc.value = incoming;
     pageRevisions.value = { ...payload.pageRevisions };
     projectRevision.value = payload.projectRevision ?? 0;
+    useHistoryStore().clear();
     markStruct();
   }
 
@@ -146,6 +200,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     doc.value = null;
     pageRevisions.value = {};
     projectRevision.value = 0;
+    useHistoryStore().clear();
     markStruct();
   }
 
@@ -159,28 +214,51 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 把已在后端建好的页面挂进本地文档（U2 新建页）。
+   *
+   * 20260917-chenweihua: 只负责本地落库；切页与清选中由 usePageActions 编排。
+   * revision 必须一并写入，否则自动保存会因缺乐观锁版本号拒绝落库。
+   * 同 id 已存在时静默跳过，避免网络重试把同一页塞两次。
+   */
+  function addPage(page: StudioPage, revision: number) {
+    const value = doc.value;
+    if (!value) return;
+    if (value.pages.some(item => item.id === page.id)) return;
+    value.pages.push(page);
+    value.pageCount = value.pages.length;
+    pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
+    markStruct();
+  }
+
+  /**
    * 追加组件到当前页
    *
    * zIndex 取同页最大值 +1，由 store 统一分配而不是交给调用方 ——
    * 素材工厂（materials/）不该知道当前页已有多少层，重复的 zIndex 会让层级顺序变得不确定。
    */
   function addComponent(node: ComponentSchema) {
-    const page = currentPage.value;
-    if (!page) return;
-    const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
-    node.zIndex = maxZ + 1;
-    page.components.push(node);
-    markStruct();
+    runUndoable('添加', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      node.zIndex = maxZ + 1;
+      page.components.push(node);
+      markStruct();
+      return true;
+    });
   }
 
   function removeComponents(ids: string[]) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const removing = new Set(ids);
-    const kept = page.components.filter(node => !removing.has(node.id));
-    if (kept.length === page.components.length) return;
-    page.components = kept;
-    markStruct();
+    runUndoable('删除', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const removing = new Set(ids);
+      const kept = page.components.filter(node => !removing.has(node.id));
+      if (kept.length === page.components.length) return false;
+      page.components = kept;
+      markStruct();
+      return true;
+    });
   }
 
   /**
@@ -192,10 +270,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 最后 version 自增一次让界面刷新。若把节点做成 reactive，300 组件就会掉到 30fps。
    */
   function commitGeometry(id: string, geometry: ComponentGeometry) {
-    const node = findComponent(id);
-    if (!node) return;
-    Object.assign(node, geometry);
-    markStruct();
+    runUndoable('移动', () => {
+      const node = findComponent(id);
+      if (!node) return false;
+      Object.assign(node, geometry);
+      markStruct();
+      return true;
+    });
   }
 
   /**
@@ -220,32 +301,38 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 是否可拖由 DomNode 的 `disabled` 决定，store 只负责记录状态。
    */
   function setLocked(ids: string[], locked: boolean) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const target = new Set(ids);
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id) && node.locked !== locked) {
-        node.locked = locked;
-        changed = true;
+    runUndoable('锁定', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id) && node.locked !== locked) {
+          node.locked = locked;
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /** 批量设置隐藏。隐藏的节点不渲染、不参与框选与对齐候选（需求第 9 条） */
   function setHidden(ids: string[], hidden: boolean) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const target = new Set(ids);
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id) && node.hidden !== hidden) {
-        node.hidden = hidden;
-        changed = true;
+    runUndoable('隐藏', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id) && node.hidden !== hidden) {
+          node.hidden = hidden;
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /** 把升序索引合并成连续段，用于把「连续选中的一批」当作整体移动 */
@@ -271,59 +358,59 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 实现上把 zIndex 序列的一段整体旋转一格，只写回值真正变了的节点。
    */
   function moveLayer(ids: string[], direction: 'up' | 'down' | 'front' | 'back') {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const target = new Set(ids);
-    const sorted = [...page.components].sort((a, b) => a.zIndex - b.zIndex);
-    const indexOf = new Map(sorted.map((node, index) => [node.id, index]));
-    const next = sorted.map(node => node.zIndex);
+    runUndoable('层级', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      const sorted = [...page.components].sort((a, b) => a.zIndex - b.zIndex);
+      const indexOf = new Map(sorted.map((node, index) => [node.id, index]));
+      const next = sorted.map(node => node.zIndex);
 
-    if (direction === 'front') {
-      let cursor = sorted[sorted.length - 1].zIndex;
-      for (const node of sorted) {
-        if (target.has(node.id)) {
-          cursor += 1;
-          next[indexOf.get(node.id) as number] = cursor;
-        }
-      }
-    } else if (direction === 'back') {
-      let cursor = sorted[0].zIndex;
-      for (const node of [...sorted].reverse()) {
-        if (target.has(node.id)) {
-          cursor -= 1;
-          next[indexOf.get(node.id) as number] = cursor;
-        }
-      }
-    } else {
-      const indices = sorted.map((node, index) => (target.has(node.id) ? index : -1)).filter(index => index >= 0);
-      const segments = toSegments(indices);
-      // 上移从最后一段开始处理，下移从第一段开始：这样前一段的旋转不会影响后一段的判断
-      const ordered = direction === 'up' ? [...segments].reverse() : segments;
-      for (const [head, tail] of ordered) {
-        if (direction === 'up') {
-          if (tail + 1 < sorted.length) {
-            // 段 [head..tail] 整体上移一格 = 把 head..tail+1 这段左旋一格
-            const slice = next.slice(head, tail + 2);
-            slice.push(slice.shift() as number);
-            next.splice(head, slice.length, ...slice);
+      if (direction === 'front') {
+        let cursor = sorted[sorted.length - 1].zIndex;
+        for (const node of sorted) {
+          if (target.has(node.id)) {
+            cursor += 1;
+            next[indexOf.get(node.id) as number] = cursor;
           }
-        } else if (head - 1 >= 0) {
-          // 段整体下移一格 = 把 head-1..tail 这段右旋一格
-          const slice = next.slice(head - 1, tail + 1);
-          slice.unshift(slice.pop() as number);
-          next.splice(head - 1, slice.length, ...slice);
+        }
+      } else if (direction === 'back') {
+        let cursor = sorted[0].zIndex;
+        for (const node of [...sorted].reverse()) {
+          if (target.has(node.id)) {
+            cursor -= 1;
+            next[indexOf.get(node.id) as number] = cursor;
+          }
+        }
+      } else {
+        const indices = sorted.map((node, index) => (target.has(node.id) ? index : -1)).filter(index => index >= 0);
+        const segments = toSegments(indices);
+        const ordered = direction === 'up' ? [...segments].reverse() : segments;
+        for (const [head, tail] of ordered) {
+          if (direction === 'up') {
+            if (tail + 1 < sorted.length) {
+              const slice = next.slice(head, tail + 2);
+              slice.push(slice.shift() as number);
+              next.splice(head, slice.length, ...slice);
+            }
+          } else if (head - 1 >= 0) {
+            const slice = next.slice(head - 1, tail + 1);
+            slice.unshift(slice.pop() as number);
+            next.splice(head - 1, slice.length, ...slice);
+          }
         }
       }
-    }
 
-    let changed = false;
-    sorted.forEach((node, index) => {
-      if (node.zIndex !== next[index]) {
-        node.zIndex = next[index];
-        changed = true;
-      }
+      let changed = false;
+      sorted.forEach((node, index) => {
+        if (node.zIndex !== next[index]) {
+          node.zIndex = next[index];
+          changed = true;
+        }
+      });
+      if (changed) markStruct();
+      return changed;
     });
-    if (changed) markStruct();
   }
 
   /**
@@ -333,17 +420,20 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 等价于「整组移动只压一条历史」，也避免 N 次重渲染。
    */
   function commitGeometries(entries: { id: string; geometry: ComponentGeometry }[]) {
-    const page = currentPage.value;
-    if (!page || entries.length === 0) return;
-    let changed = false;
-    for (const entry of entries) {
-      const node = page.components.find(item => item.id === entry.id);
-      if (node) {
-        Object.assign(node, entry.geometry);
-        changed = true;
+    runUndoable('移动', () => {
+      const page = currentPage.value;
+      if (!page || entries.length === 0) return false;
+      let changed = false;
+      for (const entry of entries) {
+        const node = page.components.find(item => item.id === entry.id);
+        if (node) {
+          Object.assign(node, entry.geometry);
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -369,19 +459,32 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * null 是「本页没有自己的背景，跟着文档走」，后者在改文档背景时会一起变。
    */
   function setBackground(background: CanvasBackground | null, scope: 'page' | 'document' = 'page') {
-    const value = doc.value;
-    if (!value) return;
     if (scope === 'document') {
-      // 文档背景不允许为空：它是所有未覆盖页面的兜底，置空会让画布直接透出 DOM 底衬
-      if (!background) return;
-      value.background = background;
-      markStruct();
+      const value = doc.value;
+      if (!value || !background) return;
+      const docBgBefore = cloneValue(value.background);
+      runUndoable(
+        '背景',
+        () => {
+          const current = doc.value;
+          if (!current || !background) return false;
+          current.background = background;
+          markStruct();
+          return true;
+        },
+        { documentBackgroundBefore: docBgBefore }
+      );
       return;
     }
-    const page = value.pages.find(item => item.id === value.currentPageId);
-    if (!page) return;
-    page.background = background;
-    markStruct();
+    runUndoable('背景', () => {
+      const value = doc.value;
+      if (!value) return false;
+      const page = value.pages.find(item => item.id === value.currentPageId);
+      if (!page) return false;
+      page.background = background;
+      markStruct();
+      return true;
+    });
   }
 
   /**
@@ -391,22 +494,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 覆盖式写入会把同一时刻的描边、阴影一起清掉。
    */
   function setNodeStyle(ids: string[], patch: Partial<ComponentStyle>) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const clean = withoutUndefined(patch);
-    if (Object.keys(clean).length === 0) return;
+    runUndoable('外观', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const clean = withoutUndefined(patch);
+      if (Object.keys(clean).length === 0) return false;
 
-    const target = new Set(ids);
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id)) {
-        // 换一个新对象而不是原地改：节点是普通对象，原地改与替换在渲染上没有区别，
-        // 但新对象让「这一份 style 属于哪次修改」在调试时看得清
-        node.style = { ...node.style, ...clean };
-        changed = true;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id)) {
+          node.style = { ...node.style, ...clean };
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -416,20 +520,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 混进同一个 patch 会让调用方以为它们也在 style 里。
    */
   function setNodeField(ids: string[], patch: Partial<Pick<ComponentSchema, 'radius' | 'opacity' | 'name'>>) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const clean = withoutUndefined(patch);
-    if (Object.keys(clean).length === 0) return;
+    runUndoable('外观', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const clean = withoutUndefined(patch);
+      if (Object.keys(clean).length === 0) return false;
 
-    const target = new Set(ids);
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id)) {
-        Object.assign(node, clean);
-        changed = true;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id)) {
+          Object.assign(node, clean);
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -440,20 +547,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 双击内联编辑文本就走这条路：setNodeProps([id], { text: value })。
    */
   function setNodeProps(ids: string[], patch: Record<string, unknown>) {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const clean = withoutUndefined(patch);
-    if (Object.keys(clean).length === 0) return;
+    runUndoable('外观', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const clean = withoutUndefined(patch);
+      if (Object.keys(clean).length === 0) return false;
 
-    const target = new Set(ids);
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id)) {
-        node.props = { ...node.props, ...clean };
-        changed = true;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id)) {
+          node.props = { ...node.props, ...clean };
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -462,19 +572,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 移动整组直接复用批量移动即可（文档 04 §6.3）。
    */
   function groupSelected(ids: string[]): void {
-    const page = currentPage.value;
-    // 少于两个对象编组没有意义，直接忽略比建出一个单成员组更好排查
-    if (!page || ids.length < 2) return;
-    const target = new Set(ids);
-    const groupId = nextId('gp');
-    let changed = false;
-    for (const node of page.components) {
-      if (target.has(node.id) && node.groupId !== groupId) {
-        node.groupId = groupId;
-        changed = true;
+    runUndoable('编组', () => {
+      const page = currentPage.value;
+      if (!page || ids.length < 2) return false;
+      const target = new Set(ids);
+      const groupId = nextId('gp');
+      let changed = false;
+      for (const node of page.components) {
+        if (target.has(node.id) && node.groupId !== groupId) {
+          node.groupId = groupId;
+          changed = true;
+        }
       }
-    }
-    if (changed) markStruct();
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -483,22 +595,25 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 只解开一半会留下不完整的组，之后点组内成员仍会被扩展成整组，行为无从解释。
    */
   function ungroupSelected(ids: string[]): void {
-    const page = currentPage.value;
-    if (!page || ids.length === 0) return;
-    const target = new Set(ids);
-    const groups = new Set<string>();
-    for (const node of page.components) {
-      if (target.has(node.id) && node.groupId) groups.add(node.groupId);
-    }
-    if (groups.size === 0) return;
-    let changed = false;
-    for (const node of page.components) {
-      if (node.groupId && groups.has(node.groupId)) {
-        node.groupId = null;
-        changed = true;
+    runUndoable('解组', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      const groups = new Set<string>();
+      for (const node of page.components) {
+        if (target.has(node.id) && node.groupId) groups.add(node.groupId);
       }
-    }
-    if (changed) markStruct();
+      if (groups.size === 0) return false;
+      let changed = false;
+      for (const node of page.components) {
+        if (node.groupId && groups.has(node.groupId)) {
+          node.groupId = null;
+          changed = true;
+        }
+      }
+      if (changed) markStruct();
+      return changed;
+    });
   }
 
   /**
@@ -529,6 +644,32 @@ export const useDocumentStore = defineStore('studio-document', () => {
     projectRevision.value = revision;
   }
 
+  /**
+   * 替换当前页参考线（增删移松手统一走这里，进撤销）。
+   * 20260918-chenweihua
+   */
+  /**
+   * 替换当前页参考线（增删移松手统一走这里，进撤销）。
+   * 离散操作禁止与栈顶合并：连续两条「添加参考线」若合并，Undo 会一次清掉两条。
+   * 页面对象整体替换，避免 shallowRef 下就地改 guides 不被某些派生链感知。
+   * 20260918-chenweihua
+   */
+  function setGuides(guides: Guide[], label = '参考线') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        const page = currentPage.value;
+        if (!value || !page) return false;
+        const nextGuides = cloneValue(guides);
+        value.pages = value.pages.map(item => (item.id === page.id ? { ...item, guides: nextGuides } : item));
+        markStruct();
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
   return {
     doc,
     version,
@@ -540,7 +681,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     load,
     reset,
     markStruct,
+    applyPageEdit,
     setCurrentPage,
+    addPage,
     addComponent,
     removeComponents,
     commitGeometry,
@@ -557,6 +700,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     ungroupSelected,
     expandToGroups,
     setPageRevision,
-    setProjectRevision
+    setProjectRevision,
+    setGuides
   };
 });

@@ -114,6 +114,27 @@ export function roundTo(value: number, digits = 2): number {
 }
 
 /**
+ * 把盒子收成整数像素，且保证 right/bottom 与 left+width / top+height 一致。
+ *
+ * es-drager 渲染坐标走 `parseInt`（截断而非四舍五入），吸附若留下小数，
+ * DOM 边与覆盖层参考线会差 1px，表现为「线变色了却没贴上」。
+ * 先 round 四边再反推宽高，避免 left/width 各自 round 后右缘对不齐。
+ * 20260918-chenweihua
+ */
+export function quantizeBoxForDom(box: BoxLike): Rect {
+  const left = Math.round(box.left);
+  const top = Math.round(box.top);
+  const right = Math.round(box.left + box.width);
+  const bottom = Math.round(box.top + box.height);
+  return {
+    left,
+    top,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top)
+  };
+}
+
+/**
  * 绕指定中心旋转一个点
  *
  * 用于旋转后的节点做命中测试：把指针**反向旋转**到节点的未旋转坐标系里判断，
