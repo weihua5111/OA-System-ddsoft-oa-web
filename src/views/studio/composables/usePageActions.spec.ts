@@ -20,6 +20,7 @@ function makeDocument(pages: StudioPage[], currentPageId: string): StudioDocumen
     height: 900,
     background: { type: 'solid', color: '#ffffff' },
     canvases: [],
+    folders: [],
     currentCanvasId: '',
     pages,
     currentPageId,

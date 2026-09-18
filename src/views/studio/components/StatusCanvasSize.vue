@@ -93,12 +93,18 @@ function toggle() {
 
 async function persistSize(nextW: number, nextH: number) {
   const doc = documentStore.doc;
-  if (!doc) return;
+  const canvas = documentStore.currentCanvas;
+  if (!doc || !canvas) return;
   const w = clampCanvasSide(nextW);
   const h = clampCanvasSide(nextH);
   // 同尺寸：关菜单即可，禁止空转乐观锁
   if (w === width.value && h === height.value) {
     close();
+    return;
+  }
+  const revision = documentStore.canvasRevisions[canvas.id];
+  if (revision === undefined) {
+    errorText.value = '缺少画布版本号，请刷新后重试';
     return;
   }
   const prevW = width.value;
@@ -107,13 +113,14 @@ async function persistSize(nextW: number, nextH: number) {
   saving.value = true;
   errorText.value = '';
   try {
-    const revision = await studioRepository.updateProject({
-      id: doc.id,
-      revision: documentStore.projectRevision,
-      canvasWidth: w,
-      canvasHeight: h
+    // SB-02：尺寸落在画布实体，不再写项目级 canvasWidth/Height
+    const nextRevision = await studioRepository.updateCanvas({
+      id: canvas.id,
+      revision,
+      width: w,
+      height: h
     });
-    documentStore.setProjectRevision(revision);
+    documentStore.setCanvasRevision(canvas.id, nextRevision);
     close();
   } catch (error) {
     documentStore.setCanvasSize(prevW, prevH);

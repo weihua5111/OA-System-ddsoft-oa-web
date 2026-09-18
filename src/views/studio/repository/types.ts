@@ -64,6 +64,37 @@ export interface StudioPageRecord {
   updateTime: string;
 }
 
+/** 画布记录（对应 `studio_canvas`，文档 17 N1） */
+export interface StudioCanvasRecord {
+  id: string;
+  projectId: string;
+  canvasName: string;
+  sortOrder: number;
+  folderId: string | null;
+  width: number;
+  height: number;
+  background: string | null;
+  /** ISO 时间；非空表示回收站 */
+  deletedAt: string | null;
+  revision: number;
+  createBy: string;
+  createTime: string;
+  updateBy: string;
+  updateTime: string;
+}
+
+/** 画布文件夹记录（对应 `studio_folder`，文档 17 C9） */
+export interface StudioFolderRecord {
+  id: string;
+  projectId: string;
+  folderName: string;
+  sortOrder: number;
+  createBy: string;
+  createTime: string;
+  updateBy: string;
+  updateTime: string;
+}
+
 /** 项目分页查询参数 */
 export interface StudioProjectQuery {
   pageNum: number;
@@ -103,8 +134,50 @@ export interface StudioProjectUpdate {
 export interface StudioPageCreate {
   projectId: string;
   pageName: string;
+  /** 归属画布；缺省时后端可不填（迁移期） */
+  canvasId?: string;
   width?: number;
   height?: number;
+}
+
+/** 新建画布入参 */
+export interface StudioCanvasCreate {
+  projectId: string;
+  canvasName?: string;
+  width?: number;
+  height?: number;
+  sortOrder?: number;
+}
+
+/** 新建文件夹入参（文档 17 C9） */
+export interface StudioFolderCreate {
+  projectId: string;
+  folderName?: string;
+  sortOrder?: number;
+}
+
+/** 更新文件夹入参 */
+export interface StudioFolderUpdate {
+  id: string;
+  folderName?: string;
+  sortOrder?: number;
+}
+
+/** 更新画布入参：`revision` 必填 */
+export interface StudioCanvasUpdate {
+  id: string;
+  revision: number;
+  canvasName?: string;
+  width?: number;
+  height?: number;
+  background?: string;
+  sortOrder?: number;
+}
+
+/** 画布排序项 */
+export interface StudioCanvasOrderItem {
+  id: string;
+  sortOrder: number;
 }
 
 /** 保存页面入参：`revision` 必填 */
@@ -116,6 +189,7 @@ export interface StudioPageSave {
   height?: number;
   background?: string;
   content?: string;
+  canvasId?: string;
 }
 
 /** 页面排序项 */
@@ -156,4 +230,29 @@ export interface StudioRepository {
   savePage(data: StudioPageSave): Promise<number>;
   updatePageOrder(orders: StudioPageOrderItem[]): Promise<void>;
   deletePages(ids: string[]): Promise<void>;
+
+  // ---------- 画布（文档 17 N1 / N3）----------
+  listCanvases(projectId: string): Promise<StudioCanvasRecord[]>;
+  /** 回收站画布列表 */
+  listTrashCanvases(projectId: string): Promise<StudioCanvasRecord[]>;
+  getCanvas(id: string): Promise<StudioCanvasRecord>;
+  createCanvas(data: StudioCanvasCreate): Promise<string>;
+  /** @returns 新 revision */
+  updateCanvas(data: StudioCanvasUpdate): Promise<number>;
+  updateCanvasOrder(orders: StudioCanvasOrderItem[]): Promise<void>;
+  /** 软删进回收站 */
+  deleteCanvases(ids: string[]): Promise<void>;
+  /** 从回收站恢复 */
+  restoreCanvases(ids: string[]): Promise<void>;
+  /** 回收站彻底删除 */
+  purgeCanvases(ids: string[]): Promise<void>;
+  /** 画布移入/移出文件夹；folderId=null 回根 */
+  assignCanvasFolder(canvasId: string, folderId: string | null): Promise<void>;
+
+  // ---------- 文件夹（文档 17 C9）----------
+  listFolders(projectId: string): Promise<StudioFolderRecord[]>;
+  getFolder(id: string): Promise<StudioFolderRecord>;
+  createFolder(data: StudioFolderCreate): Promise<string>;
+  updateFolder(data: StudioFolderUpdate): Promise<void>;
+  deleteFolders(ids: string[]): Promise<void>;
 }

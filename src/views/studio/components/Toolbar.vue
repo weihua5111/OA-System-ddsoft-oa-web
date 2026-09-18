@@ -3,20 +3,15 @@
  * 20260916-chenweihua
  * 顶栏：文件信息 / 工具条 / 缩放与主题控制。
  *
- * 依赖：route.ts（ThemeMode）、core/constants.ts（缩放范围）、stores/tool.ts（工具状态）
+ * 依赖：route.ts（ThemeMode）、stores/tool.ts、ZoomControl（SB-03）
  * 被依赖：index.vue
  * 约束：
- *   1. 本组件不持有缩放/主题状态 —— 值全部来自 props，操作全部 emit 上抛。
- *      顶栏若自持一份缩放值，就会出现「顶栏显示 100% 而画布是 80%」的双真源问题。
- *   2. **工具是唯一例外**：当前工具是跨组件会话态（顶栏点完、画布要响应、快捷键要切），
- *      放进共享 store 而不是本地 ref —— 缩放的「每次重进编辑器回 100%」不适用于工具，
- *      工具应当记住用户上次用的是什么（Figma / miro 都如此）。
- *   3. 这里没有形态切换（2026-09-17 移除）：设计 / 原型 / 白板是融合的同一个工具，
- *      顶栏一旦出现「三选一」控件，用户就会以为三者互斥，与融合口径相悖。
+ *   1. 缩放不经 props —— 与底栏共用 ZoomControl → viewport store，避免双真源；
+ *   2. **工具是唯一例外**：当前工具是跨组件会话态，放进共享 store；
+ *   3. 这里没有形态切换（2026-09-17 移除）：设计 / 原型 / 白板是融合的同一个工具。
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { MAX_ZOOM, MIN_ZOOM } from '../core/constants';
 import type { ThemeMode } from '../route';
 import {
   SHAPE_ICONS,
@@ -31,12 +26,11 @@ import {
 } from '../stores/tool';
 import { useHistoryActions } from '../composables/useHistoryActions';
 import PageSwitcher from './PageSwitcher.vue';
+import ZoomControl from './ZoomControl.vue';
 
 const props = defineProps<{
   /** 文档名。未落库时由外壳传入占位名 */
   docName: string;
-  /** 当前缩放比，1 表示 100% */
-  zoom: number;
   /** 主题偏好 */
   theme: ThemeMode;
   /** 左面板是否可见 */
@@ -45,14 +39,9 @@ const props = defineProps<{
   rightVisible: boolean;
 }>();
 
-// emit 名统一用 camelCase：模板里的 @zoom-in 会被 Vue 归一化为 onZoomIn 匹配到 'zoomIn'，
-// 写成 kebab-case 则会触发 vue/custom-event-name-casing
 const emit = defineEmits<{
   (e: 'back'): void;
   (e: 'update:theme', value: ThemeMode): void;
-  (e: 'zoomIn'): void;
-  (e: 'zoomOut'): void;
-  (e: 'zoomReset'): void;
   (e: 'toggleLeftPanel'): void;
   (e: 'toggleRightPanel'): void;
 }>();
@@ -62,11 +51,6 @@ defineOptions({ name: 'StudioToolbar' });
 
 const toolStore = useToolStore();
 const { canUndo, canRedo, undo, redo } = useHistoryActions();
-
-const zoomPercent = computed(() => `${Math.round(props.zoom * 100)}%`);
-/** 到达两端时禁用按钮，避免用户点了没反应以为卡住 */
-const canZoomOut = computed(() => props.zoom > MIN_ZOOM + 1e-6);
-const canZoomIn = computed(() => props.zoom < MAX_ZOOM - 1e-6);
 
 /** 主题按钮在 auto / light / dark 之间轮转，顺序与 Figma 的习惯一致 */
 function cycleTheme() {
@@ -179,15 +163,14 @@ onBeforeUnmount(() => {
       </button>
       <span class="studio-logo i-lucide-pen-tool" />
       <span class="studio-file-name">{{ docName }}</span>
-      <!-- U2：页面切换入口，仿 Figma 页名位置 -->
+      <!-- Q3：只读当前页名；切页在左栏结构导航器 -->
       <PageSwitcher />
     </div>
 
     <!-- 中部工具条：13 工具按 miro-whiteboard 的分组排布（选择类 | 创建类 | 关系与演示类） -->
     <div class="studio-topbar__center">
       <div class="studio-toolbar">
-        <!-- Vue3：template v-for 的 key 必须挂在 template 上，不能挂在子节点 -->
-        <template v-for="(group, groupIndex) in TOOL_GROUPS" :key="`group-${groupIndex}`">
+        <div v-for="(group, groupIndex) in TOOL_GROUPS" :key="`group-${groupIndex}`" class="studio-toolbar__block">
           <div v-if="groupIndex > 0" class="studio-toolbar__sep" />
           <div class="studio-toolbar__group">
             <button
@@ -202,7 +185,7 @@ onBeforeUnmount(() => {
               <span :class="TOOL_ICONS[id]" />
             </button>
           </div>
-        </template>
+        </div>
 
         <!-- 图形弹出菜单：16 形状 grid + 其他（插入表格），结构照搬 miro 的 shapePop -->
         <div v-if="shapeMenuOpen" ref="menuRef" class="studio-tool-menu" @mousedown.stop>
@@ -239,13 +222,8 @@ onBeforeUnmount(() => {
 
       <div class="studio-topbar__sep" />
 
-      <button type="button" class="studio-icon-btn" title="缩小" :disabled="!canZoomOut" @click="emit('zoomOut')">
-        <span class="i-lucide-zoom-out" />
-      </button>
-      <span class="studio-zoom-text" title="点击恢复 100%" @click="emit('zoomReset')">{{ zoomPercent }}</span>
-      <button type="button" class="studio-icon-btn" title="放大" :disabled="!canZoomIn" @click="emit('zoomIn')">
-        <span class="i-lucide-zoom-in" />
-      </button>
+      <!-- SB-03：与底栏同构；真源 viewport，不再经 props 传 zoom -->
+      <ZoomControl variant="topbar" />
 
       <div class="studio-topbar__sep" />
 

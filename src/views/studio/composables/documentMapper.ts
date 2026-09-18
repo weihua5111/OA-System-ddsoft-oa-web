@@ -13,10 +13,15 @@
  */
 
 import { MAX_CONTENT_CHARS } from '../core/constants';
-import { ensureDocumentCanvasTree } from '../core/canvas';
+import { createCanvas, ensureDocumentCanvasTree } from '../core/canvas';
 import { normalizeGuides } from '../core/guides';
-import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
-import type { PageContent, StudioDocument, StudioPage } from '../types';
+import type {
+  StudioCanvasRecord,
+  StudioFolderRecord,
+  StudioPageRecord,
+  StudioProjectRecord
+} from '../repository/types';
+import type { CanvasBackground, PageContent, StudioCanvas, StudioDocument, StudioFolder, StudioPage } from '../types';
 
 /** 后端时间字符串 → 毫秒时间戳。解析失败给 0：文档模型需要 number，但不参与任何排序 */
 function toTimestamp(value: string): number {
@@ -53,11 +58,91 @@ export function toPageContent(raw: string | null | undefined): PageContent {
   }
 }
 
+/** 画布背景 JSON → 模型；坏数据当 null（继承文档） */
+function toCanvasBackground(raw: string | null | undefined): CanvasBackground | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as CanvasBackground;
+  } catch {
+    return null;
+  }
+}
+
+/** 回收站时间：ISO / 空格分隔 → 毫秒；垃圾值当 null（当活跃画布） */
+function toDeletedAt(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const ts = toTimestamp(raw);
+  return ts === 0 ? null : ts;
+}
+
 /**
- * 项目 + 页面记录 → 前端文档模型。
- * 单独导出给单测：这里是契约转换的核心，字段对错只能靠用例守住。
+ * 有画布记录时：按 canvasId 挂页；孤儿页挂到首个活跃画布。
+ * 无画布记录时：canvases 置空，交给 ensureDocumentCanvasTree 用 pages 包一层。
+ * 20260918-chenweihua
  */
-export function toDocument(project: StudioProjectRecord, pageRecords: StudioPageRecord[]): StudioDocument {
+function buildCanvasesFromRecords(canvasRecords: StudioCanvasRecord[], pages: StudioPage[]): StudioCanvas[] {
+  const byId = new Map<string, StudioPage[]>();
+  for (const record of canvasRecords) {
+    byId.set(record.id, []);
+  }
+  const orphans: StudioPage[] = [];
+  for (const page of pages) {
+    const bucket = page.canvasId ? byId.get(page.canvasId) : undefined;
+    if (bucket) {
+      bucket.push(page);
+    } else {
+      orphans.push(page);
+    }
+  }
+
+  const canvases = canvasRecords
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(record => {
+      const owned = byId.get(record.id) ?? [];
+      owned.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const canvas = createCanvas(
+        record.canvasName,
+        { width: record.width, height: record.height },
+        {
+          id: record.id,
+          sortOrder: record.sortOrder,
+          folderId: record.folderId,
+          background: toCanvasBackground(record.background),
+          pages: owned
+        }
+      );
+      // createCanvas 固定 deletedAt=null；回收站时间从记录覆盖
+      canvas.deletedAt = toDeletedAt(record.deletedAt);
+      return canvas;
+    });
+
+  if (orphans.length > 0) {
+    const host = canvases.find(c => c.deletedAt === null) ?? canvases[0];
+    if (host) {
+      for (const page of orphans) {
+        page.canvasId = host.id;
+        host.pages.push(page);
+      }
+      host.pages.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    }
+  }
+
+  return canvases;
+}
+
+/**
+ * 项目 + 页面记录（+ 可选画布 / 文件夹）→ 前端文档模型。
+ * 单独导出给单测：这里是契约转换的核心，字段对错只能靠用例守住。
+ * 20260918-chenweihua: 第三参为画布列表；缺省时仍走「pages 包默认画布」升格。
+ * 20260918-chenweihua: 第四参为文件夹列表（文档 17 C9）。
+ */
+export function toDocument(
+  project: StudioProjectRecord,
+  pageRecords: StudioPageRecord[],
+  canvasRecords: StudioCanvasRecord[] = [],
+  folderRecords: StudioFolderRecord[] = []
+): StudioDocument {
   const pages: StudioPage[] = pageRecords.map((record, index) => {
     const content = toPageContent(record.content);
     return {
@@ -74,6 +159,18 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
     };
   });
 
+  const canvases = canvasRecords.length > 0 ? buildCanvasesFromRecords(canvasRecords, pages) : [];
+  const firstActive = canvases.find(c => c.deletedAt === null) ?? canvases[0];
+
+  const folders: StudioFolder[] = folderRecords
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(record => ({
+      id: record.id,
+      name: record.folderName,
+      sortOrder: record.sortOrder
+    }));
+
   const doc: StudioDocument = {
     id: project.id,
     // 后端项目模型没有业务编号字段（文档 08 §7.4 契约缺口），先留空，别在组件层猜
@@ -83,12 +180,13 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
     // 设计 / 原型 / 白板在前端是融合的（见 route.ts 说明），任何人都能往白板里拖设计组件、反过来也成立。
     // 因此 proto 与 design 归到同一个模式，whiteboard 单独保留仅用于默认背景与首屏素材分类
     mode: project.projectType === 'whiteboard' ? 'whiteboard' : 'design',
-    width: project.canvasWidth,
-    height: project.canvasHeight,
+    width: firstActive?.width ?? project.canvasWidth,
+    height: firstActive?.height ?? project.canvasHeight,
     // 项目级背景暂无落库字段，none 表示不画背景
     background: { type: 'none' },
-    canvases: [],
-    currentCanvasId: '',
+    canvases,
+    folders,
+    currentCanvasId: firstActive?.id ?? '',
     pages,
     currentPageId: pages[0]?.id ?? '',
     thumbnail: project.coverUrl ?? '',
@@ -102,7 +200,6 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
 
   return ensureDocumentCanvasTree(doc);
 }
-
 /** 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读 */
 export function serializePage(page: StudioPage): string {
   const content: PageContent = {

@@ -1,18 +1,19 @@
 /**
  * 20260917-chenweihua
- * 页面切换与新建：把「切页清选中」和「HTTP 建页 → 本地落库」收成可单测动作。
+ * 页面动作：切页清选中、HTTP 新建/重命名/排序/删除（文档 17 N2 = U2–U5）。
  *
- * 依赖：stores/document、stores/selection、repository、documentMapper、core/message
- * 被依赖：components/PageSwitcher.vue
+ * 依赖：stores/document|selection|guides、repository、documentMapper、core/message
+ * 被依赖：PageSwitcher、navigator/PageNavigator
  * 约束：
- *   1. 切页必须 selection.clear()——旧页选中 id 在新页无意义，会幽灵命中无关节点；
- *   2. 新建页走 repository.createPage，再 getPage 拿 revision，再 addPage；
- *      缺 revision 会导致自动保存因缺乐观锁版本号拒绝落库；
- *   3. repository 可注入，单测不必打真 HTTP。
+ *   1. 列表只含当前画布下的页；
+ *   2. 切页必须清选中与参考线态；
+ *   3. 新建须带 revision；删到画布内最后一页时拒绝；
+ *   4. repository 可注入。
  */
 
 import { computed, ref } from 'vue';
 import type { Ref } from 'vue';
+import { findCanvas } from '../core/canvas';
 import { toMessage } from '../core/message';
 import { studioRepository } from '../repository';
 import type { StudioRepository } from '../repository';
@@ -20,18 +21,20 @@ import { useDocumentStore, useGuidesStore, useSelectionStore } from '../stores';
 import { toPageContent } from './documentMapper';
 
 export interface UsePageActionsOptions {
-  /** 默认走全局 HTTP 实现；单测传入 mock */
-  repository?: Pick<StudioRepository, 'createPage' | 'getPage'>;
+  repository?: Pick<StudioRepository, 'createPage' | 'getPage' | 'savePage' | 'updatePageOrder' | 'deletePages'>;
 }
 
 export interface UsePageActionsReturn {
-  pages: Ref<{ id: string; name: string }[]>;
+  pages: Ref<{ id: string; name: string; sortOrder: number }[]>;
   currentPageId: Ref<string>;
   currentPageName: Ref<string>;
   creating: Ref<boolean>;
   errorText: Ref<string>;
   switchPage: (pageId: string) => void;
   createAndSwitchPage: () => Promise<boolean>;
+  renamePage: (pageId: string, name: string) => Promise<boolean>;
+  reorderPages: (orderedIds: string[]) => Promise<boolean>;
+  deletePage: (pageId: string) => Promise<boolean>;
 }
 
 export function usePageActions(options: UsePageActionsOptions = {}): UsePageActionsReturn {
@@ -42,28 +45,34 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
   const creating = ref(false);
   const errorText = ref('');
 
-  const pages = computed(() => document.doc?.pages.map(page => ({ id: page.id, name: page.name })) ?? []);
+  const pages = computed(() => {
+    const doc = document.doc;
+    if (!doc) return [];
+    const canvas = findCanvas(doc, doc.currentCanvasId);
+    const list = canvas?.pages ?? doc.pages.filter(p => p.canvasId === doc.currentCanvasId);
+    return [...list]
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map(page => ({ id: page.id, name: page.name, sortOrder: page.sortOrder ?? 0 }));
+  });
   const currentPageId = computed(() => document.doc?.currentPageId ?? '');
   const currentPageName = computed(() => {
     const id = currentPageId.value;
     return pages.value.find(page => page.id === id)?.name ?? '页面';
   });
 
-  /** 切页并清空选中。同页点击为 no-op，避免无意义 markStruct */
-  function switchPage(pageId: string) {
-    const doc = document.doc;
-    if (!doc || doc.currentPageId === pageId) return;
-    document.setCurrentPage(pageId);
+  function clearUiState() {
     selection.clear();
-    // 参考线选中/拖中态是跨页残留：不清理会误删或幽灵高亮
     guides.clearSelection();
     guides.setTransient(null);
   }
 
-  /**
-   * 新建一页并切过去。
-   * @returns 是否成功（失败时 errorText 已写好）
-   */
+  function switchPage(pageId: string) {
+    const doc = document.doc;
+    if (!doc || doc.currentPageId === pageId) return;
+    document.setCurrentPage(pageId);
+    clearUiState();
+  }
+
   async function createAndSwitchPage(): Promise<boolean> {
     const doc = document.doc;
     if (!doc || creating.value) return false;
@@ -71,10 +80,11 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     creating.value = true;
     errorText.value = '';
     try {
-      const pageName = `页面 ${doc.pages.length + 1}`;
+      const pageName = `页面 ${pages.value.length + 1}`;
       const id = await repository.createPage({
         projectId: doc.id,
         pageName,
+        canvasId: doc.currentCanvasId || undefined,
         width: doc.width,
         height: doc.height
       });
@@ -94,9 +104,7 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
         },
         record.revision
       );
-      selection.clear();
-      guides.clearSelection();
-      guides.setTransient(null);
+      clearUiState();
       document.setCurrentPage(record.id);
       return true;
     } catch (error) {
@@ -107,6 +115,78 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     }
   }
 
+  async function renamePage(pageId: string, name: string): Promise<boolean> {
+    const doc = document.doc;
+    const next = name.trim();
+    if (!doc || !next) return false;
+    const page = doc.pages.find(item => item.id === pageId);
+    if (!page || page.name === next) return false;
+
+    const revision = document.pageRevisions[pageId];
+    if (revision === undefined) {
+      errorText.value = '缺少页面版本号，请刷新后重试';
+      return false;
+    }
+
+    const prev = page.name;
+    if (!document.renamePage(pageId, next)) return false;
+
+    try {
+      const nextRevision = await repository.savePage({
+        id: pageId,
+        revision,
+        pageName: next
+      });
+      document.setPageRevision(pageId, nextRevision);
+      return true;
+    } catch (error) {
+      document.renamePage(pageId, prev);
+      errorText.value = toMessage(error, '重命名页面失败');
+      return false;
+    }
+  }
+
+  async function reorderPages(orderedIds: string[]): Promise<boolean> {
+    const doc = document.doc;
+    if (!doc || orderedIds.length === 0) return false;
+    const canvasId = doc.currentCanvasId;
+    const prevOrder = pages.value.map(p => p.id);
+    if (!document.reorderPages(canvasId, orderedIds)) return false;
+
+    try {
+      await repository.updatePageOrder(orderedIds.map((id, sortOrder) => ({ id, sortOrder })));
+      return true;
+    } catch (error) {
+      document.reorderPages(canvasId, prevOrder);
+      errorText.value = toMessage(error, '页面排序失败');
+      return false;
+    }
+  }
+
+  async function deletePage(pageId: string): Promise<boolean> {
+    const doc = document.doc;
+    if (!doc) return false;
+    if (pages.value.length <= 1) {
+      errorText.value = '画布内至少保留一页';
+      return false;
+    }
+
+    if (!document.removePage(pageId)) {
+      errorText.value = '无法删除该页面';
+      return false;
+    }
+
+    try {
+      await repository.deletePages([pageId]);
+      clearUiState();
+      return true;
+    } catch (error) {
+      errorText.value = toMessage(error, '删除页面失败');
+      // 远端失败时本地已删：提示刷新；不擅自造幽灵页回滚（无完整快照）
+      return false;
+    }
+  }
+
   return {
     pages,
     currentPageId,
@@ -114,6 +194,9 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     creating,
     errorText,
     switchPage,
-    createAndSwitchPage
+    createAndSwitchPage,
+    renamePage,
+    reorderPages,
+    deletePage
   };
 }

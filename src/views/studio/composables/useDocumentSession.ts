@@ -19,7 +19,7 @@ import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { toMessage } from '../core/message';
 import { studioRepository } from '../repository';
 import { useDocumentStore } from '../stores';
-import type { PageRevisionMap } from '../stores';
+import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
 import { serializePage, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
@@ -81,8 +81,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     errorText.value = '';
 
     try {
-      const project = await studioRepository.getProject(id);
-      const pageRecords = await studioRepository.listPages(id);
+      // 项目 / 页 / 画布 / 文件夹互不依赖，并行拉以缩短首屏
+      const [project, pageRecords, canvasRecords, folderRecords] = await Promise.all([
+        studioRepository.getProject(id),
+        studioRepository.listPages(id),
+        studioRepository.listCanvases(id),
+        studioRepository.listFolders(id)
+      ]);
       // 列表接口刻意不返回 content（单页可达数 MB），必须逐页取详情
       const detailed = await Promise.all(pageRecords.map(record => studioRepository.getPage(record.id)));
       // 后端本就按 sortOrder 返回；再排一次是防御性的，页数少、代价可忽略
@@ -93,9 +98,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         pageRevisions[record.id] = record.revision;
       }
 
+      const canvasRevisions: CanvasRevisionMap = {};
+      for (const record of canvasRecords) {
+        canvasRevisions[record.id] = record.revision;
+      }
+
       documentStore.load({
-        document: toDocument(project, detailed),
+        document: toDocument(project, detailed, canvasRecords, folderRecords),
         pageRevisions,
+        canvasRevisions,
         projectRevision: project.revision
       });
     } catch (error) {
@@ -118,20 +129,20 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const revisions: PageRevisionMap = { ...documentStore.pageRevisions };
     const pending: StudioPage[] = [];
 
-    // 已被删除的页直接出队，不算失败；剩下的才是真正要写的
+    // 已被删除的页直接出队；无 revision 的本地幽灵页也出队，避免拖死整条保存链
     dirtyPageIds.forEach(pageId => {
       const page = doc.pages.find(item => item.id === pageId);
-      if (page) pending.push(page);
-      else dirtyPageIds.delete(pageId);
+      if (!page || revisions[pageId] === undefined) {
+        dirtyPageIds.delete(pageId);
+        return;
+      }
+      pending.push(page);
     });
 
+    if (pending.length === 0) return undefined;
+
     return saveInOrder(pending, 0, async page => {
-      const revision = revisions[page.id];
-      if (revision === undefined) {
-        // 理论上只发生在「后端返回 0 页、前端本地补页」的异常场景；
-        // 贸然带 revision 0 保存会撞乐观锁，显式报错比静默失败好排查
-        throw new Error(`页面「${page.name}」缺少乐观锁版本号，已停止保存`);
-      }
+      const revision = revisions[page.id]!;
       const nextRevision = await studioRepository.savePage({ id: page.id, revision, content: serializePage(page) });
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);

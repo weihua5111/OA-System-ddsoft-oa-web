@@ -121,6 +121,42 @@ describe('toDocument', () => {
     expect(doc.pages[0].canvasId).toBe(doc.canvases[0].id);
   });
 
+  it('传入画布记录时按 canvasId 挂页，不另造本地 id', () => {
+    const canvases = [
+      {
+        id: 'cv1',
+        projectId: 'p1',
+        canvasName: '首页画布',
+        sortOrder: 0,
+        folderId: null,
+        width: 1280,
+        height: 720,
+        background: null,
+        deletedAt: null,
+        revision: 2,
+        createBy: '1',
+        createTime: '2026-09-18T10:00:00Z',
+        updateBy: '1',
+        updateTime: '2026-09-18T10:00:00Z'
+      }
+    ];
+    const page = makePageRecord({
+      id: 'pg9',
+      canvasId: 'cv1',
+      pageName: '第二页',
+      content: JSON.stringify({ nodes: [], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
+    });
+    const doc = toDocument(makeProject({ id: 'p7' }), [page], canvases);
+    expect(doc.canvases).toHaveLength(1);
+    expect(doc.canvases[0].id).toBe('cv1');
+    expect(doc.canvases[0].name).toBe('首页画布');
+    expect(doc.canvases[0].width).toBe(1280);
+    expect(doc.width).toBe(1280);
+    expect(doc.height).toBe(720);
+    expect(doc.currentCanvasId).toBe('cv1');
+    expect(doc.pages[0].canvasId).toBe('cv1');
+  });
+
   it('projectType 为 proto 时落到 design 模式（原型是设计下的页签，不是独立模式）', () => {
     expect(toDocument(makeProject({ projectType: 'proto' }), []).mode).toBe('design');
     expect(toDocument(makeProject({ projectType: 'design' }), []).mode).toBe('design');

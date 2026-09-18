@@ -20,6 +20,13 @@
 import { request } from '@/service/request';
 import type {
   Flag,
+  StudioCanvasCreate,
+  StudioCanvasOrderItem,
+  StudioCanvasRecord,
+  StudioCanvasUpdate,
+  StudioFolderCreate,
+  StudioFolderRecord,
+  StudioFolderUpdate,
   StudioPageCreate,
   StudioPageOrderItem,
   StudioPageRecord,
@@ -100,6 +107,33 @@ function normalizePage(raw: unknown): StudioPageRecord {
     width: toNumber(source.width),
     height: toNumber(source.height),
     revision: toNumber(source.revision)
+  };
+}
+
+/** 归一化画布记录 */
+function normalizeCanvas(raw: unknown): StudioCanvasRecord {
+  const source = raw as StudioCanvasRecord & { folderId?: string | number | null; deletedAt?: string | null };
+  const folderRaw = source.folderId;
+  return {
+    ...source,
+    folderId: folderRaw === undefined || folderRaw === null || folderRaw === '' ? null : String(folderRaw),
+    sortOrder: toNumber(source.sortOrder),
+    width: toNumber(source.width),
+    height: toNumber(source.height),
+    revision: toNumber(source.revision),
+    deletedAt: source.deletedAt ?? null
+  };
+}
+
+/** 归一化文件夹记录（文档 17 C9） */
+function normalizeFolder(raw: unknown): StudioFolderRecord {
+  const source = raw as StudioFolderRecord;
+  return {
+    ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
+    folderName: source.folderName ?? '文件夹',
+    sortOrder: toNumber(source.sortOrder)
   };
 }
 
@@ -263,6 +297,170 @@ async function deletePages(ids: string[]): Promise<void> {
   );
 }
 
+// ===================== 画布 =====================
+
+async function listCanvases(projectId: string): Promise<StudioCanvasRecord[]> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeCanvas);
+}
+
+async function listTrashCanvases(projectId: string): Promise<StudioCanvasRecord[]> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/trash/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeCanvas);
+}
+
+async function getCanvas(id: string): Promise<StudioCanvasRecord> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas/${encodeURIComponent(id)}`,
+      method: 'get'
+    })
+  );
+  return normalizeCanvas(raw);
+}
+
+async function createCanvas(data: StudioCanvasCreate): Promise<string> {
+  const id = await unwrap<string>(
+    request({
+      url: `${BASE}/canvas`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return String(id);
+}
+
+async function updateCanvas(data: StudioCanvasUpdate): Promise<number> {
+  const revision = await unwrap<unknown>(
+    request({
+      url: `${BASE}/canvas`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return toNumber(revision);
+}
+
+async function updateCanvasOrder(orders: StudioCanvasOrderItem[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/canvas/order`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data: orders
+    })
+  );
+}
+
+async function deleteCanvases(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/canvas/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+async function restoreCanvases(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/canvas/restore/${ids.join(',')}`,
+      method: 'put',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+async function purgeCanvases(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/canvas/purge/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+/** 画布移入/移出文件夹；folderId=null 回根 */
+async function assignCanvasFolder(canvasId: string, folderId: string | null): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/canvas/folder`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data: { id: canvasId, folderId }
+    })
+  );
+}
+
+// ===================== 文件夹（文档 17 C9）=====================
+
+async function listFolders(projectId: string): Promise<StudioFolderRecord[]> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/folder/list/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizeFolder);
+}
+
+async function getFolder(id: string): Promise<StudioFolderRecord> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/folder/${encodeURIComponent(id)}`,
+      method: 'get'
+    })
+  );
+  return normalizeFolder(raw);
+}
+
+async function createFolder(data: StudioFolderCreate): Promise<string> {
+  const id = await unwrap<string>(
+    request({
+      url: `${BASE}/folder`,
+      method: 'post',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+  return String(id);
+}
+
+async function updateFolder(data: StudioFolderUpdate): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/folder`,
+      method: 'put',
+      headers: WRITE_HEADERS,
+      data
+    })
+  );
+}
+
+async function deleteFolders(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/folder/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
 /** 全局唯一实例：仓储无状态，重复创建只会分散请求缓存的作用 */
 export const studioRepository: StudioRepository = {
   listProjects,
@@ -277,5 +475,20 @@ export const studioRepository: StudioRepository = {
   createPage,
   savePage,
   updatePageOrder,
-  deletePages
+  deletePages,
+  listCanvases,
+  listTrashCanvases,
+  getCanvas,
+  createCanvas,
+  updateCanvas,
+  updateCanvasOrder,
+  deleteCanvases,
+  restoreCanvases,
+  purgeCanvases,
+  assignCanvasFolder,
+  listFolders,
+  getFolder,
+  createFolder,
+  updateFolder,
+  deleteFolders
 };

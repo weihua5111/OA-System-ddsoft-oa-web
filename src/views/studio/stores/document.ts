@@ -19,6 +19,7 @@
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
+import { applyLayerFlatDrag } from '../core/layerTree';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
@@ -28,6 +29,7 @@ import type {
   Guide,
   StudioCanvas,
   StudioDocument,
+  StudioFolder,
   StudioPage
 } from '../types';
 import { useHistoryStore } from './history';
@@ -43,11 +45,16 @@ export type ComponentGeometry = Pick<ComponentSchema, 'left' | 'top' | 'width' |
 /** 每页各自的后端乐观锁版本，键为页面 id */
 export type PageRevisionMap = Record<string, number>;
 
+/** 每画布各自的后端乐观锁版本，键为画布 id（文档 17 / SB-02） */
+export type CanvasRevisionMap = Record<string, number>;
+
 /** 装配编辑器的入参 */
 export interface DocumentLoadPayload {
   document: StudioDocument;
   /** 各页的乐观锁版本；未出现的页面按 0 处理（新建页尚未保存过） */
   pageRevisions?: PageRevisionMap;
+  /** 各画布的乐观锁版本；改尺寸 / 改名须回传 */
+  canvasRevisions?: CanvasRevisionMap;
   /** 项目的乐观锁版本，用于改名 / 改画布尺寸 */
   projectRevision?: number;
 }
@@ -77,6 +84,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   const doc = shallowRef<StudioDocument | null>(null);
   const version = ref(0);
   const pageRevisions = ref<PageRevisionMap>({});
+  const canvasRevisions = ref<CanvasRevisionMap>({});
   const projectRevision = ref(0);
 
   const currentPage = computed<StudioPage | null>(() => {
@@ -124,6 +132,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const value = doc.value;
     if (!value) return [] as StudioCanvas[];
     return activeCanvases(value.canvases ?? []);
+  });
+
+  /** 文件夹列表（结构导航器分组用；文档 17 C9） */
+  const folderList = computed(() => {
+    const value = doc.value;
+    if (!value?.folders) return [] as StudioFolder[];
+    return [...value.folders].sort((a, b) => a.sortOrder - b.sortOrder);
   });
 
   const currentCanvas = computed<StudioCanvas | null>(() => {
@@ -240,6 +255,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     }
     doc.value = incoming;
     pageRevisions.value = { ...payload.pageRevisions };
+    canvasRevisions.value = { ...payload.canvasRevisions };
     projectRevision.value = payload.projectRevision ?? 0;
     useHistoryStore().clear();
     markStruct();
@@ -249,6 +265,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   function reset() {
     doc.value = null;
     pageRevisions.value = {};
+    canvasRevisions.value = {};
     projectRevision.value = 0;
     useHistoryStore().clear();
     markStruct();
@@ -273,41 +290,57 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 切换画布：进该画布首页，同步世界尺寸。不进撤销栈（文档 17）。
-   * 20260918-chenweihua
+   * 切换画布：进该画布首页，同步世界尺寸。无页则拒绝切换（避免 currentPage 挂在他画布）。
+   * 不进撤销栈（文档 17）。20260918-chenweihua
    */
   function setCurrentCanvas(canvasId: string) {
     const value = doc.value;
     if (!value || value.currentCanvasId === canvasId) return;
     const canvas = findCanvas(value, canvasId);
-    if (!canvas) return;
+    if (!canvas || canvas.pages.length === 0) return;
     value.currentCanvasId = canvasId;
     value.width = canvas.width;
     value.height = canvas.height;
-    const firstPage = canvas.pages[0];
-    if (firstPage) value.currentPageId = firstPage.id;
+    value.currentPageId = canvas.pages[0].id;
     markStruct();
   }
 
   /**
-   * 本地新建画布并带首页（N1；持久化走后续 repository，本方法只改内存树）。
-   * 返回新画布 id。不进撤销栈。
-   * 20260918-chenweihua
+   * 挂入已落库首页的新画布（须带 revision，禁止幽灵页毒化自动保存）。
+   * options.id 有值时用服务端雪花 id（HTTP 新建）；否则本地造 id（单测）。
+   * 返回新画布 id。不进撤销栈。20260918-chenweihua
    */
-  function addCanvas(name?: string): string | null {
+  function addCanvasWithPage(
+    page: StudioPage,
+    revision: number,
+    options?: {
+      name?: string;
+      id?: string;
+      width?: number;
+      height?: number;
+      sortOrder?: number;
+      canvasRevision?: number;
+    }
+  ): string | null {
     const value = doc.value;
     if (!value) return null;
     ensureDocumentCanvasTree(value);
-    const order = activeCanvases(value.canvases).reduce((m, c) => Math.max(m, c.sortOrder), 0) + 1;
+    if (value.pages.some(item => item.id === page.id)) return null;
+    if (options?.id && value.canvases.some(c => c.id === options.id)) return null;
+    const order =
+      options?.sortOrder ?? activeCanvases(value.canvases).reduce((m, c) => Math.max(m, c.sortOrder), 0) + 1;
+    const width = options?.width ?? (value.width || 1440);
+    const height = options?.height ?? (value.height || 900);
     const canvas = createCanvas(
-      name?.trim() || `画布 ${order}`,
+      options?.name?.trim() || `画布 ${order}`,
+      { width, height },
       {
-        width: value.width || 1440,
-        height: value.height || 900
-      },
-      { sortOrder: order }
+        id: options?.id,
+        sortOrder: order
+      }
     );
-    const page = createPage('页面 1', canvas.id, 0);
+    page.canvasId = canvas.id;
+    page.sortOrder = 0;
     canvas.pages.push(page);
     value.canvases.push(canvas);
     syncFlatPages(value);
@@ -315,8 +348,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
     value.currentPageId = page.id;
     value.width = canvas.width;
     value.height = canvas.height;
+    pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
+    if (options?.canvasRevision !== undefined) {
+      canvasRevisions.value = { ...canvasRevisions.value, [canvas.id]: options.canvasRevision };
+    }
     markStruct();
     return canvas.id;
+  }
+
+  /** @deprecated 易产无 revision 幽灵页；请用 addCanvasWithPage。保留仅供单测造数 */
+  function addCanvas(name?: string): string | null {
+    const value = doc.value;
+    if (!value) return null;
+    const page = createPage('页面 1', '', 0);
+    // revision 0：可保存路径若后端接受；会话层对 undefined 才跳过，0 可走保存
+    return addCanvasWithPage(page, 0, { name });
   }
 
   /** 重命名画布。不进撤销栈。 */
@@ -327,6 +373,63 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const next = name.trim();
     if (!canvas || !next || canvas.name === next) return false;
     canvas.name = next;
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 本地挂入文件夹（已落库）。不进撤销栈。文档 17 C9。
+   * 20260918-chenweihua
+   */
+  function addFolder(folder: { id: string; name: string; sortOrder?: number }): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    if (!Array.isArray(value.folders)) value.folders = [];
+    if (value.folders.some(f => f.id === folder.id)) return false;
+    const order = folder.sortOrder ?? value.folders.reduce((m, f) => Math.max(m, f.sortOrder), -1) + 1;
+    value.folders.push({ id: folder.id, name: folder.name.trim() || '文件夹', sortOrder: order });
+    markStruct();
+    return true;
+  }
+
+  /** 重命名文件夹。不进撤销栈。 */
+  function renameFolder(folderId: string, name: string): boolean {
+    const value = doc.value;
+    if (!value?.folders) return false;
+    const folder = value.folders.find(f => f.id === folderId);
+    const next = name.trim();
+    if (!folder || !next || folder.name === next) return false;
+    folder.name = next;
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 删文件夹：夹内画布回根，再移除夹。不进撤销栈。
+   * 与后端 deleteByIds 口径一致。
+   */
+  function removeFolder(folderId: string): boolean {
+    const value = doc.value;
+    if (!value?.folders) return false;
+    const idx = value.folders.findIndex(f => f.id === folderId);
+    if (idx < 0) return false;
+    for (const canvas of value.canvases) {
+      if (canvas.folderId === folderId) canvas.folderId = null;
+    }
+    value.folders.splice(idx, 1);
+    markStruct();
+    return true;
+  }
+
+  /** 画布移入/移出文件夹；folderId=null 回根。不进撤销栈。 */
+  function setCanvasFolder(canvasId: string, folderId: string | null): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const canvas = value.canvases.find(c => c.id === canvasId);
+    if (!canvas) return false;
+    if (folderId !== null && !value.folders?.some(f => f.id === folderId)) return false;
+    if (canvas.folderId === folderId) return false;
+    canvas.folderId = folderId;
     markStruct();
     return true;
   }
@@ -349,6 +452,112 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 软进回收站（写 deletedAt）。至少留一张活跃画布。不进撤销栈。
+   * 20260918-chenweihua
+   */
+  function softDeleteCanvases(ids: string[]): boolean {
+    const value = doc.value;
+    if (!value || ids.length === 0) return false;
+    const active = activeCanvases(value.canvases);
+    if (active.length - ids.length < 1) return false;
+    const removing = new Set(ids);
+    const now = Date.now();
+    let changed = false;
+    for (const canvas of value.canvases) {
+      if (removing.has(canvas.id) && (canvas.deletedAt === null || canvas.deletedAt === undefined)) {
+        canvas.deletedAt = now;
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+    syncFlatPages(value);
+    if (removing.has(value.currentCanvasId)) {
+      const next = activeCanvases(value.canvases)[0];
+      if (next) {
+        value.currentCanvasId = next.id;
+        value.width = next.width;
+        value.height = next.height;
+        value.currentPageId = next.pages[0]?.id ?? '';
+      }
+    }
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 从回收站恢复。不进撤销栈。20260918-chenweihua
+   */
+  function restoreCanvasesLocal(ids: string[]): boolean {
+    const value = doc.value;
+    if (!value || ids.length === 0) return false;
+    const restoring = new Set(ids);
+    let changed = false;
+    for (const canvas of value.canvases) {
+      if (restoring.has(canvas.id) && canvas.deletedAt !== null && canvas.deletedAt !== undefined) {
+        canvas.deletedAt = null;
+        changed = true;
+      }
+    }
+    if (!changed) return false;
+    syncFlatPages(value);
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 彻底移除画布（回收站 purge 后）。连带清页 revision。不进撤销栈。
+   * 20260918-chenweihua
+   */
+  function purgeCanvasesLocal(ids: string[]): boolean {
+    const value = doc.value;
+    if (!value || ids.length === 0) return false;
+    const removing = new Set(ids);
+    const before = value.canvases.length;
+    const pageIdSet = new Set<string>();
+    for (const canvas of value.canvases) {
+      if (removing.has(canvas.id)) {
+        for (const page of canvas.pages) pageIdSet.add(page.id);
+      }
+    }
+    value.canvases = value.canvases.filter(c => !removing.has(c.id));
+    if (value.canvases.length === before) return false;
+    syncFlatPages(value);
+    pageRevisions.value = Object.fromEntries(Object.entries(pageRevisions.value).filter(([id]) => !pageIdSet.has(id)));
+    canvasRevisions.value = Object.fromEntries(
+      Object.entries(canvasRevisions.value).filter(([id]) => !removing.has(id))
+    );
+    if (removing.has(value.currentCanvasId)) {
+      const next = activeCanvases(value.canvases)[0];
+      value.currentCanvasId = next?.id ?? '';
+      value.width = next?.width ?? value.width;
+      value.height = next?.height ?? value.height;
+      value.currentPageId = next?.pages[0]?.id ?? '';
+    }
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 把回收站记录挂回文档树（本地尚无该画布时）。
+   * 20260918-chenweihua
+   */
+  function upsertTrashCanvas(canvas: StudioCanvas, canvasRevision?: number) {
+    const value = doc.value;
+    if (!value) return;
+    const existing = value.canvases.find(c => c.id === canvas.id);
+    if (existing) {
+      Object.assign(existing, canvas);
+    } else {
+      value.canvases.push(canvas);
+    }
+    if (canvasRevision !== undefined) {
+      canvasRevisions.value = { ...canvasRevisions.value, [canvas.id]: canvasRevision };
+    }
+    syncFlatPages(value);
+    markStruct();
+  }
+
+  /**
    * 把已在后端建好的页面挂进本地文档（U2）。
    * 挂到 page.canvasId 或当前画布；同步扁平 pages。
    */
@@ -366,6 +575,91 @@ export const useDocumentStore = defineStore('studio-document', () => {
     syncFlatPages(value);
     pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
     markStruct();
+  }
+
+  /**
+   * 重命名页面。不进撤销栈（与画布改名一致）；持久化由调用方 savePage。
+   * 20260918-chenweihua
+   */
+  function renamePage(pageId: string, name: string): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const page = value.pages.find(item => item.id === pageId);
+    const next = name.trim();
+    if (!page || !next || page.name === next) return false;
+    page.name = next;
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 从文档树移除页面（本地）。画布内至少留一页；切到同画布邻页。
+   * 不进撤销栈。20260918-chenweihua
+   */
+  function removePage(pageId: string): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    ensureDocumentCanvasTree(value);
+    const page = value.pages.find(item => item.id === pageId);
+    if (!page) return false;
+    const canvas = findCanvas(value, page.canvasId) ?? findCanvas(value, value.currentCanvasId);
+    if (!canvas || canvas.pages.length <= 1) return false;
+    const index = canvas.pages.findIndex(item => item.id === pageId);
+    if (index < 0) return false;
+    canvas.pages.splice(index, 1);
+    syncFlatPages(value);
+    const nextRevisions: PageRevisionMap = {};
+    for (const [id, rev] of Object.entries(pageRevisions.value)) {
+      if (id !== pageId) nextRevisions[id] = rev;
+    }
+    pageRevisions.value = nextRevisions;
+    if (value.currentPageId === pageId) {
+      const fallback = canvas.pages[Math.min(index, canvas.pages.length - 1)];
+      value.currentPageId = fallback?.id ?? '';
+    }
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 按 id 序重排某画布内页面 sortOrder。不进撤销栈。
+   * 20260918-chenweihua
+   */
+  function reorderPages(canvasId: string, orderedIds: string[]): boolean {
+    const value = doc.value;
+    if (!value || orderedIds.length === 0) return false;
+    const canvas = findCanvas(value, canvasId);
+    if (!canvas) return false;
+    const map = new Map(canvas.pages.map(p => [p.id, p]));
+    if (orderedIds.length !== map.size) return false;
+    let changed = false;
+    orderedIds.forEach((id, index) => {
+      const page = map.get(id);
+      if (!page || page.sortOrder === index) return;
+      page.sortOrder = index;
+      changed = true;
+    });
+    if (!changed) return false;
+    canvas.pages.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    syncFlatPages(value);
+    markStruct();
+    return true;
+  }
+
+  /**
+   * 图层树扁平拖拽落库：改 parentId + 同级 zIndex。进撤销栈。
+   * 20260918-chenweihua
+   */
+  function applyLayerFlatOrder(orderedIds: string[], movedId: string, nestIntoPrev = false): boolean {
+    let changed = false;
+    runUndoable('图层排序', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      changed = applyLayerFlatDrag(page.components, orderedIds, { movedId, nestIntoPrev });
+      if (changed) markStruct();
+      return changed;
+    });
+    return changed;
   }
 
   /**
@@ -778,13 +1072,17 @@ export const useDocumentStore = defineStore('studio-document', () => {
     pageRevisions.value[pageId] = revision;
   }
 
+  function setCanvasRevision(canvasId: string, revision: number) {
+    canvasRevisions.value[canvasId] = revision;
+  }
+
   function setProjectRevision(revision: number) {
     projectRevision.value = revision;
   }
 
   /**
    * 改当前画布逻辑尺寸（世界坐标）；同步文档兜底 width/height。
-   * 持久化由调用方走 updateProject / 后续 canvas API；不进撤销栈。
+   * 持久化由调用方走 updateCanvas（SB-02）；不进撤销栈。
    * 20260918-chenweihua
    */
   function setCanvasSize(width: number, height: number) {
@@ -818,14 +1116,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         const value = doc.value;
         const page = currentPage.value;
         if (!value || !page) return false;
-        const nextGuides = cloneValue(guides);
-        const canvas = value.canvases.find(c => c.pages.some(p => p.id === page.id));
-        if (canvas) {
-          canvas.pages = canvas.pages.map(item => (item.id === page.id ? { ...item, guides: nextGuides } : item));
-          syncFlatPages(value);
-        } else {
-          value.pages = value.pages.map(item => (item.id === page.id ? { ...item, guides: nextGuides } : item));
-        }
+        // 就地改同一页对象，保持 canvas.pages 与扁平 pages 引用一致
+        page.guides = cloneValue(guides);
         markStruct();
         return true;
       },
@@ -837,10 +1129,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
     doc,
     version,
     pageRevisions,
+    canvasRevisions,
     projectRevision,
     currentPage,
     currentCanvas,
     canvasList,
+    folderList,
     orderedComponents,
     effectiveBackground,
     load,
@@ -850,9 +1144,22 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setCurrentPage,
     setCurrentCanvas,
     addCanvas,
+    addCanvasWithPage,
     renameCanvas,
+    addFolder,
+    renameFolder,
+    removeFolder,
+    setCanvasFolder,
     reorderCanvases,
+    softDeleteCanvases,
+    restoreCanvases: restoreCanvasesLocal,
+    purgeCanvases: purgeCanvasesLocal,
+    upsertTrashCanvas,
     addPage,
+    renamePage,
+    removePage,
+    reorderPages,
+    applyLayerFlatOrder,
     addComponent,
     removeComponents,
     commitGeometry,
@@ -869,6 +1176,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     ungroupSelected,
     expandToGroups,
     setPageRevision,
+    setCanvasRevision,
     setProjectRevision,
     setCanvasSize,
     setGuides

@@ -3,7 +3,7 @@
  * 底栏画布尺寸 / 帮助 / 缩放预设共用。
  *
  * 依赖：vue、@floating-ui/dom
- * 被依赖：StatusCanvasSize、StatusZoom、HelpMenu
+ * 被依赖：StatusCanvasSize、ZoomControl、HelpMenu
  * 20260918-chenweihua
  */
 

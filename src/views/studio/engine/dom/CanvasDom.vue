@@ -815,7 +815,11 @@ function onPointerUp(event: PointerEvent) {
   // 非创建类工具维持原行为（清空选中）。
   if (!marquee.rect.value && !event.shiftKey) {
     const created = placeFromTool(downWorld);
-    if (!created) selection.clear();
+    if (created) {
+      tool.setTool('select');
+    } else {
+      selection.clear();
+    }
   }
 }
 

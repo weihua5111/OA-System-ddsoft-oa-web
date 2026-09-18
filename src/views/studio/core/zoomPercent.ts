@@ -3,7 +3,7 @@
  * 底栏输入、滚轮、预设共用，保证「显示 %」与真实 zoom 舍入闭环一致。
  *
  * 依赖：core/constants、core/geometry
- * 被依赖：StatusZoom、stores/viewport
+ * 被依赖：ZoomControl、stores/viewport
  * 20260918-chenweihua
  */
 

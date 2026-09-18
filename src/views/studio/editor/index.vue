@@ -105,9 +105,8 @@ function handleSystemThemeChange(event: MediaQueryListEvent) {
 // ============================================================
 
 /**
- * 三个缩放动作都转发给 viewport store。
- * 外壳不再自持 zoom —— 画布与顶栏各持一份会出现「顶栏 100% 而画布 80%」的双真源，
- * 且滚轮缩放（画布内）与按钮缩放（顶栏）必须落到同一份状态上。
+ * 三个缩放动作都转发给 viewport store（快捷键）。
+ * 顶栏/底栏 UI 走 ZoomControl → 同一 viewport（文档 16 附录 C SB-03）。
  */
 function zoomIn() {
   viewport.zoomStep(1);
@@ -566,13 +565,9 @@ function backToHome() {
     <Toolbar
       :theme="theme"
       :doc-name="docName"
-      :zoom="viewport.view.zoom"
       :left-visible="!leftCollapsed"
       :right-visible="!rightCollapsed"
       @update:theme="prefs.setTheme($event)"
-      @zoom-in="zoomIn"
-      @zoom-out="zoomOut"
-      @zoom-reset="zoomReset"
       @back="backToHome"
       @toggle-left-panel="ui.toggleLeftCollapse()"
       @toggle-right-panel="ui.toggleRightCollapse()"

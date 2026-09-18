@@ -30,6 +30,7 @@ function bareDoc(pages: StudioPage[]): StudioDocument {
     height: 100,
     background: { type: 'none' },
     canvases: [],
+    folders: [],
     currentCanvasId: '',
     pages,
     currentPageId: pages[0]?.id ?? '',

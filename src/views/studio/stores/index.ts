@@ -9,7 +9,7 @@
  */
 
 export { createPage, useDocumentStore } from './document';
-export type { ComponentGeometry, DocumentLoadPayload, PageRevisionMap } from './document';
+export type { ComponentGeometry, CanvasRevisionMap, DocumentLoadPayload, PageRevisionMap } from './document';
 export { DEFAULT_PREFS, readPrefs, readThemeMode, usePrefsStore } from './prefs';
 export type { StudioPrefs } from './prefs';
 export { useUiStore } from './ui';

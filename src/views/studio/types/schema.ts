@@ -226,7 +226,7 @@ export interface StudioCanvas {
   id: string;
   name: string;
   sortOrder: number;
-  /** null = 根级；文件夹实体二期 */
+  /** null = 根级；归属 studio_folder.id */
   folderId: string | null;
   width: number;
   height: number;
@@ -235,6 +235,16 @@ export interface StudioCanvas {
   /** 非 null = 已进回收站 */
   deletedAt: number | null;
   pages: StudioPage[];
+}
+
+/**
+ * 画布文件夹（文档 17 C9）：项目内一层分组，不嵌套。
+ * 20260918-chenweihua
+ */
+export interface StudioFolder {
+  id: string;
+  name: string;
+  sortOrder: number;
 }
 
 export interface StudioPage {
@@ -266,6 +276,8 @@ export interface StudioDocument {
   background: CanvasBackground;
   /** 方案 B：画布树；页面挂在各画布下 */
   canvases: StudioCanvas[];
+  /** 画布文件夹（文档 17 C9）；一层 */
+  folders: StudioFolder[];
   currentCanvasId: string;
   /**
    * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。

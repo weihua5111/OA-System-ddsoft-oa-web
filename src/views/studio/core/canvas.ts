@@ -106,6 +106,7 @@ function wrapPagesAsDefaultCanvas(doc: StudioDocument): void {
  * 已有 canvases 时：保证每页有 canvasId、补 currentCanvasId、同步扁平 pages。
  */
 export function ensureDocumentCanvasTree(doc: StudioDocument): StudioDocument {
+  if (!Array.isArray(doc.folders)) doc.folders = [];
   if (doc.canvases && doc.canvases.length > 0) {
     syncExistingCanvasTree(doc);
     return doc;

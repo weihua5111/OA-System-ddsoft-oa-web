@@ -20,6 +20,7 @@ import type { LeftPanelTab } from '../route';
 import { MATERIALS, MATERIAL_GROUPS } from '../materials';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
+import { requestStructureSubTab } from '../core/structureNavIntent';
 import StructureNavigator from './navigator/StructureNavigator.vue';
 
 const props = defineProps<{
@@ -35,7 +36,7 @@ const emit = defineEmits<{
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
   { value: 'structure', label: '结构', icon: 'i-lucide-panel-left', hint: '' },
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
-  { value: 'layers', label: '图层', icon: 'i-lucide-layers', hint: '图层树在结构导航器中（N2）。' },
+  { value: 'layers', label: '图层', icon: 'i-lucide-layers', hint: '图层树在「结构」导航器 · 图层 Tab。' },
   { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '组件库与变体将在里程碑 M10 接入。' },
   { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: 'Design Token 变量体系将在里程碑 M10 接入。' },
   { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在后续里程碑接入。' }
@@ -83,7 +84,12 @@ function isCollapsed(category: MaterialCategory): boolean {
 }
 
 function onSelectTab(value: LeftPanelTab) {
-  emit('update:activeTab', value === 'layers' ? 'structure' : value);
+  if (value === 'layers') {
+    requestStructureSubTab('layers');
+    emit('update:activeTab', 'structure');
+    return;
+  }
+  emit('update:activeTab', value);
 }
 </script>
 
