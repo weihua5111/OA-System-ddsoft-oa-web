@@ -59,7 +59,7 @@ export interface DocumentLoadPayload {
   projectRevision?: number;
 }
 
-/** 新建页面。视图状态取原点 100%；canvasId 可在装载升格时补齐 */
+/** 新建页面。每页独立 id（nextId('pg')）；canvasId 装载时可由 ensureDocumentCanvasTree 补齐 */
 export function createPage(name: string, canvasId = '', sortOrder = 0): StudioPage {
   return {
     id: nextId('pg'),
@@ -378,6 +378,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 重命名项目（编辑器内存名）。不进撤销栈；持久化由调用方 updateProject。
+   * 20260918-chenweihua
+   */
+  function renameProject(name: string): boolean {
+    const value = doc.value;
+    const next = name.trim();
+    if (!value || !next || value.name === next) return false;
+    value.name = next;
+    markStruct();
+    return true;
+  }
+
+  /**
    * 本地挂入文件夹（已落库）。不进撤销栈。文档 17 C9。
    * 20260918-chenweihua
    */
@@ -558,12 +571,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 把已在后端建好的页面挂进本地文档（U2）。
-   * 挂到 page.canvasId 或当前画布；同步扁平 pages。
+   * 把已在仓储建好的页面挂进本地文档（U2）。
+   * 必须带独立 page.id；挂到 page.canvasId（必填有效）或当前画布；同步扁平 pages。
+   * 20260918-chenweihua: 拒绝空 id；强制写入 canvasId，保证页→画布从属。
    */
   function addPage(page: StudioPage, revision: number) {
     const value = doc.value;
     if (!value) return;
+    if (!page.id) return;
     ensureDocumentCanvasTree(value);
     if (value.pages.some(item => item.id === page.id)) return;
     let canvas = (page.canvasId ? findCanvas(value, page.canvasId) : null) ?? findCanvas(value, value.currentCanvasId);
@@ -675,6 +690,25 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
       node.zIndex = maxZ + 1;
       page.components.push(node);
+      markStruct();
+      return true;
+    });
+  }
+
+  /**
+   * 批量写入节点（粘贴 / 创建副本）：同批一条历史、连续分配 zIndex。
+   * 20260918-chenweihua
+   */
+  function addComponents(nodes: ComponentSchema[], label = '粘贴') {
+    runUndoable(label, () => {
+      const page = currentPage.value;
+      if (!page || nodes.length === 0) return false;
+      let maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      for (const node of nodes) {
+        maxZ += 1;
+        node.zIndex = maxZ;
+        page.components.push(node);
+      }
       markStruct();
       return true;
     });
@@ -1145,6 +1179,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setCurrentCanvas,
     addCanvas,
     addCanvasWithPage,
+    renameProject,
     renameCanvas,
     addFolder,
     renameFolder,
@@ -1161,6 +1196,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     reorderPages,
     applyLayerFlatOrder,
     addComponent,
+    addComponents,
     removeComponents,
     commitGeometry,
     commitGeometries,

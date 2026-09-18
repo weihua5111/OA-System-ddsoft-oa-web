@@ -32,12 +32,14 @@ export interface UseDocumentSessionReturn {
   errorText: Ref<string>;
   /** 自动保存句柄（saving 供状态栏显示） */
   autosave: UseAutoSaveReturn;
-  /** 文档名，未加载到数据时回落到占位名 */
+  /** 项目名，未加载到数据时回落到占位名 */
   docName: Ref<string>;
   /** 「当前页 / 总页数」文案 */
   pageLabel: Ref<string>;
   /** 「宽 × 高」文案 */
   canvasLabel: Ref<string>;
+  /** 重命名项目（本地 + updateProject）；失败回滚 */
+  renameProject: (name: string) => Promise<boolean>;
   /** 重新加载（失败重试用） */
   reload: () => void;
 }
@@ -198,5 +200,40 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     return doc ? `${doc.width} × ${doc.height}` : `${DEFAULT_CANVAS_WIDTH} × ${DEFAULT_CANVAS_HEIGHT}`;
   });
 
-  return { loading, errorText, autosave, docName, pageLabel, canvasLabel, reload: load };
+  /**
+   * 重命名当前项目：先改内存，再 updateProject；失败回滚名与错误文案。
+   * 20260918-chenweihua: 补齐台账 1.1.2「缺重命名 UI」的持久化半边。
+   */
+  async function renameProject(name: string): Promise<boolean> {
+    const doc = documentStore.doc;
+    const next = name.trim();
+    if (!doc || !next) return false;
+    if (doc.name === next) return true;
+
+    const revision = documentStore.projectRevision;
+    if (revision === undefined) {
+      errorText.value = '缺少项目版本号，请刷新后重试';
+      return false;
+    }
+
+    const prev = doc.name;
+    if (!documentStore.renameProject(next)) return false;
+
+    try {
+      const nextRevision = await studioRepository.updateProject({
+        id: doc.id,
+        revision,
+        projectName: next
+      });
+      documentStore.setProjectRevision(nextRevision);
+      errorText.value = '';
+      return true;
+    } catch (error) {
+      documentStore.renameProject(prev);
+      errorText.value = toMessage(error, '重命名项目失败');
+      return false;
+    }
+  }
+
+  return { loading, errorText, autosave, docName, pageLabel, canvasLabel, renameProject, reload: load };
 }

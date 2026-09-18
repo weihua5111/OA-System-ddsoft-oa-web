@@ -76,7 +76,9 @@ function toDeletedAt(raw: string | null | undefined): number | null {
 }
 
 /**
- * 有画布记录时：按 canvasId 挂页；孤儿页挂到首个活跃画布。
+ * 有画布记录时：按 page.canvasId 挂页。
+ * 仅「无 canvasId」的页挂到首个活跃画布（迁移兜底）。
+ * canvasId 有值但不在本批画布里（常见：画布在回收站，listCanvases 未带回）→ **跳过，勿偷挂**，否则刷新后回收站页会并进活跃画布。
  * 无画布记录时：canvases 置空，交给 ensureDocumentCanvasTree 用 pages 包一层。
  * 20260918-chenweihua
  */
@@ -87,12 +89,13 @@ function buildCanvasesFromRecords(canvasRecords: StudioCanvasRecord[], pages: St
   }
   const orphans: StudioPage[] = [];
   for (const page of pages) {
-    const bucket = page.canvasId ? byId.get(page.canvasId) : undefined;
-    if (bucket) {
-      bucket.push(page);
-    } else {
+    if (!page.canvasId) {
       orphans.push(page);
+      continue;
     }
+    const bucket = byId.get(page.canvasId);
+    if (bucket) bucket.push(page);
+    // 有 canvasId 但不在本批 → 属回收站/未知画布，不迁入活跃树
   }
 
   const canvases = canvasRecords
@@ -147,7 +150,7 @@ export function toDocument(
     const content = toPageContent(record.content);
     return {
       id: record.id,
-      // 后端尚未回传 canvasId 时先空串，ensureDocumentCanvasTree 会包进默认画布
+      // 缺 canvasId 时先空串；有画布列表则 orphans 回填，否则 ensureDocumentCanvasTree 包进默认画布
       canvasId: record.canvasId ?? '',
       name: record.pageName,
       sortOrder: record.sortOrder ?? index,

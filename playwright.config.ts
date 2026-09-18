@@ -13,7 +13,7 @@ export default defineConfig({
   workers: 2,
   reporter: [['html', { outputFolder: 'playwright-report' }], ['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:9527',
     trace: {
       mode: 'retain-on-failure',
       screenshots: 'only-on-failure'
@@ -47,9 +47,9 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:5173',
+    url: 'http://localhost:9527',
     reuseExistingServer: !process.env.CI,
-    timeout: 120000
+    timeout: 180000
   },
   timeout: 30000,
   expect: {

@@ -126,6 +126,25 @@ export const useGuidesStore = defineStore('studio-guides', () => {
     doc.setGuides([], '删除参考线');
   }
 
+  /** 删除单条（右键菜单）；锁定线不可删 */
+  function removeById(id: string) {
+    const guide = pageGuides.value.find(g => g.id === id);
+    if (!guide || guide.locked) return;
+    const doc = useDocumentStore();
+    const list = pageGuides.value.filter(g => g.id !== id);
+    selectedIds.value = selectedIds.value.filter(x => x !== id);
+    doc.setGuides(list, '删除参考线');
+  }
+
+  /** 切换单条锁定（右键菜单） */
+  function toggleLocked(id: string) {
+    const idx = pageGuides.value.findIndex(g => g.id === id);
+    if (idx < 0) return;
+    const wasLocked = Boolean(pageGuides.value[idx].locked);
+    const list = pageGuides.value.map((g, i) => (i === idx ? { ...g, locked: !wasLocked } : g));
+    useDocumentStore().setGuides(list, wasLocked ? '解锁参考线' : '锁定参考线');
+  }
+
   // 隐藏参考线时清掉拖中态，避免幽灵线
   watch(
     () => usePrefsStore().prefs.guidesVisible,
@@ -158,6 +177,8 @@ export const useGuidesStore = defineStore('studio-guides', () => {
     commitCreate,
     commitMove,
     removeSelected,
-    clearAll
+    clearAll,
+    removeById,
+    toggleLocked
   };
 });

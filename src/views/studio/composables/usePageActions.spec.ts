@@ -1,6 +1,7 @@
 /**
  * 20260917-chenweihua
  * usePageActions：切页清选中、新建页落本地。
+ * 20260918-chenweihua: 新建须带 currentCanvasId（页→画布从属）。
  */
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -34,10 +35,11 @@ function makeDocument(pages: StudioPage[], currentPageId: string): StudioDocumen
   };
 }
 
-function makePageRecord(id: string, pageName: string, revision = 1): StudioPageRecord {
+function makePageRecord(id: string, pageName: string, canvasId: string, revision = 1): StudioPageRecord {
   return {
     id,
     projectId: '100',
+    canvasId,
     pageName,
     sortOrder: 0,
     width: 1440,
@@ -89,10 +91,12 @@ describe('composables/usePageActions', () => {
       document: makeDocument([first], first.id),
       pageRevisions: { [first.id]: 1 }
     });
+    const canvasId = document.doc!.currentCanvasId;
+    expect(canvasId).toBeTruthy();
     selection.set(['stale']);
 
     const createPageFn = vi.fn(async () => 'pg-new');
-    const getPageFn = vi.fn(async () => makePageRecord('pg-new', '页面 2', 2));
+    const getPageFn = vi.fn(async () => makePageRecord('pg-new', '页面 2', canvasId, 2));
     const actions = usePageActions({ repository: { createPage: createPageFn, getPage: getPageFn } });
 
     const ok = await actions.createAndSwitchPage();
@@ -101,14 +105,35 @@ describe('composables/usePageActions', () => {
     expect(createPageFn).toHaveBeenCalledWith({
       projectId: '100',
       pageName: '页面 2',
+      canvasId,
       width: 1440,
       height: 900
     });
     expect(document.doc?.pages.map(page => page.id)).toEqual([first.id, 'pg-new']);
+    expect(document.doc?.pages.find(p => p.id === 'pg-new')?.canvasId).toBe(canvasId);
     expect(document.currentPage?.id).toBe('pg-new');
     expect(document.pageRevisions['pg-new']).toBe(2);
     expect(selection.selectedIds).toEqual([]);
     expect(actions.errorText.value).toBe('');
+  });
+
+  it('createAndSwitchPage 无当前画布时拒绝新建', async () => {
+    const document = useDocumentStore();
+    const first = createPage('页面 1');
+    document.load({ document: makeDocument([first], first.id), pageRevisions: { [first.id]: 1 } });
+    // 造悬空态：清空画布指针（正常路径不会出现）
+    if (document.doc) document.doc.currentCanvasId = '';
+
+    const createPageFn = vi.fn();
+    const actions = usePageActions({
+      repository: { createPage: createPageFn, getPage: vi.fn() }
+    });
+
+    const ok = await actions.createAndSwitchPage();
+
+    expect(ok).toBe(false);
+    expect(createPageFn).not.toHaveBeenCalled();
+    expect(actions.errorText.value).toBe('当前无画布，无法新建页面');
   });
 
   it('createAndSwitchPage 失败时写 errorText 且不改当前页', async () => {

@@ -22,3 +22,4 @@ export type { ShapeTypeId, StudioToolId } from './tool';
 export { useHistoryStore } from './history';
 export { useGuidesStore } from './guides';
 export type { TransientGuide } from './guides';
+export { useClipboardStore } from './clipboard';

@@ -76,6 +76,10 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
   async function createAndSwitchPage(): Promise<boolean> {
     const doc = document.doc;
     if (!doc || creating.value) return false;
+    if (!doc.currentCanvasId) {
+      errorText.value = '当前无画布，无法新建页面';
+      return false;
+    }
 
     creating.value = true;
     errorText.value = '';
@@ -84,16 +88,21 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
       const id = await repository.createPage({
         projectId: doc.id,
         pageName,
-        canvasId: doc.currentCanvasId || undefined,
+        canvasId: doc.currentCanvasId,
         width: doc.width,
         height: doc.height
       });
       const record = await repository.getPage(id);
       const content = toPageContent(record.content);
+      const canvasId = record.canvasId || doc.currentCanvasId;
+      if (!canvasId) {
+        errorText.value = '新建页面未返回归属画布';
+        return false;
+      }
       document.addPage(
         {
           id: record.id,
-          canvasId: record.canvasId || doc.currentCanvasId,
+          canvasId,
           name: record.pageName,
           sortOrder: record.sortOrder,
           components: content.nodes,

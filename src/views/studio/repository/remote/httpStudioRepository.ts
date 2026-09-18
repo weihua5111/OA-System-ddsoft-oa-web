@@ -1,5 +1,7 @@
 /**
- * StudioRepository 的 HTTP 实现（唯一实现 —— 一期直接走后端，不做本地存储）
+ * StudioRepository 的 HTTP 实现（保留；当前默认不导出为 studioRepository）。
+ *
+ * 20260918-chenweihua: 默认已切 localStorage；本文件供统一接后台时一行切回。
  *
  * 20260916-chenweihua: 本文件承担三件容易出错的事，集中在这里做，业务代码就不必重复处理：
  *

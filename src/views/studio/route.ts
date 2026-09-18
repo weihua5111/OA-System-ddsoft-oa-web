@@ -17,7 +17,7 @@
 export const STUDIO_PATH = '/studio';
 export const STUDIO_ROUTE_NAME = 'studio';
 
-/** 首页（文档列表）路径与路由名。首页就是模块根路径，不再多一层 /home 代理段 */
+/** 首页（项目列表）路径与路由名。首页就是模块根路径，不再多一层 /home 代理段 */
 export const STUDIO_HOME_PATH = '/studio';
 export const STUDIO_HOME_ROUTE_NAME = 'studio_home';
 

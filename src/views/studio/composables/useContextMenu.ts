@@ -1,0 +1,334 @@
+/**
+ * 画布右键菜单：开闭、锚点、命中上下文、菜单项可用性（文档 18）。
+ *
+ * 依赖：core/commands|shortcuts、stores selection/document/clipboard/guides
+ * 被依赖：ContextMenu.vue、CanvasDom、editor
+ * 约束：打开时只扫选中集算可用性，不扫全页；菜单态为模块单例（跨 CanvasDom/编辑器共享）。
+ * 20260918-chenweihua
+ */
+
+import { computed, ref } from 'vue';
+import { shortcutById } from '../core/shortcuts';
+import { useClipboardStore } from '../stores/clipboard';
+import { useDocumentStore } from '../stores/document';
+import { useGuidesStore } from '../stores/guides';
+import { useSelectionStore } from '../stores/selection';
+
+export type ContextMenuKind = 'node' | 'empty' | 'guide';
+
+export interface ContextMenuItem {
+  id: string;
+  /** 展示文案；锁定/隐藏随态切换 */
+  label: string;
+  icon?: string;
+  chord?: string;
+  disabled?: boolean;
+  /** 分组分隔：本项前画一条线 */
+  dividerBefore?: boolean;
+  children?: ContextMenuItem[];
+}
+
+export interface ContextMenuState {
+  open: boolean;
+  kind: ContextMenuKind;
+  /** 屏幕坐标（fixed 定位） */
+  screenX: number;
+  screenY: number;
+  /** 世界坐标（粘贴锚点） */
+  worldX: number;
+  worldY: number;
+  guideId: string | null;
+}
+
+const state = ref<ContextMenuState>({
+  open: false,
+  kind: 'empty',
+  screenX: 0,
+  screenY: 0,
+  worldX: 0,
+  worldY: 0,
+  guideId: null
+});
+
+function chordOf(commandId: string, fallback = ''): string {
+  return shortcutById(commandId)?.chord ?? fallback;
+}
+
+/**
+ * 按当前选中 / 剪贴板 / 参考线拼菜单。条件不满足只 disabled，不隐藏。
+ */
+export function buildContextMenuItems(kind: ContextMenuKind, guideId: string | null): ContextMenuItem[] {
+  if (kind === 'guide') return buildGuideItems(guideId);
+  if (kind === 'empty') return buildEmptyItems();
+  return buildNodeItems();
+}
+
+function buildEmptyItems(): ContextMenuItem[] {
+  const clip = useClipboardStore();
+  const empty = !clip.hasContent;
+  return [
+    { id: 'paste', label: '粘贴', icon: 'i-lucide-clipboard-paste', chord: chordOf('paste'), disabled: empty },
+    {
+      id: 'paste-here',
+      label: '粘贴到此处',
+      icon: 'i-lucide-crosshair',
+      disabled: empty
+    }
+  ];
+}
+
+function buildGuideItems(guideId: string | null): ContextMenuItem[] {
+  const guides = useGuidesStore();
+  const guide = guideId ? guides.pageGuides.find(g => g.id === guideId) : undefined;
+  const locked = Boolean(guide?.locked);
+  const hasAny = guides.pageGuides.length > 0;
+  return [
+    {
+      id: 'guide-delete',
+      label: '删除本参考线',
+      icon: 'i-lucide-trash-2',
+      disabled: !guide || locked
+    },
+    {
+      id: 'guide-clear-all',
+      label: '清除本页全部参考线',
+      icon: 'i-lucide-x',
+      disabled: !hasAny,
+      dividerBefore: true
+    },
+    {
+      id: 'guide-toggle-lock',
+      label: locked ? '解锁本参考线' : '锁定本参考线',
+      icon: locked ? 'i-lucide-lock-open' : 'i-lucide-lock',
+      disabled: !guide,
+      dividerBefore: true
+    }
+  ];
+}
+
+function buildNodeItems(): ContextMenuItem[] {
+  const selection = useSelectionStore();
+  const document = useDocumentStore();
+  const clip = useClipboardStore();
+  const ids = [...selection.selectedIds];
+  const hasSel = ids.length > 0;
+  const nodes = hasSel ? document.orderedComponents.filter(n => selection.isSelected(n.id)) : [];
+  const allLocked = nodes.length > 0 && nodes.every(n => n.locked);
+  const allHidden = nodes.length > 0 && nodes.every(n => n.hidden);
+  const canGroup = nodes.length >= 2;
+  const canUngroup = nodes.some(n => Boolean(n.groupId));
+  const canAlign = nodes.length >= 2;
+  const canDistribute = nodes.length >= 3;
+  const clipEmpty = !clip.hasContent;
+
+  const alignChildren: ContextMenuItem[] = [
+    { id: 'align-left', label: '左对齐', chord: chordOf('align-left'), disabled: !canAlign },
+    { id: 'align-right', label: '右对齐', chord: chordOf('align-right'), disabled: !canAlign },
+    { id: 'align-top', label: '顶对齐', chord: chordOf('align-top'), disabled: !canAlign },
+    { id: 'align-bottom', label: '底对齐', chord: chordOf('align-bottom'), disabled: !canAlign },
+    { id: 'align-hcenter', label: '水平居中', chord: chordOf('align-hcenter'), disabled: !canAlign },
+    { id: 'align-vcenter', label: '垂直居中', chord: chordOf('align-vcenter'), disabled: !canAlign }
+  ];
+
+  return [
+    {
+      id: 'bring-front',
+      label: '置于顶层',
+      icon: 'i-lucide-chevrons-up',
+      chord: 'Shift+Ctrl+↑',
+      disabled: !hasSel
+    },
+    {
+      id: 'bring-forward',
+      label: '上移一层',
+      icon: 'i-lucide-chevron-up',
+      disabled: !hasSel
+    },
+    {
+      id: 'send-backward',
+      label: '下移一层',
+      icon: 'i-lucide-chevron-down',
+      disabled: !hasSel
+    },
+    {
+      id: 'send-back',
+      label: '置于底层',
+      icon: 'i-lucide-chevrons-down',
+      chord: 'Shift+Ctrl+↓',
+      disabled: !hasSel
+    },
+    {
+      id: 'group',
+      label: '组合',
+      icon: 'i-lucide-group',
+      chord: chordOf('group'),
+      disabled: !canGroup,
+      dividerBefore: true
+    },
+    {
+      id: 'ungroup',
+      label: '打散',
+      icon: 'i-lucide-ungroup',
+      chord: chordOf('ungroup'),
+      disabled: !canUngroup
+    },
+    {
+      id: 'align-menu',
+      label: '对齐',
+      icon: 'i-lucide-align-horizontal-space-around',
+      disabled: !canAlign,
+      dividerBefore: true,
+      children: alignChildren
+    },
+    {
+      id: 'distribute-h',
+      label: '水平分布',
+      icon: 'i-lucide-align-horizontal-distribute-center',
+      chord: chordOf('distribute-h'),
+      disabled: !canDistribute
+    },
+    {
+      id: 'distribute-v',
+      label: '垂直分布',
+      icon: 'i-lucide-align-vertical-distribute-center',
+      chord: chordOf('distribute-v'),
+      disabled: !canDistribute
+    },
+    {
+      id: 'copy',
+      label: '复制',
+      icon: 'i-lucide-copy',
+      chord: chordOf('copy'),
+      disabled: !hasSel,
+      dividerBefore: true
+    },
+    {
+      id: 'cut',
+      label: '剪切',
+      icon: 'i-lucide-scissors',
+      chord: chordOf('cut'),
+      disabled: !hasSel
+    },
+    {
+      id: 'paste',
+      label: '粘贴',
+      icon: 'i-lucide-clipboard-paste',
+      chord: chordOf('paste'),
+      disabled: clipEmpty
+    },
+    {
+      id: 'duplicate',
+      label: '创建副本',
+      icon: 'i-lucide-copy-plus',
+      chord: chordOf('duplicate'),
+      disabled: !hasSel
+    },
+    {
+      id: 'delete',
+      label: '删除',
+      icon: 'i-lucide-trash-2',
+      chord: chordOf('delete'),
+      disabled: !hasSel,
+      dividerBefore: true
+    },
+    {
+      id: 'lock',
+      label: allLocked ? '解锁' : '锁定',
+      icon: allLocked ? 'i-lucide-lock-open' : 'i-lucide-lock',
+      chord: chordOf('lock'),
+      disabled: !hasSel,
+      dividerBefore: true
+    },
+    {
+      id: 'hide',
+      label: allHidden ? '显示' : '隐藏',
+      icon: allHidden ? 'i-lucide-eye' : 'i-lucide-eye-off',
+      chord: chordOf('hide'),
+      disabled: !hasSel
+    }
+  ];
+}
+
+export function useContextMenu() {
+  const open = computed(() => state.value.open);
+  const kind = computed(() => state.value.kind);
+  const screenX = computed(() => state.value.screenX);
+  const screenY = computed(() => state.value.screenY);
+  const worldX = computed(() => state.value.worldX);
+  const worldY = computed(() => state.value.worldY);
+  const guideId = computed(() => state.value.guideId);
+
+  const items = computed(() => {
+    if (!state.value.open) return [] as ContextMenuItem[];
+    return buildContextMenuItems(state.value.kind, state.value.guideId);
+  });
+
+  /** 空白菜单粘贴锚点；外点关闭会清掉，点菜单项粘贴可保留一帧供 takePasteAnchor 消费 */
+  let stickyAnchor: { x: number; y: number; fromEmpty: boolean } | null = null;
+
+  function openAt(input: {
+    kind: ContextMenuKind;
+    screenX: number;
+    screenY: number;
+    worldX: number;
+    worldY: number;
+    guideId?: string | null;
+  }) {
+    stickyAnchor = {
+      x: input.worldX,
+      y: input.worldY,
+      fromEmpty: input.kind === 'empty'
+    };
+    state.value = {
+      open: true,
+      kind: input.kind,
+      screenX: input.screenX,
+      screenY: input.screenY,
+      worldX: input.worldX,
+      worldY: input.worldY,
+      guideId: input.guideId ?? null
+    };
+  }
+
+  function close(options?: { keepEmptyAnchor?: boolean }) {
+    if (!state.value.open) return;
+    state.value = { ...state.value, open: false };
+    if (!options?.keepEmptyAnchor && stickyAnchor?.fromEmpty) {
+      stickyAnchor = null;
+    }
+  }
+
+  /**
+   * 取粘贴世界锚点。
+   * - here：始终用上次右键世界坐标
+   * - default：仅空白菜单触发的粘贴用锚点，否则 null（走 +10 偏移）
+   */
+  function takePasteAnchor(mode: 'default' | 'here'): { x: number; y: number } | null {
+    if (!stickyAnchor) return null;
+    if (mode === 'here') {
+      const point = { x: stickyAnchor.x, y: stickyAnchor.y };
+      stickyAnchor = null;
+      return point;
+    }
+    if (stickyAnchor.fromEmpty) {
+      const point = { x: stickyAnchor.x, y: stickyAnchor.y };
+      stickyAnchor = null;
+      return point;
+    }
+    return null;
+  }
+
+  return {
+    open,
+    kind,
+    screenX,
+    screenY,
+    worldX,
+    worldY,
+    guideId,
+    items,
+    openAt,
+    close,
+    takePasteAnchor
+  };
+}

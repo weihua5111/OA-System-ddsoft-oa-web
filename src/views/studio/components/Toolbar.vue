@@ -11,7 +11,7 @@
  *   3. 这里没有形态切换（2026-09-17 移除）：设计 / 原型 / 白板是融合的同一个工具。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { ThemeMode } from '../route';
 import {
   SHAPE_ICONS,
@@ -29,7 +29,7 @@ import PageSwitcher from './PageSwitcher.vue';
 import ZoomControl from './ZoomControl.vue';
 
 const props = defineProps<{
-  /** 文档名。未落库时由外壳传入占位名 */
+  /** 项目名。未落库时由外壳传入占位名 */
   docName: string;
   /** 主题偏好 */
   theme: ThemeMode;
@@ -44,6 +44,8 @@ const emit = defineEmits<{
   (e: 'update:theme', value: ThemeMode): void;
   (e: 'toggleLeftPanel'): void;
   (e: 'toggleRightPanel'): void;
+  /** 双击改名提交；外壳负责落库 */
+  (e: 'rename', name: string): void;
 }>();
 
 // 组件名必须多词：单字名在 Vue Devtools 与递归组件场景下容易撞名
@@ -152,17 +154,61 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', onPanelMenuMouseDown);
 });
+
+// ============================================================
+// 项目名双击改名（与左栏画布/页面 rename 同交互）
+// 20260918-chenweihua
+// ============================================================
+
+const renaming = ref(false);
+const editName = ref('');
+const renameInputRef = ref<HTMLInputElement | null>(null);
+
+function startRename() {
+  editName.value = props.docName;
+  renaming.value = true;
+  nextTick(() => {
+    renameInputRef.value?.focus();
+    renameInputRef.value?.select();
+  }).catch(() => undefined);
+}
+
+function commitRename() {
+  if (!renaming.value) return;
+  renaming.value = false;
+  const next = editName.value.trim();
+  if (!next || next === props.docName) return;
+  emit('rename', next);
+}
+
+function cancelRename() {
+  renaming.value = false;
+}
 </script>
 
 <template>
   <header class="studio-topbar">
     <div class="studio-topbar__left">
       <!-- 编辑器是全屏页，没有浏览器的「返回」可用，必须自带出口 -->
-      <button type="button" class="studio-icon-btn" title="返回文档列表" @click="emit('back')">
+      <button type="button" class="studio-icon-btn" title="返回项目列表" @click="emit('back')">
         <span class="i-lucide-arrow-left" />
       </button>
       <span class="studio-logo i-lucide-pen-tool" />
-      <span class="studio-file-name">{{ docName }}</span>
+      <input
+        v-if="renaming"
+        ref="renameInputRef"
+        v-model="editName"
+        class="studio-file-name studio-file-name--edit"
+        type="text"
+        maxlength="120"
+        aria-label="项目名称"
+        @keydown.enter.prevent="commitRename"
+        @keydown.esc.prevent="cancelRename"
+        @blur="commitRename"
+      />
+      <button v-else type="button" class="studio-file-name" :title="`${docName}（双击重命名）`" @dblclick="startRename">
+        {{ docName }}
+      </button>
       <!-- Q3：只读当前页名；切页在左栏结构导航器 -->
       <PageSwitcher />
     </div>

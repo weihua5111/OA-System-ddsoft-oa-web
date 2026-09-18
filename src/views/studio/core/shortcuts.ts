@@ -70,6 +70,42 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: 'Delete'
   },
+  {
+    id: 'copy',
+    label: '复制',
+    group: 'edit',
+    codes: ['KeyC'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+C'
+  },
+  {
+    id: 'cut',
+    label: '剪切',
+    group: 'edit',
+    codes: ['KeyX'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+X'
+  },
+  {
+    id: 'paste',
+    label: '粘贴',
+    group: 'edit',
+    codes: ['KeyV'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+V'
+  },
+  {
+    id: 'duplicate',
+    label: '创建副本',
+    group: 'edit',
+    codes: ['KeyD'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+D'
+  },
   { id: 'group', label: '编组', group: 'edit', codes: ['KeyG'], ctrlOrMeta: true, when: 'canvas', chord: 'Ctrl+G' },
   {
     id: 'ungroup',

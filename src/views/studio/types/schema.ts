@@ -219,7 +219,8 @@ export interface Guide {
 }
 
 /**
- * 画布（文档 17 方案 B）：一份文档内可多份；持有逻辑尺寸与默认背景。
+ * 画布（文档 17 方案 B）：属某一项目；项目内可多份；持有逻辑尺寸与默认背景。
+ * 持久层另有 projectId；内存树挂在 StudioDocument.canvases。
  * 20260918-chenweihua
  */
 export interface StudioCanvas {
@@ -230,7 +231,7 @@ export interface StudioCanvas {
   folderId: string | null;
   width: number;
   height: number;
-  /** null = 继承文档背景 */
+  /** null = 继承项目背景 */
   background: CanvasBackground | null;
   /** 非 null = 已进回收站 */
   deletedAt: number | null;
@@ -248,8 +249,9 @@ export interface StudioFolder {
 }
 
 export interface StudioPage {
+  /** 页面独立 id（与画布 id / 项目 id 均不共用） */
   id: string;
-  /** 归属画布；旧数据升格时由 ensureDocumentCanvasTree 补齐 */
+  /** 必填：归属画布；页不能悬空（文档 17：页挂在画布下） */
   canvasId: string;
   name: string;
   /** 同画布内排序 */
@@ -264,19 +266,26 @@ export interface StudioPage {
   guides?: Guide[];
 }
 
+/**
+ * 编辑器内存模型 = **一个项目**（路由 `/studio/editor/:projectId` 的整棵树）。
+ * 类型名历史叫 Document，产品/UI 一律称「项目」；勿与「页面」混淆。
+ * 从属：项目 → 画布（projectId）→ 页面（canvasId）；见 docs/Studio 从属关系说明。
+ * 20260918-chenweihua
+ */
 export interface StudioDocument {
+  /** 项目 id（= 路由 projectId / studio_project.id） */
   id: string;
   /** 业务编号，唯一，形如 ST202609160001 */
   docNo: string;
   name: string;
   mode: StudioMode;
-  /** 文档级兜底尺寸：新建画布默认值 */
+  /** 项目级兜底尺寸：新建画布默认值 */
   width: number;
   height: number;
   background: CanvasBackground;
-  /** 方案 B：画布树；页面挂在各画布下 */
+  /** 本项目下全部画布；页面挂在各画布下 */
   canvases: StudioCanvas[];
-  /** 画布文件夹（文档 17 C9）；一层 */
+  /** 画布文件夹（文档 17 C9）；一层，属本项目 */
   folders: StudioFolder[];
   currentCanvasId: string;
   /**

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua
- * Studio 首页：文档列表（新建 / 收藏 / 搜索 / 删除）
+ * Studio 首页：项目列表（新建 / 收藏 / 搜索 / 删除）。
+ * 20260918-chenweihua: 对外口径统一称「项目」（非「文档」）；一张卡片 = 一个项目。
+ * 打开编辑器：`/studio/editor/:projectId`，该实例内全部画布/页面均属此项目。
  *
  * 依赖：./repository（数据读写）、./core/message（失败文案收敛）、./route.ts（路径常量）、
  *       ./stores/prefs.ts（主题）、./styles/studio.css
@@ -13,7 +15,7 @@
  *   2. 搜索走服务端模糊匹配（后端 like project_name），因此必须防抖，
  *      否则每敲一个字符就是一次请求。
  *   3. 失败必须显示出来。后端表未建 / 未登录 / 网络异常时若只留一张空白页，
- *      现场无法区分「没有文档」与「接口挂了」—— 这两种情况的处置完全不同。
+ *      现场无法区分「没有项目」与「接口挂了」—— 这两种情况的处置完全不同。
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -63,7 +65,7 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 const isEmpty = computed(() => !loading.value && !errorText.value && records.value.length === 0);
-/** 是否处于筛选态，用于区分「一个文档都没有」与「筛选后为空」两种空列表文案 */
+/** 是否处于筛选态，用于区分「一个项目都没有」与「筛选后为空」两种空列表文案 */
 const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
 
 // ============================================================
@@ -92,7 +94,7 @@ async function load() {
   } catch (error) {
     records.value = [];
     total.value = 0;
-    errorText.value = toMessage(error, '加载文档列表失败');
+    errorText.value = toMessage(error, '加载项目列表失败');
   } finally {
     loading.value = false;
   }
@@ -148,7 +150,7 @@ async function submitCreate() {
     // 直接进入编辑器：新建之后必然要继续编辑，让用户再点一次卡片是多余的一步
     router.push(studioEditorPath(newId));
   } catch (error) {
-    errorText.value = toMessage(error, '新建文档失败');
+    errorText.value = toMessage(error, '新建项目失败');
   } finally {
     submitting.value = false;
   }
@@ -186,7 +188,7 @@ async function confirmDelete(record: StudioProjectRecord) {
     // 本地移除只能改「总数-1」，拿不到其余变化，容易和下次刷新对不上
     load();
   } catch (error) {
-    errorText.value = toMessage(error, '删除文档失败');
+    errorText.value = toMessage(error, '删除项目失败');
   }
 }
 
@@ -224,7 +226,7 @@ onBeforeUnmount(() => {
       <div class="studio-home__filters">
         <label class="studio-home__search">
           <span class="i-lucide-search" />
-          <input v-model="keyword" type="search" placeholder="搜索文档名称" @input="handleKeywordInput" />
+          <input v-model="keyword" type="search" placeholder="搜索项目名称" @input="handleKeywordInput" />
         </label>
 
         <button class="studio-text-btn" :class="{ 'is-active': starredOnly }" type="button" @click="toggleStarredOnly">
@@ -234,12 +236,12 @@ onBeforeUnmount(() => {
 
       <button v-if="!creating" class="studio-text-btn is-primary" type="button" @click="openCreateForm">
         <span class="i-lucide-plus" />
-        新建文档
+        新建项目
       </button>
     </header>
 
     <form v-if="creating" class="studio-home__create" @submit.prevent="submitCreate">
-      <input v-model="newName" class="studio-home__create-name" type="text" placeholder="文档名称" />
+      <input v-model="newName" class="studio-home__create-name" type="text" placeholder="项目名称" />
       <button class="studio-text-btn is-primary" type="submit" :disabled="submitting || !newName.trim()">
         {{ submitting ? '创建中…' : '创建' }}
       </button>
@@ -255,7 +257,7 @@ onBeforeUnmount(() => {
       <p v-if="loading" class="studio-home__hint">加载中…</p>
 
       <p v-else-if="isEmpty" class="studio-home__hint">
-        {{ filtered ? '没有符合条件的文档' : '还没有文档，点右上角新建一个' }}
+        {{ filtered ? '没有符合条件的项目' : '还没有项目，点右上角新建一个' }}
       </p>
 
       <ul v-else class="studio-home__grid">
@@ -299,7 +301,7 @@ onBeforeUnmount(() => {
     </div>
 
     <footer class="studio-home__pager">
-      <span>共 {{ total }} 个文档 · 按最近更新排序</span>
+      <span>共 {{ total }} 个项目 · 按最近更新排序</span>
       <span class="studio-home__pager-actions">
         <button class="studio-text-btn" type="button" :disabled="pageNum <= 1" @click="goPrevPage">上一页</button>
         <span class="studio-home__pager-index">{{ pageNum }} / {{ pageCount }}</span>

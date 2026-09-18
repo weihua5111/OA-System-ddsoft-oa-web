@@ -19,6 +19,7 @@
 .studio-cheat-sheet,
 .studio-cmd-palette,
 .studio-help-menu__panel,
+.studio-context-menu,
 .studio-status-pop {
   /* ===== 尺寸令牌（文档 06 §4.2）===== */
   --studio-topbar-h: 48px;
@@ -90,6 +91,7 @@
 .studio-cheat-sheet[data-theme='dark'],
 .studio-cmd-palette[data-theme='dark'],
 .studio-help-menu__panel[data-theme='dark'],
+.studio-context-menu[data-theme='dark'],
 .studio-status-pop[data-theme='dark'] {
   --st-bg: #2c2c2c;
   --st-bg-canvas: #1e1e1e;
@@ -161,10 +163,28 @@
 
 .studio-file-name {
   overflow: hidden;
+  max-width: 240px;
   font-size: var(--st-font-size-md);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--st-text);
+  cursor: default;
+  background: transparent;
+  border: 0;
+  padding: 0 4px;
+  height: 28px;
+  text-align: left;
+}
+
+.studio-file-name--edit {
+  width: 180px;
+  max-width: 240px;
+  cursor: text;
+  border: 1px solid var(--st-accent);
+  border-radius: var(--studio-radius-sm);
+  background: var(--st-bg);
+  padding: 0 6px;
 }
 
 .studio-seg {
@@ -1107,6 +1127,98 @@ textarea.studio-input,
   background: var(--st-border);
 }
 
+/**
+ * 画布右键菜单（文档 18 / U9）
+ * 20260918-chenweihua
+ */
+.studio-context-menu {
+  position: fixed;
+  z-index: 14000;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--st-border);
+  border-radius: 10px;
+  background: var(--st-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  outline: none;
+}
+
+.studio-context-menu__row {
+  position: relative;
+}
+
+.studio-context-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  color: var(--st-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--st-font-size-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-context-menu__item:hover:not(:disabled),
+.studio-context-menu__item:focus-visible:not(:disabled) {
+  background: var(--st-bg-hover);
+}
+
+.studio-context-menu__item:disabled {
+  color: var(--st-text-3);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.studio-context-menu__icon {
+  flex: none;
+  width: 16px;
+  font-size: 16px;
+  color: inherit;
+}
+
+.studio-context-menu__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.studio-context-menu__chord {
+  flex: none;
+  margin-left: 16px;
+  color: var(--st-text-3);
+  font-size: var(--st-font-size-xs);
+}
+
+.studio-context-menu__chevron {
+  flex: none;
+  font-size: 14px;
+  color: var(--st-text-3);
+}
+
+.studio-context-menu__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--st-border);
+}
+
+.studio-context-menu__sub {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 4px);
+  z-index: 1;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--st-border);
+  border-radius: 10px;
+  background: var(--st-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
 .studio-statusbar__help {
   display: inline-flex;
   flex: none;
@@ -1133,7 +1245,7 @@ textarea.studio-input,
 }
 
 /* ============================================================
-   文档列表（首页）
+   项目列表（首页）
    ============================================================ */
 
 .studio-home {

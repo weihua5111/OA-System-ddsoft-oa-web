@@ -328,6 +328,16 @@ describe('stores/document', () => {
     expect(store.currentPage?.id).toBe(second.id);
   });
 
+  it('renameProject changes project name; empty or same name returns false', () => {
+    const store = useDocumentStore();
+    const page = createPage('page-1');
+    store.load({ document: makeDocument([page], page.id), projectRevision: 1 });
+    expect(store.renameProject('New Project')).toBe(true);
+    expect(store.doc?.name).toBe('New Project');
+    expect(store.renameProject('New Project')).toBe(false);
+    expect(store.renameProject('   ')).toBe(false);
+  });
+
   it('addPage 追加页面并写入 revision；同 id 不重复', () => {
     const store = useDocumentStore();
     const first = createPage('页面 1');

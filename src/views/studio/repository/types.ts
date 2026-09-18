@@ -41,9 +41,13 @@ export interface StudioProjectRecord {
 
 /** 页面记录（对应 `studio_page`） */
 export interface StudioPageRecord {
+  /** 页面独立 id（与画布 / 项目 id 不共用） */
   id: string;
   projectId: string;
-  /** 归属画布；旧库/旧接口可能缺省 */
+  /**
+   * 归属画布（页→画布从属）。
+   * 本地仓储读写保证非空；旧库/HTTP 迁移期可能缺省，装载时由 mapper 挂到活跃画布。
+   */
   canvasId?: string | null;
   pageName: string;
   sortOrder: number;
@@ -130,11 +134,11 @@ export interface StudioProjectUpdate {
   canvasHeight?: number;
 }
 
-/** 新建页面入参（`sortOrder` 由服务端分配，不要传） */
+/** 新建页面入参（`sortOrder` 由服务端/本地分配，不要传） */
 export interface StudioPageCreate {
   projectId: string;
   pageName: string;
-  /** 归属画布；缺省时后端可不填（迁移期） */
+  /** 归属画布；本地仓储必填，缺省拒绝新建 */
   canvasId?: string;
   width?: number;
   height?: number;
@@ -189,6 +193,7 @@ export interface StudioPageSave {
   height?: number;
   background?: string;
   content?: string;
+  /** 改挂画布时必填有效 canvasId；本地仓储拒绝空串与跨项目 */
   canvasId?: string;
 }
 
@@ -201,13 +206,11 @@ export interface StudioPageOrderItem {
 /**
  * Studio 仓储接口
  *
- * 20260916-chenweihua: 只走后端（R3 决策），因此只有一个实现 `HttpStudioRepository`。
- * 仍然抽接口，是因为编辑器核心算法（布局 / 布尔 / 参考线）要能在单测里跑，
- * 不能每次都依赖后端；将来若要加「本地草稿兜底」，加一个实现即可，业务代码不动。
+ * 20260916-chenweihua: 抽接口便于单测与本地/远端切换。
+ * 20260918-chenweihua: 默认走 `localStudioRepository`（localStorage）；HTTP 实现保留，
+ * 后台统一接入时改 `repository/index.ts` 一行即可。
  *
- * 当前只覆盖 M3 要打通的「项目 + 页面」链路（首屏列表与编辑器保存循环都只用到这两块）。
- * 组件 / 组件集 / 变量 / 版本 / 评论 / 素材的读写，在后端接口已被前端真正消费的里程碑（M5/M10/M11）
- * 接入时再补 —— 提前写出来只会成为没有调用方的死代码。
+ * 当前覆盖项目 / 页面 / 画布 / 文件夹链路。
  */
 export interface StudioRepository {
   // ---------- 项目 ----------

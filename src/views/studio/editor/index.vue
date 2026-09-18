@@ -27,12 +27,14 @@ import PanelRight from '../components/PanelRight.vue';
 import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
 import CommandPalette from '../components/CommandPalette.vue';
+import ContextMenu from '../components/ContextMenu.vue';
 import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import {
+  useClipboardStore,
   useDocumentStore,
   useGuidesStore,
   usePrefsStore,
@@ -48,9 +50,11 @@ import { useDocumentSession } from '../composables/useDocumentSession';
 import { useHistoryActions } from '../composables/useHistoryActions';
 import { useShortcuts } from '../composables/useShortcuts';
 import type { ShortcutHandler } from '../composables/useShortcuts';
+import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
+import { PASTE_OFFSET, offsetNodes, pasteDelta, remapClipboardNodes, serializeSelection } from '../core/clipboard';
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
@@ -70,6 +74,8 @@ const tool = useToolStore();
 // 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
 const document = useDocumentStore();
 const guidesStore = useGuidesStore();
+const clipboard = useClipboardStore();
+const contextMenu = useContextMenu();
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
 
@@ -83,7 +89,7 @@ const projectId = computed(() => {
 });
 
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
-const { loading, errorText, autosave, docName, pageLabel, reload } = useDocumentSession(projectId);
+const { loading, errorText, autosave, docName, pageLabel, renameProject, reload } = useDocumentSession(projectId);
 const { saving } = autosave;
 const historyActions = useHistoryActions();
 
@@ -167,6 +173,58 @@ function onDeleteSelected() {
   if (ids.length === 0) return;
   document.removeComponents(ids);
   selection.clear();
+}
+
+/**
+ * 复制选中到进程内剪贴板（不改选中、不进历史）。
+ * 20260918-chenweihua
+ */
+function onCopySelected() {
+  const payload = serializeSelection(selectedNodes.value);
+  if (!payload) return;
+  clipboard.setPayload(payload);
+}
+
+/**
+ * 剪切：写入剪贴板后删除；删除进撤销。
+ * 20260918-chenweihua
+ */
+function onCutSelected() {
+  const nodes = selectedNodes.value;
+  if (nodes.length === 0) return;
+  const payload = serializeSelection(nodes);
+  if (!payload) return;
+  clipboard.setPayload(payload);
+  const ids = nodes.map(n => n.id);
+  document.removeComponents(ids);
+  selection.clear();
+}
+
+/**
+ * 粘贴：重映射 id，按锚点或默认偏移落点，选中新节点。
+ * 20260918-chenweihua
+ */
+function onPaste(mode: 'default' | 'here' = 'default') {
+  const source = clipboard.payload;
+  if (!source || source.nodes.length === 0) return;
+  const anchor = contextMenu.takePasteAnchor(mode);
+  const delta = pasteDelta(source.bounds, anchor);
+  const nodes = offsetNodes(remapClipboardNodes(source.nodes), delta.dx, delta.dy);
+  document.addComponents(nodes, mode === 'here' ? '粘贴到此处' : '粘贴');
+  selection.set(nodes.map(n => n.id));
+}
+
+/**
+ * 创建副本：等价复制 + 偏移粘贴，保持选中新节点。
+ * 20260918-chenweihua
+ */
+function onDuplicateSelected() {
+  const payload = serializeSelection(selectedNodes.value);
+  if (!payload) return;
+  clipboard.setPayload(payload);
+  const nodes = offsetNodes(remapClipboardNodes(payload.nodes), PASTE_OFFSET, PASTE_OFFSET);
+  document.addComponents(nodes, '创建副本');
+  selection.set(nodes.map(n => n.id));
 }
 
 // ============================================================
@@ -318,6 +376,21 @@ function runEditCommand(id: string): boolean {
     case 'delete':
       onDeleteSelected();
       return true;
+    case 'copy':
+      onCopySelected();
+      return true;
+    case 'cut':
+      onCutSelected();
+      return true;
+    case 'paste':
+      onPaste('default');
+      return true;
+    case 'paste-here':
+      onPaste('here');
+      return true;
+    case 'duplicate':
+      onDuplicateSelected();
+      return true;
     case 'group':
       document.groupSelected(selectedIds());
       return true;
@@ -330,6 +403,19 @@ function runEditCommand(id: string): boolean {
     case 'hide':
       document.setHidden(selectedIds(), !allHidden.value);
       return true;
+    case 'guide-delete': {
+      const gid = contextMenu.guideId.value;
+      if (gid) guidesStore.removeById(gid);
+      return true;
+    }
+    case 'guide-clear-all':
+      guidesStore.clearAll();
+      return true;
+    case 'guide-toggle-lock': {
+      const gid = contextMenu.guideId.value;
+      if (gid) guidesStore.toggleLocked(gid);
+      return true;
+    }
     default:
       return false;
   }
@@ -488,6 +574,10 @@ useShortcuts({
     redo: onShortcut,
     'redo-y': onShortcut,
     delete: onShortcut,
+    copy: onShortcut,
+    cut: onShortcut,
+    paste: onShortcut,
+    duplicate: onShortcut,
     group: onShortcut,
     ungroup: onShortcut,
     lock: onShortcut,
@@ -512,6 +602,11 @@ useShortcuts({
   beforeMatch: event => {
     // 面板打开时 Esc 只关面板，不走清选中
     if (event.code === 'Escape') {
+      if (contextMenu.open.value) {
+        contextMenu.close();
+        event.preventDefault();
+        return true;
+      }
       if (ui.commandPaletteOpen) {
         ui.setCommandPaletteOpen(false);
         event.preventDefault();
@@ -529,7 +624,9 @@ useShortcuts({
       }
     }
     // 浮层打开时吞掉其它快捷键，交给面板自己处理
-    if (ui.commandPaletteOpen || ui.shortcutSheetOpen || ui.helpMenuOpen) return true;
+    if (ui.commandPaletteOpen || ui.shortcutSheetOpen || ui.helpMenuOpen || contextMenu.open.value) {
+      return true;
+    }
     return handleNudgeKey(event);
   }
 });
@@ -569,6 +666,7 @@ function backToHome() {
       :right-visible="!rightCollapsed"
       @update:theme="prefs.setTheme($event)"
       @back="backToHome"
+      @rename="name => renameProject(name).catch(() => undefined)"
       @toggle-left-panel="ui.toggleLeftCollapse()"
       @toggle-right-panel="ui.toggleRightCollapse()"
     />
@@ -625,6 +723,7 @@ function backToHome() {
     </footer>
 
     <CommandPalette @run="runCommand" />
+    <ContextMenu @run="runCommand" />
     <ShortcutCheatSheet />
   </div>
 </template>

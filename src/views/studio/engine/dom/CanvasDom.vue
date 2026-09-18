@@ -38,6 +38,7 @@ import type { DragPayload } from '../../composables/useBatchDrag';
 import { useSnapEngine } from '../../composables/useSnapEngine';
 import { useMeasureHover } from '../../composables/useMeasureHover';
 import { useMarquee } from '../../composables/useMarquee';
+import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
 import { boxRect, quantizeBoxForDom, quantizeResizeForDom, rectContainsPoint } from '../../core/geometry';
@@ -68,6 +69,7 @@ const prefs = usePrefsStore();
 const transient = useTransientStore();
 const tool = useToolStore();
 const guidesStore = useGuidesStore();
+const contextMenu = useContextMenu();
 
 const viewportEl = ref<HTMLElement | null>(null);
 const overlayRef = ref<InstanceType<typeof OverlayCanvas> | null>(null);
@@ -553,6 +555,76 @@ function hitTopNode(world: Point): ComponentSchema | null {
   return null;
 }
 
+/**
+ * 右键命中：含锁定（可解锁）、不含隐藏。
+ * 20260918-chenweihua
+ */
+function hitTopNodeForMenu(world: Point): ComponentSchema | null {
+  const nodes = document.orderedComponents;
+  for (let i = nodes.length - 1; i >= 0; i -= 1) {
+    const node = nodes[i];
+    if (!node.hidden && rectContainsPoint(boxRect(node), world)) return node;
+  }
+  return null;
+}
+
+/**
+ * 画布右键：节点 / 空白 / 参考线 → 开菜单；拦浏览器默认菜单。
+ * 20260918-chenweihua
+ */
+function onContextMenu(event: MouseEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+  const el = viewportEl.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+
+  if (prefs.prefs.guidesVisible) {
+    const threshold = GUIDE_HIT_SCREEN / viewport.view.zoom;
+    const hitId = hitTestGuide(guidesStore.pageGuides, world, threshold);
+    if (hitId) {
+      guidesStore.select([hitId]);
+      selection.clear();
+      contextMenu.openAt({
+        kind: 'guide',
+        screenX: event.clientX,
+        screenY: event.clientY,
+        worldX: world.x,
+        worldY: world.y,
+        guideId: hitId
+      });
+      return;
+    }
+  }
+
+  const hit = hitTopNodeForMenu(world);
+  if (hit) {
+    if (!selection.isSelected(hit.id)) {
+      selection.select(hit.id);
+    }
+    guidesStore.clearSelection();
+    contextMenu.openAt({
+      kind: 'node',
+      screenX: event.clientX,
+      screenY: event.clientY,
+      worldX: world.x,
+      worldY: world.y
+    });
+    return;
+  }
+
+  selection.clear();
+  guidesStore.clearSelection();
+  contextMenu.openAt({
+    kind: 'empty',
+    screenX: event.clientX,
+    screenY: event.clientY,
+    worldX: world.x,
+    worldY: world.y
+  });
+}
+
 // ============================================================
 // 工具行为（从 miro-whiteboard 迁移的 13 工具，2026-09-17）
 // ============================================================
@@ -887,7 +959,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="viewportEl" class="studio-viewport" @pointerdown="onPointerDown" @pointerup="onPointerUp">
+  <div
+    ref="viewportEl"
+    class="studio-viewport"
+    @pointerdown="onPointerDown"
+    @pointerup="onPointerUp"
+    @contextmenu="onContextMenu"
+  >
     <div class="studio-world" :style="worldStyle">
       <!-- 背景层必须排在节点之前：它属于画布内容，要随缩放平移与节点严格同步 -->
       <CanvasBackground

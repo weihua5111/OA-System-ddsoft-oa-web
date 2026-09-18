@@ -157,6 +157,32 @@ describe('toDocument', () => {
     expect(doc.pages[0].canvasId).toBe('cv1');
   });
 
+  it('页指向未加载画布（如回收站）时不并入活跃画布', () => {
+    const canvases = [
+      {
+        id: 'cv-live',
+        projectId: 'p1',
+        canvasName: '活跃',
+        sortOrder: 0,
+        folderId: null,
+        width: 1440,
+        height: 900,
+        background: null,
+        deletedAt: null,
+        revision: 0,
+        createBy: '1',
+        createTime: '2026-09-18T10:00:00Z',
+        updateBy: '1',
+        updateTime: '2026-09-18T10:00:00Z'
+      }
+    ];
+    const livePage = makePageRecord({ id: 'pg-live', canvasId: 'cv-live', pageName: '活页' });
+    const trashPage = makePageRecord({ id: 'pg-trash', canvasId: 'cv-trash', pageName: '回收站页' });
+    const doc = toDocument(makeProject({ id: 'p1' }), [livePage, trashPage], canvases);
+    expect(doc.pages.map(p => p.id)).toEqual(['pg-live']);
+    expect(doc.canvases[0].pages.map(p => p.id)).toEqual(['pg-live']);
+  });
+
   it('projectType 为 proto 时落到 design 模式（原型是设计下的页签，不是独立模式）', () => {
     expect(toDocument(makeProject({ projectType: 'proto' }), []).mode).toBe('design');
     expect(toDocument(makeProject({ projectType: 'design' }), []).mode).toBe('design');
