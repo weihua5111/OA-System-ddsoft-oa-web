@@ -22,10 +22,16 @@ import { defineStore } from 'pinia';
 import type { LeftPanelTab } from '../route';
 
 export const useUiStore = defineStore('studio-ui', () => {
-  // 默认停在素材页签：进入编辑器后第一件事通常是往画布上放东西
-  const leftTab = ref<LeftPanelTab>('materials');
+  // 默认停在结构导航：画布列表是文档骨架入口（文档 17）；素材仍一键可达
+  const leftTab = ref<LeftPanelTab>('structure');
   const leftCollapsed = ref(false);
   const rightCollapsed = ref(false);
+  /** 命令面板（Ctrl+K） */
+  const commandPaletteOpen = ref(false);
+  /** 快捷键总览（? / 帮助菜单） */
+  const shortcutSheetOpen = ref(false);
+  /** 底栏帮助菜单（问号） */
+  const helpMenuOpen = ref(false);
 
   function setLeftTab(value: LeftPanelTab) {
     leftTab.value = value;
@@ -39,12 +45,39 @@ export const useUiStore = defineStore('studio-ui', () => {
     rightCollapsed.value = !rightCollapsed.value;
   }
 
+  function setCommandPaletteOpen(open: boolean) {
+    commandPaletteOpen.value = open;
+    if (open) {
+      shortcutSheetOpen.value = false;
+      helpMenuOpen.value = false;
+    }
+  }
+
+  function setShortcutSheetOpen(open: boolean) {
+    shortcutSheetOpen.value = open;
+    if (open) {
+      commandPaletteOpen.value = false;
+      helpMenuOpen.value = false;
+    }
+  }
+
+  function setHelpMenuOpen(open: boolean) {
+    helpMenuOpen.value = open;
+    if (open) commandPaletteOpen.value = false;
+  }
+
   return {
     leftTab,
     leftCollapsed,
     rightCollapsed,
+    commandPaletteOpen,
+    shortcutSheetOpen,
+    helpMenuOpen,
     setLeftTab,
     toggleLeftCollapse,
-    toggleRightCollapse
+    toggleRightCollapse,
+    setCommandPaletteOpen,
+    setShortcutSheetOpen,
+    setHelpMenuOpen
   };
 });

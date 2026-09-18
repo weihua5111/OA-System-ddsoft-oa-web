@@ -180,14 +180,17 @@ export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
   if (gaps.length === 0) return;
   const { ctx, view, palette } = target;
 
-  ctx.strokeStyle = palette.gap;
   ctx.lineWidth = 1;
   ctx.font = `${LABEL_FONT}px ${'system-ui, sans-serif'}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   for (const mark of gaps) {
+    // 量测虚线用参考线蓝；等距实线用 gap 红（文档 16 Q4）
+    const stroke = mark.dashed ? palette.pageGuide : palette.gap;
+    ctx.strokeStyle = stroke;
     ctx.globalAlpha = mark.related ? 1 : 0.45;
+    ctx.setLineDash(mark.dashed ? [4, 3] : []);
     const head =
       mark.axis === 'x'
         ? worldToLocal({ x: mark.from, y: mark.cross }, view)
@@ -225,12 +228,13 @@ export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
     if (span >= width + TICK) {
       const centerX = (head.x + tail.x) / 2;
       const centerY = (head.y + tail.y) / 2;
-      ctx.fillStyle = palette.gap;
+      ctx.fillStyle = stroke;
       ctx.fillRect(centerX - width / 2, centerY - LABEL_FONT * 0.8, width, LABEL_FONT * 1.6);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(text, centerX, centerY);
     }
   }
+  ctx.setLineDash([]);
   ctx.globalAlpha = 1;
 }
 

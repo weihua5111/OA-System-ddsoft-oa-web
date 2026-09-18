@@ -91,9 +91,11 @@ function normalizeProject(raw: unknown): StudioProjectRecord {
 
 /** 归一化页面记录的所有数字字段 */
 function normalizePage(raw: unknown): StudioPageRecord {
-  const source = raw as StudioPageRecord;
+  const source = raw as StudioPageRecord & { canvasId?: string | number | null };
+  const canvasRaw = source.canvasId;
   return {
     ...source,
+    canvasId: canvasRaw === undefined || canvasRaw === null || canvasRaw === '' ? null : String(canvasRaw),
     sortOrder: toNumber(source.sortOrder),
     width: toNumber(source.width),
     height: toNumber(source.height),

@@ -15,7 +15,7 @@
  *      ../stores/ui.ts 与 ../stores/prefs.ts —— 它们要跨首页与编辑器存活，
  *      留在组件里会随卸载丢失（用户在编辑器里折起面板，返回首页再进来应当保持）。
  *   4. 文档数据的载入与自动保存由 ../composables/useDocumentSession.ts 编排，
- *      本文件只消费它给出的状态（loading / errorText / docName / pageLabel / canvasLabel），
+ *      本文件只消费它给出的状态（loading / errorText / docName / pageLabel），
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
  */
 
@@ -26,6 +26,11 @@ import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
 import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
+import CommandPalette from '../components/CommandPalette.vue';
+import HelpMenu from '../components/HelpMenu.vue';
+import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
+import StatusCanvasSize from '../components/StatusCanvasSize.vue';
+import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import {
   useDocumentStore,
@@ -38,9 +43,11 @@ import {
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
 import { STUDIO_HOME_PATH } from '../route';
-import { TOOL_SHORTCUTS } from '../stores/tool';
+import type { StudioToolId } from '../stores/tool';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useHistoryActions } from '../composables/useHistoryActions';
+import { useShortcuts } from '../composables/useShortcuts';
+import type { ShortcutHandler } from '../composables/useShortcuts';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
@@ -76,7 +83,7 @@ const projectId = computed(() => {
 });
 
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
-const { loading, errorText, autosave, docName, pageLabel, canvasLabel, reload } = useDocumentSession(projectId);
+const { loading, errorText, autosave, docName, pageLabel, reload } = useDocumentSession(projectId);
 const { saving } = autosave;
 const historyActions = useHistoryActions();
 
@@ -167,26 +174,6 @@ function onDeleteSelected() {
 // 对齐与分布（需求 P1-M3-10；快捷键 Alt + 字母）
 // ============================================================
 
-/** Alt + 字母 → 对齐方式。不带 Shift 的 H / V 是居中，见 CENTER_BY_CODE */
-const ALIGN_BY_CODE: Record<string, AlignMode> = {
-  KeyA: 'left',
-  KeyD: 'right',
-  KeyW: 'top',
-  KeyS: 'bottom'
-};
-
-/** Alt + H / Alt + V：把选中项在水平/竖直方向居中 */
-const CENTER_BY_CODE: Record<string, AlignMode> = {
-  KeyH: 'hcenter',
-  KeyV: 'vcenter'
-};
-
-/** Alt + Shift + H / V：等间距分布。与居中共用同一对字母，符合 Figma 的键位直觉 */
-const DISTRIBUTE_BY_CODE: Record<string, DistributeAxis> = {
-  KeyH: 'horizontal',
-  KeyV: 'vertical'
-};
-
 /** 选中项 → 排列输入。locked 一并带上，由算法决定动不动它 */
 function arrangeItems(): ArrangeItem[] {
   return selectedNodes.value.map(node => ({
@@ -249,136 +236,15 @@ function onDistribute(axis: DistributeAxis) {
 }
 
 /**
- * 把 Alt 组合键解析成一次排列动作。
- *
- * 解析与执行分开是为了让「未命中」这件事能被显式判断：
- * Alt 是系统菜单键，按错了不该被这里吞掉（吞掉会让浏览器的 Alt 菜单失效）。
- */
-function resolveArrangeKey(event: KeyboardEvent): { mode?: AlignMode; axis?: DistributeAxis } {
-  if (event.shiftKey) return { axis: DISTRIBUTE_BY_CODE[event.code] };
-  return { mode: ALIGN_BY_CODE[event.code] ?? CENTER_BY_CODE[event.code] };
-}
-
-function handleArrangeKey(event: KeyboardEvent): void {
-  const { mode, axis } = resolveArrangeKey(event);
-  if (!mode && !axis) return;
-  event.preventDefault();
-  if (mode) onAlign(mode);
-  if (axis) onDistribute(axis);
-}
-
-/** 焦点在输入类元素里、或没有选中项时，一律不拦截组合键 */
-function isTypingTarget(event: KeyboardEvent): boolean {
-  const target = event.target;
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA'].includes(target.tagName));
-}
-
-/**
- * Ctrl / Cmd 组合键分支。
- *
- * 单独拆出来是为了控制 handleKeyDown 的分支数 —— 排列键加进来后
- * 整个函数的分支复杂度会越过项目上限，拆一层比放宽门限更合理。
- */
-function handleModifierKey(event: KeyboardEvent) {
-  const ids = selectedIds();
-  if (ids.length === 0) return;
-
-  // 20260917-chenweihua: 括号键必须用 event.code 而非 event.key。
-  // 按下 Shift 时 '[' / ']' 会变成 '{' / '}'，按 event.key 比较会让 Ctrl+Shift+[ / ]（置顶置底）
-  // 静默失效 —— browser 实测排到过：普通 Ctrl+] 正常，带 Shift 的一点反应没有。
-  // event.code 表示物理按键，与 shift 状态和键盘布局都无关。
-  //
-  // 20260917: BracketRight/Left 改为面板显隐（用户需求），层级调整改走菜单。
-  if (event.code === 'BracketRight') {
-    event.preventDefault();
-    ui.toggleRightCollapse();
-    return;
-  }
-  if (event.code === 'BracketLeft') {
-    event.preventDefault();
-    ui.toggleLeftCollapse();
-    return;
-  }
-  if (event.key === 'G' || event.key === 'g') {
-    event.preventDefault();
-    if (event.shiftKey) document.ungroupSelected(ids);
-    else document.groupSelected(ids);
-    return;
-  }
-
-  if (!event.shiftKey) return;
-
-  if (event.key === 'L' || event.key === 'l') {
-    event.preventDefault();
-    document.setLocked(ids, !allLocked.value);
-    return;
-  }
-  if (event.key === 'H' || event.key === 'h') {
-    event.preventDefault();
-    document.setHidden(ids, !allHidden.value);
-  }
-}
-
-/**
- * Ctrl/Cmd + Z/Y：撤销重做。单独拆出以控制 handleKeyDown 复杂度。
- * 用 event.code，避免 Shift 把 key 变成别的字符。
- */
-function handleHistoryKey(event: KeyboardEvent): boolean {
-  if (!(event.ctrlKey || event.metaKey)) return false;
-  if (event.code === 'KeyZ') {
-    event.preventDefault();
-    if (event.shiftKey) historyActions.redo();
-    else historyActions.undo();
-    return true;
-  }
-  if (event.code === 'KeyY' && !event.shiftKey) {
-    event.preventDefault();
-    historyActions.redo();
-    return true;
-  }
-  return false;
-}
-
-/**
- * 全局快捷键。
- *
- * 挂在 window 上而不是画布上：画布未必有焦点（刚点过面板），挂在画布上会「按了没反应」。
- * 命中输入框时不拦截 —— 否则在搜索框里按 Ctrl+] 会莫名其妙改层级。
- */
-/**
- * Shift+R 标尺 / Ctrl+; 参考线。单独拆出以控制 handleKeyDown 复杂度。
- * 命中返回 true（调用方应 stop）。
- */
-function handleViewChromeKey(event: KeyboardEvent): boolean {
-  if (event.shiftKey && event.code === 'KeyR' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    prefs.updatePrefs({ rulerVisible: !prefs.prefs.rulerVisible });
-    event.preventDefault();
-    return true;
-  }
-  if ((event.ctrlKey || event.metaKey) && event.code === 'Semicolon' && !event.shiftKey && !event.altKey) {
-    prefs.updatePrefs({ guidesVisible: !prefs.prefs.guidesVisible });
-    event.preventDefault();
-    return true;
-  }
-  return false;
-}
-
-/**
- * 全局快捷键。
- *
- * 挂在 window 上而不是画布上：画布未必有焦点（刚点过面板），挂在画布上会「按了没反应」。
- * 命中输入框时不拦截 —— 否则在搜索框里按 Ctrl+] 会莫名其妙改层级。
- */
-/**
  * 方向键微移选中组件；靠近参考线/对象时吸附（与拖拽同决议）。
  * Shift = 大步；Alt = 强制不吸附（精确移出）。
+ * 表驱动严格匹配放不下可选修饰，故 dispatch:false，在 beforeMatch 里走本函数。
  * 20260918-chenweihua
  */
 function handleNudgeKey(event: KeyboardEvent): boolean {
   const dir = arrowDirection(event.code);
   if (!dir) return false;
   if (event.ctrlKey || event.metaKey) return false;
-  // Alt+字母排列已在上游处理；此处 Alt+方向键 = 关吸附微移
   const ids = selectedIds();
   if (ids.length === 0) return false;
   const nodes = selectedNodes.value.filter(n => !n.locked && !n.hidden);
@@ -436,48 +302,238 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
   return true;
 }
 
-function handleKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    selection.clear();
-    guidesStore.clearSelection();
-    return;
-  }
-  if (isTypingTarget(event)) return;
-  if (handleViewChromeKey(event)) return;
-  if (handleToolLetterKey(event)) return;
+// ============================================================
+// 命令执行（快捷键表 + 命令面板共用）
+// 20260918-chenweihua
+// ============================================================
 
-  if (event.altKey && !event.ctrlKey && !event.metaKey) {
-    // Alt+方向键走微移（关吸附）；Alt+字母走排列
-    if (arrowDirection(event.code)) {
-      handleNudgeKey(event);
-      return;
+function runEditCommand(id: string): boolean {
+  switch (id) {
+    case 'undo':
+      historyActions.undo();
+      return true;
+    case 'redo':
+    case 'redo-y':
+      historyActions.redo();
+      return true;
+    case 'delete':
+      onDeleteSelected();
+      return true;
+    case 'group':
+      document.groupSelected(selectedIds());
+      return true;
+    case 'ungroup':
+      document.ungroupSelected(selectedIds());
+      return true;
+    case 'lock':
+      document.setLocked(selectedIds(), !allLocked.value);
+      return true;
+    case 'hide':
+      document.setHidden(selectedIds(), !allHidden.value);
+      return true;
+    default:
+      return false;
+  }
+}
+
+function runViewCommand(id: string): boolean {
+  switch (id) {
+    case 'toggle-ruler':
+      prefs.updatePrefs({ rulerVisible: !prefs.prefs.rulerVisible });
+      return true;
+    case 'toggle-guides':
+      prefs.updatePrefs({ guidesVisible: !prefs.prefs.guidesVisible });
+      return true;
+    case 'toggle-grid':
+      prefs.updatePrefs({ showGrid: !prefs.prefs.showGrid });
+      return true;
+    case 'toggle-snap-guide':
+      prefs.updatePrefs({ snapToGuide: !prefs.prefs.snapToGuide });
+      return true;
+    case 'toggle-snap-grid':
+      prefs.updatePrefs({ snapToGrid: !prefs.prefs.snapToGrid });
+      return true;
+    case 'zoom-in':
+      zoomIn();
+      return true;
+    case 'zoom-out':
+      zoomOut();
+      return true;
+    case 'zoom-reset':
+      zoomReset();
+      return true;
+    case 'command-palette':
+      ui.setCommandPaletteOpen(true);
+      return true;
+    case 'shortcut-sheet':
+      ui.setShortcutSheetOpen(true);
+      return true;
+    case 'toggle-left':
+      ui.toggleLeftCollapse();
+      return true;
+    case 'toggle-right':
+      ui.toggleRightCollapse();
+      return true;
+    default:
+      return false;
+  }
+}
+
+function runArrangeCommand(id: string): boolean {
+  switch (id) {
+    case 'align-left':
+      onAlign('left');
+      return true;
+    case 'align-right':
+      onAlign('right');
+      return true;
+    case 'align-top':
+      onAlign('top');
+      return true;
+    case 'align-bottom':
+      onAlign('bottom');
+      return true;
+    case 'align-hcenter':
+      onAlign('hcenter');
+      return true;
+    case 'align-vcenter':
+      onAlign('vcenter');
+      return true;
+    case 'distribute-h':
+      onDistribute('horizontal');
+      return true;
+    case 'distribute-v':
+      onDistribute('vertical');
+      return true;
+    default:
+      return false;
+  }
+}
+
+function runSelectionCommand(id: string): boolean {
+  switch (id) {
+    case 'escape':
+    case 'clear-selection':
+      selection.clear();
+      guidesStore.clearSelection();
+      return true;
+    case 'bring-front':
+      document.moveLayer(selectedIds(), 'front');
+      return true;
+    case 'send-back':
+      document.moveLayer(selectedIds(), 'back');
+      return true;
+    case 'bring-forward':
+      document.moveLayer(selectedIds(), 'up');
+      return true;
+    case 'send-backward':
+      document.moveLayer(selectedIds(), 'down');
+      return true;
+    default:
+      return false;
+  }
+}
+
+function runCommand(id: string) {
+  if (runEditCommand(id)) return;
+  if (runViewCommand(id)) return;
+  if (runArrangeCommand(id)) return;
+  runSelectionCommand(id);
+}
+
+/** 快捷键命中后：preventDefault + 跑命令 */
+const onShortcut: ShortcutHandler = (event, def) => {
+  event.preventDefault();
+  runCommand(def.id);
+};
+
+/** 排列类：无选中时不吞 Alt（留给浏览器菜单） */
+const onArrangeShortcut: ShortcutHandler = (event, def) => {
+  if (selectedIds().length === 0) return;
+  event.preventDefault();
+  runCommand(def.id);
+};
+
+/**
+ * 工具字母：表里 id 为 tool-xxx，直接 setTool。
+ */
+function bindToolHandlers(): Record<string, ShortcutHandler> {
+  const ids: StudioToolId[] = [
+    'select',
+    'hand',
+    'sticky',
+    'text',
+    'shape',
+    'pen',
+    'eraser',
+    'connector',
+    'frame',
+    'image',
+    'laser',
+    'comment',
+    'table'
+  ];
+  const map: Record<string, ShortcutHandler> = {};
+  for (const toolId of ids) {
+    map[`tool-${toolId}`] = event => {
+      event.preventDefault();
+      tool.setTool(toolId);
+    };
+  }
+  return map;
+}
+
+useShortcuts({
+  handlers: {
+    undo: onShortcut,
+    redo: onShortcut,
+    'redo-y': onShortcut,
+    delete: onShortcut,
+    group: onShortcut,
+    ungroup: onShortcut,
+    lock: onShortcut,
+    hide: onShortcut,
+    'toggle-ruler': onShortcut,
+    'toggle-guides': onShortcut,
+    'command-palette': onShortcut,
+    'shortcut-sheet': onShortcut,
+    'toggle-left': onShortcut,
+    'toggle-right': onShortcut,
+    escape: onShortcut,
+    'align-left': onArrangeShortcut,
+    'align-right': onArrangeShortcut,
+    'align-top': onArrangeShortcut,
+    'align-bottom': onArrangeShortcut,
+    'align-hcenter': onArrangeShortcut,
+    'align-vcenter': onArrangeShortcut,
+    'distribute-h': onArrangeShortcut,
+    'distribute-v': onArrangeShortcut,
+    ...bindToolHandlers()
+  },
+  beforeMatch: event => {
+    // 面板打开时 Esc 只关面板，不走清选中
+    if (event.code === 'Escape') {
+      if (ui.commandPaletteOpen) {
+        ui.setCommandPaletteOpen(false);
+        event.preventDefault();
+        return true;
+      }
+      if (ui.shortcutSheetOpen) {
+        ui.setShortcutSheetOpen(false);
+        event.preventDefault();
+        return true;
+      }
+      if (ui.helpMenuOpen) {
+        ui.setHelpMenuOpen(false);
+        event.preventDefault();
+        return true;
+      }
     }
-    if (selectedIds().length > 0) handleArrangeKey(event);
-    return;
+    // 浮层打开时吞掉其它快捷键，交给面板自己处理
+    if (ui.commandPaletteOpen || ui.shortcutSheetOpen || ui.helpMenuOpen) return true;
+    return handleNudgeKey(event);
   }
-
-  if (handleNudgeKey(event)) return;
-
-  if ((event.key === 'Delete' || event.key === 'Backspace') && !event.ctrlKey && !event.metaKey) {
-    onDeleteSelected();
-    event.preventDefault();
-    return;
-  }
-
-  if (handleHistoryKey(event)) return;
-  if (!(event.ctrlKey || event.metaKey)) return;
-  if (handleViewChromeKey(event)) return;
-  handleModifierKey(event);
-}
-
-/** 无修饰键工具字母切换 */
-function handleToolLetterKey(event: KeyboardEvent): boolean {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
-  const next = TOOL_SHORTCUTS[event.key.toLowerCase()];
-  if (!next) return false;
-  tool.setTool(next);
-  return true;
-}
+});
 
 // ============================================================
 // 生命周期
@@ -487,13 +543,11 @@ onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
   prefs.setSystemDark(themeMedia.matches);
   themeMedia.addEventListener('change', handleSystemThemeChange);
-  window.addEventListener('keydown', handleKeyDown);
 });
 
 onBeforeUnmount(() => {
   themeMedia?.removeEventListener('change', handleSystemThemeChange);
   themeMedia = null;
-  window.removeEventListener('keydown', handleKeyDown);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
   // 请求一旦发出就会完成，组件卸载不影响已发出的 PUT。
   // flush() 内部已吞掉异常（失败文案由 useDocumentSession 写到 errorText），
@@ -570,8 +624,12 @@ function backToHome() {
       <!-- 只在保存进行中出现，避免常驻一个多数时间无意义的「已保存」 -->
       <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
       <span class="studio-statusbar__spacer" />
-      <span class="studio-statusbar__slot">画布 {{ canvasLabel }}</span>
-      <span class="studio-statusbar__slot">缩放 {{ viewport.zoomPercent }}%</span>
+      <HelpMenu />
+      <StatusCanvasSize />
+      <StatusZoom />
     </footer>
+
+    <CommandPalette @run="runCommand" />
+    <ShortcutCheatSheet />
   </div>
 </template>

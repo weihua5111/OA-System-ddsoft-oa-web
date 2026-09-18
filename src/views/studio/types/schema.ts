@@ -218,14 +218,37 @@ export interface Guide {
   color?: string;
 }
 
-export interface StudioPage {
+/**
+ * 画布（文档 17 方案 B）：一份文档内可多份；持有逻辑尺寸与默认背景。
+ * 20260918-chenweihua
+ */
+export interface StudioCanvas {
   id: string;
   name: string;
+  sortOrder: number;
+  /** null = 根级；文件夹实体二期 */
+  folderId: string | null;
+  width: number;
+  height: number;
+  /** null = 继承文档背景 */
+  background: CanvasBackground | null;
+  /** 非 null = 已进回收站 */
+  deletedAt: number | null;
+  pages: StudioPage[];
+}
+
+export interface StudioPage {
+  id: string;
+  /** 归属画布；旧数据升格时由 ensureDocumentCanvasTree 补齐 */
+  canvasId: string;
+  name: string;
+  /** 同画布内排序 */
+  sortOrder?: number;
   /** 组件列表。保持普通对象数组，不整体转 reactive（见文件头约束 2） */
   components: ComponentSchema[];
   comments: CommentPin[];
   view: ViewState;
-  /** null 表示继承文档背景 */
+  /** null 表示继承画布，再否则继承文档背景 */
   background: CanvasBackground | null;
   /** 页面级参考线；缺省视为 [] */
   guides?: Guide[];
@@ -237,10 +260,17 @@ export interface StudioDocument {
   docNo: string;
   name: string;
   mode: StudioMode;
-  /** 画布逻辑尺寸（世界坐标），用于边界约束与缩略图录制 */
+  /** 文档级兜底尺寸：新建画布默认值 */
   width: number;
   height: number;
   background: CanvasBackground;
+  /** 方案 B：画布树；页面挂在各画布下 */
+  canvases: StudioCanvas[];
+  currentCanvasId: string;
+  /**
+   * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。
+   * 变更画布树后须 syncFlatPages / ensureDocumentCanvasTree。
+   */
   pages: StudioPage[];
   currentPageId: string;
   /** 缩略图：本地为 dataURL，远程为 URL */

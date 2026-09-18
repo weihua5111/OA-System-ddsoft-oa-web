@@ -87,4 +87,10 @@ export interface GapMark {
   gap: number;
   /** 是否与被拖对象相关：相关的标记用主色，无关的用弱色 */
   related: boolean;
+  /**
+   * 虚线样式（Alt 悬停量测用）。
+   * 缺省实线：拖拽等间距检测保持原样；量测用虚线与之区分（文档 16 Q4）。
+   * 20260918-chenweihua
+   */
+  dashed?: boolean;
 }

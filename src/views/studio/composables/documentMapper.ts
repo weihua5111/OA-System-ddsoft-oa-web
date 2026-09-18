@@ -13,6 +13,7 @@
  */
 
 import { MAX_CONTENT_CHARS } from '../core/constants';
+import { ensureDocumentCanvasTree } from '../core/canvas';
 import { normalizeGuides } from '../core/guides';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { PageContent, StudioDocument, StudioPage } from '../types';
@@ -57,11 +58,14 @@ export function toPageContent(raw: string | null | undefined): PageContent {
  * 单独导出给单测：这里是契约转换的核心，字段对错只能靠用例守住。
  */
 export function toDocument(project: StudioProjectRecord, pageRecords: StudioPageRecord[]): StudioDocument {
-  const pages: StudioPage[] = pageRecords.map(record => {
+  const pages: StudioPage[] = pageRecords.map((record, index) => {
     const content = toPageContent(record.content);
     return {
       id: record.id,
+      // 后端尚未回传 canvasId 时先空串，ensureDocumentCanvasTree 会包进默认画布
+      canvasId: record.canvasId ?? '',
       name: record.pageName,
+      sortOrder: record.sortOrder ?? index,
       components: content.nodes,
       comments: content.comments,
       view: content.view,
@@ -70,7 +74,7 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
     };
   });
 
-  return {
+  const doc: StudioDocument = {
     id: project.id,
     // 后端项目模型没有业务编号字段（文档 08 §7.4 契约缺口），先留空，别在组件层猜
     docNo: '',
@@ -83,6 +87,8 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
     height: project.canvasHeight,
     // 项目级背景暂无落库字段，none 表示不画背景
     background: { type: 'none' },
+    canvases: [],
+    currentCanvasId: '',
     pages,
     currentPageId: pages[0]?.id ?? '',
     thumbnail: project.coverUrl ?? '',
@@ -93,6 +99,8 @@ export function toDocument(project: StudioProjectRecord, pageRecords: StudioPage
     createdAt: toTimestamp(project.createTime),
     updatedAt: toTimestamp(project.updateTime)
   };
+
+  return ensureDocumentCanvasTree(doc);
 }
 
 /** 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读 */

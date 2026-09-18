@@ -13,6 +13,7 @@ import {
   clamp,
   normalizeRect,
   quantizeBoxForDom,
+  quantizeResizeForDom,
   rectContainsPoint,
   rectContainsRect,
   rectCorners,
@@ -257,5 +258,24 @@ describe('quantizeBoxForDom', () => {
 
   it('宽高至少为 1', () => {
     expect(quantizeBoxForDom({ left: 5.2, top: 5.2, width: 0.1, height: 0.1 }).width).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('quantizeResizeForDom', () => {
+  it('拖右边时 left 锁在锚定盒，不因 round 挪动', () => {
+    const anchor = { left: 100, top: 20, width: 80, height: 40 };
+    const q = quantizeResizeForDom({ left: 100.4, top: 20, width: 99.6, height: 40 }, 'right', anchor);
+    expect(q.left).toBe(100);
+    expect(q.left + q.width).toBe(200);
+    expect(q.top).toBe(20);
+    expect(q.height).toBe(40);
+  });
+
+  it('拖顶边时 bottom 锁定', () => {
+    const anchor = { left: 0, top: 50, width: 10, height: 100 };
+    const q = quantizeResizeForDom({ left: 0, top: 47.6, width: 10, height: 102.4 }, 'top', anchor);
+    expect(q.top + q.height).toBe(150);
+    expect(q.left).toBe(0);
+    expect(q.width).toBe(10);
   });
 });

@@ -135,6 +135,35 @@ export function quantizeBoxForDom(box: BoxLike): Rect {
 }
 
 /**
+ * resize 专用整数化：锚定边锁在起手盒上，只取整被拖动的边。
+ * 若整盒 quantize，拖右边时 left 可能被 round 挪 1px，下一帧 inferResizeSide 会误判成拖角。
+ * 20260918-chenweihua
+ */
+export function quantizeResizeForDom(box: BoxLike, side: string, anchor: BoxLike): Rect {
+  const moveLeft = side === 'left' || side.endsWith('-left');
+  const moveRight = side === 'right' || side.endsWith('-right');
+  const moveTop = side === 'top' || side.startsWith('top-');
+  const moveBottom = side === 'bottom' || side.startsWith('bottom');
+
+  const anchorRight = anchor.left + anchor.width;
+  const anchorBottom = anchor.top + anchor.height;
+  const boxRight = box.left + box.width;
+  const boxBottom = box.top + box.height;
+
+  const left = Math.round(moveLeft ? box.left : anchor.left);
+  const right = Math.round(moveRight ? boxRight : anchorRight);
+  const top = Math.round(moveTop ? box.top : anchor.top);
+  const bottom = Math.round(moveBottom ? boxBottom : anchorBottom);
+
+  return {
+    left,
+    top,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top)
+  };
+}
+
+/**
  * 绕指定中心旋转一个点
  *
  * 用于旋转后的节点做命中测试：把指针**反向旋转**到节点的未旋转坐标系里判断，

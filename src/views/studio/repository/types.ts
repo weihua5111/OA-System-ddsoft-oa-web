@@ -43,6 +43,8 @@ export interface StudioProjectRecord {
 export interface StudioPageRecord {
   id: string;
   projectId: string;
+  /** 归属画布；旧库/旧接口可能缺省 */
+  canvasId?: string | null;
   pageName: string;
   sortOrder: number;
   width: number;

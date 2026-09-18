@@ -116,6 +116,9 @@ describe('toDocument', () => {
     expect(doc.pages).toHaveLength(1);
     expect(doc.pages[0]).toMatchObject({ id: 'pg9', name: '第二页', view: { x: 5, y: 6, zoom: 2 } });
     expect(doc.currentPageId).toBe('pg9');
+    expect(doc.canvases).toHaveLength(1);
+    expect(doc.currentCanvasId).toBe(doc.canvases[0].id);
+    expect(doc.pages[0].canvasId).toBe(doc.canvases[0].id);
   });
 
   it('projectType 为 proto 时落到 design 模式（原型是设计下的页签，不是独立模式）', () => {

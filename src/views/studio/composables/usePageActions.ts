@@ -16,7 +16,7 @@ import type { Ref } from 'vue';
 import { toMessage } from '../core/message';
 import { studioRepository } from '../repository';
 import type { StudioRepository } from '../repository';
-import { useDocumentStore, useSelectionStore } from '../stores';
+import { useDocumentStore, useGuidesStore, useSelectionStore } from '../stores';
 import { toPageContent } from './documentMapper';
 
 export interface UsePageActionsOptions {
@@ -37,6 +37,7 @@ export interface UsePageActionsReturn {
 export function usePageActions(options: UsePageActionsOptions = {}): UsePageActionsReturn {
   const document = useDocumentStore();
   const selection = useSelectionStore();
+  const guides = useGuidesStore();
   const repository = options.repository ?? studioRepository;
   const creating = ref(false);
   const errorText = ref('');
@@ -54,6 +55,9 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     if (!doc || doc.currentPageId === pageId) return;
     document.setCurrentPage(pageId);
     selection.clear();
+    // 参考线选中/拖中态是跨页残留：不清理会误删或幽灵高亮
+    guides.clearSelection();
+    guides.setTransient(null);
   }
 
   /**
@@ -79,15 +83,20 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
       document.addPage(
         {
           id: record.id,
+          canvasId: record.canvasId || doc.currentCanvasId,
           name: record.pageName,
+          sortOrder: record.sortOrder,
           components: content.nodes,
           comments: content.comments,
           view: content.view,
-          background: content.background
+          background: content.background,
+          guides: content.guides ?? []
         },
         record.revision
       );
       selection.clear();
+      guides.clearSelection();
+      guides.setTransient(null);
       document.setCurrentPage(record.id);
       return true;
     } catch (error) {

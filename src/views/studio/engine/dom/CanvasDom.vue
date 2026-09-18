@@ -36,10 +36,11 @@ import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { useBatchDrag } from '../../composables/useBatchDrag';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import { useSnapEngine } from '../../composables/useSnapEngine';
+import { useMeasureHover } from '../../composables/useMeasureHover';
 import { useMarquee } from '../../composables/useMarquee';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import { boxRect, quantizeBoxForDom, rectContainsPoint } from '../../core/geometry';
+import { boxRect, quantizeBoxForDom, quantizeResizeForDom, rectContainsPoint } from '../../core/geometry';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
   GUIDE_HIT_SCREEN,
@@ -185,6 +186,27 @@ const snap = useSnapEngine({
   onInvalidate: () => overlayRef.value?.requestDraw()
 });
 
+/**
+ * Alt 悬停量测（文档 16 ①）。
+ * 忙态：节点拖拽 / 参考线拖动 / 画笔绘制 —— 这些场景 Alt 另有语义。
+ */
+// 画笔状态须早于 measure：isBusy 闭包会读到它
+let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
+const laserPts: Point[] = [];
+let laserTimer: number | null = null;
+
+const measure = useMeasureHover({
+  getViewportEl: () => viewportEl.value,
+  getView: () => viewport.view,
+  getNodes: () =>
+    document.orderedComponents
+      .filter(n => !n.hidden)
+      .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height })),
+  getSelectedIds: () => [...selection.selectedIds],
+  isBusy: () => transient.isDragging || guidesStore.transient !== null || drawing !== null,
+  onInvalidate: () => overlayRef.value?.requestDraw()
+});
+
 /** 静态候选池：隐藏节点不参与对齐，被拖对象自身也不能当成参照 */
 function staticPool(own: Set<string>): NodeBox[] {
   return document.orderedComponents
@@ -219,11 +241,11 @@ function beginDragSession() {
   });
 }
 
-/** 单选缩放：只有这一个对象在动 */
-function beginResizeSession(node: ComponentSchema) {
+/** 单选缩放：只有这一个对象在动；盒子用起手整数化后的值 */
+function beginResizeSession(node: ComponentSchema, box: Rect) {
   snap.begin({
     ids: [node.id],
-    boxes: [{ id: node.id, left: node.left, top: node.top, width: node.width, height: node.height }],
+    boxes: [{ id: node.id, left: box.left, top: box.top, width: box.width, height: box.height }],
     pool: staticPool(new Set([node.id])),
     viewSize: viewport.size,
     pageGuides: snapshotPageGuidesForSnap()
@@ -274,8 +296,14 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
 let resizeStart: Rect | null = null;
 
 function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
-  resizeStart = { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
-  beginResizeSession(node);
+  // 起手先整数化并写回 payload，锚定边在整个 resize 手势中稳定
+  const q = quantizeBoxForDom(payload);
+  payload.left = q.left;
+  payload.top = q.top;
+  payload.width = q.width;
+  payload.height = q.height;
+  resizeStart = { left: q.left, top: q.top, width: q.width, height: q.height };
+  beginResizeSession(node, resizeStart);
 }
 
 function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
@@ -288,8 +316,8 @@ function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
   payload.top += decision.dTop;
   payload.width += decision.dWidth;
   payload.height += decision.dHeight;
-  // 与拖移相同：整数化，避免 parseInt 截断造成「线亮了边没贴上」
-  const q = quantizeBoxForDom(payload);
+  // 只取整被拖边，锚定边锁在 resizeStart，避免误判 side
+  const q = quantizeResizeForDom(payload, side, resizeStart);
   payload.left = q.left;
   payload.top = q.top;
   payload.width = q.width;
@@ -333,11 +361,6 @@ const marquee = useMarquee({
 
 /** 框选命中集合。用 Set 做 O(1) 查询，节点数多时逐节点 includes 会退化成 O(n²) */
 const marqueeHits = computed(() => new Set(marquee.hits.value));
-
-// 画笔 / 激光状态提前声明：paintOverlay 闭包会引用它们（定义顺序早于赋值点）
-let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
-const laserPts: Point[] = [];
-let laserTimer: number | null = null;
 
 // ============================================================
 // 覆盖层绘制（框选 + 参考线 + 等间距）
@@ -383,6 +406,8 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   drawMarquee(target, marquee.rect.value);
   drawGuides(target, snap.frame.lines);
   drawGaps(target, snap.frame.gaps);
+  // Alt 悬停量测：虚线 GapMark，与拖拽等距共用绘制内核（文档 16）
+  drawGaps(target, measure.frame.gaps);
   // 工具预览与激光轨迹压在最上层：它们是最临时的反馈，不该被参考线盖住
   if (drawing) drawPolyline(target, drawing.pts, palette.marquee, 2);
   if (laserPts.length > 1) drawLaser(target, laserPts);
@@ -402,6 +427,12 @@ watch(
     () => guidesStore.selectedIds.length
   ],
   () => overlayRef.value?.requestDraw()
+);
+
+// 节点集合变化才重建量测空间索引（文档 16：索引不进每帧）
+watch(
+  () => document.version,
+  () => measure.rebuildIndex()
 );
 
 // ============================================================

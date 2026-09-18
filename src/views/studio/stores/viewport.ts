@@ -12,6 +12,7 @@
  *      也不直接读 DOM：容器矩形由调用方传入（否则单测无法驱动）。
  *   3. 改视图会调 markStruct()，因此会触发一次自动保存 —— 这是有意的，
  *      视图属于页面数据，下次打开应该停在用户上次的位置。
+ *   4. 同帧多次缩放/平移只 markStruct 一次（rAF 合并），避免滚轮把浅拷贝打满 60 次。
  */
 
 import { computed, ref } from 'vue';
@@ -19,6 +20,8 @@ import { defineStore } from 'pinia';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../core/constants';
 import { fitRect, zoomAt } from '../core/coords';
 import type { ContainerSize } from '../core/coords';
+import { percentToZoom, zoomToPercent } from '../core/zoomPercent';
+import type { Rect } from '../types/geometry';
 import type { ViewState } from '../types/schema';
 import { useDocumentStore } from './document';
 
@@ -34,6 +37,9 @@ export const useViewportStore = defineStore('studio-viewport', () => {
    * 而顶栏拿不到画布元素，只能从这里读。
    */
   const size = ref<ContainerSize>({ width: 0, height: 0 });
+
+  /** 同帧 markStruct 合并句柄 */
+  let markRaf = 0;
 
   function setSize(next: ContainerSize) {
     size.value = next;
@@ -53,9 +59,18 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     return page?.view ?? DEFAULT_VIEW;
   });
 
-  const zoomPercent = computed(() => Math.round(view.value.zoom * 100));
+  const zoomPercent = computed(() => zoomToPercent(view.value.zoom));
   const canZoomOut = computed(() => view.value.zoom > MIN_ZOOM + 1e-6);
   const canZoomIn = computed(() => view.value.zoom < MAX_ZOOM - 1e-6);
+
+  /** 同帧多次 apply 只触发一次浅拷贝通知 */
+  function scheduleMark() {
+    if (markRaf) return;
+    markRaf = requestAnimationFrame(() => {
+      markRaf = 0;
+      document.markStruct();
+    });
+  }
 
   /**
    * 写入当前页。没有当前页时静默忽略：编辑器在加载失败态下也可能收到缩放操作。
@@ -67,7 +82,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     const page = document.currentPage;
     if (!page) return;
     page.view = { x: next.x, y: next.y, zoom: next.zoom };
-    document.markStruct();
+    scheduleMark();
   }
 
   /**
@@ -88,6 +103,15 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     zoomTo(1, size.value.width / 2, size.value.height / 2);
   }
 
+  /**
+   * 按百分比设缩放（底栏输入 / 滚轮）。以视口中心为锚点。
+   * 20260918-chenweihua
+   */
+  function setZoomPercent(percent: number) {
+    if (!Number.isFinite(percent)) return;
+    zoomTo(percentToZoom(percent), size.value.width / 2, size.value.height / 2);
+  }
+
   /** 平移。dx/dy 是屏幕像素，直接叠加到 x/y 上（世界坐标不受影响） */
   function panBy(dx: number, dy: number) {
     const current = view.value;
@@ -98,6 +122,13 @@ export const useViewportStore = defineStore('studio-viewport', () => {
   function fitToCanvas(canvas: ContainerSize) {
     if (size.value.width <= 0 || size.value.height <= 0) return;
     apply(fitRect({ left: 0, top: 0, width: canvas.width, height: canvas.height }, size.value));
+  }
+
+  /** 把任意世界矩形适配进视口（适应选中） */
+  function fitToRect(rect: Rect) {
+    if (size.value.width <= 0 || size.value.height <= 0) return;
+    if (rect.width <= 0 || rect.height <= 0) return;
+    apply(fitRect(rect, size.value));
   }
 
   return {
@@ -111,7 +142,9 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     zoomTo,
     zoomStep,
     zoomReset,
+    setZoomPercent,
     panBy,
-    fitToCanvas
+    fitToCanvas,
+    fitToRect
   };
 });

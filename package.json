@@ -69,6 +69,7 @@
     "@esbuild/win32-x64": "^0.28.0",
     "@file-viewer/preset-office": "3.0.3",
     "@file-viewer/vue3": "3.0.3",
+    "@floating-ui/dom": "^1.8.0",
     "@form-create/designer": "^3.4.0",
     "@form-create/element-ui": "^3.3.0",
     "@form-create/utils": "3.3.0",

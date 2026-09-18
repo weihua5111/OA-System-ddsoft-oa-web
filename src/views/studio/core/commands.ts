@@ -1,0 +1,120 @@
+/**
+ * 命令面板注册表 + 模糊检索（文档 16 ③）。
+ *
+ * 依赖：无（run 由装配方注入，保持 core 纯数据）
+ * 被依赖：components/CommandPalette.vue、composables/useCommands.ts
+ * 约束：
+ *   1. 本期只登记已有能力（对齐/视图/编辑/面板），不登记未实现导出类。
+ *   2. 检索为子序列模糊匹配（无拼音，拼音属 P2）。
+ *
+ * 20260918-chenweihua
+ */
+
+export type CommandGroup = 'edit' | 'view' | 'arrange' | 'panel' | 'selection';
+
+export interface CommandDef {
+  id: string;
+  title: string;
+  group: CommandGroup;
+  /** 关联快捷键 id（仅展示） */
+  shortcutId?: string;
+  keywords?: string[];
+}
+
+export const COMMAND_GROUP_LABELS: Record<CommandGroup, string> = {
+  edit: '编辑',
+  view: '视图',
+  arrange: '排列',
+  panel: '面板',
+  selection: '选择'
+};
+
+/** 核心命令清单（约 30 条，可随能力增长） */
+export const COMMANDS: CommandDef[] = [
+  { id: 'undo', title: '撤销', group: 'edit', shortcutId: 'undo', keywords: ['undo'] },
+  { id: 'redo', title: '重做', group: 'edit', shortcutId: 'redo', keywords: ['redo'] },
+  { id: 'delete', title: '删除选中', group: 'edit', shortcutId: 'delete', keywords: ['delete', 'remove'] },
+  { id: 'group', title: '编组', group: 'edit', shortcutId: 'group' },
+  { id: 'ungroup', title: '解组', group: 'edit', shortcutId: 'ungroup' },
+  { id: 'lock', title: '锁定/解锁', group: 'edit', shortcutId: 'lock' },
+  { id: 'hide', title: '隐藏/显示', group: 'edit', shortcutId: 'hide' },
+
+  { id: 'toggle-ruler', title: '显示/隐藏标尺', group: 'view', shortcutId: 'toggle-ruler' },
+  { id: 'toggle-guides', title: '显示/隐藏参考线', group: 'view', shortcutId: 'toggle-guides' },
+  { id: 'toggle-grid', title: '显示/隐藏网格', group: 'view', keywords: ['grid'] },
+  { id: 'toggle-snap-guide', title: '开关参考线吸附', group: 'view' },
+  { id: 'toggle-snap-grid', title: '开关网格吸附', group: 'view' },
+  { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
+  { id: 'zoom-out', title: '缩小', group: 'view' },
+  { id: 'zoom-reset', title: '重置缩放 100%', group: 'view' },
+
+  { id: 'align-left', title: '左对齐', group: 'arrange', shortcutId: 'align-left' },
+  { id: 'align-right', title: '右对齐', group: 'arrange', shortcutId: 'align-right' },
+  { id: 'align-top', title: '顶对齐', group: 'arrange', shortcutId: 'align-top' },
+  { id: 'align-bottom', title: '底对齐', group: 'arrange', shortcutId: 'align-bottom' },
+  { id: 'align-hcenter', title: '水平居中', group: 'arrange', shortcutId: 'align-hcenter' },
+  { id: 'align-vcenter', title: '垂直居中', group: 'arrange', shortcutId: 'align-vcenter' },
+  { id: 'distribute-h', title: '水平分布', group: 'arrange', shortcutId: 'distribute-h' },
+  { id: 'distribute-v', title: '垂直分布', group: 'arrange', shortcutId: 'distribute-v' },
+
+  { id: 'toggle-left', title: '左面板显隐', group: 'panel', shortcutId: 'toggle-left' },
+  { id: 'toggle-right', title: '右面板显隐', group: 'panel', shortcutId: 'toggle-right' },
+
+  { id: 'clear-selection', title: '取消选中', group: 'selection', shortcutId: 'escape' },
+  { id: 'bring-front', title: '置于顶层', group: 'selection', keywords: ['front', 'zindex'] },
+  { id: 'send-back', title: '置于底层', group: 'selection', keywords: ['back'] },
+  { id: 'bring-forward', title: '上移一层', group: 'selection' },
+  { id: 'send-backward', title: '下移一层', group: 'selection' }
+];
+
+/**
+ * 子序列模糊匹配：query 的每个字符按序出现在 haystack 中即可。
+ * 空 query 视为全匹配。
+ */
+export function fuzzyMatch(haystack: string, query: string): boolean {
+  if (!query) return true;
+  const h = haystack.toLowerCase();
+  const q = query.toLowerCase().trim();
+  if (!q) return true;
+  let i = 0;
+  for (const ch of h) {
+    if (ch === q[i]) {
+      i += 1;
+      if (i >= q.length) return true;
+    }
+  }
+  return false;
+}
+
+export interface RankedCommand {
+  command: CommandDef;
+  /** 越小越靠前：最近使用优先，其次标题前缀命中 */
+  score: number;
+}
+
+/**
+ * 检索命令。recentIds 靠前；同组内按 title 稳定排序。
+ */
+export function searchCommands(options: {
+  query: string;
+  recentIds?: string[];
+  commands?: CommandDef[];
+}): RankedCommand[] {
+  const list = options.commands ?? COMMANDS;
+  const recent = options.recentIds ?? [];
+  const recentRank = new Map(recent.map((id, i) => [id, i]));
+  const out: RankedCommand[] = [];
+
+  for (const command of list) {
+    const blob = [command.title, command.id, ...(command.keywords ?? [])].join(' ');
+    if (fuzzyMatch(blob, options.query)) {
+      const ri = recentRank.get(command.id);
+      const prefix = command.title.toLowerCase().startsWith(options.query.toLowerCase().trim()) ? 0 : 1;
+      const score = (ri !== undefined ? ri : 1000) * 10 + prefix;
+      out.push({ command, score });
+    }
+  }
+
+  out.sort((a, b) => a.score - b.score || a.command.title.localeCompare(b.command.title, 'zh'));
+  return out;
+}

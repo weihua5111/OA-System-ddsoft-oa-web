@@ -177,6 +177,24 @@ function onGridGapSize(event: Event) {
   if (!Number.isFinite(value) || value <= 0) return;
   prefs.updatePrefs({ gridSize: value });
 }
+
+/** 与网格互斥：开参考线吸附时关掉网格，与拖出线联动一致。20260918-chenweihua */
+function toggleSnapToGuide() {
+  if (prefs.prefs.snapToGuide) {
+    prefs.updatePrefs({ snapToGuide: false });
+    return;
+  }
+  prefs.updatePrefs({ snapToGuide: true, snapToGrid: false });
+}
+
+/** 与参考线互斥：开网格时关掉参考线吸附。20260918-chenweihua */
+function toggleSnapToGrid() {
+  if (prefs.prefs.snapToGrid) {
+    prefs.updatePrefs({ snapToGrid: false });
+    return;
+  }
+  prefs.updatePrefs({ snapToGrid: true, snapToGuide: false });
+}
 </script>
 
 <template>
@@ -364,7 +382,7 @@ function onGridGapSize(event: Event) {
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToGuide }]"
         title="对齐时吸附参考线（从标尺拖出线会自动打开）"
-        @click="prefs.updatePrefs({ snapToGuide: !prefs.prefs.snapToGuide })"
+        @click="toggleSnapToGuide"
       >
         <span class="i-lucide-align-center-horizontal" />
         <span>吸附参考线</span>
@@ -374,7 +392,7 @@ function onGridGapSize(event: Event) {
         class="studio-chip"
         :class="[{ 'is-active': prefs.prefs.snapToGrid }]"
         title="对齐时吸附网格（与参考线互斥，网格优先）"
-        @click="prefs.updatePrefs({ snapToGrid: !prefs.prefs.snapToGrid })"
+        @click="toggleSnapToGrid"
       >
         <span class="i-lucide-grid-3x3" />
         <span>吸附网格</span>

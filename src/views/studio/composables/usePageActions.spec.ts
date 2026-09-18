@@ -6,7 +6,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioPageRecord } from '../repository/types';
-import { createPage, useDocumentStore, useSelectionStore } from '../stores';
+import { createPage, useDocumentStore, useGuidesStore, useSelectionStore } from '../stores';
 import type { StudioDocument, StudioPage } from '../types';
 import { usePageActions } from './usePageActions';
 
@@ -19,6 +19,8 @@ function makeDocument(pages: StudioPage[], currentPageId: string): StudioDocumen
     width: 1440,
     height: 900,
     background: { type: 'solid', color: '#ffffff' },
+    canvases: [],
+    currentCanvasId: '',
     pages,
     currentPageId,
     thumbnail: '',
@@ -57,16 +59,21 @@ describe('composables/usePageActions', () => {
   it('switchPage 切页并清空选中；同页点击不改选中', () => {
     const document = useDocumentStore();
     const selection = useSelectionStore();
+    const guides = useGuidesStore();
     const first = createPage('页面 1');
     const second = createPage('页面 2');
     document.load({ document: makeDocument([first, second], first.id) });
     selection.set(['node-a', 'node-b']);
+    guides.select(['gd-old']);
+    guides.setTransient({ axis: 'x', position: 10, id: 'gd-old', copying: false });
 
     const actions = usePageActions();
     actions.switchPage(second.id);
 
     expect(document.currentPage?.id).toBe(second.id);
     expect(selection.selectedIds).toEqual([]);
+    expect(guides.selectedIds).toEqual([]);
+    expect(guides.transient).toBeNull();
 
     selection.set(['keep']);
     actions.switchPage(second.id);

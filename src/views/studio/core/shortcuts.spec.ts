@@ -1,0 +1,52 @@
+/**
+ * 快捷键表冲突与匹配单测。
+ * 20260918-chenweihua
+ */
+
+import { describe, expect, it } from 'vitest';
+import { SHORTCUTS, findShortcutConflicts, matchShortcut, shortcutById } from './shortcuts';
+
+function fakeEvent(partial: Partial<KeyboardEvent> & { code: string }): KeyboardEvent {
+  return {
+    code: partial.code,
+    ctrlKey: partial.ctrlKey ?? false,
+    metaKey: partial.metaKey ?? false,
+    shiftKey: partial.shiftKey ?? false,
+    altKey: partial.altKey ?? false
+  } as KeyboardEvent;
+}
+
+describe('core/shortcuts', () => {
+  it('登记表无冲突', () => {
+    expect(findShortcutConflicts()).toEqual([]);
+  });
+
+  it('Ctrl+Z 命中 undo，不误命中 redo', () => {
+    const undo = shortcutById('undo')!;
+    const redo = shortcutById('redo')!;
+    const e = fakeEvent({ code: 'KeyZ', ctrlKey: true });
+    expect(matchShortcut(e, undo)).toBe(true);
+    expect(matchShortcut(e, redo)).toBe(false);
+  });
+
+  it('Shift+R 命中标尺，不误命中工具 R', () => {
+    const ruler = shortcutById('toggle-ruler')!;
+    const shape = shortcutById('tool-shape')!;
+    const e = fakeEvent({ code: 'KeyR', shiftKey: true });
+    expect(matchShortcut(e, ruler)).toBe(true);
+    expect(matchShortcut(e, shape)).toBe(false);
+  });
+
+  it('bare 工具键拒绝带修饰', () => {
+    const select = shortcutById('tool-select')!;
+    expect(matchShortcut(fakeEvent({ code: 'KeyV' }), select)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'KeyV', ctrlKey: true }), select)).toBe(false);
+  });
+
+  it('至少覆盖核心分组', () => {
+    const groups = new Set(SHORTCUTS.map(s => s.group));
+    expect(groups.has('edit')).toBe(true);
+    expect(groups.has('view')).toBe(true);
+    expect(groups.has('tool')).toBe(true);
+  });
+});

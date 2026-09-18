@@ -49,6 +49,9 @@ export const LS_PREFS = `${STUDIO_LS_PREFIX}prefs`;
 /** 最近使用的颜色，取色器面板首屏展示 */
 export const LS_RECENT_COLORS = `${STUDIO_LS_PREFIX}recent-colors`;
 
+/** 命令面板最近使用的命令 id 列表 */
+export const LS_RECENT_COMMANDS = `${STUDIO_LS_PREFIX}recent-commands`;
+
 /** 主题模式取值范围。auto 表示跟随系统 */
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
@@ -67,8 +70,8 @@ export type ResolvedTheme = 'light' | 'dark';
  * 「文档创建时的起始倾向」，用于决定默认画布背景与首屏素材分类，不做任何能力限制。
  */
 
-/** 左面板页签。素材在 M4 接入并作为默认页签，图层树在 M7、组件与变量在 M10、资源在 M6 */
-export type LeftPanelTab = 'materials' | 'layers' | 'components' | 'variables' | 'assets';
+/** 左面板页签。structure=文档17结构导航器；素材默认；图层并入 structure（N2） */
+export type LeftPanelTab = 'structure' | 'materials' | 'layers' | 'components' | 'variables' | 'assets';
 
 /*
  * 这里没有右面板页签类型：右面板是单一纵向属性面板，不分「设计 / 原型」形态。

@@ -37,9 +37,10 @@ export const useGuidesStore = defineStore('studio-guides', () => {
    */
   const pageGuides = computed((): Guide[] => {
     const store = useDocumentStore();
-    void store.version;
+    // 读 version 参与依赖：shallowRef 下 pages 内变更靠 markStruct 自增触发重算
+    const version = store.version;
     const value = store.doc;
-    if (!value) return [];
+    if (!value || version < 0) return [];
     const page = value.pages.find(item => item.id === value.currentPageId);
     return page?.guides ?? [];
   });
@@ -110,8 +111,11 @@ export const useGuidesStore = defineStore('studio-guides', () => {
     const ids = new Set(selectedIds.value);
     if (ids.size === 0) return;
     const doc = useDocumentStore();
-    const list = pageGuides.value.filter(g => !ids.has(g.id));
+    const prev = pageGuides.value;
+    const list = prev.filter(g => !ids.has(g.id));
     selectedIds.value = [];
+    // 当前页没有命中任何选中 id（例如切页后残留选中）→ 不写空历史
+    if (list.length === prev.length) return;
     doc.setGuides(list, '删除参考线');
   }
 

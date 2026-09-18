@@ -17,11 +17,14 @@
 import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import type { ResolvedTheme, ThemeMode } from '../route';
-import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
+import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
 import { GRID_DEFAULT_SIZE } from '../core/constants';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
 import type { StudioUnit } from '../core/unit';
 import { STUDIO_UNITS } from '../core/unit';
+
+/** 命令面板「最近使用」最多保留条数 */
+const RECENT_COMMAND_LIMIT = 12;
 
 /** 编辑器偏好。字段均为纯数据，便于整体 JSON 落盘 */
 export interface StudioPrefs {
@@ -114,6 +117,22 @@ export function readRecentColors(): string[] {
   return result;
 }
 
+/** 读取命令面板最近使用 id */
+export function readRecentCommands(): string[] {
+  const raw = readStorage(LS_RECENT_COMMANDS);
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((item): item is string => typeof item === 'string' && item.length > 0)
+    .slice(0, RECENT_COMMAND_LIMIT);
+}
+
 /**
  * 读取偏好
  *
@@ -163,6 +182,8 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   const prefs = ref<StudioPrefs>(readPrefs());
   /** 最近使用颜色。所有取色器共用一份，去重后按「最近在前」排列 */
   const recentColors = ref<string[]>(readRecentColors());
+  /** 命令面板最近使用的命令 id */
+  const recentCommands = ref<string[]>(readRecentCommands());
 
   /**
    * 折算后的实际主题
@@ -199,19 +220,29 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     recentColors.value = next.slice(0, RECENT_COLOR_LIMIT);
   }
 
+  /** 记一笔最近执行的命令（命令面板用） */
+  function pushRecentCommand(id: string) {
+    if (typeof id !== 'string' || id.length === 0) return;
+    const next = [id, ...recentCommands.value.filter(item => item !== id)];
+    recentCommands.value = next.slice(0, RECENT_COMMAND_LIMIT);
+  }
+
   watch(theme, mode => writeStorage(LS_THEME, mode));
   watch(prefs, value => writeStorage(LS_PREFS, JSON.stringify(value)), { deep: true });
   watch(recentColors, value => writeStorage(LS_RECENT_COLORS, JSON.stringify(value)));
+  watch(recentCommands, value => writeStorage(LS_RECENT_COMMANDS, JSON.stringify(value)));
 
   return {
     theme,
     systemDark,
     prefs,
     recentColors,
+    recentCommands,
     resolvedTheme,
     setTheme,
     setSystemDark,
     updatePrefs,
-    pushRecentColor
+    pushRecentColor,
+    pushRecentCommand
   };
 });

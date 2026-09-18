@@ -21,6 +21,14 @@ export const ZOOM_STEP = 1.2;
 /** 默认画布逻辑尺寸。与后端新建项目时创建首页的尺寸保持一致 */
 export const DEFAULT_CANVAS_WIDTH = 1440;
 export const DEFAULT_CANVAS_HEIGHT = 900;
+/** 画布逻辑尺寸下限：再小没有排版意义，也容易把节点挤出边界约束 */
+export const MIN_CANVAS_SIZE = 64;
+/** 画布逻辑尺寸上限：过大拖累 world 层与缩略图，与常见设计工具同级 */
+export const MAX_CANVAS_SIZE = 8192;
+/** 底栏缩放读数滚轮步进（百分点）。1% 方便精确到 100% */
+export const ZOOM_PERCENT_WHEEL_STEP = 1;
+/** Shift+滚轮粗调步进（百分点） */
+export const ZOOM_PERCENT_WHEEL_STEP_FAST = 10;
 
 // ============================================================
 // 对齐与吸附（文档 09 §2.5、§3.2）
