@@ -50,6 +50,14 @@ const state = ref<ContextMenuState>({
   guideId: null
 });
 
+/**
+ * 粘贴锚点必须与 state 同级（模块单例）。
+ * openAt 在 CanvasDom、takePasteAnchor 在 editor，若放进 useContextMenu() 体内
+ * 会各拿一份闭包，空白「粘贴到此处」永远对不上指针。
+ * 20260918-chenweihua
+ */
+let stickyAnchor: { x: number; y: number; fromEmpty: boolean } | null = null;
+
 function chordOf(commandId: string, fallback = ''): string {
   return shortcutById(commandId)?.chord ?? fallback;
 }
@@ -262,9 +270,6 @@ export function useContextMenu() {
     if (!state.value.open) return [] as ContextMenuItem[];
     return buildContextMenuItems(state.value.kind, state.value.guideId);
   });
-
-  /** 空白菜单粘贴锚点；外点关闭会清掉，点菜单项粘贴可保留一帧供 takePasteAnchor 消费 */
-  let stickyAnchor: { x: number; y: number; fromEmpty: boolean } | null = null;
 
   function openAt(input: {
     kind: ContextMenuKind;
