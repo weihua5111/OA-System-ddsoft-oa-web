@@ -107,14 +107,70 @@ export function offsetNodes(nodes: ComponentSchema[], dx: number, dy: number): C
 }
 
 /**
- * 算粘贴位移：有世界锚点时把包围盒左上角对到锚点；否则用默认 +PASTE_OFFSET。
+ * 算粘贴位移：有世界锚点时把包围盒左上角对到锚点；否则用 stackStep（连续粘贴累加）。
+ * stackStep 缺省为 PASTE_OFFSET（单次）。
  */
 export function pasteDelta(
   bounds: ClipboardPayload['bounds'],
-  anchor: { x: number; y: number } | null
+  anchor: { x: number; y: number } | null,
+  stackStep: number = PASTE_OFFSET
 ): { dx: number; dy: number } {
   if (anchor) {
     return { dx: anchor.x - bounds.left, dy: anchor.y - bounds.top };
   }
-  return { dx: PASTE_OFFSET, dy: PASTE_OFFSET };
+  return { dx: stackStep, dy: stackStep };
+}
+
+/** 系统剪贴板文本前缀（跨标签可读；非图片） */
+export const STUDIO_CLIPBOARD_PREFIX = 'studio-clipboard:v1:';
+
+export function encodeSystemClipboard(payload: ClipboardPayload): string {
+  return STUDIO_CLIPBOARD_PREFIX + JSON.stringify(payload);
+}
+
+/** 解析系统剪贴板；非本格式或坏 JSON → null */
+export function decodeSystemClipboard(text: string): ClipboardPayload | null {
+  if (!text.startsWith(STUDIO_CLIPBOARD_PREFIX)) return null;
+  try {
+    const raw: unknown = JSON.parse(text.slice(STUDIO_CLIPBOARD_PREFIX.length));
+    if (!raw || typeof raw !== 'object') return null;
+    const obj = raw as { nodes?: unknown; bounds?: unknown };
+    if (!Array.isArray(obj.nodes) || !obj.bounds || typeof obj.bounds !== 'object') return null;
+    const b = obj.bounds as Record<string, unknown>;
+    if (
+      typeof b.left !== 'number' ||
+      typeof b.top !== 'number' ||
+      typeof b.width !== 'number' ||
+      typeof b.height !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      nodes: obj.nodes as ComponentSchema[],
+      bounds: { left: b.left, top: b.top, width: b.width, height: b.height }
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** 写入系统剪贴板（失败静默，内存剪贴板仍可用） */
+export async function writeStudioClipboard(payload: ClipboardPayload): Promise<void> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
+  try {
+    await navigator.clipboard.writeText(encodeSystemClipboard(payload));
+  } catch {
+    // 非安全上下文 / 无权限
+  }
+}
+
+/** 从系统剪贴板读本格式载荷 */
+export async function readStudioClipboard(): Promise<ClipboardPayload | null> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) return null;
+  try {
+    const text = await navigator.clipboard.readText();
+    return decodeSystemClipboard(text);
+  } catch {
+    return null;
+  }
 }

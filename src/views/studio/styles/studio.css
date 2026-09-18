@@ -1165,7 +1165,8 @@ textarea.studio-input,
 }
 
 .studio-context-menu__item:hover:not(:disabled),
-.studio-context-menu__item:focus-visible:not(:disabled) {
+.studio-context-menu__item:focus-visible:not(:disabled),
+.studio-context-menu__item.is-active:not(:disabled) {
   background: var(--st-bg-hover);
 }
 
@@ -1217,6 +1218,11 @@ textarea.studio-input,
   border-radius: 10px;
   background: var(--st-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.studio-context-menu__sub.is-flip-left {
+  left: auto;
+  right: calc(100% - 4px);
 }
 
 .studio-statusbar__help {

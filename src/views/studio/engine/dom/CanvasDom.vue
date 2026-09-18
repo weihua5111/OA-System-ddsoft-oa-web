@@ -41,7 +41,7 @@ import { useMarquee } from '../../composables/useMarquee';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import { boxRect, quantizeBoxForDom, quantizeResizeForDom, rectContainsPoint } from '../../core/geometry';
+import { quantizeBoxForDom, quantizeResizeForDom } from '../../core/geometry';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
   GUIDE_HIT_SCREEN,
@@ -51,6 +51,8 @@ import {
 } from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
 import { SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
+import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
+import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
 import type { Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
@@ -197,6 +199,15 @@ let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
 const laserPts: Point[] = [];
 let laserTimer: number | null = null;
 
+/**
+ * 点命中网格（右键 / 橡皮 / 框选起手 / Alt 量测共用）。
+ * 声明靠前：measure 闭包要捕获同一份绑定；重建在 version watch。
+ * 20260918-chenweihua
+ */
+let hitSpatial: SpatialIndex = buildSpatialIndex([]);
+let hitById = new Map<string, HitNodeBox>();
+let hitZOrder = new Map<string, number>();
+
 const measure = useMeasureHover({
   getViewportEl: () => viewportEl.value,
   getView: () => viewport.view,
@@ -204,6 +215,11 @@ const measure = useMeasureHover({
     document.orderedComponents
       .filter(n => !n.hidden)
       .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height })),
+  getSharedSpatial: () => ({
+    index: hitSpatial,
+    byId: hitById,
+    zOrder: hitZOrder
+  }),
   getSelectedIds: () => [...selection.selectedIds],
   isBusy: () => transient.isDragging || guidesStore.transient !== null || drawing !== null,
   onInvalidate: () => overlayRef.value?.requestDraw()
@@ -336,9 +352,40 @@ function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
 // 框选
 // ============================================================
 
+function rebuildHitSpatial() {
+  // orderedComponents 已按 z 排好且 computed 有缓存；跳过 hidden，节点本身可当 NodeBox
+  const ordered = document.orderedComponents;
+  hitById = new Map();
+  hitZOrder = new Map();
+  const boxes: HitNodeBox[] = [];
+  let order = 0;
+  for (const node of ordered) {
+    if (node.hidden) {
+      // skip
+    } else {
+      hitById.set(node.id, node);
+      hitZOrder.set(node.id, order);
+      boxes.push(node);
+      order += 1;
+    }
+  }
+  hitSpatial = buildSpatialIndex(boxes);
+}
+
+function hitNodeAt(world: Point, skipLocked: boolean): ComponentSchema | null {
+  const id = hitTopIdAt(hitSpatial, world, {
+    byId: hitById,
+    zOrder: hitZOrder,
+    skipLocked
+  });
+  if (!id) return null;
+  // hitById 存的就是 ComponentSchema，勿再走 findComponent
+  return (hitById.get(id) as ComponentSchema | undefined) ?? null;
+}
+
 /** 供框选做命中测试：世界坐标是否落在某个可见节点上（用 AABB，旋转对象走包围盒） */
 function hitTest(world: Point): boolean {
-  return document.orderedComponents.some(node => !node.hidden && rectContainsPoint(boxRect(node), world));
+  return hitNodeAt(world, false) !== null;
 }
 
 /** 框选候选：隐藏节点不参与（需求第 9 条） */
@@ -431,10 +478,14 @@ watch(
   () => overlayRef.value?.requestDraw()
 );
 
-// 节点集合变化才重建量测空间索引（文档 16：索引不进每帧）
+// 节点集合变化才重建量测 / 点命中空间索引（不进每帧）
 watch(
   () => document.version,
-  () => measure.rebuildIndex()
+  () => {
+    measure.rebuildIndex();
+    rebuildHitSpatial();
+  },
+  { immediate: true }
 );
 
 // ============================================================
@@ -545,27 +596,17 @@ function eventWorld(event: PointerEvent): Point {
   return clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
 }
 
-/** 从顶层往下找首个命中（非隐藏、非锁定）的节点。橡皮的点击删除用它 */
+/** 从顶层找命中：非隐藏、非锁定。橡皮点击删除用它（空间索引） */
 function hitTopNode(world: Point): ComponentSchema | null {
-  const nodes = document.orderedComponents;
-  for (let i = nodes.length - 1; i >= 0; i -= 1) {
-    const node = nodes[i];
-    if (!node.hidden && !node.locked && rectContainsPoint(boxRect(node), world)) return node;
-  }
-  return null;
+  return hitNodeAt(world, true);
 }
 
 /**
- * 右键命中：含锁定（可解锁）、不含隐藏。
+ * 右键命中：含锁定（可解锁）、不含隐藏。空间索引 + AABB 精判。
  * 20260918-chenweihua
  */
 function hitTopNodeForMenu(world: Point): ComponentSchema | null {
-  const nodes = document.orderedComponents;
-  for (let i = nodes.length - 1; i >= 0; i -= 1) {
-    const node = nodes[i];
-    if (!node.hidden && rectContainsPoint(boxRect(node), world)) return node;
-  }
-  return null;
+  return hitNodeAt(world, false);
 }
 
 /**

@@ -14,9 +14,10 @@
 import { onScopeDispose } from 'vue';
 import { clientToWorld } from '../core/coords';
 import type { ContainerBox } from '../core/coords';
-import { boxRect, rectContainsPoint, unionRects } from '../core/geometry';
+import { boxRect, unionRects } from '../core/geometry';
 import { computeMeasure } from '../core/measure';
-import { buildSpatialIndex } from '../core/spatial';
+import { buildSpatialIndex, hitTopIdAt } from '../core/spatial';
+import type { SpatialIndex } from '../core/spatial';
 import type { GapMark, Point, Rect } from '../types/geometry';
 import type { NodeBox, ViewState } from '../types/schema';
 
@@ -27,11 +28,18 @@ export interface MeasureFrame {
 export interface UseMeasureHoverOptions {
   getViewportEl: () => HTMLElement | null;
   getView: () => ViewState;
-  /** 可见节点（已过滤 hidden） */
+  /** 可见节点（已过滤 hidden）；无共享索引时用于自建 */
   getNodes: () => NodeBox[];
-  /** 当前选中 id；用于算参考框，并排除「悬停落在选区自身」时的误命中优先级 */
+  /**
+   * 与 CanvasDom 点命中共用同一份网格，避免 version 变更时建两遍索引。
+   * 返回 null 时回落 getNodes 自建。
+   */
+  getSharedSpatial?: () => {
+    index: SpatialIndex;
+    byId: Map<string, NodeBox>;
+    zOrder: Map<string, number>;
+  } | null;
   getSelectedIds: () => string[];
-  /** 忙态：节点拖拽 / 参考线拖动 / 绘制中 —— 为 true 时不量测 */
   isBusy: () => boolean;
   onInvalidate: () => void;
 }
@@ -54,10 +62,19 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
   let pointerWorld: Point | null = null;
   let index = buildSpatialIndex([]);
   let boxesById = new Map<string, NodeBox>();
+  let zOrder = new Map<string, number>();
 
   function rebuildIndex() {
+    const shared = options.getSharedSpatial?.() ?? null;
+    if (shared) {
+      index = shared.index;
+      boxesById = shared.byId;
+      zOrder = shared.zOrder;
+      return;
+    }
     const nodes = options.getNodes();
     boxesById = new Map(nodes.map(n => [n.id, n]));
+    zOrder = new Map(nodes.map((n, i) => [n.id, i]));
     index = buildSpatialIndex(nodes);
   }
 
@@ -80,25 +97,11 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
 
   /**
    * 取指针下最顶层对象（zIndex 最大 = ordered 列表靠后）。
-   * 点查询用 1×1 格子；精判用 rectContainsPoint。
+   * 点查询走空间索引；精判用 rectContainsPoint。
    */
   function hitTopmost(world: Point): NodeBox | null {
-    const candidates = index.query({ left: world.x, top: world.y, width: 1, height: 1 });
-    let best: NodeBox | null = null;
-    let bestOrder = -1;
-    const nodes = options.getNodes();
-    const order = new Map(nodes.map((n, i) => [n.id, i]));
-    for (const id of candidates) {
-      const box = boxesById.get(id);
-      if (box && rectContainsPoint(boxRect(box), world)) {
-        const ord = order.get(id) ?? -1;
-        if (ord >= bestOrder) {
-          best = box;
-          bestOrder = ord;
-        }
-      }
-    }
-    return best;
+    const id = hitTopIdAt(index, world, { byId: boxesById, zOrder });
+    return id ? (boxesById.get(id) ?? null) : null;
   }
 
   function refresh() {

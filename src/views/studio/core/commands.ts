@@ -66,8 +66,14 @@ export const COMMANDS: CommandDef[] = [
   { id: 'toggle-right', title: '右面板显隐', group: 'panel', shortcutId: 'toggle-right' },
 
   { id: 'clear-selection', title: '取消选中', group: 'selection', shortcutId: 'escape' },
-  { id: 'bring-front', title: '置于顶层', group: 'selection', keywords: ['front', 'zindex'] },
-  { id: 'send-back', title: '置于底层', group: 'selection', keywords: ['back'] },
+  {
+    id: 'bring-front',
+    title: '置于顶层',
+    group: 'selection',
+    shortcutId: 'bring-front',
+    keywords: ['front', 'zindex']
+  },
+  { id: 'send-back', title: '置于底层', group: 'selection', shortcutId: 'send-back', keywords: ['back'] },
   { id: 'bring-forward', title: '上移一层', group: 'selection' },
   { id: 'send-backward', title: '下移一层', group: 'selection' }
 ];

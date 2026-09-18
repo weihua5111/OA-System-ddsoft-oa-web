@@ -8,7 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 import type { NodeBox } from '../types/schema';
-import { buildSpatialIndex } from './spatial';
+import { buildSpatialIndex, hitTopIdAt } from './spatial';
+import type { HitNodeBox } from './spatial';
 
 /** 格子取 100，方便手动构造跨格场景 */
 const CELL = 100;
@@ -69,5 +70,28 @@ describe('core/spatial', () => {
       CELL
     );
     expect(index.size).toBe(3);
+  });
+
+  it('queryPoint 单格只读桶；hitTopIdAt 取最高 z', () => {
+    const index = buildSpatialIndex(
+      [box('under', [0, 0, 50, 50]), box('over', [10, 10, 50, 50]), box('locked', [15, 15, 20, 20])],
+      CELL
+    );
+    const at = index.queryPoint({ x: 20, y: 20 });
+    expect(at.includes('under')).toBe(true);
+    expect(at.includes('over')).toBe(true);
+    const byId = new Map<string, HitNodeBox>([
+      ['under', { id: 'under', left: 0, top: 0, width: 50, height: 50 }],
+      ['over', { id: 'over', left: 10, top: 10, width: 50, height: 50 }],
+      ['locked', { id: 'locked', left: 15, top: 15, width: 20, height: 20, locked: true }]
+    ]);
+    const zOrder = new Map([
+      ['under', 0],
+      ['over', 1],
+      ['locked', 2]
+    ]);
+    expect(hitTopIdAt(index, { x: 20, y: 20 }, { byId, zOrder, skipLocked: true })).toBe('over');
+    expect(hitTopIdAt(index, { x: 20, y: 20 }, { byId, zOrder, skipLocked: false })).toBe('locked');
+    expect(hitTopIdAt(index, { x: 900, y: 900 }, { byId, zOrder })).toBeNull();
   });
 });

@@ -5,7 +5,17 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../types';
-import { PASTE_OFFSET, idPrefix, offsetNodes, pasteDelta, remapClipboardNodes, serializeSelection } from './clipboard';
+import {
+  PASTE_OFFSET,
+  STUDIO_CLIPBOARD_PREFIX,
+  decodeSystemClipboard,
+  encodeSystemClipboard,
+  idPrefix,
+  offsetNodes,
+  pasteDelta,
+  remapClipboardNodes,
+  serializeSelection
+} from './clipboard';
 
 function makeNode(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {
@@ -97,9 +107,23 @@ describe('core/clipboard', () => {
     expect(nodes[0].top).toBe(9);
   });
 
-  it('pasteDelta：无锚点用默认偏移；有锚点对齐包围盒左上角', () => {
+  it('pasteDelta：无锚点用 stackStep；有锚点对齐包围盒左上角', () => {
     const bounds = { left: 100, top: 200, width: 50, height: 50 };
     expect(pasteDelta(bounds, null)).toEqual({ dx: PASTE_OFFSET, dy: PASTE_OFFSET });
+    expect(pasteDelta(bounds, null, PASTE_OFFSET * 2)).toEqual({ dx: PASTE_OFFSET * 2, dy: PASTE_OFFSET * 2 });
     expect(pasteDelta(bounds, { x: 10, y: 20 })).toEqual({ dx: -90, dy: -180 });
+  });
+
+  it('系统剪贴板编解码往返；非本格式为 null', () => {
+    const payload = serializeSelection([makeNode({ id: 'txt_a', left: 1, top: 2, width: 3, height: 4 })]);
+    expect(payload).not.toBeNull();
+    if (!payload) return;
+    const encoded = encodeSystemClipboard(payload);
+    expect(encoded.startsWith(STUDIO_CLIPBOARD_PREFIX)).toBe(true);
+    const decoded = decodeSystemClipboard(encoded);
+    expect(decoded?.bounds).toEqual(payload.bounds);
+    expect(decoded?.nodes[0].id).toBe('txt_a');
+    expect(decodeSystemClipboard('plain text')).toBeNull();
+    expect(decodeSystemClipboard(`${STUDIO_CLIPBOARD_PREFIX}{`)).toBeNull();
   });
 });

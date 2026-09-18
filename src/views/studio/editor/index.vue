@@ -54,7 +54,14 @@ import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
-import { PASTE_OFFSET, offsetNodes, pasteDelta, remapClipboardNodes, serializeSelection } from '../core/clipboard';
+import {
+  PASTE_OFFSET,
+  offsetNodes,
+  pasteDelta,
+  readStudioClipboard,
+  remapClipboardNodes,
+  serializeSelection
+} from '../core/clipboard';
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
@@ -131,7 +138,8 @@ function zoomReset() {
 // ============================================================
 
 /** 当前选中的节点，用于判断「是否全部锁定/隐藏」 */
-const selectedNodes = computed(() => document.orderedComponents.filter(node => selection.isSelected(node.id)));
+/** 当前选中的节点，O(k) 走 id 索引 */
+const selectedNodes = computed(() => document.getComponentsByIds(selection.selectedIds));
 
 /** 全锁才显示「已锁定」：部分锁定按未锁定处理，此时点击即把其余的一并锁定 */
 const allLocked = computed(() => selectedNodes.value.length > 0 && selectedNodes.value.every(node => node.locked));
@@ -201,21 +209,27 @@ function onCutSelected() {
 }
 
 /**
- * 粘贴：重映射 id，按锚点或默认偏移落点，选中新节点。
+ * 粘贴：重映射 id；锚点优先，否则连续偏移累加；内存空时尝试系统剪贴板。
  * 20260918-chenweihua
  */
-function onPaste(mode: 'default' | 'here' = 'default') {
-  const source = clipboard.payload;
-  if (!source || source.nodes.length === 0) return;
+async function onPaste(mode: 'default' | 'here' = 'default') {
+  let source = clipboard.payload;
+  if (!source || source.nodes.length === 0) {
+    const fromSystem = await readStudioClipboard();
+    if (!fromSystem || fromSystem.nodes.length === 0) return;
+    clipboard.setPayload(fromSystem, { syncSystem: false });
+    source = fromSystem;
+  }
   const anchor = contextMenu.takePasteAnchor(mode);
-  const delta = pasteDelta(source.bounds, anchor);
+  const stackStep = anchor ? PASTE_OFFSET : clipboard.takeDefaultPasteOffset();
+  const delta = pasteDelta(source.bounds, anchor, stackStep);
   const nodes = offsetNodes(remapClipboardNodes(source.nodes), delta.dx, delta.dy);
   document.addComponents(nodes, mode === 'here' ? '粘贴到此处' : '粘贴');
   selection.set(nodes.map(n => n.id));
 }
 
 /**
- * 创建副本：等价复制 + 偏移粘贴，保持选中新节点。
+ * 创建副本：等价复制 + 单次偏移；写内存剪贴板并重置连续粘贴计数。
  * 20260918-chenweihua
  */
 function onDuplicateSelected() {
@@ -383,10 +397,10 @@ function runEditCommand(id: string): boolean {
       onCutSelected();
       return true;
     case 'paste':
-      onPaste('default');
+      onPaste('default').catch(() => undefined);
       return true;
     case 'paste-here':
-      onPaste('here');
+      onPaste('here').catch(() => undefined);
       return true;
     case 'duplicate':
       onDuplicateSelected();
@@ -589,6 +603,8 @@ useShortcuts({
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
     escape: onShortcut,
+    'bring-front': onShortcut,
+    'send-back': onShortcut,
     'align-left': onArrangeShortcut,
     'align-right': onArrangeShortcut,
     'align-top': onArrangeShortcut,

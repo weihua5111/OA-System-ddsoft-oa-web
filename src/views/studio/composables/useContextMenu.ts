@@ -118,9 +118,10 @@ function buildNodeItems(): ContextMenuItem[] {
   const selection = useSelectionStore();
   const document = useDocumentStore();
   const clip = useClipboardStore();
-  const ids = [...selection.selectedIds];
+  const ids = selection.selectedIds;
   const hasSel = ids.length > 0;
-  const nodes = hasSel ? document.orderedComponents.filter(n => selection.isSelected(n.id)) : [];
+  // O(k) 走页面 id 索引，不扫全页
+  const nodes = hasSel ? document.getComponentsByIds(ids) : [];
   const allLocked = nodes.length > 0 && nodes.every(n => n.locked);
   const allHidden = nodes.length > 0 && nodes.every(n => n.hidden);
   const canGroup = nodes.length >= 2;
@@ -143,7 +144,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'bring-front',
       label: '置于顶层',
       icon: 'i-lucide-chevrons-up',
-      chord: 'Shift+Ctrl+↑',
+      chord: chordOf('bring-front'),
       disabled: !hasSel
     },
     {
@@ -162,7 +163,7 @@ function buildNodeItems(): ContextMenuItem[] {
       id: 'send-back',
       label: '置于底层',
       icon: 'i-lucide-chevrons-down',
-      chord: 'Shift+Ctrl+↓',
+      chord: chordOf('send-back'),
       disabled: !hasSel
     },
     {

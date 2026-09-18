@@ -113,6 +113,24 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
+   * 当前页 id → 节点（O(1) 查询）。
+   * 依赖 doc + version：结构性变更才整表重建；拖拽帧内不 markStruct，不会每帧 O(n)。
+   * 20260918-chenweihua
+   */
+  const componentById = computed(() => {
+    const value = doc.value;
+    // 读 version：shallowRef 下仅靠 pages 内引用变化不够触发重建
+    if (!value || version.value < 0) return new Map<string, ComponentSchema>();
+    const map = new Map<string, ComponentSchema>();
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    if (!page) return map;
+    for (const node of page.components) {
+      map.set(node.id, node);
+    }
+    return map;
+  });
+
+  /**
    * 当前生效背景：页 → 画布 → 文档（文档 17 三级继承）。
    * 直接读 doc，避免经 currentPage 的 Object.is 陷阱。
    * 20260918-chenweihua
@@ -218,7 +236,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   function findComponent(id: string): ComponentSchema | null {
-    return currentPage.value?.components.find(node => node.id === id) ?? null;
+    return componentById.value.get(id) ?? null;
+  }
+
+  /** 按选中 id 批量取节点，顺序与 ids 一致；缺省跳过。O(k) */
+  function getComponentsByIds(ids: readonly string[]): ComponentSchema[] {
+    if (ids.length === 0) return [];
+    const map = componentById.value;
+    const out: ComponentSchema[] = [];
+    for (const id of ids) {
+      const node = map.get(id);
+      if (node) out.push(node);
+    }
+    return out;
   }
 
   /**
@@ -1170,6 +1200,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     canvasList,
     folderList,
     orderedComponents,
+    componentById,
     effectiveBackground,
     load,
     reset,
@@ -1195,6 +1226,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
     removePage,
     reorderPages,
     applyLayerFlatOrder,
+    findComponent,
+    getComponentsByIds,
     addComponent,
     addComponents,
     removeComponents,

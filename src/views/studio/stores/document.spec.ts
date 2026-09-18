@@ -239,6 +239,19 @@ describe('stores/document', () => {
     expect(store.version).toBe(before);
   });
 
+  it('componentById / getComponentsByIds：O(1) 回查且顺序跟 ids', () => {
+    const { store } = pageWith(['a', 'b', 'c']);
+    expect(store.findComponent('b')?.id).toBe('b');
+    expect(store.findComponent('missing')).toBeNull();
+    expect(store.getComponentsByIds(['c', 'a']).map(n => n.id)).toEqual(['c', 'a']);
+    expect(store.componentById.size).toBe(3);
+
+    store.removeComponents(['b']);
+    expect(store.findComponent('b')).toBeNull();
+    expect(store.componentById.has('b')).toBe(false);
+    expect(store.componentById.size).toBe(2);
+  });
+
   it('setLocked / setHidden 批量生效，值未变时不推进 version', () => {
     const { store, page } = pageWith(['a', 'b']);
 

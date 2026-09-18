@@ -199,6 +199,26 @@ export const SHORTCUTS: ShortcutDef[] = [
   // —— 选择 ——
   { id: 'escape', label: '取消选中', group: 'selection', codes: ['Escape'], bare: true, when: 'global', chord: 'Esc' },
   {
+    id: 'bring-front',
+    label: '置于顶层',
+    group: 'selection',
+    codes: ['ArrowUp'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Shift+Ctrl+↑'
+  },
+  {
+    id: 'send-back',
+    label: '置于底层',
+    group: 'selection',
+    codes: ['ArrowDown'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Shift+Ctrl+↓'
+  },
+  {
     id: 'nudge',
     label: '微移（Shift 大步 / Alt 关吸附）',
     group: 'selection',
