@@ -10,7 +10,7 @@ import { useClipboardStore } from '../stores/clipboard';
 import { useDocumentStore } from '../stores/document';
 import { useSelectionStore } from '../stores/selection';
 import { serializeSelection } from '../core/clipboard';
-import { buildContextMenuItems } from './useContextMenu';
+import { buildContextMenuItems, useContextMenu } from './useContextMenu';
 
 function makeNode(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema {
   return {
@@ -109,5 +109,52 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(items.find(i => i.id === 'group')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'align-menu')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'paste')?.disabled).toBe(false);
+  });
+});
+
+describe('useContextMenu 粘贴锚点单例', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    // 清掉上一用例可能残留的打开态 / 锚点
+    const menu = useContextMenu();
+    menu.close();
+    menu.takePasteAnchor('here');
+  });
+
+  it('CanvasDom openAt 与 editor takePasteAnchor 共用同一锚点', () => {
+    const opener = useContextMenu();
+    const consumer = useContextMenu();
+    opener.openAt({
+      kind: 'empty',
+      screenX: 10,
+      screenY: 20,
+      worldX: 100,
+      worldY: 200
+    });
+    opener.close({ keepEmptyAnchor: true });
+    expect(consumer.takePasteAnchor('here')).toEqual({ x: 100, y: 200 });
+    expect(consumer.takePasteAnchor('here')).toBeNull();
+  });
+
+  it('空白菜单 default 粘贴消费锚点；节点菜单 default 不消费', () => {
+    const menu = useContextMenu();
+    menu.openAt({
+      kind: 'empty',
+      screenX: 0,
+      screenY: 0,
+      worldX: 50,
+      worldY: 60
+    });
+    menu.close({ keepEmptyAnchor: true });
+    expect(menu.takePasteAnchor('default')).toEqual({ x: 50, y: 60 });
+
+    menu.openAt({
+      kind: 'node',
+      screenX: 0,
+      screenY: 0,
+      worldX: 70,
+      worldY: 80
+    });
+    expect(menu.takePasteAnchor('default')).toBeNull();
   });
 });
