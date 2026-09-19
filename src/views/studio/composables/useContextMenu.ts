@@ -8,6 +8,7 @@
  */
 
 import { computed, ref } from 'vue';
+import { canConvertToVector } from '../core/geom';
 import { shortcutById } from '../core/shortcuts';
 import { useClipboardStore } from '../stores/clipboard';
 import { useDocumentStore } from '../stores/document';
@@ -81,6 +82,12 @@ function buildEmptyItems(): ContextMenuItem[] {
       label: '粘贴到此处',
       icon: 'i-lucide-crosshair',
       disabled: empty
+    },
+    {
+      id: 'vector-pen',
+      label: '钢笔',
+      icon: 'i-lucide-pen-tool',
+      dividerBefore: true
     }
   ];
 }
@@ -128,7 +135,17 @@ function buildNodeItems(): ContextMenuItem[] {
   const canUngroup = nodes.some(n => Boolean(n.groupId));
   const canAlign = nodes.length >= 2;
   const canDistribute = nodes.length >= 3;
+  const canBool = nodes.length >= 2 && nodes.every(n => canConvertToVector(n));
+  const canConvert = nodes.some(n => n.type !== 'vector' && canConvertToVector(n));
+  const canRefit = nodes.some(n => n.type === 'vector');
   const clipEmpty = !clip.hasContent;
+
+  const boolChildren: ContextMenuItem[] = [
+    { id: 'bool-union', label: '并集', disabled: !canBool },
+    { id: 'bool-subtract', label: '差集', disabled: !canBool },
+    { id: 'bool-intersect', label: '交集', disabled: !canBool },
+    { id: 'bool-exclude', label: '排除', disabled: !canBool }
+  ];
 
   const alignChildren: ContextMenuItem[] = [
     { id: 'align-left', label: '左对齐', chord: chordOf('align-left'), disabled: !canAlign },
@@ -202,6 +219,31 @@ function buildNodeItems(): ContextMenuItem[] {
       icon: 'i-lucide-align-vertical-distribute-center',
       chord: chordOf('distribute-v'),
       disabled: !canDistribute
+    },
+    {
+      id: 'bool-menu',
+      label: '布尔运算',
+      icon: 'i-lucide-circles-intersect',
+      disabled: !canBool,
+      dividerBefore: true,
+      children: boolChildren
+    },
+    {
+      id: 'convert-vector',
+      label: '转为矢量',
+      icon: 'i-lucide-vector-square',
+      disabled: !canConvert
+    },
+    {
+      id: 'refit-vector',
+      label: '重拟合为曲线',
+      icon: 'i-lucide-spline',
+      disabled: !canRefit
+    },
+    {
+      id: 'vector-pen',
+      label: '钢笔',
+      icon: 'i-lucide-pen-tool'
     },
     {
       id: 'copy',

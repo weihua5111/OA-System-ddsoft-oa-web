@@ -11,6 +11,7 @@
  *   3. 新增节点类型必须同时补 ComponentType、materials/ 工厂与渲染分支，缺一不可。
  */
 
+import type { AutoLayout, Constraints, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
 
@@ -131,6 +132,19 @@ export interface ComponentSchema {
   groupId: string | null;
   /** 所属容器（frame / scroll / group） */
   parentId: string | null;
+
+  // —— 自动布局 / 约束（文档 07 §2；缺省兼容老文档）——
+  /** 容器开启自动布局时的配置；mode=none 或未设 = 关闭 */
+  autoLayout?: AutoLayout;
+  /** 自身在父级主轴/交叉轴上的尺寸模式 */
+  sizeH?: SizeMode;
+  sizeV?: SizeMode;
+  /** 脱离布局流（Absolute position） */
+  absolute?: boolean;
+  /** 同级布局排序权重；相等时回退 zIndex 升序 */
+  layoutOrder?: number;
+  /** 父无 autoLayout 时，父 resize 的子项约束 */
+  constraints?: Constraints;
 
   // —— 外观 ——
   style: ComponentStyle;

@@ -38,6 +38,12 @@ export interface UseBatchDragOptions {
   commitMany: (entries: { id: string; geometry: ComponentGeometry }[]) => void;
   /** 拖拽开始时把主对象提到最上层（文档 04 §6.4：只在这一个时机调整层级） */
   bringToFront: (id: string) => void;
+  /**
+   * 拖拽结束前可选替代提交（如自动布局换位）。
+   * 返回 true 则跳过几何 commit；调用时 transient 仍有效，由本函数随后 endBatch。
+   * 20260918-chenweihua
+   */
+  tryAlternateCommit?: (ctx: { node: ComponentSchema; payload: DragPayload; members: DragMember[] }) => boolean;
 }
 
 export interface UseBatchDragReturn {
@@ -98,6 +104,11 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     if (!transient.isDragging) return;
     const delta = deltaOf(payload);
     const members = [...transient.members];
+    // 换位等替代提交需在 endBatch 前读 transient.layoutInsert*
+    if (options.tryAlternateCommit?.({ node, payload, members })) {
+      transient.endBatch();
+      return;
+    }
     transient.endBatch();
     if (!delta) return;
 

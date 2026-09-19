@@ -302,7 +302,10 @@ async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
 }
 
 async function countProjectPages(projectId: string): Promise<number> {
-  return loadDb().pages.filter(p => p.projectId === projectId).length;
+  const db = loadDb();
+  // 仅计活跃画布上的页（回收站画布内的页不进列表统计）
+  const live = new Set(db.canvases.filter(c => c.projectId === projectId && !c.deletedAt).map(c => c.id));
+  return db.pages.filter(p => p.projectId === projectId && p.canvasId && live.has(p.canvasId)).length;
 }
 
 async function listPages(projectId: string): Promise<StudioPageRecord[]> {

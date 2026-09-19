@@ -12,3 +12,4 @@ export type * from './schema';
 export type * from './paint';
 export type * from './geometry';
 export type * from './material';
+export type * from './layout';

@@ -749,6 +749,41 @@ textarea.studio-input,
   word-break: break-all;
 }
 
+/* 自愈 / 草稿恢复：非阻断条，不挡画布 */
+.studio-canvas__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+  border-bottom: 1px solid var(--st-border);
+}
+
+.studio-canvas__notice .i-lucide-info {
+  flex: none;
+  color: var(--st-accent);
+}
+
+.studio-statusbar__save-fail {
+  color: var(--st-danger);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.studio-statusbar__save-fail:hover {
+  text-decoration: underline;
+}
+
+.studio-statusbar__saved {
+  color: var(--st-text-2);
+}
+
 /* ============================================================
    底栏
    ============================================================ */
@@ -1448,6 +1483,13 @@ textarea.studio-input,
   color: var(--st-accent);
 }
 
+.studio-card__pages {
+  flex: none;
+  color: var(--st-text-2);
+  font-size: var(--st-font-size-xs);
+  white-space: nowrap;
+}
+
 .studio-card__type {
   flex: none;
   padding: 1px 6px;
@@ -1774,6 +1816,17 @@ textarea.studio-input,
   white-space: nowrap;
 }
 
+/* hug 文本：允许折行，与 wrapCached 量测一致 */
+.studio-node__text.is-hug-wrap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-overflow: clip;
+  overflow: hidden;
+}
+
 /* 双击编辑浮层：铺满节点、透明底（能看到形状路径）、继承文本样式 */
 .studio-node__editor {
   position: absolute;
@@ -1826,6 +1879,35 @@ textarea.studio-input,
   display: block;
   width: 100%;
   height: 100%;
+  pointer-events: none;
+}
+
+/* 矢量锚点覆盖层：层本身穿透，只有锚点/手柄吃事件（文档 07 §1.2.4） */
+.studio-vector-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.studio-vector-anchor,
+.studio-vector-handle {
+  pointer-events: auto;
+  cursor: grab;
+  fill: var(--st-bg, #fff);
+  stroke: var(--st-accent, #0d99ff);
+  stroke-width: 1.5;
+}
+
+.studio-vector-anchor.is-selected {
+  fill: var(--st-accent, #0d99ff);
+}
+
+.studio-vector-handle-line {
+  stroke: var(--st-accent, #0d99ff);
+  stroke-width: 1;
   pointer-events: none;
 }
 

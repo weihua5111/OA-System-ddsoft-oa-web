@@ -108,6 +108,8 @@ describe('useContextMenu buildContextMenuItems', () => {
     const items = buildContextMenuItems('node', null);
     expect(items.find(i => i.id === 'group')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'align-menu')?.disabled).toBe(false);
+    expect(items.find(i => i.id === 'bool-menu')?.disabled).toBe(false);
+    expect(items.find(i => i.id === 'convert-vector')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'paste')?.disabled).toBe(false);
   });
 });

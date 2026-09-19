@@ -29,9 +29,65 @@ function toTimestamp(value: string): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+/**
+ * 页面内容反序列化结果（含自愈统计）。
+ * 20260918-chenweihua: T21-04 坏数据不白屏。
+ */
+export interface PageContentParseResult {
+  content: PageContent;
+  /** JSON 整段损坏 */
+  corrupt: boolean;
+  /** 因缺 id/type 丢弃的节点数 */
+  droppedNodes: number;
+}
+
 /** 空视图状态。新页/坏数据共用，保证 view 三个字段永远齐全 */
 function emptyView() {
   return { x: 0, y: 0, zoom: 1 };
+}
+
+/** 节点最低合法性：有非空 id + type，否则丢弃以免拖垮渲染 */
+function isUsableNode(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const node = value as { id?: unknown; type?: unknown };
+  return typeof node.id === 'string' && node.id.length > 0 && typeof node.type === 'string' && node.type.length > 0;
+}
+
+/**
+ * 页面内容反序列化（带自愈统计）。
+ * content 是我们自己生成的 JSON，但落库后可能被截断或手工改过。
+ */
+export function parsePageContent(raw: string | null | undefined): PageContentParseResult {
+  if (!raw) {
+    return {
+      content: { nodes: [], comments: [], view: emptyView(), background: null, guides: [] },
+      corrupt: false,
+      droppedNodes: 0
+    };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<PageContent>;
+    const rawNodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
+    const nodes = rawNodes.filter(isUsableNode) as PageContent['nodes'];
+    return {
+      content: {
+        nodes,
+        comments: Array.isArray(parsed.comments) ? parsed.comments : [],
+        view: parsed.view ?? emptyView(),
+        background: parsed.background ?? null,
+        guides: normalizeGuides(parsed.guides)
+      },
+      corrupt: false,
+      droppedNodes: rawNodes.length - nodes.length
+    };
+  } catch {
+    // 内容损坏时保留空页而不是抛错：用户还能看到页面结构并重画，比白屏可挽回
+    return {
+      content: { nodes: [], comments: [], view: emptyView(), background: null, guides: [] },
+      corrupt: true,
+      droppedNodes: 0
+    };
+  }
 }
 
 /**
@@ -40,22 +96,7 @@ function emptyView() {
  * 任何字段缺失都回落到合法默认值 —— 坏数据不能让整页白屏。
  */
 export function toPageContent(raw: string | null | undefined): PageContent {
-  if (!raw) {
-    return { nodes: [], comments: [], view: emptyView(), background: null, guides: [] };
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<PageContent>;
-    return {
-      nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
-      comments: Array.isArray(parsed.comments) ? parsed.comments : [],
-      view: parsed.view ?? emptyView(),
-      background: parsed.background ?? null,
-      guides: normalizeGuides(parsed.guides)
-    };
-  } catch {
-    // 内容损坏时保留空页而不是抛错：用户还能看到页面结构并重画，比白屏可挽回
-    return { nodes: [], comments: [], view: emptyView(), background: null, guides: [] };
-  }
+  return parsePageContent(raw).content;
 }
 
 /** 画布背景 JSON → 模型；坏数据当 null（继承文档） */
@@ -139,15 +180,33 @@ function buildCanvasesFromRecords(canvasRecords: StudioCanvasRecord[], pages: St
  * 单独导出给单测：这里是契约转换的核心，字段对错只能靠用例守住。
  * 20260918-chenweihua: 第三参为画布列表；缺省时仍走「pages 包默认画布」升格。
  * 20260918-chenweihua: 第四参为文件夹列表（文档 17 C9）。
+ * 20260918-chenweihua: 第五参可选，收集坏数据自愈统计（T21-04）。
  */
+export interface DocumentHealStats {
+  /** content JSON 整段损坏的页数 */
+  corruptPages: number;
+  /** 因缺 id/type 丢弃的节点总数 */
+  droppedNodes: number;
+}
+
+export function createHealStats(): DocumentHealStats {
+  return { corruptPages: 0, droppedNodes: 0 };
+}
+
 export function toDocument(
   project: StudioProjectRecord,
   pageRecords: StudioPageRecord[],
   canvasRecords: StudioCanvasRecord[] = [],
-  folderRecords: StudioFolderRecord[] = []
+  folderRecords: StudioFolderRecord[] = [],
+  heal?: DocumentHealStats
 ): StudioDocument {
   const pages: StudioPage[] = pageRecords.map((record, index) => {
-    const content = toPageContent(record.content);
+    const parsed = parsePageContent(record.content);
+    if (heal) {
+      if (parsed.corrupt) heal.corruptPages += 1;
+      heal.droppedNodes += parsed.droppedNodes;
+    }
+    const content = parsed.content;
     return {
       id: record.id,
       // 缺 canvasId 时先空串；有画布列表则 orphans 回填，否则 ensureDocumentCanvasTree 包进默认画布

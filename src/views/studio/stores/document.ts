@@ -20,9 +20,24 @@ import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
 import { applyLayerFlatDrag } from '../core/layerTree';
+import {
+  applyParentResizeConstraints,
+  listDirectChildren,
+  reflowFromIds,
+  stylePatchNeedsLayoutReflow
+} from '../core/layout/reflow';
+import { defaultAutoLayout, isAutoLayoutActive } from '../core/layout/types';
+import type { AutoLayout } from '../types/layout';
+import { booleanOperate, canConvertToVector, toVector, worldToLocalPoint } from '../core/geom';
+import { estimateBoolPoints, shouldOffloadBool } from '../core/geom/boolCost';
+import { cubicsToSubPath, fitCubic } from '../core/geom/fit';
+import { flattenSubPath } from '../core/geom/pathFlat';
+import { closeSubPath, removeAnchors } from '../core/geom/pathEdit';
+import { booleanOperateOffthread } from '../core/worker/boolClient';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
+  BoolOp,
   CanvasBackground,
   ComponentSchema,
   ComponentStyle,
@@ -30,7 +45,9 @@ import type {
   StudioCanvas,
   StudioDocument,
   StudioFolder,
-  StudioPage
+  StudioPage,
+  SubPath,
+  VectorNode
 } from '../types';
 import { useHistoryStore } from './history';
 
@@ -700,8 +717,17 @@ export const useDocumentStore = defineStore('studio-document', () => {
     runUndoable('图层排序', () => {
       const page = currentPage.value;
       if (!page) return false;
+      const moved = page.components.find(c => c.id === movedId);
+      const oldParent = moved?.parentId ?? null;
       changed = applyLayerFlatDrag(page.components, orderedIds, { movedId, nestIntoPrev });
-      if (changed) markStruct();
+      if (changed) {
+        const seeds = [movedId];
+        if (oldParent) seeds.push(oldParent);
+        const nowParent = page.components.find(c => c.id === movedId)?.parentId;
+        if (nowParent) seeds.push(nowParent);
+        reflowFromIds(page.components, seeds);
+        markStruct();
+      }
       return changed;
     });
     return changed;
@@ -720,6 +746,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
       node.zIndex = maxZ + 1;
       page.components.push(node);
+      reflowFromIds(page.components, [node.id]);
       markStruct();
       return true;
     });
@@ -739,6 +766,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
         node.zIndex = maxZ;
         page.components.push(node);
       }
+      reflowFromIds(
+        page.components,
+        nodes.map(item => item.id)
+      );
       markStruct();
       return true;
     });
@@ -749,9 +780,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const page = currentPage.value;
       if (!page || ids.length === 0) return false;
       const removing = new Set(ids);
+      const parentSeeds: string[] = [];
+      for (const node of page.components) {
+        if (removing.has(node.id) && node.parentId) parentSeeds.push(node.parentId);
+      }
       const kept = page.components.filter(node => !removing.has(node.id));
       if (kept.length === page.components.length) return false;
       page.components = kept;
+      reflowFromIds(page.components, parentSeeds);
       markStruct();
       return true;
     });
@@ -764,12 +800,26 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 拖拽进行中只由 es-drager 改被拖元素的 DOM style，一次都不写 store；
    * 只有 `*-end` 才调本方法，`Object.assign` 直接改普通对象（零响应式代价），
    * 最后 version 自增一次让界面刷新。若把节点做成 reactive，300 组件就会掉到 30fps。
+   *
+   * 20260918-chenweihua M8：尺寸变化时先约束子项，再按脏子树回流。
    */
   function commitGeometry(id: string, geometry: ComponentGeometry) {
     runUndoable('移动', () => {
+      const page = currentPage.value;
       const node = findComponent(id);
-      if (!node) return false;
+      if (!page || !node) return false;
+      const oldBox = { left: node.left, top: node.top, width: node.width, height: node.height };
       Object.assign(node, geometry);
+      const sizeChanged = oldBox.width !== node.width || oldBox.height !== node.height;
+      if (sizeChanged) {
+        applyParentResizeConstraints(node.autoLayout, listDirectChildren(page.components, id), oldBox, {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height
+        });
+      }
+      reflowFromIds(page.components, [id]);
       markStruct();
       return true;
     });
@@ -826,7 +876,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       }
-      if (changed) markStruct();
+      if (changed) {
+        reflowFromIds(page.components, ids);
+        markStruct();
+      }
       return changed;
     });
   }
@@ -904,7 +957,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       });
-      if (changed) markStruct();
+      if (changed) {
+        reflowFromIds(page.components, ids);
+        markStruct();
+      }
       return changed;
     });
   }
@@ -914,22 +970,252 @@ export const useDocumentStore = defineStore('studio-document', () => {
    *
    * 与逐个调 `commitGeometry` 的区别在**末尾只推进一次版本** ——
    * 等价于「整组移动只压一条历史」，也避免 N 次重渲染。
+   * M8：批量写入后统一约束 + 回流一次。
    */
   function commitGeometries(entries: { id: string; geometry: ComponentGeometry }[]) {
     runUndoable('移动', () => {
       const page = currentPage.value;
       if (!page || entries.length === 0) return false;
+      const oldBoxes = new Map<string, { left: number; top: number; width: number; height: number }>();
       let changed = false;
       for (const entry of entries) {
         const node = page.components.find(item => item.id === entry.id);
-        if (node) {
-          Object.assign(node, entry.geometry);
+        if (!node) continue;
+        oldBoxes.set(node.id, {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height
+        });
+        Object.assign(node, entry.geometry);
+        changed = true;
+      }
+      if (!changed) return false;
+      for (const entry of entries) {
+        const node = page.components.find(item => item.id === entry.id);
+        const oldBox = oldBoxes.get(entry.id);
+        if (!node || !oldBox) continue;
+        if (oldBox.width === node.width && oldBox.height === node.height) continue;
+        applyParentResizeConstraints(node.autoLayout, listDirectChildren(page.components, node.id), oldBox, {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height
+        });
+      }
+      reflowFromIds(
+        page.components,
+        entries.map(entry => entry.id)
+      );
+      markStruct();
+      return true;
+    });
+  }
+
+  /**
+   * 设置 / 关闭自动布局，并立即回流。
+   * patch 为 null 或 mode=none 时关闭。
+   * 20260918-chenweihua
+   */
+  function setAutoLayout(ids: string[], patch: Partial<AutoLayout> | null) {
+    runUndoable('自动布局', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        if (patch === null || patch.mode === 'none') {
+          if (node.autoLayout && isAutoLayoutActive(node.autoLayout)) {
+            node.autoLayout = { ...node.autoLayout, mode: 'none' };
+            changed = true;
+          }
+          continue;
+        }
+        const base = node.autoLayout ?? defaultAutoLayout(patch.mode === 'vertical' ? 'vertical' : 'horizontal');
+        const next: AutoLayout = {
+          ...base,
+          ...patch,
+          pad: patch.pad ? { ...base.pad, ...patch.pad } : { ...base.pad }
+        };
+        node.autoLayout = next;
+        changed = true;
+      }
+      if (!changed) return false;
+      reflowFromIds(page.components, ids);
+      markStruct();
+      return true;
+    });
+  }
+
+  /** 批量写尺寸模式 / absolute / layoutOrder / constraints（约束允许局部字段） */
+  function setLayoutFields(
+    ids: string[],
+    patch: {
+      sizeH?: ComponentSchema['sizeH'];
+      sizeV?: ComponentSchema['sizeV'];
+      absolute?: boolean;
+      layoutOrder?: number;
+      constraints?: Partial<NonNullable<ComponentSchema['constraints']>>;
+    }
+  ) {
+    runUndoable('布局属性', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const clean = withoutUndefined(patch);
+      if (Object.keys(clean).length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        if (clean.sizeH !== undefined) node.sizeH = clean.sizeH;
+        if (clean.sizeV !== undefined) node.sizeV = clean.sizeV;
+        if (clean.absolute !== undefined) node.absolute = clean.absolute;
+        if (clean.layoutOrder !== undefined) node.layoutOrder = clean.layoutOrder;
+        if (clean.constraints) {
+          node.constraints = {
+            ...(node.constraints ?? { horizontal: 'left', vertical: 'top' }),
+            ...clean.constraints
+          };
+        }
+        changed = true;
+      }
+      if (!changed) return false;
+      reflowFromIds(page.components, ids);
+      markStruct();
+      return true;
+    });
+  }
+
+  /** 同父自动布局子项换位：一次性写多份 layoutOrder（文档 19 / P8-06） */
+  function applyLayoutOrders(orders: Record<string, number>): boolean {
+    let ok = false;
+    runUndoable('布局换位', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      let changed = false;
+      for (const node of page.components) {
+        if (orders[node.id] === undefined) continue;
+        if (node.layoutOrder !== orders[node.id]) {
+          node.layoutOrder = orders[node.id];
           changed = true;
         }
       }
-      if (changed) markStruct();
-      return changed;
+      if (!changed) return false;
+      reflowFromIds(page.components, Object.keys(orders));
+      markStruct();
+      ok = true;
+      return true;
     });
+    return ok;
+  }
+
+  /**
+   * Alt 拖出自动布局：absolute=true + 几何一次提交（文档 07 §2.4）。
+   * 支持多选同批逃逸。
+   * 20260918-chenweihua / 20260919 多选
+   */
+  function escapeAutoLayout(
+    entries: { id: string; geometry: ComponentGeometry } | { id: string; geometry: ComponentGeometry }[]
+  ): boolean {
+    const list = Array.isArray(entries) ? entries : [entries];
+    if (list.length === 0) return false;
+    let ok = false;
+    runUndoable('拖出布局', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      let changed = false;
+      for (const entry of list) {
+        const node = page.components.find(item => item.id === entry.id);
+        if (!node) continue;
+        node.absolute = true;
+        Object.assign(node, entry.geometry);
+        changed = true;
+      }
+      if (!changed) return false;
+      reflowFromIds(
+        page.components,
+        list.map(entry => entry.id)
+      );
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /**
+   * 拖入自动布局容器：改 parentId、清 absolute、写入 layoutOrder 后回流。
+   * childIds 支持多选整块插入。
+   * 20260918-chenweihua / 20260919 多选
+   */
+  function joinAutoLayout(childIds: string | string[], parentId: string, insertAt: number): boolean {
+    const ids = typeof childIds === 'string' ? [childIds] : childIds;
+    if (ids.length === 0) return false;
+    let ok = false;
+    runUndoable('加入自动布局', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const parent = page.components.find(c => c.id === parentId);
+      if (!parent || !isAutoLayoutActive(parent.autoLayout)) return false;
+      const idSet = new Set(ids);
+      if (idSet.has(parentId)) return false;
+
+      for (const childId of ids) {
+        let walk: string | null = parent.parentId;
+        while (walk) {
+          if (walk === childId) return false;
+          walk = page.components.find(c => c.id === walk)?.parentId ?? null;
+        }
+      }
+
+      const ignoreAbsolute = parent.autoLayout!.ignoreAbsolute;
+      const oldParents: string[] = [];
+      for (const childId of ids) {
+        const child = page.components.find(c => c.id === childId);
+        if (child?.parentId && child.parentId !== parentId) oldParents.push(child.parentId);
+        if (child) {
+          child.parentId = parentId;
+          child.absolute = false;
+        }
+      }
+
+      const siblings = page.components.filter(n => {
+        if (n.parentId !== parentId || n.hidden) return false;
+        if (ignoreAbsolute && n.absolute && !idSet.has(n.id)) return false;
+        return true;
+      });
+      const others = siblings
+        .filter(n => !idSet.has(n.id))
+        .sort((a, b) => {
+          const ao = a.layoutOrder ?? 0;
+          const bo = b.layoutOrder ?? 0;
+          if (ao !== bo) return ao - bo;
+          return a.zIndex - b.zIndex;
+        });
+      const moving = ids
+        .map(id => page.components.find(c => c.id === id))
+        .filter((n): n is ComponentSchema => Boolean(n))
+        .sort((a, b) => {
+          const ao = a.layoutOrder ?? 0;
+          const bo = b.layoutOrder ?? 0;
+          if (ao !== bo) return ao - bo;
+          return a.zIndex - b.zIndex;
+        });
+      const ordered = others.map(n => n.id);
+      const at = Math.max(0, Math.min(insertAt, ordered.length));
+      ordered.splice(at, 0, ...moving.map(n => n.id));
+      ordered.forEach((id, i) => {
+        const n = page.components.find(c => c.id === id);
+        if (n) n.layoutOrder = i;
+      });
+
+      reflowFromIds(page.components, [...ids, parentId, ...oldParents]);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
   }
 
   /**
@@ -1004,18 +1290,29 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       }
-      if (changed) markStruct();
-      return changed;
+      if (!changed) return false;
+      // 仅字号/行高等影响 hug 与 baseline 时回流；改填充不该整页重排
+      if (stylePatchNeedsLayoutReflow(clean as Record<string, unknown>)) {
+        reflowFromIds(page.components, ids);
+      }
+      markStruct();
+      return true;
     });
   }
 
   /**
-   * 批量设置几何与外观之外的标量字段（圆角 / 透明度 / 图层名）。
+   * 批量设置几何与外观之外的标量字段（圆角 / 透明度 / 图层名 / 位置尺寸）。
    *
    * 与 setNodeStyle 分开是因为这三项在数据模型里与 `style` 平级（types/schema.ts），
    * 混进同一个 patch 会让调用方以为它们也在 style 里。
+   * M8：改宽高时跑约束 + 自动布局回流。
    */
-  function setNodeField(ids: string[], patch: Partial<Pick<ComponentSchema, 'radius' | 'opacity' | 'name'>>) {
+  function setNodeField(
+    ids: string[],
+    patch: Partial<
+      Pick<ComponentSchema, 'radius' | 'opacity' | 'name' | 'left' | 'top' | 'width' | 'height' | 'rotate'>
+    >
+  ) {
     runUndoable('外观', () => {
       const page = currentPage.value;
       if (!page || ids.length === 0) return false;
@@ -1023,15 +1320,44 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (Object.keys(clean).length === 0) return false;
 
       const target = new Set(ids);
+      const sizePatch = clean.width !== undefined || clean.height !== undefined;
+      const oldBoxes = sizePatch
+        ? new Map<string, { left: number; top: number; width: number; height: number }>()
+        : null;
       let changed = false;
       for (const node of page.components) {
-        if (target.has(node.id)) {
-          Object.assign(node, clean);
-          changed = true;
+        if (!target.has(node.id)) continue;
+        if (oldBoxes) {
+          oldBoxes.set(node.id, {
+            left: node.left,
+            top: node.top,
+            width: node.width,
+            height: node.height
+          });
+        }
+        Object.assign(node, clean);
+        changed = true;
+      }
+      if (!changed) return false;
+      if (oldBoxes) {
+        for (const id of target) {
+          const node = page.components.find(item => item.id === id);
+          const oldBox = oldBoxes.get(id);
+          if (!node || !oldBox) continue;
+          if (oldBox.width === node.width && oldBox.height === node.height) continue;
+          applyParentResizeConstraints(node.autoLayout, listDirectChildren(page.components, node.id), oldBox, {
+            left: node.left,
+            top: node.top,
+            width: node.width,
+            height: node.height
+          });
         }
       }
-      if (changed) markStruct();
-      return changed;
+      const layoutTouched =
+        clean.left !== undefined || clean.top !== undefined || clean.width !== undefined || clean.height !== undefined;
+      if (layoutTouched) reflowFromIds(page.components, ids);
+      markStruct();
+      return true;
     });
   }
 
@@ -1057,8 +1383,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       }
-      if (changed) markStruct();
-      return changed;
+      if (!changed) return false;
+      // 文案变更 → 文本 hug 重算
+      if ('text' in clean) reflowFromIds(page.components, ids);
+      markStruct();
+      return true;
     });
   }
 
@@ -1110,6 +1439,250 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (changed) markStruct();
       return changed;
     });
+  }
+
+  /**
+   * 参数化图形转曲为 vector（文档 07 §1.1.3 / M9）。
+   * 已是 vector 的跳过；不可转曲的跳过；全部跳过则不入历史。
+   * 20260918-chenweihua
+   */
+  function convertToVector(ids: string[]): boolean {
+    let ok = false;
+    runUndoable('转曲', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (let i = 0; i < page.components.length; i++) {
+        const node = page.components[i];
+        if (!target.has(node.id) || node.type === 'vector' || !canConvertToVector(node)) continue;
+        const v = toVector(node);
+        if (!v) continue;
+        page.components[i] = v;
+        changed = true;
+      }
+      if (changed) markStruct();
+      ok = changed;
+      return changed;
+    });
+    return ok;
+  }
+
+  /**
+   * 布尔运算。点数预估超过阈值走 Worker，否则主线程同步。
+   * 返回结果节点 id（已写入当前页）。空结果仍保留空 vector。
+   * 20260918-chenweihua
+   */
+  function commitBoolean(ordered: ComponentSchema[], produced: VectorNode | null): string | null {
+    if (!produced) return null;
+    let id: string | null = null;
+    runUndoable('布尔', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const remove = new Set(ordered.map(n => n.id));
+      page.components = page.components.filter(n => !remove.has(n.id));
+      const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      produced.zIndex = maxZ + 1;
+      page.components.push(produced);
+      markStruct();
+      id = produced.id;
+      return true;
+    });
+    return id;
+  }
+
+  function collectBooleanNodes(ids: string[]): ComponentSchema[] | null {
+    const page = currentPage.value;
+    if (!page || ids.length < 2) return null;
+    const ordered: ComponentSchema[] = [];
+    for (const id of ids) {
+      const node = page.components.find(n => n.id === id);
+      if (node && canConvertToVector(node)) ordered.push(node);
+    }
+    return ordered.length >= 2 ? ordered : null;
+  }
+
+  function booleanSelected(ids: string[], op: BoolOp): Promise<string | null> {
+    const ordered = collectBooleanNodes(ids);
+    if (!ordered) return Promise.resolve(null);
+    if (shouldOffloadBool(estimateBoolPoints(ordered))) {
+      return booleanOperateOffthread(ordered, op).then(produced => commitBoolean(ordered, produced));
+    }
+    return Promise.resolve(commitBoolean(ordered, booleanOperate(ordered, op)));
+  }
+
+  function reframeVector(node: VectorNode) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const sub of node.subPaths) {
+      for (const a of sub.anchors) {
+        const pts = [{ x: a.x, y: a.y }];
+        if (a.hIn) pts.push({ x: a.x + a.hIn.x, y: a.y + a.hIn.y });
+        if (a.hOut) pts.push({ x: a.x + a.hOut.x, y: a.y + a.hOut.y });
+        for (const p of pts) {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        }
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+    if (node.rotate) {
+      node.width = Math.max(1, Math.max(node.width, maxX));
+      node.height = Math.max(1, Math.max(node.height, maxY));
+      return;
+    }
+    for (const sub of node.subPaths) {
+      for (const a of sub.anchors) {
+        a.x -= minX;
+        a.y -= minY;
+      }
+    }
+    node.left += minX;
+    node.top += minY;
+    node.width = Math.max(1, maxX - minX);
+    node.height = Math.max(1, maxY - minY);
+  }
+
+  /** 路径编辑提交：一次历史。拖拽过程中不要调。 */
+  function commitVectorPaths(nodeId: string, subPaths: SubPath[]): boolean {
+    let ok = false;
+    runUndoable('路径', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      vector.subPaths = subPaths;
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  function deleteVectorAnchors(nodeId: string, ids: string[]): boolean {
+    if (ids.length === 0) return false;
+    let ok = false;
+    runUndoable('删除锚点', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      const drop = new Set(ids);
+      vector.subPaths = vector.subPaths.map(sub => removeAnchors(sub, drop)).filter(sub => sub.anchors.length > 0);
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /** 显式重拟合：折线锚点 → 三次曲线。失败保持折线（fitCubic 内部回退）。 */
+  function refitVector(nodeId: string): boolean {
+    let ok = false;
+    runUndoable('重拟合', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      vector.subPaths = vector.subPaths.map(sub => {
+        const pts = flattenSubPath(sub, 0.5);
+        if (pts.length < 2) return sub;
+        return { ...cubicsToSubPath(fitCubic(pts, 0.5), sub.closed), id: sub.id };
+      });
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /** 钢笔起笔：在世界坐标放下单锚点开放路径，返回节点 id。 */
+  function beginVectorPen(world: { x: number; y: number }): string | null {
+    let id: string | null = null;
+    runUndoable('钢笔', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const nodeId = nextId('vec');
+      const anchorId = nextId('an');
+      const subId = nextId('sp');
+      const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      const node: VectorNode = {
+        id: nodeId,
+        type: 'vector',
+        left: world.x,
+        top: world.y,
+        width: 1,
+        height: 1,
+        rotate: 0,
+        name: '路径',
+        zIndex: maxZ + 1,
+        locked: false,
+        hidden: false,
+        groupId: null,
+        parentId: null,
+        style: { stroke: { color: '#1e1e1e', width: 2 }, fill: { type: 'none' } },
+        radius: 0,
+        opacity: 1,
+        props: {},
+        fillRule: 'nonzero',
+        subPaths: [
+          {
+            id: subId,
+            closed: false,
+            anchors: [{ id: anchorId, x: 0, y: 0, hIn: null, hOut: null, smooth: false }]
+          }
+        ]
+      };
+      page.components.push(node);
+      markStruct();
+      id = nodeId;
+      return true;
+    });
+    return id;
+  }
+
+  /**
+   * 钢笔追加锚点。距起点 ≤ closeDist（世界）且已有 ≥3 点则闭合。
+   * 返回 true 表示已闭合。
+   */
+  function appendVectorPen(nodeId: string, world: { x: number; y: number }, closeDist: number): boolean {
+    const page = currentPage.value;
+    const node = page?.components.find(n => n.id === nodeId);
+    if (!node || node.type !== 'vector') return false;
+    const vector = node as VectorNode;
+    const sub = vector.subPaths[0];
+    if (!sub) return false;
+    const local = worldToLocalPoint(world, vector);
+    const first = sub.anchors[0];
+    if (first && sub.anchors.length >= 3 && Math.hypot(local.x - first.x, local.y - first.y) <= closeDist) {
+      runUndoable('闭合路径', () => {
+        const current = currentPage.value?.components.find(n => n.id === nodeId) as VectorNode | undefined;
+        const target = current?.subPaths[0];
+        if (!target) return false;
+        current.subPaths[0] = closeSubPath(target);
+        markStruct();
+        return true;
+      });
+      return true;
+    }
+    runUndoable('钢笔', () => {
+      const current = currentPage.value?.components.find(n => n.id === nodeId) as VectorNode | undefined;
+      const target = current?.subPaths[0];
+      if (!current || !target) return false;
+      const p = worldToLocalPoint(world, current);
+      target.anchors.push({ id: nextId('an'), x: p.x, y: p.y, hIn: null, hOut: null, smooth: false });
+      reframeVector(current);
+      markStruct();
+      return true;
+    });
+    return false;
   }
 
   /**
@@ -1240,9 +1813,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setNodeStyle,
     setNodeField,
     setNodeProps,
+    setAutoLayout,
+    setLayoutFields,
+    applyLayoutOrders,
+    escapeAutoLayout,
+    joinAutoLayout,
     moveLayer,
     groupSelected,
     ungroupSelected,
+    convertToVector,
+    booleanSelected,
+    commitVectorPaths,
+    deleteVectorAnchors,
+    refitVector,
+    beginVectorPen,
+    appendVectorPen,
     expandToGroups,
     setPageRevision,
     setCanvasRevision,

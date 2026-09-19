@@ -267,6 +267,41 @@ export function drawPolyline(target: PaintTarget, pts: Point[], color: string, w
 }
 
 /**
+ * 自动布局换位插入蓝线（世界坐标线段 → 屏幕像素）。
+ * 颜色取对齐辅助线同色，保证与 Figma 换位反馈一致可辨。
+ * 20260918-chenweihua
+ */
+export function drawLayoutInsert(
+  target: PaintTarget,
+  line: { x1: number; y1: number; x2: number; y2: number } | null
+): void {
+  if (!line) return;
+  const { ctx, view, palette } = target;
+  const a = worldToLocal({ x: line.x1, y: line.y1 }, view);
+  const b = worldToLocal({ x: line.x2, y: line.y2 }, view);
+  ctx.strokeStyle = palette.guide;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(crisp(a.x), crisp(a.y));
+  ctx.lineTo(crisp(b.x), crisp(b.y));
+  ctx.stroke();
+}
+
+/** 拖入自动布局容器时的高亮框（世界矩形） */
+export function drawLayoutDropTarget(target: PaintTarget, box: Rect): void {
+  const { ctx, view, palette } = target;
+  const tl = worldToLocal({ x: box.left, y: box.top }, view);
+  const br = worldToLocal({ x: box.left + box.width, y: box.top + box.height }, view);
+  const w = br.x - tl.x;
+  const h = br.y - tl.y;
+  ctx.strokeStyle = palette.guide;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(crisp(tl.x), crisp(tl.y), Math.round(w), Math.round(h));
+  ctx.fillStyle = palette.marqueeFill;
+  ctx.fillRect(tl.x, tl.y, w, h);
+}
+
+/**
  * 激光笔轨迹：红色光晕 + 亮芯两层描边。
  *
  * 输入已是**屏幕局部坐标**（激光笔的轨迹是「光标在视口里划过」，不随画布平移缩放重放），

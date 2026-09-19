@@ -46,6 +46,7 @@ import {
 import type { ComponentGeometry } from '../stores';
 import { STUDIO_HOME_PATH } from '../route';
 import type { StudioToolId } from '../stores/tool';
+import { useVectorEditStore } from '../stores/vectorEdit';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useHistoryActions } from '../composables/useHistoryActions';
 import { useShortcuts } from '../composables/useShortcuts';
@@ -81,6 +82,7 @@ const tool = useToolStore();
 // 与 CanvasDom.vue 一致：本文件不需要全局 document，用同名变量更贴合 store 语义
 const document = useDocumentStore();
 const guidesStore = useGuidesStore();
+const vectorEdit = useVectorEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const { theme, resolvedTheme } = storeToRefs(prefs);
@@ -96,8 +98,24 @@ const projectId = computed(() => {
 });
 
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
-const { loading, errorText, autosave, docName, pageLabel, renameProject, reload } = useDocumentSession(projectId);
-const { saving } = autosave;
+const {
+  loading,
+  errorText,
+  noticeText,
+  saveErrorText,
+  autosave,
+  docName,
+  pageLabel,
+  renameProject,
+  retrySave,
+  reload
+} = useDocumentSession(projectId);
+const { saving, lastSavedAt } = autosave;
+
+function dismissNotice() {
+  noticeText.value = '';
+}
+
 const historyActions = useHistoryActions();
 
 // ============================================================
@@ -175,6 +193,11 @@ function onDeleteSelected() {
   const guideIds = guidesStore.selectedIds;
   if (guideIds.length > 0) {
     guidesStore.removeSelected();
+    return;
+  }
+  if (vectorEdit.nodeId && vectorEdit.anchorIds.length > 0) {
+    document.deleteVectorAnchors(vectorEdit.nodeId, vectorEdit.anchorIds);
+    vectorEdit.clearAnchors();
     return;
   }
   const ids = selectedIds();
@@ -304,6 +327,15 @@ function onAlign(mode: AlignMode) {
 
 function onDistribute(axis: DistributeAxis) {
   applyMoves(distributeItems(arrangeItems(), axis));
+}
+
+/** 布尔运算：结果节点接管选区（文档 20 / M9） */
+function onBoolean(op: 'union' | 'subtract' | 'intersect' | 'exclude') {
+  const ids = selectedIds();
+  if (ids.length < 2) return;
+  void document.booleanSelected(ids, op).then(id => {
+    if (id) selection.set([id]);
+  });
 }
 
 /**
@@ -504,6 +536,30 @@ function runArrangeCommand(id: string): boolean {
     case 'distribute-v':
       onDistribute('vertical');
       return true;
+    case 'bool-union':
+      onBoolean('union');
+      return true;
+    case 'bool-subtract':
+      onBoolean('subtract');
+      return true;
+    case 'bool-intersect':
+      onBoolean('intersect');
+      return true;
+    case 'bool-exclude':
+      onBoolean('exclude');
+      return true;
+    case 'convert-vector':
+      document.convertToVector(selectedIds());
+      return true;
+    case 'vector-pen':
+      tool.setTool('select');
+      vectorEdit.armPen();
+      return true;
+    case 'refit-vector': {
+      const id = selectedIds()[0];
+      if (id) document.refitVector(id);
+      return true;
+    }
     default:
       return false;
   }
@@ -513,6 +569,10 @@ function runSelectionCommand(id: string): boolean {
   switch (id) {
     case 'escape':
     case 'clear-selection':
+      if (vectorEdit.nodeId || vectorEdit.penArmed) {
+        vectorEdit.exit();
+        return true;
+      }
       selection.clear();
       guidesStore.clearSelection();
       return true;
@@ -697,7 +757,7 @@ function backToHome() {
 
       <main class="studio-canvas">
         <!-- 加载 / 出错优先于形态提示：这两种状态下画布没有数据，展示提示反而误导 -->
-        <p v-if="loading" class="studio-canvas__state">加载文档中…</p>
+        <p v-if="loading" class="studio-canvas__state">加载项目中…</p>
 
         <div v-else-if="errorText" class="studio-canvas__state is-error">
           <p>
@@ -708,9 +768,16 @@ function backToHome() {
         </div>
 
         <!-- 加载完成后才挂载画布：没有文档时画布尺寸为 0，挂载了也只是空白 -->
-        <RulerArea v-else>
-          <StudioCanvasDom />
-        </RulerArea>
+        <template v-else>
+          <p v-if="noticeText" class="studio-canvas__notice" role="status">
+            <span class="i-lucide-info" />
+            {{ noticeText }}
+            <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
+          </p>
+          <RulerArea>
+            <StudioCanvasDom />
+          </RulerArea>
+        </template>
       </main>
 
       <PanelRight
@@ -730,8 +797,17 @@ function backToHome() {
 
     <footer class="studio-statusbar">
       <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
-      <!-- 只在保存进行中出现，避免常驻一个多数时间无意义的「已保存」 -->
       <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
+      <button
+        v-else-if="saveErrorText"
+        type="button"
+        class="studio-statusbar__slot studio-statusbar__save-fail"
+        :title="saveErrorText"
+        @click="retrySave().catch(() => undefined)"
+      >
+        保存失败 · 点击重试
+      </button>
+      <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">已保存</span>
       <span class="studio-statusbar__spacer" />
       <HelpMenu />
       <StatusCanvasSize />

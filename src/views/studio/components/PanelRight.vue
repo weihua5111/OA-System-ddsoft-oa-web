@@ -3,17 +3,18 @@
  * 20260916-chenweihua
  * 右面板：单一纵向属性面板（无形态页签）。
  *
- * 依赖：panels/StylePanel.vue、panels/BackgroundPanel.vue
+ * 依赖：panels/StylePanel.vue、panels/BackgroundPanel.vue、panels/AutoLayoutPanel.vue、panels/ConstraintPanel.vue
  * 被依赖：editor/index.vue
  * 约束：
  *   1. 本组件不直接访问 store —— 选中数与开关状态由外壳以 props 传入，操作以 emit 上抛。
  *      与 PanelLeft 保持同一风格，也让本组件可以在没有 pinia 的环境下渲染。
- *      **例外**：`panels/` 下的两个属性面板自己读 store。它们要读写十几项数据，
+ *      **例外**：`panels/` 下的属性面板自己读 store。它们要读写十几项数据，
  *      全部经本组件中转会让这里退化成一个几十项 props 的纯管道；
  *      本组件仍然只负责「选中与否决定显示哪个面板」，职责没有被破坏。
  *   2. 未选中时给的是「画布背景面板」而不是空白：Figma 也是这个行为 ——
  *      没选对象时右面板就是文档/画布属性的位置。空白会被误读成加载失败。
  *   3. 属性编辑（填充、描边、圆角、阴影、透明度）自 M6 起由 StylePanel 承载；
+ *      自动布局自 M8 起由 AutoLayoutPanel 承载；约束自 M8 二期由 ConstraintPanel 承载；
  *      本文件只保留需求明确要求的锁定 / 隐藏（第 9 条）与层级、排列（第 7 条）。
  *   4. **不设「设计 / 原型」页签**（2026-09-17 用户裁定）：三种形态共用同一份属性面板，
  *      共用属性恒显示，组件特有属性由选中对象的「能力」决定（core/capabilities.ts）。
@@ -25,7 +26,8 @@ import { computed } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
-
+import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
+import ConstraintPanel from './panels/ConstraintPanel.vue';
 const props = defineProps<{
   collapsed: boolean;
   /** 当前选中对象数。为 0 时展示空态 */
@@ -211,6 +213,8 @@ const panelTitle = computed(() => {
         </div>
         <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
+        <AutoLayoutPanel />
+        <ConstraintPanel />
         <StylePanel />
       </template>
 

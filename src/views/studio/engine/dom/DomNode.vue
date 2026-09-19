@@ -28,11 +28,13 @@ import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
+import { canConvertToVector } from '../../core/geom';
+import { subPathsToD } from '../../core/geom/pathSvg';
 import { nodeVisualStyle, paintToCss } from '../../core/paint';
 import { isShapePathType, shapePathD } from '../../core/shapePath';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
-import type { ComponentSchema } from '../../types/schema';
+import type { ComponentSchema, VectorNode } from '../../types/schema';
 import { nodeRegistry } from './nodeRegistry';
 
 const props = defineProps<{
@@ -52,6 +54,8 @@ const props = defineProps<{
    * 字段变更才能真正反映到界面。
    */
   revision: number;
+  /** 路径编辑中：关掉 es-drager，避免和锚点抢指针（文档 07 §1.2.4） */
+  pathEditing?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -83,6 +87,7 @@ const emit = defineEmits<{
    * 同类问题对 dragStart / drag / dragEnd / resizeStart / resize 都不存在 —— 它们都已声明。
    */
   (e: 'resizeEnd', node: ComponentSchema, payload: DragPayload): void;
+  (e: 'enterPathEdit', id: string): void;
 }>();
 
 /** 把自己登记到 DOM 注册表：批量移动需要按 id 直接改其他成员的 style */
@@ -147,7 +152,8 @@ defineOptions({ name: 'StudioDomNode' });
  */
 function visualStyle(): Record<string, string> {
   const style = nodeVisualStyle(props.node);
-  if (!isShape()) return style;
+  // shape* 与转曲后的 vector：外观走 SVG fill/stroke，清掉矩形 CSS 底
+  if (!isShape() && props.node.type !== 'vector') return style;
   style.background = 'transparent';
   delete style.borderWidth;
   delete style.borderStyle;
@@ -184,17 +190,28 @@ function canEditText(): boolean {
 }
 
 function onDblClick() {
-  if (!canEditText()) return;
-  textDraft.value = textContent();
-  editingText.value = true;
-  cancelledByEsc = false;
-  void nextTick(() => {
-    const el = textAreaRef.value;
-    if (el) {
-      el.focus();
-      el.select();
-    }
-  });
+  if (props.node.type === 'vector' && !props.node.locked) {
+    emit('enterPathEdit', props.node.id);
+    return;
+  }
+  // 文本类 / 白板形状：内联改字优先
+  if (canEditText()) {
+    textDraft.value = textContent();
+    editingText.value = true;
+    cancelledByEsc = false;
+    void nextTick(() => {
+      const el = textAreaRef.value;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    });
+    return;
+  }
+  // 设计类可转曲图形：双击直接转曲（文档 20 一期：无确认框）
+  if (props.node.type !== 'vector' && canConvertToVector(props.node)) {
+    documentStore.convertToVector([props.node.id]);
+  }
 }
 
 /** 键盘输入实时同步草稿；Enter 默认换行（多行文本），点外部 blur 提交 */
@@ -306,6 +323,20 @@ function shapeStrokeStyle(): Record<string, string> {
   return result;
 }
 
+/** 转曲后的 vector 节点 path d */
+function vectorPathD(): string | null {
+  if (props.node.type !== 'vector') return null;
+  const v = props.node as VectorNode;
+  if (!v.subPaths?.length) return null;
+  const d = subPathsToD(v.subPaths);
+  return d || null;
+}
+
+function vectorFillRule(): string {
+  if (props.node.type !== 'vector') return 'nonzero';
+  return (props.node as VectorNode).fillRule ?? 'nonzero';
+}
+
 /**
  * 连线箭头：在终点处按线段方向画一个小实心三角。
  * 轨迹太短（< 8px）时不画箭头，避免箭头比线还长。
@@ -354,7 +385,7 @@ function onPointerDown(event: PointerEvent) {
     :border="false"
     :snap-threshold="SNAP_THRESHOLD_SCREEN / zoom"
     :boundary="true"
-    :disabled="node.locked"
+    :disabled="node.locked || pathEditing"
     :selected="selected"
     :min-width="8"
     :min-height="8"
@@ -374,7 +405,7 @@ function onPointerDown(event: PointerEvent) {
     @pointerdown="onPointerDown"
     @dblclick="onDblClick"
   >
-    <div class="studio-node__body" :class="{ 'is-shape': isShape() }" :style="visualStyle()">
+    <div class="studio-node__body" :class="{ 'is-shape': isShape() || node.type === 'vector' }" :style="visualStyle()">
       <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线，connector 画带箭头的线段 -->
       <svg
         v-if="node.type === 'pen'"
@@ -407,6 +438,16 @@ function onPointerDown(event: PointerEvent) {
         />
         <path v-if="arrowPath()" :d="arrowPath()" :fill="vectorStroke()" />
       </svg>
+      <!-- 转曲后的矢量路径（M9） -->
+      <svg
+        v-else-if="vectorPathD()"
+        class="studio-node__vector studio-node__shape"
+        :viewBox="`0 0 ${node.width} ${node.height}`"
+        preserveAspectRatio="none"
+        :style="{ fill: shapeFill(), ...shapeStrokeStyle() }"
+      >
+        <path :d="vectorPathD()" :fill-rule="vectorFillRule()" />
+      </svg>
       <!-- 白板参数化形状：椭圆/三角/菱形/星形/云朵等 14 种，path 见 core/shapePath.ts -->
       <svg
         v-else-if="shapeD()"
@@ -417,7 +458,13 @@ function onPointerDown(event: PointerEvent) {
       >
         <path :d="shapeD()" />
       </svg>
-      <span v-if="textContent()" class="studio-node__text">{{ textContent() }}</span>
+      <span
+        v-if="textContent()"
+        class="studio-node__text"
+        :class="{ 'is-hug-wrap': node.sizeH === 'hug' || node.sizeV === 'hug' }"
+      >
+        {{ textContent() }}
+      </span>
       <!-- 双击编辑：textarea 覆盖层居中铺满，透明底继承文本样式；blur 提交、Esc 取消 -->
       <textarea
         v-if="editingText"

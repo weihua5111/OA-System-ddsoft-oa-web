@@ -3,7 +3,7 @@
  * 文档会话：编辑器页的「载入 → 自动保存」编排。
  * 记录 ↔ 文档模型的字段转换在 ./documentMapper.ts（纯函数，可独立单测）。
  *
- * 依赖：../repository、../stores、../core/message、./documentMapper、./useAutoSave
+ * 依赖：../repository、../stores、../core/message|saveDraft、./documentMapper、./useAutoSave
  * 被依赖：editor/index.vue
  * 约束：
  *   1. 保存只针对「被改过的页」。store 的 version 自增只能说明「有改动」，
@@ -11,26 +11,35 @@
  *      原样存一遍，而旧页的改动就此丢失。所以这里维护 dirtyPageIds。
  *   2. 载入前必须 reset()：既清掉上一个文档的残留，也让「加载失败」时界面
  *      不会渲染出上一份文档的数据。
+ *   3. 20260918-chenweihua（T21-03）：保存失败不得占用 loadError（否则会卸掉画布）；
+ *      写 localStorage 草稿；底栏展示 保存中/已保存/失败可重试。
+ *   4. 20260918-chenweihua（T21-04）：单页拉取失败跳过；坏 content 自愈并 notice。
  */
 
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { toMessage } from '../core/message';
+import { clearSaveDraft, readSaveDraft, writeSaveDraft } from '../core/saveDraft';
 import { studioRepository } from '../repository';
+import type { StudioPageRecord } from '../repository/types';
 import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
-import { serializePage, toDocument } from './documentMapper';
+import { createHealStats, parsePageContent, serializePage, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
   loading: Ref<boolean>;
-  /** 加载 / 保存失败原因，直接展示给用户 */
+  /** 仅「加载失败」——会挡住画布；保存/改名失败勿写入 */
   errorText: Ref<string>;
-  /** 自动保存句柄（saving 供状态栏显示） */
+  /** 非阻断提示（自愈 / 草稿恢复） */
+  noticeText: Ref<string>;
+  /** 保存失败文案（底栏）；空串表示无失败 */
+  saveErrorText: Ref<string>;
+  /** 自动保存句柄（saving / lastSavedAt 供状态栏） */
   autosave: UseAutoSaveReturn;
   /** 项目名，未加载到数据时回落到占位名 */
   docName: Ref<string>;
@@ -40,6 +49,8 @@ export interface UseDocumentSessionReturn {
   canvasLabel: Ref<string>;
   /** 重命名项目（本地 + updateProject）；失败回滚 */
   renameProject: (name: string) => Promise<boolean>;
+  /** 手动重试保存（底栏「保存失败」点击） */
+  retrySave: () => Promise<void>;
   /** 重新加载（失败重试用） */
   reload: () => void;
 }
@@ -61,18 +72,77 @@ async function saveInOrder(
   return tailRevision ?? nextRevision;
 }
 
+function formatHealNotice(corruptPages: number, droppedNodes: number, skippedFetches: number): string {
+  const parts: string[] = [];
+  if (skippedFetches > 0) parts.push(`${skippedFetches} 页拉取失败已跳过`);
+  if (corruptPages > 0) parts.push(`${corruptPages} 页内容损坏已清空保留结构`);
+  if (droppedNodes > 0) parts.push(`丢弃 ${droppedNodes} 个非法节点`);
+  return parts.length > 0 ? `数据已自愈：${parts.join('；')}` : '';
+}
+
 export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionReturn {
   const documentStore = useDocumentStore();
   const loading = ref(false);
   const errorText = ref('');
+  const noticeText = ref('');
+  const saveErrorText = ref('');
 
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
 
+  /** 将失败时的脏页写入 localStorage 草稿 */
+  function persistDraftFallback(reason: unknown): void {
+    const doc = documentStore.doc;
+    if (!doc) return;
+    const pages: Record<string, { content: string; pageName: string; revision: number }> = {};
+    dirtyPageIds.forEach(pageId => {
+      const page = doc.pages.find(item => item.id === pageId);
+      const revision = documentStore.pageRevisions[pageId];
+      if (!page || revision === undefined) return;
+      try {
+        pages[pageId] = {
+          content: serializePage(page),
+          pageName: page.name,
+          revision
+        };
+      } catch {
+        // 单页序列化失败（超限等）跳过该页，尽量保住其余
+      }
+    });
+    if (Object.keys(pages).length === 0) return;
+    const wrote = writeSaveDraft({ projectId: doc.id, savedAt: Date.now(), pages });
+    const base = toMessage(reason, '保存失败，改动仍保留在内存中');
+    saveErrorText.value = wrote ? `${base}；已写入本地草稿` : base;
+  }
+
+  /** 载入后若有草稿，合并进内存并标脏，待下次保存回主存 */
+  function applyDraftIfAny(projectIdValue: string): boolean {
+    const draft = readSaveDraft(projectIdValue);
+    const doc = documentStore.doc;
+    if (!draft || !doc) return false;
+    let applied = 0;
+    for (const [pageId, snap] of Object.entries(draft.pages)) {
+      const page = doc.pages.find(item => item.id === pageId);
+      if (!page) continue;
+      const parsed = parsePageContent(snap.content);
+      page.components = parsed.content.nodes;
+      page.comments = parsed.content.comments;
+      page.view = parsed.content.view;
+      page.background = parsed.content.background;
+      page.guides = parsed.content.guides ?? [];
+      if (snap.pageName?.trim()) page.name = snap.pageName.trim();
+      dirtyPageIds.add(pageId);
+      applied += 1;
+    }
+    if (applied === 0) return false;
+    documentStore.markStruct();
+    return true;
+  }
+
   async function load(): Promise<void> {
     const id = projectId.value;
     if (!id) {
-      errorText.value = '地址里缺少项目 id，无法加载文档';
+      errorText.value = '地址里缺少项目 id，无法加载项目';
       return;
     }
 
@@ -81,6 +151,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     dirtyPageIds.clear();
     loading.value = true;
     errorText.value = '';
+    noticeText.value = '';
+    saveErrorText.value = '';
 
     try {
       // 项目 / 页 / 画布 / 文件夹互不依赖，并行拉以缩短首屏
@@ -90,9 +162,22 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         studioRepository.listCanvases(id),
         studioRepository.listFolders(id)
       ]);
-      // 列表接口刻意不返回 content（单页可达数 MB），必须逐页取详情
-      const detailed = await Promise.all(pageRecords.map(record => studioRepository.getPage(record.id)));
-      // 后端本就按 sortOrder 返回；再排一次是防御性的，页数少、代价可忽略
+
+      // 单页失败跳过（T21-04），不因一页坏掉整项目白屏
+      const detailed: StudioPageRecord[] = [];
+      let skippedFetches = 0;
+      const settled = await Promise.all(
+        pageRecords.map(record =>
+          studioRepository.getPage(record.id).then(
+            page => ({ ok: true as const, page }),
+            () => ({ ok: false as const })
+          )
+        )
+      );
+      for (const item of settled) {
+        if (item.ok) detailed.push(item.page);
+        else skippedFetches += 1;
+      }
       detailed.sort((a, b) => a.sortOrder - b.sortOrder);
 
       const pageRevisions: PageRevisionMap = {};
@@ -105,14 +190,22 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         canvasRevisions[record.id] = record.revision;
       }
 
+      const heal = createHealStats();
       documentStore.load({
-        document: toDocument(project, detailed, canvasRecords, folderRecords),
+        document: toDocument(project, detailed, canvasRecords, folderRecords, heal),
         pageRevisions,
         canvasRevisions,
         projectRevision: project.revision
       });
+
+      const healNotice = formatHealNotice(heal.corruptPages, heal.droppedNodes, skippedFetches);
+      const restoredDraft = applyDraftIfAny(id);
+      const notices = [healNotice, restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '']
+        .filter(Boolean)
+        .join('。');
+      noticeText.value = notices;
     } catch (error) {
-      errorText.value = toMessage(error, '加载文档失败');
+      errorText.value = toMessage(error, '加载项目失败');
     } finally {
       loading.value = false;
     }
@@ -154,11 +247,21 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   const autosave = useAutoSave({
     save: saveDirtyPages,
+    onSaved: () => {
+      saveErrorText.value = '';
+      const id = projectId.value;
+      if (id) clearSaveDraft(id);
+    },
     onError: error => {
-      // 两次尝试都失败：改动仍在内存里，下次编辑或 flush 会再试，所以文案要说明「没丢」
-      errorText.value = toMessage(error, '保存失败，改动仍保留在内存中');
+      // 两次都失败：脏标记仍在；写草稿兜底；绝不写 loadError（否则卸画布）
+      persistDraftFallback(error);
     }
   });
+
+  async function retrySave(): Promise<void> {
+    saveErrorText.value = '';
+    await autosave.flush();
+  }
 
   watch(
     () => documentStore.version,
@@ -212,7 +315,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
     const revision = documentStore.projectRevision;
     if (revision === undefined) {
-      errorText.value = '缺少项目版本号，请刷新后重试';
+      noticeText.value = '缺少项目版本号，请刷新后重试';
       return false;
     }
 
@@ -226,14 +329,25 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         projectName: next
       });
       documentStore.setProjectRevision(nextRevision);
-      errorText.value = '';
       return true;
     } catch (error) {
       documentStore.renameProject(prev);
-      errorText.value = toMessage(error, '重命名项目失败');
+      noticeText.value = toMessage(error, '重命名项目失败');
       return false;
     }
   }
 
-  return { loading, errorText, autosave, docName, pageLabel, canvasLabel, renameProject, reload: load };
+  return {
+    loading,
+    errorText,
+    noticeText,
+    saveErrorText,
+    autosave,
+    docName,
+    pageLabel,
+    canvasLabel,
+    renameProject,
+    retrySave,
+    reload: load
+  };
 }

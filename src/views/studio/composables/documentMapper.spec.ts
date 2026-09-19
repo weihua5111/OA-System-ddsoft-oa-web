@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { StudioPage } from '../types';
-import { serializePage, toDocument, toPageContent } from './documentMapper';
+import { createHealStats, parsePageContent, serializePage, toDocument, toPageContent } from './documentMapper';
 
 /** 造一个字段齐全的项目记录，默认值即后端新建项目后的典型形态 */
 function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjectRecord {
@@ -81,8 +81,8 @@ describe('toPageContent', () => {
   });
 
   it('字段缺失逐项回落默认值，而不是整体作废', () => {
-    const content = toPageContent(JSON.stringify({ nodes: [{ id: 'rc_1' }] }));
-    expect(content.nodes).toEqual([{ id: 'rc_1' }]);
+    const content = toPageContent(JSON.stringify({ nodes: [{ id: 'rc_1', type: 'rect' }] }));
+    expect(content.nodes).toEqual([{ id: 'rc_1', type: 'rect' }]);
     expect(content.comments).toEqual([]);
     expect(content.view).toEqual({ x: 0, y: 0, zoom: 1 });
     expect(content.background).toBeNull();
@@ -91,6 +91,40 @@ describe('toPageContent', () => {
   it('nodes 不是数组（脏数据）时按空数组处理', () => {
     const content = toPageContent(JSON.stringify({ nodes: { id: 'rc_1' } }));
     expect(content.nodes).toEqual([]);
+  });
+
+  it('缺 type 的节点丢弃；JSON 损坏标 corrupt（T21-04）', () => {
+    const parsed = parsePageContent(
+      JSON.stringify({
+        nodes: [{ id: 'ok', type: 'rect' }, { id: 'bad' }, null, { type: 'text' }]
+      })
+    );
+    expect(parsed.content.nodes).toEqual([{ id: 'ok', type: 'rect' }]);
+    expect(parsed.droppedNodes).toBe(3);
+    expect(parsed.corrupt).toBe(false);
+
+    const broken = parsePageContent('{not-json');
+    expect(broken.corrupt).toBe(true);
+    expect(broken.content.nodes).toEqual([]);
+  });
+
+  it('toDocument 把自愈统计写入 heal（T21-04）', () => {
+    const heal = createHealStats();
+    toDocument(
+      makeProject(),
+      [
+        makePageRecord({
+          id: 'a',
+          content: JSON.stringify({ nodes: [{ id: 'n1', type: 'rect' }, { id: 'x' }] })
+        }),
+        makePageRecord({ id: 'b', content: '{坏' })
+      ],
+      [],
+      [],
+      heal
+    );
+    expect(heal.droppedNodes).toBe(1);
+    expect(heal.corruptPages).toBe(1);
   });
 
   it('JSON 损坏时给空页且不抛异常', () => {
@@ -198,11 +232,25 @@ describe('toDocument', () => {
     const pages = [
       makePageRecord({
         id: 'a',
-        content: JSON.stringify({ nodes: [{}, {}, {}], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
+        content: JSON.stringify({
+          nodes: [
+            { id: '1', type: 'rect' },
+            { id: '2', type: 'rect' },
+            { id: '3', type: 'rect' }
+          ],
+          comments: [],
+          view: { x: 0, y: 0, zoom: 1 },
+          background: null
+        })
       }),
       makePageRecord({
         id: 'b',
-        content: JSON.stringify({ nodes: [{}], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
+        content: JSON.stringify({
+          nodes: [{ id: '4', type: 'text' }],
+          comments: [],
+          view: { x: 0, y: 0, zoom: 1 },
+          background: null
+        })
       })
     ];
     const doc = toDocument(makeProject({ coverUrl: 'https://cdn/a.png', createBy: '42' }), pages);

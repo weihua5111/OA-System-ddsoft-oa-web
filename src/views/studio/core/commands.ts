@@ -61,6 +61,13 @@ export const COMMANDS: CommandDef[] = [
   { id: 'align-vcenter', title: '垂直居中', group: 'arrange', shortcutId: 'align-vcenter' },
   { id: 'distribute-h', title: '水平分布', group: 'arrange', shortcutId: 'distribute-h' },
   { id: 'distribute-v', title: '垂直分布', group: 'arrange', shortcutId: 'distribute-v' },
+  { id: 'bool-union', title: '布尔并集', group: 'arrange', keywords: ['union', 'boolean'] },
+  { id: 'bool-subtract', title: '布尔差集', group: 'arrange', keywords: ['subtract', 'difference'] },
+  { id: 'bool-intersect', title: '布尔交集', group: 'arrange', keywords: ['intersect'] },
+  { id: 'bool-exclude', title: '布尔排除', group: 'arrange', keywords: ['exclude', 'xor'] },
+  { id: 'convert-vector', title: '转为矢量', group: 'arrange', keywords: ['vector', 'outline'] },
+  { id: 'vector-pen', title: '钢笔', group: 'arrange', keywords: ['pen', 'path'] },
+  { id: 'refit-vector', title: '重拟合为曲线', group: 'arrange', keywords: ['fit', 'curve'] },
 
   { id: 'toggle-left', title: '左面板显隐', group: 'panel', shortcutId: 'toggle-left' },
   { id: 'toggle-right', title: '右面板显隐', group: 'panel', shortcutId: 'toggle-right' },

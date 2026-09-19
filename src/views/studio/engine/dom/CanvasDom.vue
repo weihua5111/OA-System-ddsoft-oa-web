@@ -56,11 +56,33 @@ import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
 import type { Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
-import CanvasBackground from './CanvasBackground.vue';
-import DomNode from './DomNode.vue';
-import OverlayCanvas from './OverlayCanvas.vue';
-import { drawGaps, drawGrid, drawGuides, drawLaser, drawMarquee, drawPageGuides, drawPolyline } from './overlayPainter';
+import VectorOverlay from '../../components/VectorOverlay.vue';
+import { useVectorEditStore } from '../../stores/vectorEdit';
+import {
+  type LayoutSibling,
+  canReorderInParent,
+  computeLayoutInsert,
+  isOutsideParent,
+  layoutOrdersAfterInsertMany
+} from '../../core/layout/reorder';
+import { isAutoLayoutActive } from '../../types/layout';
+import type { AutoLayout } from '../../types/layout';
+import type { DragMember } from '../../stores/transient';
 import type { OverlayPalette } from './overlayPainter';
+import {
+  drawGaps,
+  drawGrid,
+  drawGuides,
+  drawLaser,
+  drawLayoutDropTarget,
+  drawLayoutInsert,
+  drawMarquee,
+  drawPageGuides,
+  drawPolyline
+} from './overlayPainter';
+import OverlayCanvas from './OverlayCanvas.vue';
+import DomNode from './DomNode.vue';
+import CanvasBackground from './CanvasBackground.vue';
 
 defineOptions({ name: 'StudioCanvasDom' });
 
@@ -72,6 +94,7 @@ const transient = useTransientStore();
 const tool = useToolStore();
 const guidesStore = useGuidesStore();
 const contextMenu = useContextMenu();
+const vectorEdit = useVectorEditStore();
 
 const viewportEl = ref<HTMLElement | null>(null);
 const overlayRef = ref<InstanceType<typeof OverlayCanvas> | null>(null);
@@ -147,6 +170,11 @@ function onSelect(id: string, additive: boolean) {
   else selection.set(ids);
 }
 
+function onEnterPathEdit(id: string) {
+  selection.set([id]);
+  vectorEdit.enter(id);
+}
+
 // ============================================================
 // 批量移动（多选后拖动任一成员，其余跟随）
 // ============================================================
@@ -155,9 +183,285 @@ const batchDrag = useBatchDrag({
   getSelectedIds: () => [...selection.selectedIds],
   getNode: id => document.orderedComponents.find(node => node.id === id) ?? null,
   commitMany: entries => document.commitGeometries(entries),
-  // 选中即置顶只在拖拽开始这一个时机做，避免每次点选都改写 zIndex（文档 04 §6.4）
-  bringToFront: id => document.bringToFront(id)
+  // 流内换位子项不改 zIndex：否则 layoutOrder 未写入前会污染流序（文档 07 §2.4）
+  bringToFront: id => {
+    const node = document.orderedComponents.find(n => n.id === id);
+    if (node && isFlowChildOfAutoLayout(node)) return;
+    document.bringToFront(id);
+  },
+  tryAlternateCommit: ({ node, members, payload }) => tryCommitLayoutGesture(node, members, payload)
 });
+
+/** 换位会话缓存：起手建一次，拖帧只算插槽，禁止每帧全页扫描 */
+let reorderSession: {
+  parentId: string;
+  siblings: LayoutSibling[];
+  layout: AutoLayout;
+  parentBox: { left: number; top: number; width: number; height: number };
+  /** 同父流内被拖 id（含多选） */
+  draggingIds: string[];
+} | null = null;
+
+/** 拖入候选：起手扫一次自动布局容器，拖帧只做包围盒命中 */
+let dropCandidates: { id: string; left: number; top: number; width: number; height: number; zIndex: number }[] | null =
+  null;
+
+function isFlowChildOfAutoLayout(node: ComponentSchema): boolean {
+  if (!node.parentId || node.absolute) return false;
+  const parent = document.componentById.get(node.parentId);
+  return canReorderInParent(parent);
+}
+
+/** 自动布局父容器下的流内兄弟（世界坐标快照） */
+function layoutSiblings(parentId: string, ignoreAbsolute: boolean): LayoutSibling[] {
+  return document.orderedComponents
+    .filter(n => {
+      if (n.parentId !== parentId || n.hidden) return false;
+      if (ignoreAbsolute && n.absolute) return false;
+      return true;
+    })
+    .map(n => ({
+      id: n.id,
+      left: n.left,
+      top: n.top,
+      width: n.width,
+      height: n.height,
+      layoutOrder: n.layoutOrder ?? 0,
+      zIndex: n.zIndex
+    }));
+}
+
+/**
+ * 起手：主对象在流内且选中成员同属该父 → 建换位会话（支持多选块）。
+ * 20260919-chenweihua
+ */
+function beginReorderSession(node: ComponentSchema) {
+  reorderSession = null;
+  const selected = selection.selectedIds.includes(node.id) ? [...selection.selectedIds] : [node.id];
+  beginDropCandidates(selected);
+
+  if (!node.parentId || node.absolute) return;
+  const parent = document.componentById.get(node.parentId);
+  if (!parent?.autoLayout || !canReorderInParent(parent)) return;
+
+  const draggingIds: string[] = [];
+  for (const id of selected) {
+    const item = document.componentById.get(id);
+    if (!item || item.parentId !== parent.id || item.absolute || item.hidden) continue;
+    draggingIds.push(id);
+  }
+  if (draggingIds.length === 0 || !draggingIds.includes(node.id)) return;
+
+  reorderSession = {
+    parentId: parent.id,
+    siblings: layoutSiblings(parent.id, parent.autoLayout.ignoreAbsolute),
+    layout: parent.autoLayout,
+    parentBox: {
+      left: parent.left,
+      top: parent.top,
+      width: parent.width,
+      height: parent.height
+    },
+    draggingIds
+  };
+}
+
+/** 起手收集可拖入的自动布局容器（排除被拖集合与其子孙） */
+function beginDropCandidates(excludeIds: string | string[]) {
+  const exclude = new Set(typeof excludeIds === 'string' ? [excludeIds] : excludeIds);
+  const nodes = document.orderedComponents;
+  const parentOf = new Map<string, string | null>();
+  for (const n of nodes) parentOf.set(n.id, n.parentId);
+  const out: NonNullable<typeof dropCandidates> = [];
+  for (const n of nodes) {
+    if (exclude.has(n.id) || n.hidden || !isAutoLayoutActive(n.autoLayout)) continue;
+    let walk = n.parentId;
+    let intoSelf = false;
+    while (walk) {
+      if (exclude.has(walk)) {
+        intoSelf = true;
+        break;
+      }
+      walk = parentOf.get(walk) ?? null;
+    }
+    if (intoSelf) continue;
+    out.push({
+      id: n.id,
+      left: n.left,
+      top: n.top,
+      width: n.width,
+      height: n.height,
+      zIndex: n.zIndex
+    });
+  }
+  dropCandidates = out;
+}
+
+/** 拖拽中更新换位蓝线或拖入高亮；Alt=逃逸预览（清蓝线） */
+function updateLayoutInsertPreview(node: ComponentSchema, payload: DragPayload) {
+  const pointer = {
+    x: payload.left + payload.width / 2,
+    y: payload.top + payload.height / 2
+  };
+
+  // Alt：拖出布局预览 — 不显示换位线；仍可能显示拖入目标
+  if (snapSuppress && reorderSession && reorderSession.draggingIds.includes(node.id)) {
+    const dirty = transient.setLayoutInsert(null, null, null);
+    if (dirty) overlayRef.value?.requestDraw();
+    return;
+  }
+
+  if (reorderSession && reorderSession.draggingIds.includes(node.id) && node.parentId === reorderSession.parentId) {
+    const { insertAt, line } = computeLayoutInsert(
+      reorderSession.siblings,
+      reorderSession.draggingIds,
+      pointer,
+      reorderSession.layout,
+      reorderSession.parentBox
+    );
+    if (transient.setLayoutInsert(line, insertAt, reorderSession.parentId)) {
+      overlayRef.value?.requestDraw();
+    }
+    if (transient.setLayoutDropTarget(null)) overlayRef.value?.requestDraw();
+    return;
+  }
+
+  // 非流内 / absolute / 根节点：探测拖入自动布局容器（只扫起手缓存）
+  const allOutside =
+    transient.members.length > 0 &&
+    transient.members.every(m => {
+      const n = document.componentById.get(m.id);
+      return n && (!n.parentId || n.absolute);
+    });
+  if (allOutside) {
+    const targetId = hitDropCandidate(pointer);
+    if (transient.setLayoutDropTarget(targetId)) overlayRef.value?.requestDraw();
+    if (transient.setLayoutInsert(null, null, null)) overlayRef.value?.requestDraw();
+    return;
+  }
+
+  if (transient.layoutInsert || transient.layoutDropTargetId) {
+    transient.setLayoutInsert(null, null, null);
+    transient.setLayoutDropTarget(null);
+    overlayRef.value?.requestDraw();
+  }
+}
+
+/** 指针下最上层的拖入候选（起手已排除自身与子孙） */
+function hitDropCandidate(pointer: { x: number; y: number }): string | null {
+  if (!dropCandidates || dropCandidates.length === 0) return null;
+  let bestId: string | null = null;
+  let bestZ = -Infinity;
+  for (const n of dropCandidates) {
+    if (pointer.x < n.left || pointer.y < n.top || pointer.x > n.left + n.width || pointer.y > n.top + n.height) {
+      continue;
+    }
+    if (n.zIndex >= bestZ) {
+      bestZ = n.zIndex;
+      bestId = n.id;
+    }
+  }
+  return bestId;
+}
+
+/**
+ * 松手：换位 / Alt 拖出 / 拖入布局；同槽只 markStruct 吸回 DOM。
+ * 支持同父多选块换位。
+ * 20260918-chenweihua / 20260919 多选
+ */
+function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], payload: DragPayload): boolean {
+  const pointer = {
+    x: payload.left + payload.width / 2,
+    y: payload.top + payload.height / 2
+  };
+  const primaryGeometry = {
+    left: payload.left,
+    top: payload.top,
+    width: payload.width,
+    height: payload.height,
+    rotate: payload.angle
+  };
+  const delta = {
+    dx: payload.left - (transient.primaryStart?.left ?? payload.left),
+    dy: payload.top - (transient.primaryStart?.top ?? payload.top)
+  };
+
+  // Alt + 在父外 → 拖出为 absolute；仍在容器内则吸回
+  if (snapSuppress && reorderSession && reorderSession.draggingIds.includes(node.id)) {
+    const outside = isOutsideParent(pointer, reorderSession.parentBox);
+    const ids = [...reorderSession.draggingIds];
+    reorderSession = null;
+    dropCandidates = null;
+    if (outside) {
+      const entries = ids.map(id => {
+        if (id === node.id) return { id, geometry: primaryGeometry };
+        const m = members.find(x => x.id === id);
+        const item = document.orderedComponents.find(n => n.id === id);
+        return {
+          id,
+          geometry: {
+            left: (m?.startLeft ?? item?.left ?? 0) + delta.dx,
+            top: (m?.startTop ?? item?.top ?? 0) + delta.dy,
+            width: item?.width ?? primaryGeometry.width,
+            height: item?.height ?? primaryGeometry.height,
+            rotate: item?.rotate ?? 0
+          }
+        };
+      });
+      return document.escapeAutoLayout(entries);
+    }
+    document.markStruct();
+    return true;
+  }
+
+  // 拖入自动布局（成员均无父或均为 absolute）
+  const dropId = transient.layoutDropTargetId;
+  const joinIds = members
+    .map(m => document.orderedComponents.find(n => n.id === m.id))
+    .filter((n): n is ComponentSchema => Boolean(n && (!n.parentId || n.absolute)))
+    .map(n => n.id);
+  if (dropId && joinIds.length === members.length) {
+    const parent = document.orderedComponents.find(n => n.id === dropId);
+    if (parent?.autoLayout && canReorderInParent(parent)) {
+      const siblings = layoutSiblings(dropId, parent.autoLayout.ignoreAbsolute);
+      const { insertAt } = computeLayoutInsert(siblings, joinIds, pointer, parent.autoLayout, {
+        left: parent.left,
+        top: parent.top,
+        width: parent.width,
+        height: parent.height
+      });
+      reorderSession = null;
+      dropCandidates = null;
+      return document.joinAutoLayout(joinIds, dropId, insertAt);
+    }
+  }
+
+  // 同父换位（单选或多选块）：批次成员必须全部在 draggingIds 内，否则退回自由移动
+  const insertAt = transient.layoutInsertAt;
+  const parentId = transient.layoutParentId;
+  const session = reorderSession;
+  reorderSession = null;
+  dropCandidates = null;
+  if (insertAt === null || !parentId || !session || node.parentId !== parentId) return false;
+  if (!session.draggingIds.includes(node.id)) return false;
+  if (members.some(m => !session.draggingIds.includes(m.id))) return false;
+
+  const orders = layoutOrdersAfterInsertMany(session.siblings, session.draggingIds, insertAt);
+  let changed = false;
+  for (const [id, order] of Object.entries(orders)) {
+    const item = document.orderedComponents.find(n => n.id === id);
+    if (item && (item.layoutOrder ?? 0) !== order) {
+      changed = true;
+      break;
+    }
+  }
+  if (changed) {
+    document.applyLayoutOrders(orders);
+    return true;
+  }
+  document.markStruct();
+  return true;
+}
 
 // ============================================================
 // 吸附（参考线 / 等间距 / 网格，见文档 09）
@@ -278,6 +582,7 @@ function snapshotPageGuidesForSnap(): Guide[] {
 
 function onNodeDragStart(node: ComponentSchema) {
   batchDrag.onDragStart(node);
+  beginReorderSession(node);
   beginDragSession();
 }
 
@@ -297,6 +602,7 @@ function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
     payload.height = q.height;
   }
   batchDrag.onDrag(node, payload);
+  updateLayoutInsertPreview(node, payload);
 }
 
 function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
@@ -304,6 +610,9 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   // 已经带上了修正量，再算一遍会变成双倍偏移
   snap.end();
   batchDrag.onDragEnd(node, payload);
+  reorderSession = null;
+  dropCandidates = null;
+  overlayRef.value?.requestDraw();
 }
 
 // ============================================================
@@ -457,6 +766,20 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   drawGaps(target, snap.frame.gaps);
   // Alt 悬停量测：虚线 GapMark，与拖拽等距共用绘制内核（文档 16）
   drawGaps(target, measure.frame.gaps);
+  // 自动布局换位蓝线（文档 19 / P8-06）
+  drawLayoutInsert(target, transient.layoutInsert);
+  // 拖入自动布局容器高亮
+  if (transient.layoutDropTargetId) {
+    const drop = document.orderedComponents.find(n => n.id === transient.layoutDropTargetId);
+    if (drop) {
+      drawLayoutDropTarget(target, {
+        left: drop.left,
+        top: drop.top,
+        width: drop.width,
+        height: drop.height
+      });
+    }
+  }
   // 工具预览与激光轨迹压在最上层：它们是最临时的反馈，不该被参考线盖住
   if (drawing) drawPolyline(target, drawing.pts, palette.marquee, 2);
   if (laserPts.length > 1) drawLaser(target, laserPts);
@@ -830,6 +1153,23 @@ function onPointerDown(event: PointerEvent) {
   downOnEmpty = isBackground(event.target);
   downWorld = eventWorld(event);
 
+  // 钢笔：空白点击起笔或追加锚点（不占用白板画笔工具 P）
+  if (vectorEdit.penArmed && downOnEmpty && tool.tool === 'select') {
+    event.preventDefault();
+    if (!vectorEdit.nodeId) {
+      const id = document.beginVectorPen(downWorld);
+      if (id) {
+        vectorEdit.enter(id);
+        vectorEdit.penArmed = true;
+        selection.set([id]);
+      }
+      return;
+    }
+    const closed = document.appendVectorPen(vectorEdit.nodeId, downWorld, 8 / viewport.view.zoom);
+    if (closed) vectorEdit.penArmed = false;
+    return;
+  }
+
   // 持久参考线命中：优先于框选 / 空白点击
   if (prefs.prefs.guidesVisible && tool.tool === 'select' && downOnEmpty) {
     const threshold = GUIDE_HIT_SCREEN / viewport.view.zoom;
@@ -1024,8 +1364,10 @@ onBeforeUnmount(() => {
         :selected="selection.isSelected(node.id)"
         :marquee-hit="marqueeHits.has(node.id)"
         :revision="document.version"
+        :path-editing="vectorEdit.nodeId === node.id"
         @transform-end="onTransformEnd"
         @select="onSelect"
+        @enter-path-edit="onEnterPathEdit"
         @drag-start="onNodeDragStart"
         @drag="onNodeDrag"
         @drag-end="onNodeDragEnd"
@@ -1037,5 +1379,6 @@ onBeforeUnmount(() => {
 
     <!-- 覆盖层：必须在 .world 之外，否则线宽会跟着缩放变粗 -->
     <OverlayCanvas ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
+    <VectorOverlay :to-world="eventWorld" />
   </div>
 </template>
