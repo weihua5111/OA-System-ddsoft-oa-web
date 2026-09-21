@@ -657,7 +657,9 @@ function drawSnapLayer() {
   snapCtx.clearRect(0, 0, size.width, size.height);
   const target = { ctx: snapCtx, size, view, palette: readSnapPalette(canvas) };
   drawGuides(target, snap.frame.lines);
-  const gaps = snapSession ? snap.frame.gaps : nudgeSession ? nudgeGaps : selectionGaps;
+  let gaps = selectionGaps;
+  if (snapSession) gaps = snap.frame.gaps;
+  else if (nudgeSession) gaps = nudgeGaps;
   drawGaps(target, gaps);
 }
 
