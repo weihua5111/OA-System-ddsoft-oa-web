@@ -8,6 +8,8 @@
  */
 
 import { computed, ref } from 'vue';
+import { findDefByMain } from '../core/component/model';
+import { resolveComponentRoot } from '../core/component/ops';
 import { canConvertToVector } from '../core/geom';
 import { shortcutById } from '../core/shortcuts';
 import { useClipboardStore } from '../stores/clipboard';
@@ -88,7 +90,8 @@ function buildEmptyItems(): ContextMenuItem[] {
       label: '钢笔',
       icon: 'i-lucide-pen-tool',
       dividerBefore: true
-    }
+    },
+    { id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square', dividerBefore: true }
   ];
 }
 
@@ -139,6 +142,36 @@ function buildNodeItems(): ContextMenuItem[] {
   const canConvert = nodes.some(n => n.type !== 'vector' && canConvertToVector(n));
   const canRefit = nodes.some(n => n.type === 'vector');
   const clipEmpty = !clip.hasContent;
+  const pageNodes = document.orderedComponents;
+  const componentRoot = resolveComponentRoot(pageNodes, ids);
+  const canCreate =
+    Boolean(componentRoot) &&
+    !pageNodes.find(n => n.id === componentRoot)?.componentId &&
+    !findDefByMain(
+      {
+        defs: document.doc?.componentDefs ?? [],
+        sets: document.doc?.componentSets ?? [],
+        tokens: document.doc?.tokenCollections ?? []
+      },
+      componentRoot ?? ''
+    );
+  const single = ids.length === 1 ? pageNodes.find(n => n.id === ids[0]) : undefined;
+  const canEditTable = single?.type === 'table';
+  const canInstance = Boolean(
+    single &&
+    (single.componentId ||
+      findDefByMain(
+        {
+          defs: document.doc?.componentDefs ?? [],
+          sets: document.doc?.componentSets ?? [],
+          tokens: document.doc?.tokenCollections ?? []
+        },
+        single.id
+      ))
+  );
+  const canDetach = nodes.some(n => Boolean(n.componentId));
+  const canReset = nodes.some(n => Boolean(n.componentId && n.overrides && Object.keys(n.overrides).length > 0));
+  const canRelease = nodes.some(n => document.isMainComponent(n.id));
 
   const boolChildren: ContextMenuItem[] = [
     { id: 'bool-union', label: '并集', disabled: !canBool },
@@ -156,7 +189,7 @@ function buildNodeItems(): ContextMenuItem[] {
     { id: 'align-vcenter', label: '垂直居中', chord: chordOf('align-vcenter'), disabled: !canAlign }
   ];
 
-  return [
+  const items: ContextMenuItem[] = [
     {
       id: 'bring-front',
       label: '置于顶层',
@@ -197,6 +230,40 @@ function buildNodeItems(): ContextMenuItem[] {
       icon: 'i-lucide-ungroup',
       chord: chordOf('ungroup'),
       disabled: !canUngroup
+    },
+    {
+      id: 'create-component',
+      label: '创建组件',
+      icon: 'i-lucide-component',
+      chord: chordOf('create-component'),
+      disabled: !canCreate,
+      dividerBefore: true
+    },
+    {
+      id: 'create-instance',
+      label: '创建实例',
+      icon: 'i-lucide-copy-plus',
+      chord: chordOf('create-instance'),
+      disabled: !canInstance
+    },
+    {
+      id: 'detach-instance',
+      label: '解除实例',
+      icon: 'i-lucide-unlink',
+      chord: chordOf('detach-instance'),
+      disabled: !canDetach
+    },
+    {
+      id: 'reset-instance',
+      label: '复位覆盖',
+      icon: 'i-lucide-rotate-ccw',
+      disabled: !canReset
+    },
+    {
+      id: 'release-component',
+      label: '脱离组件',
+      icon: 'i-lucide-box',
+      disabled: !canRelease
     },
     {
       id: 'align-menu',
@@ -298,6 +365,16 @@ function buildNodeItems(): ContextMenuItem[] {
       disabled: !hasSel
     }
   ];
+  if (canEditTable) {
+    items.unshift({
+      id: 'edit-table',
+      label: '编辑表格',
+      icon: 'i-lucide-table',
+      dividerBefore: false
+    });
+  }
+  items.unshift({ id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square' });
+  return items;
 }
 
 export function useContextMenu() {

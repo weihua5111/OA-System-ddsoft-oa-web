@@ -14,6 +14,7 @@
  *      覆盖式写入会在只改填充色时把描边、阴影一起清空。
  *   4. 填充为「无」时不写 `type:'none'` 而是**不设 fill**：
  *      两种写法渲染结果相同，但后者让数据结构更干净（缺省即无）。
+ *   5. 填充/描边/文本色可绑变量。绑上后色值由变量决定，取色器收起，先解绑再改字面量。
  */
 
 import { computed, ref } from 'vue';
@@ -21,6 +22,9 @@ import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import ColorPicker from '../commons/ColorPicker.vue';
 import GradientEditor from '../commons/GradientEditor.vue';
+import type { TokenBinding } from '../../types/token';
+import { hidesFill, hidesRadius } from '../../core/specific/read';
+import TokenBindField from './TokenBindField.vue';
 
 defineOptions({ name: 'StudioStylePanel' });
 
@@ -121,29 +125,30 @@ const view = computed(() => {
     top: first?.top ?? 0,
     width: first?.width ?? 0,
     height: first?.height ?? 0,
-    rotate: first?.rotate ?? 0
+    rotate: first?.rotate ?? 0,
+    type: first?.type ?? ''
   };
 });
 
 const ids = computed(() => view.value.ids);
 
-/** 第一个选中对象的类型，用于判断是否为文本 */
-const firstType = computed(() => {
-  const first = document.orderedComponents.find(node => selection.isSelected(node.id));
-  return first?.type ?? '';
-});
-const isText = computed(() => firstType.value === 'text');
-
-/** 文本内容（双击编辑写入的同一字段 props.text，面板这里也编辑） */
-const nodeText = computed(() => {
-  const first = document.orderedComponents.find(node => selection.isSelected(node.id));
-  const text = first?.props?.text ?? first?.props?.placeholder ?? first?.props?.title;
-  return typeof text === 'string' ? text : '';
+/** 全体选中都该隐藏时才藏。混选里有矩形就仍显示圆角。20260920-chenweihua */
+const showRadius = computed(() => {
+  const nodes = document.orderedComponents.filter(node => selection.isSelected(node.id));
+  if (nodes.length === 0) return true;
+  return nodes.some(node => !hidesRadius(node.type));
 });
 
-function onNodeText(event: Event) {
-  if (ids.value.length === 0) return;
-  document.setNodeProps(ids.value, { text: (event.target as HTMLTextAreaElement).value });
+const showFill = computed(() => {
+  const nodes = document.orderedComponents.filter(node => selection.isSelected(node.id));
+  if (nodes.length === 0) return true;
+  return nodes.some(node => !hidesFill(node.type));
+});
+
+/** 当前回显节点是否绑了该颜色变量。绑定时取色器让位。 */
+function boundToken(field: keyof TokenBinding): string {
+  const node = document.orderedComponents.find(item => selection.isSelected(item.id));
+  return node?.tokenBindings?.[field] ?? '';
 }
 
 // ============================================================
@@ -177,72 +182,6 @@ function onRadiusCorner(index: number, event: Event) {
   const arr = [...radiusArray.value];
   arr[index] = value;
   document.setNodeField(ids.value, { radius: arr as [number, number, number, number] });
-}
-
-// ============================================================
-// 文本属性（仅 text 类型显示）
-// ============================================================
-
-const textStyle = computed(() => {
-  const first = document.orderedComponents.find(node => selection.isSelected(node.id));
-  return first?.style ?? {};
-});
-
-function patchTextStyle(patch: Partial<ComponentStyle>) {
-  if (ids.value.length === 0) return;
-  document.setNodeStyle(ids.value, patch);
-}
-
-function onTextColor(color: string) {
-  patchTextStyle({ color });
-}
-
-function onTextFontSize(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || value <= 0) return;
-  patchTextStyle({ fontSize: value });
-}
-
-function onTextLineHeight(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value)) return;
-  patchTextStyle({ lineHeight: value });
-}
-
-function onTextLetterSpacing(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value)) return;
-  patchTextStyle({ letterSpacing: value });
-}
-
-function toggleTextWeight() {
-  const current = textStyle.value.fontWeight ?? 400;
-  patchTextStyle({ fontWeight: current >= 600 ? 400 : 700 });
-}
-
-function toggleTextItalic() {
-  const current = textStyle.value.fontStyle ?? 'normal';
-  patchTextStyle({ fontStyle: current === 'italic' ? 'normal' : 'italic' });
-}
-
-function toggleTextUnderline() {
-  const current = textStyle.value.textDecoration ?? 'none';
-  const next = current === 'underline' ? 'none' : 'underline';
-  patchTextStyle({ textDecoration: next });
-}
-
-function toggleTextStrikethrough() {
-  const current = textStyle.value.textDecoration ?? 'none';
-  const next = current === 'line-through' ? 'none' : 'line-through';
-  patchTextStyle({ textDecoration: next });
-}
-
-function setTextAlign(align: 'left' | 'center' | 'right' | 'justify') {
-  patchTextStyle({ textAlign: align });
-}
-
-function setVAlign(vAlign: 'top' | 'middle' | 'bottom') {
-  patchTextStyle({ vAlign });
 }
 
 // ============================================================
@@ -546,7 +485,7 @@ function flip(axis: 'horizontal' | 'vertical') {
 
     <!-- ===== 外观（圆角 + 不透明度） ===== -->
     <h4 class="studio-group__title">外观</h4>
-    <div class="studio-prop">
+    <div v-if="showRadius" class="studio-prop">
       <span class="studio-prop__label">圆角</span>
       <div class="studio-prop__body">
         <button
@@ -615,244 +554,72 @@ function flip(axis: 'horizontal' | 'vertical') {
       </div>
     </div>
 
-    <!-- ===== 文本属性（仅文本对象） ===== -->
-    <template v-if="isText">
-      <h4 class="studio-group__title">文本</h4>
-      <div class="studio-prop">
-        <span class="studio-prop__label">内容</span>
-        <div class="studio-prop__body">
-          <textarea
-            class="studio-input studio-text-content"
-            rows="3"
-            :value="nodeText"
-            placeholder="双击画布中的组件也可以直接编辑…"
-            @input="onNodeText"
-          />
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">字体</span>
-        <div class="studio-prop__body">
-          <select
-            class="studio-select"
-            :value="textStyle.fontFamily ?? 'Inter'"
-            @change="patchTextStyle({ fontFamily: ($event.target as HTMLSelectElement).value })"
-          >
-            <option value="Inter">Inter</option>
-            <option value="PingFang SC">苹方（PingFang SC）</option>
-            <option value="Microsoft YaHei">微软雅黑（Microsoft YaHei）</option>
-            <option value="Arial">Arial</option>
-          </select>
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">颜色</span>
-        <div class="studio-prop__body">
-          <ColorPicker label="" :model-value="textStyle.color ?? '#1e1e1e'" @update:model-value="onTextColor" />
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">字号</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="1"
-            :value="textStyle.fontSize ?? 14"
-            @input="onTextFontSize"
-          />
-        </div>
-      </div>
+    <!-- ===== 填充 ===== -->
+    <template v-if="showFill">
+      <h4 class="studio-group__title">填充</h4>
       <div class="studio-btn-row">
         <button
+          v-for="item in FILL_TYPES"
+          :key="item.value"
           type="button"
-          class="studio-icon-btn"
-          :class="[{ 'is-active': (textStyle.fontWeight ?? 400) >= 600 }]"
-          title="加粗"
-          @click="toggleTextWeight"
+          class="studio-chip"
+          :class="[{ 'is-active': item.value === fillType }]"
+          @click="switchFillType(item.value)"
         >
-          <span class="i-lucide-bold" />
-        </button>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :class="[{ 'is-active': textStyle.fontStyle === 'italic' }]"
-          title="斜体"
-          @click="toggleTextItalic"
-        >
-          <span class="i-lucide-italic" />
-        </button>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :class="[{ 'is-active': textStyle.textDecoration === 'underline' }]"
-          title="下划线"
-          @click="toggleTextUnderline"
-        >
-          <span class="i-lucide-underline" />
-        </button>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :class="[{ 'is-active': textStyle.textDecoration === 'line-through' }]"
-          title="删除线"
-          @click="toggleTextStrikethrough"
-        >
-          <span class="i-lucide-strikethrough" />
+          {{ item.label }}
         </button>
       </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">对齐</span>
-        <div class="studio-prop__body">
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': (textStyle.textAlign ?? 'left') === 'left' }]"
-            @click="setTextAlign('left')"
-          >
-            <span class="i-lucide-align-left" />
-          </button>
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': textStyle.textAlign === 'center' }]"
-            @click="setTextAlign('center')"
-          >
-            <span class="i-lucide-align-center" />
-          </button>
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': textStyle.textAlign === 'right' }]"
-            @click="setTextAlign('right')"
-          >
-            <span class="i-lucide-align-right" />
-          </button>
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': textStyle.textAlign === 'justify' }]"
-            @click="setTextAlign('justify')"
-          >
-            <span class="i-lucide-align-justify" />
-          </button>
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">垂直对齐</span>
-        <div class="studio-prop__body">
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': (textStyle.vAlign ?? 'top') === 'top' }]"
-            @click="setVAlign('top')"
-          >
-            <span class="i-lucide-align-start-vertical" />
-          </button>
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': textStyle.vAlign === 'middle' }]"
-            @click="setVAlign('middle')"
-          >
-            <span class="i-lucide-align-center-vertical" />
-          </button>
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': textStyle.vAlign === 'bottom' }]"
-            @click="setVAlign('bottom')"
-          >
-            <span class="i-lucide-align-end-vertical" />
-          </button>
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">行高</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            step="0.1"
-            :value="textStyle.lineHeight ?? 1.5"
-            @input="onTextLineHeight"
-          />
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">字距</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            :value="textStyle.letterSpacing ?? 0"
-            @input="onTextLetterSpacing"
-          />
-        </div>
-      </div>
-    </template>
 
-    <!-- ===== 填充 ===== -->
-    <h4 class="studio-group__title">填充</h4>
-    <div class="studio-btn-row">
-      <button
-        v-for="item in FILL_TYPES"
-        :key="item.value"
-        type="button"
-        class="studio-chip"
-        :class="[{ 'is-active': item.value === fillType }]"
-        @click="switchFillType(item.value)"
-      >
-        {{ item.label }}
-      </button>
-    </div>
-
-    <template v-if="fillType === 'solid'">
-      <ColorPicker
-        label=""
-        :model-value="solidColor"
-        :opacity="solidOpacity"
-        @update:model-value="onSolidColor"
-        @update:opacity="onSolidOpacity"
-      />
-    </template>
-    <template v-else-if="radialFill">
-      <GradientEditor mode="radial" :model-value="radialFill.stops" @update:model-value="onStops" />
-    </template>
-    <template v-else-if="imageFill">
-      <div class="studio-prop">
-        <span class="studio-prop__label">图片链接</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input"
-            :value="imageFill.url"
-            placeholder="粘贴图片链接"
-            spellcheck="false"
-            @change="onFillUrl"
-          />
+      <TokenBindField field="fillTokenId" />
+      <template v-if="fillType === 'solid' && !boundToken('fillTokenId')">
+        <ColorPicker
+          label=""
+          :model-value="solidColor"
+          :opacity="solidOpacity"
+          @update:model-value="onSolidColor"
+          @update:opacity="onSolidOpacity"
+        />
+      </template>
+      <template v-else-if="radialFill">
+        <GradientEditor mode="radial" :model-value="radialFill.stops" @update:model-value="onStops" />
+      </template>
+      <template v-else-if="imageFill">
+        <div class="studio-prop">
+          <span class="studio-prop__label">图片链接</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input"
+              :value="imageFill.url"
+              placeholder="粘贴图片链接"
+              spellcheck="false"
+              @change="onFillUrl"
+            />
+          </div>
         </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">适配</span>
-        <div class="studio-prop__body">
-          <select class="studio-select" :value="imageFill.fit" @change="onFillFit">
-            <option v-for="option in FIT_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+        <div class="studio-prop">
+          <span class="studio-prop__label">适配</span>
+          <div class="studio-prop__body">
+            <select class="studio-select" :value="imageFill.fit" @change="onFillFit">
+              <option v-for="option in FIT_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
         </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">不透明度</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-range"
-            type="range"
-            min="0"
-            max="100"
-            :value="Math.round((imageFill.opacity ?? 1) * 100)"
-            @input="onFillOpacity"
-          />
+        <div class="studio-prop">
+          <span class="studio-prop__label">不透明度</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-range"
+              type="range"
+              min="0"
+              max="100"
+              :value="Math.round((imageFill.opacity ?? 1) * 100)"
+              @input="onFillOpacity"
+            />
+          </div>
         </div>
-      </div>
+      </template>
     </template>
 
     <!-- ===== 描边 ===== -->
@@ -901,7 +668,9 @@ function flip(axis: 'horizontal' | 'vertical') {
           </select>
         </div>
       </div>
+      <TokenBindField field="strokeTokenId" />
       <ColorPicker
+        v-if="!boundToken('strokeTokenId')"
         label=""
         :model-value="stroke?.color ?? '#d9d9d9'"
         @update:model-value="patchStroke({ color: $event })"

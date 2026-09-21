@@ -276,6 +276,7 @@ async function updateProject(data: StudioProjectUpdate): Promise<number> {
   if (data.coverUrl !== undefined) project.coverUrl = data.coverUrl;
   if (data.canvasWidth !== undefined) project.canvasWidth = data.canvasWidth;
   if (data.canvasHeight !== undefined) project.canvasHeight = data.canvasHeight;
+  if (data.libraryJson !== undefined) project.libraryJson = data.libraryJson;
   project.revision += 1;
   project.updateTime = nowIso();
   saveDb(db);

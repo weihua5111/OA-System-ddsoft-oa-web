@@ -323,6 +323,16 @@ export function nodeVisualStyle(node: NodeVisualInput): Record<string, string> {
   if (style.lineHeight) result.lineHeight = String(style.lineHeight);
   if (style.letterSpacing) result.letterSpacing = `${style.letterSpacing}px`;
   if (style.textAlign) result.textAlign = style.textAlign;
+  if (style.textAlign === 'left') result.justifyContent = 'flex-start';
+  else if (style.textAlign === 'center') result.justifyContent = 'center';
+  else if (style.textAlign === 'right') result.justifyContent = 'flex-end';
+  else if (style.textAlign === 'justify') result.justifyContent = 'stretch';
+  if (style.vAlign === 'top') result.alignItems = 'flex-start';
+  else if (style.vAlign === 'middle') result.alignItems = 'center';
+  else if (style.vAlign === 'bottom') result.alignItems = 'flex-end';
+  if (style.textCase === 'upper') result.textTransform = 'uppercase';
+  else if (style.textCase === 'lower') result.textTransform = 'lowercase';
+  else if (style.textCase === 'title') result.textTransform = 'capitalize';
   if (style.textDecoration) result.textDecoration = style.textDecoration;
   if (style.blendMode) result.mixBlendMode = style.blendMode;
   if (style.backdropBlur) result.backdropFilter = `blur(${style.backdropBlur}px)`;

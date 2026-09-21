@@ -11,6 +11,8 @@
  *   3. 新增节点类型必须同时补 ComponentType、materials/ 工厂与渲染分支，缺一不可。
  */
 
+import type { ComponentDef, ComponentSetDef } from './component';
+import type { TokenBinding, TokenCollection } from './token';
 import type { AutoLayout, Constraints, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
@@ -145,6 +147,18 @@ export interface ComponentSchema {
   layoutOrder?: number;
   /** 父无 autoLayout 时，父 resize 的子项约束 */
   constraints?: Constraints;
+
+  // —— 组件实例（文档 07 §3；缺省 = 普通节点）——
+  /** 指向 ComponentDef.id；有值则为实例根 */
+  componentId?: string;
+  /** 变体轴选择（二期） */
+  variantValues?: Record<string, string>;
+  /** 组件属性覆盖（二期） */
+  propValues?: Record<string, unknown>;
+  /** 路径 → 字段 diff；展开时叠加，不写回主树 */
+  overrides?: Record<string, Record<string, unknown>>;
+  /** 变量绑定。渲染时解析，不把色值写回 style */
+  tokenBindings?: TokenBinding;
 
   // —— 外观 ——
   style: ComponentStyle;
@@ -301,6 +315,12 @@ export interface StudioDocument {
   canvases: StudioCanvas[];
   /** 画布文件夹（文档 17 C9）；一层，属本项目 */
   folders: StudioFolder[];
+  /** 项目级主组件定义（M10） */
+  componentDefs: ComponentDef[];
+  /** 组件集（变体矩阵） */
+  componentSets: ComponentSetDef[];
+  /** Design Token 集合（M10 二期） */
+  tokenCollections: TokenCollection[];
   currentCanvasId: string;
   /**
    * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。

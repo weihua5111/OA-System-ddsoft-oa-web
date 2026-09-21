@@ -244,6 +244,24 @@
   background: var(--st-bg-hover);
 }
 
+.studio-share-btn {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: #fff;
+  cursor: pointer;
+  background: #4c6fff;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+}
+
+.studio-share-btn:hover {
+  background: #3b5bdb;
+}
+
 .studio-icon-btn.is-active {
   color: var(--st-accent);
   background: var(--st-accent-weak);
@@ -465,6 +483,732 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+/* 分割线：文字两侧断开，和直线共用描边色。20260920-chenweihua */
+.studio-node__divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.studio-node__divider.is-vertical {
+  flex-direction: column;
+}
+
+.studio-node__divider i {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-node__divider-text {
+  flex: none;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 进度 / 表单 / 勾选 / 开关。20260920-chenweihua */
+.studio-node__progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.studio-node__progress-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  max-height: 14px;
+  overflow: hidden;
+}
+
+.studio-node__progress-bar {
+  display: block;
+  height: 100%;
+}
+
+.studio-node__progress-info {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.studio-node__switch {
+  position: relative;
+  flex: none;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.studio-node__switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(100% * 0.42);
+  height: calc(100% - 4px);
+  border-radius: 50%;
+  background: #fff;
+  transition: none;
+}
+
+.studio-node__switch.is-on .studio-node__switch-knob {
+  left: auto;
+  right: 2px;
+}
+
+.studio-node__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.studio-node__check-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #9ca3af;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.studio-node__check-mark.is-radio {
+  border-radius: 50%;
+}
+
+.studio-node__check-mark.is-on {
+  border-color: #2563eb;
+  background: #2563eb;
+}
+
+.studio-node__check-mark.is-on:not(.is-half):not(.is-radio)::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 1px auto 0;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.studio-node__check-mark.is-on.is-radio::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 3.5px auto 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.studio-node__check-mark.is-half {
+  background: #2563eb;
+  box-shadow: none;
+}
+
+.studio-node__check-mark.is-half::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 2px;
+  margin: 5px auto 0;
+  background: #fff;
+}
+
+.studio-node__check-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 2px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.studio-node__form-label {
+  flex: none;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #374151;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__form-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.studio-node__form-control.is-textarea {
+  align-items: flex-start;
+}
+
+.studio-node__form-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.studio-node__form-control.is-textarea .studio-node__form-value {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 100%;
+}
+
+.studio-node__form-value.is-placeholder {
+  color: #9ca3af;
+}
+
+.studio-node__form-counter {
+  flex: none;
+  margin-left: 6px;
+  font-size: 11px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.studio-node__form-counter.is-corner {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  margin: 0;
+}
+
+.studio-node__form-counter.is-over {
+  color: #dc2626;
+}
+
+.studio-node__form-arrow {
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #6b7280;
+}
+
+.studio-node__media,
+.studio-node__avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.studio-node__media.is-carousel {
+  pointer-events: auto;
+}
+
+.studio-node__avatar {
+  border-radius: 50%;
+}
+
+.studio-node__media-img,
+.studio-node__avatar-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-position: center;
+  pointer-events: none;
+}
+
+.studio-node__avatar-img {
+  object-fit: cover;
+}
+
+.studio-node__media-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.studio-node__media-ph-icon {
+  font-size: 22px;
+}
+
+/* 图片轮播箭头与指示点。20260920-chenweihua */
+.studio-node__carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(17 24 39 / 55%);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.studio-node__carousel-arrow.is-prev {
+  left: 6px;
+}
+
+.studio-node__carousel-arrow.is-next {
+  right: 6px;
+}
+
+.studio-node__carousel-dots {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.studio-node__carousel-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  cursor: pointer;
+}
+
+.studio-node__carousel-dot.is-active {
+  background: #fff;
+}
+
+/* 布局：滚动示意条 / 弹窗 / 卡片 / 页签 / 导航。20260920-chenweihua */
+.studio-node__scroll-bar {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  bottom: 8px;
+  z-index: 2;
+  width: 4px;
+  pointer-events: none;
+  background: rgb(156 163 175 / 70%);
+  border-radius: 2px;
+}
+
+.studio-node__modal-mask {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  background: rgb(0 0 0 / 45%);
+}
+
+.studio-node__modal {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.studio-node__modal-bar {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid #e5e7eb;
+  box-sizing: border-box;
+}
+
+.studio-node__modal-title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__modal-x {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  font-size: 18px;
+  line-height: 1;
+  color: #6b7280;
+}
+
+.studio-node__modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.studio-node__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.studio-node__card-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.studio-node__card-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__card-extra {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.studio-node__card-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b7280;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.studio-node__tabs {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  border-bottom: 1px solid #e5e7eb;
+  box-sizing: border-box;
+}
+
+.studio-node__tabs-item {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-node__tabs-item.is-active {
+  color: #111827;
+}
+
+.studio-node__tabs.is-line .studio-node__tabs-item.is-active::after {
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 2px;
+  content: '';
+  background: #2563eb;
+}
+
+.studio-node__tabs.is-card .studio-node__tabs-item {
+  margin-bottom: -1px;
+  background: #f3f4f6;
+  border: 1px solid transparent;
+  border-bottom-color: #e5e7eb;
+  border-radius: 6px 6px 0 0;
+}
+
+.studio-node__tabs.is-card .studio-node__tabs-item.is-active {
+  background: #fff;
+  border-color: #e5e7eb;
+  border-bottom-color: #fff;
+}
+
+.studio-node__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.studio-node__nav-item {
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-node__nav-item.is-active {
+  font-weight: 600;
+  color: #111827;
+}
+
+.studio-input--area {
+  height: auto;
+  min-height: 64px;
+  padding: 6px 8px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.studio-node__avatar-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  line-height: 1;
+}
+
+.studio-node__avatar-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.studio-node__glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.studio-node__glyph-icon {
+  font-size: min(64%, 28px);
+  font-size: clamp(16px, 45%, 36px);
+}
+
+.studio-node__glyph-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56%;
+  height: 56%;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+/* 按钮左侧图标 / 静态加载环；标签关闭叉；徽章圆点。20260920-chenweihua */
+.studio-node__text.is-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.studio-node__btn-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.studio-node__btn-spin {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.studio-node__tag-x {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  font-size: 12px;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.studio-node__badge-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* 标签组：常规胶囊 / 分断器 / Tab。20260920-chenweihua */
+.studio-node__tags {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.studio-node__tags.is-normal {
+  gap: 6px;
+  align-items: center;
+}
+
+.studio-node__tags.is-segmented {
+  gap: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--tag-bg) 35%, #fff);
+  border: 1px solid color-mix(in srgb, var(--tag-color) 25%, #fff);
+  border-radius: var(--tag-radius);
+}
+
+.studio-node__tags.is-tabs {
+  gap: 0;
+  align-items: flex-end;
+  padding: 0 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tag-color) 20%, #e5e7eb);
+}
+
+.studio-node__tag-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--tag-color);
+  font-size: var(--tag-size);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.studio-node__tags.is-normal .studio-node__tag-chip {
+  height: calc(100% - 2px);
+  background: var(--tag-bg);
+  border-radius: var(--tag-radius);
+}
+
+.studio-node__tags.is-segmented .studio-node__tag-chip {
+  flex: 1 1 0;
+  height: 100%;
+  border-right: 1px solid color-mix(in srgb, var(--tag-color) 20%, #fff);
+}
+
+.studio-node__tags.is-segmented .studio-node__tag-chip:last-child {
+  border-right: none;
+}
+
+.studio-node__tags.is-segmented .studio-node__tag-chip.is-active {
+  background: var(--tag-bg);
+  color: var(--tag-color);
+  font-weight: 600;
+}
+
+.studio-node__tags.is-tabs .studio-node__tag-chip {
+  flex: 0 1 auto;
+  height: 100%;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+}
+
+.studio-node__tags.is-tabs .studio-node__tag-chip.is-active {
+  font-weight: 600;
+  border-bottom-color: var(--tag-color);
+}
+
+.studio-node__tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 白板参数化形状：SVG 作为底色层，文本渲染在其上（同一 flex 容器内后出现的元素在上层） */
@@ -1782,6 +2526,13 @@ textarea.studio-input,
   cursor: grabbing !important;
 }
 
+/* 空格按下就提升合成层，并停掉节点命中。平移只改 transform，不再逐个元件做 hover。20260921-chenweihua */
+.studio-viewport.is-space-pan .studio-world,
+.studio-viewport.is-panning .studio-world {
+  pointer-events: none;
+  will-change: transform;
+}
+
 /* 世界层必须是 positioned：es-drager 的 boundary 依赖 offsetParent，
    容器不是定位元素时边界约束会静默失效 */
 .studio-world {
@@ -1796,6 +2547,12 @@ textarea.studio-input,
 }
 
 /* contain 把布局与绘制隔离在节点内，单个节点重绘不会波及整个世界层 */
+.studio-node.is-instance .studio-node__body,
+.studio-node.is-main-component .studio-node__body {
+  outline: 1px solid #9747ff;
+  outline-offset: -1px;
+}
+
 .studio-node {
   contain: layout style paint;
 }
@@ -1810,10 +2567,60 @@ textarea.studio-input,
 }
 
 .studio-node__text {
+  width: 100%;
   padding: 0 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.studio-node__text.is-clip,
+.studio-node__text.is-justify {
+  width: 100%;
+  white-space: pre-wrap;
+  text-overflow: clip;
+  word-break: break-word;
+}
+
+.studio-node__text.is-ellipsis-middle {
+  display: flex;
+  width: 100%;
+}
+
+.studio-node__text-start,
+.studio-node__text-end {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.studio-node__text-start {
+  flex: 0 1 auto;
+}
+
+.studio-node__text-end {
+  flex: 1 1 auto;
+  direction: rtl;
+  text-align: left;
+}
+
+.studio-node__para {
+  display: block;
+}
+
+.studio-node__text.is-super,
+.studio-node__text.is-sub {
+  font-size: 0.75em;
+  line-height: 1;
+}
+
+.studio-node__text.is-super {
+  vertical-align: super;
+}
+
+.studio-node__text.is-sub {
+  vertical-align: sub;
 }
 
 /* hug 文本：允许折行，与 wrapCached 量测一致 */
@@ -1845,6 +2652,69 @@ textarea.studio-input,
   overflow: hidden;
   white-space: pre-wrap;
   word-break: break-word;
+  text-align: center;
+}
+
+/* 表格节点：cells 铺满节点盒，双击单元格就地改字。20260919-chenweihua */
+.studio-node__table-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-node__table {
+  width: 100%;
+  height: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--st-bg, #fff);
+}
+
+.studio-node__col-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.studio-node__col-handle:hover,
+.studio-node__col-handle:active {
+  background: color-mix(in srgb, var(--st-accent, #4c6fff) 35%, transparent);
+}
+
+.studio-node__td {
+  overflow: hidden;
+  padding: 2px 4px;
+  vertical-align: middle;
+  border: 1px solid var(--st-border, #d0d0d0);
+}
+
+.studio-node__table tr.is-header {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--st-accent, #4c6fff) 14%, #fff);
+}
+
+.studio-node__cell-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-node__cell-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
 }
 
 /* 选中态用 outline 而不是 border：border 改变盒模型，拖拽期会每帧触发重排 */
@@ -2122,6 +2992,34 @@ textarea.studio-input,
   margin-bottom: 6px;
 }
 
+.studio-prop--stack {
+  align-items: flex-start;
+}
+
+.studio-prop--stack .studio-prop__label {
+  padding-top: 6px;
+}
+
+.studio-tag-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.studio-tag-list__row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.studio-tag-list__row .studio-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Figma 式双列字段（X/Y、宽/高）：label 在上、输入在下，避免两列并排时溢出 */
 .studio-prop--duo {
   display: grid;
@@ -2168,6 +3066,67 @@ textarea.studio-input,
   min-width: 0;
   gap: 6px;
   align-items: center;
+}
+
+.studio-prop__body--stack {
+  flex-wrap: wrap;
+}
+
+.studio-prop--block {
+  align-items: flex-start;
+}
+
+.studio-prop--block .studio-prop__body {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.studio-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 图片列表缩略图。20260920-chenweihua */
+.studio-image-slides {
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.studio-image-slide {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio-image-slide__thumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  background: var(--st-bg-muted, #f3f4f6);
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
+}
+
+.studio-image-slide__idx {
+  flex: 0 0 18px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-2);
+}
+
+.studio-image-slide__actions {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  justify-content: flex-end;
 }
 
 /* ============================================================

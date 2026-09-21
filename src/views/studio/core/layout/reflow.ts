@@ -276,6 +276,8 @@ export function stylePatchNeedsLayoutReflow(patch: Record<string, unknown>): boo
     'fontWeight' in patch ||
     'fontStyle' in patch ||
     'lineHeight' in patch ||
-    'letterSpacing' in patch
+    'letterSpacing' in patch ||
+    'textCase' in patch ||
+    'paragraphSpacing' in patch
   );
 }

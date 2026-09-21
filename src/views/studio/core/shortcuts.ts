@@ -118,6 +118,26 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+Shift+G'
   },
   {
+    id: 'create-component',
+    label: '创建组件',
+    group: 'edit',
+    codes: ['KeyK'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+K'
+  },
+  {
+    id: 'detach-instance',
+    label: '解除实例',
+    group: 'edit',
+    codes: ['KeyB'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+B'
+  },
+  {
     id: 'lock',
     label: '锁定/解锁',
     group: 'edit',
@@ -226,6 +246,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: '方向键',
     dispatch: false
+  },
+  {
+    id: 'mindmap-child',
+    label: '思维导图子级',
+    group: 'selection',
+    codes: ['Tab'],
+    bare: true,
+    when: 'canvas',
+    chord: 'Tab'
   },
 
   // —— 排列（Alt+字母）——

@@ -71,7 +71,17 @@ export type ResolvedTheme = 'light' | 'dark';
  */
 
 /** 左面板页签。structure=文档17结构导航器；素材默认；图层并入 structure（N2） */
-export type LeftPanelTab = 'structure' | 'materials' | 'layers' | 'components' | 'variables' | 'assets';
+export type LeftPanelTab =
+  | 'structure'
+  | 'materials'
+  | 'layers'
+  | 'components'
+  | 'variables'
+  | 'assets'
+  | 'plugins'
+  | 'templates'
+  | 'comments'
+  | 'versions';
 
 /*
  * 这里没有右面板页签类型：右面板是单一纵向属性面板，不分「设计 / 原型」形态。

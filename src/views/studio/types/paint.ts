@@ -74,6 +74,12 @@ export interface ComponentStyle {
   textAlign?: 'left' | 'center' | 'right' | 'justify';
   vAlign?: 'top' | 'middle' | 'bottom';
   textDecoration?: 'none' | 'underline' | 'line-through';
+  /** 大小写。none 不变换。20260920-chenweihua */
+  textCase?: 'none' | 'upper' | 'lower' | 'title';
+  /** 省略。未设时沿用节点 CSS 的单行省略。20260920-chenweihua */
+  textOverflow?: 'clip' | 'ellipsis' | 'middle';
+  /** 段落间距（px）。仅以空行分隔的多段生效。20260920-chenweihua */
+  paragraphSpacing?: number;
 
   blendMode?: string;
   /** 容器类组件的圆角裁剪 */

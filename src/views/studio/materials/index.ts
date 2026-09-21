@@ -15,6 +15,7 @@
  */
 
 import { nextId } from '../core/id';
+import { penSamplePoints } from '../core/specific/geom';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import type { ComponentSchema, ComponentType } from '../types/schema';
 import type { ComponentStyle } from '../types/paint';
@@ -121,72 +122,147 @@ export const MATERIALS: MaterialItem[] = [
   ),
   item(
     { category: 'basic', name: 'line', label: '直线', icon: 'i-lucide-minus', type: 'line' },
-    { width: 200, height: 2 },
-    { style: { fill: { type: 'solid', color: STROKE_MUTED, opacity: 1 } } }
+    { width: 200, height: 24 },
+    {
+      style: { stroke: { color: STROKE_MUTED, width: 2 } },
+      extra: { props: { dash: 'solid', startCap: 'none', endCap: 'none' } }
+    }
   ),
   item(
     { category: 'basic', name: 'polygon', label: '多边形', icon: 'i-lucide-pentagon', type: 'polygon' },
     { width: 120, height: 120 },
-    { style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } } }
+    {
+      style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } },
+      extra: { props: { sides: 5 } }
+    }
   ),
   item(
     { category: 'basic', name: 'star', label: '星形', icon: 'i-lucide-star', type: 'star' },
     { width: 120, height: 120 },
-    { style: { fill: { type: 'solid', color: '#fbbf24', opacity: 1 } } }
+    {
+      style: { fill: { type: 'solid', color: '#fbbf24', opacity: 1 } },
+      extra: { props: { points: 5, innerRatio: 0.4 } }
+    }
   ),
   item(
     { category: 'basic', name: 'text', label: '文本', icon: 'i-lucide-type', type: 'text' },
     { width: 200, height: 32 },
-    { style: { color: TEXT_MAIN, fontSize: 16 }, extra: { props: { text: '文本内容' } } }
+    {
+      style: { color: TEXT_MAIN, fontSize: 16, textAlign: 'center', vAlign: 'middle' },
+      extra: { props: { text: '文字内容' } }
+    }
   ),
   item(
     { category: 'basic', name: 'button', label: '按钮', icon: 'i-lucide-mouse-pointer-click', type: 'button' },
-    { width: 120, height: 40 },
+    { width: 120, height: 32 },
     {
       style: { fill: { type: 'solid', color: '#2563eb', opacity: 1 }, color: '#ffffff', fontSize: 14 },
-      extra: { radius: 6, props: { text: '按钮' } }
+      extra: {
+        radius: 6,
+        props: {
+          text: '按钮',
+          tone: 'primary',
+          size: 'md',
+          icon: '',
+          disabled: false,
+          loading: false,
+          href: '',
+          openInNewTab: true
+        }
+      }
     }
   ),
   item(
     { category: 'basic', name: 'image', label: '图片', icon: 'i-lucide-image', type: 'image' },
     { width: 200, height: 140 },
-    { style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } } }
+    {
+      style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } },
+      extra: {
+        props: {
+          src: '',
+          sources: [],
+          fit: 'cover',
+          alt: '图片',
+          autoplay: true,
+          interval: 3000,
+          showDots: true,
+          showArrows: true,
+          loop: true,
+          pauseOnHover: true,
+          active: 0
+        }
+      }
+    }
   ),
   item(
     { category: 'basic', name: 'icon', label: '图标', icon: 'i-lucide-smile', type: 'icon' },
     { width: 48, height: 48 },
-    { style: { color: TEXT_MAIN } }
+    { style: { color: TEXT_MAIN }, extra: { props: { icon: 'smile', label: '笑脸' } } }
   ),
   item(
     { category: 'basic', name: 'divider', label: '分割线', icon: 'i-lucide-separator-horizontal', type: 'divider' },
-    { width: 240, height: 1 },
-    { style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } } }
+    { width: 240, height: 24 },
+    {
+      style: { stroke: { color: STROKE_MUTED, width: 1 }, color: TEXT_MAIN, fontSize: 12 },
+      extra: { props: { direction: 'horizontal', dash: 'solid', text: '' } }
+    }
   ),
   item(
     { category: 'basic', name: 'avatar', label: '头像', icon: 'i-lucide-user', type: 'avatar' },
     { width: 48, height: 48 },
-    { style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } } }
+    {
+      style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 }, color: TEXT_MAIN, fontSize: 14 },
+      extra: { props: { src: '', text: '用', status: 'none' } }
+    }
   ),
   item(
     { category: 'basic', name: 'badge', label: '徽章', icon: 'i-lucide-badge', type: 'badge' },
     { width: 64, height: 24 },
     {
       style: { fill: { type: 'solid', color: '#ef4444', opacity: 1 }, color: '#ffffff', fontSize: 12 },
-      extra: { radius: 12, props: { text: 'New' } }
+      extra: {
+        radius: 12,
+        props: {
+          text: 'New',
+          variant: 'text',
+          count: 1,
+          overflow: 99,
+          dataKind: 'manual',
+          apiUrl: '',
+          apiMethod: 'GET',
+          apiCountPath: 'count',
+          apiTextPath: '',
+          sqlDatasetId: '',
+          sqlCountField: 'cnt',
+          sqlTextField: ''
+        }
+      }
     }
   ),
   item(
     { category: 'basic', name: 'tag', label: '标签', icon: 'i-lucide-tag', type: 'tag' },
-    { width: 80, height: 26 },
+    { width: 160, height: 28 },
     {
       style: { fill: { type: 'solid', color: '#dbeafe', opacity: 1 }, color: '#1d4ed8', fontSize: 12 },
-      extra: { radius: 4, props: { text: '标签' } }
+      extra: {
+        radius: 4,
+        props: {
+          text: '标签',
+          closable: false,
+          mode: 'normal',
+          active: 0,
+          items: [{ text: '标签', closable: false }]
+        }
+      }
     }
   ),
   item(
     { category: 'basic', name: 'progress', label: '进度条', icon: 'i-lucide-loader', type: 'progress' },
-    { width: 200, height: 10 },
-    { style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } }, extra: { radius: 5, props: { value: 60 } } }
+    { width: 200, height: 18 },
+    {
+      style: { fill: { type: 'solid', color: FILL_MUTED, opacity: 1 } },
+      extra: { radius: 5, props: { value: 60, color: '#2563eb', status: 'normal', showInfo: true } }
+    }
   ),
 
   // ——— 表单 ———
@@ -200,7 +276,18 @@ export const MATERIALS: MaterialItem[] = [
         color: TEXT_MAIN,
         fontSize: 14
       },
-      extra: { radius: 6, props: { placeholder: '请输入' } }
+      extra: {
+        radius: 6,
+        props: {
+          label: '',
+          placeholder: '请输入',
+          value: '',
+          size: 'md',
+          disabled: false,
+          status: 'default',
+          maxLength: 0
+        }
+      }
     }
   ),
   item(
@@ -213,7 +300,18 @@ export const MATERIALS: MaterialItem[] = [
         color: TEXT_MAIN,
         fontSize: 14
       },
-      extra: { radius: 6, props: { placeholder: '请输入' } }
+      extra: {
+        radius: 6,
+        props: {
+          label: '',
+          placeholder: '请输入',
+          value: '',
+          size: 'md',
+          disabled: false,
+          status: 'default',
+          maxLength: 0
+        }
+      }
     }
   ),
   item(
@@ -226,23 +324,37 @@ export const MATERIALS: MaterialItem[] = [
         color: TEXT_MAIN,
         fontSize: 14
       },
-      extra: { radius: 6, props: { options: ['选项一', '选项二'] } }
+      extra: {
+        radius: 6,
+        props: {
+          label: '',
+          options: ['选项一', '选项二'],
+          index: 0,
+          placeholder: '请选择',
+          size: 'md',
+          disabled: false,
+          status: 'default'
+        }
+      }
     }
   ),
   item(
     { category: 'form', name: 'checkbox', label: '复选框', icon: 'i-lucide-square-check', type: 'checkbox' },
     { width: 120, height: 24 },
-    { style: { color: TEXT_MAIN, fontSize: 14 }, extra: { props: { text: '选项', checked: false } } }
+    {
+      style: { color: TEXT_MAIN, fontSize: 14 },
+      extra: { props: { text: '选项', checked: false, indeterminate: false, disabled: false } }
+    }
   ),
   item(
     { category: 'form', name: 'radio', label: '单选框', icon: 'i-lucide-circle-dot', type: 'radio' },
     { width: 120, height: 24 },
-    { style: { color: TEXT_MAIN, fontSize: 14 }, extra: { props: { text: '选项', checked: false } } }
+    { style: { color: TEXT_MAIN, fontSize: 14 }, extra: { props: { text: '选项', checked: false, disabled: false } } }
   ),
   item(
     { category: 'form', name: 'switch', label: '开关', icon: 'i-lucide-toggle-left', type: 'switch' },
     { width: 48, height: 26 },
-    { extra: { radius: 13, props: { checked: false } } }
+    { extra: { props: { checked: false, size: 'md', disabled: false } } }
   ),
 
   // ——— 布局 ———
@@ -257,7 +369,10 @@ export const MATERIALS: MaterialItem[] = [
   item(
     { category: 'layout', name: 'container', label: '容器', icon: 'i-lucide-box', type: 'scroll' },
     { width: 280, height: 180 },
-    { style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } } }
+    {
+      style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } },
+      extra: { props: { overflow: 'visible' } }
+    }
   ),
   item(
     { category: 'layout', name: 'modal', label: '弹窗', icon: 'i-lucide-picture-in-picture', type: 'modal' },
@@ -268,32 +383,43 @@ export const MATERIALS: MaterialItem[] = [
         stroke: { color: STROKE_MUTED, width: 1 },
         shadow: [{ x: 0, y: 8, blur: 24, spread: 0, color: 'rgb(0 0 0 / 18%)' }]
       },
-      extra: { radius: 8, props: { title: '弹窗标题' } }
+      extra: { radius: 8, props: { title: '弹窗标题', showClose: true, mask: false } }
     }
   ),
   item(
     { category: 'layout', name: 'tabs', label: '页签', icon: 'i-lucide-folder', type: 'tabs' },
     { width: 320, height: 48 },
-    { style: { color: TEXT_MAIN, fontSize: 14 }, extra: { props: { items: ['页签一', '页签二', '页签三'] } } }
+    {
+      style: { color: TEXT_MAIN, fontSize: 14 },
+      extra: { props: { items: ['页签一', '页签二', '页签三'], active: 0, variant: 'line' } }
+    }
   ),
   item(
     { category: 'layout', name: 'nav', label: '导航', icon: 'i-lucide-menu', type: 'nav' },
     { width: 320, height: 48 },
     {
       style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, color: TEXT_MAIN, fontSize: 14 },
-      extra: { props: { items: ['首页', '产品', '关于'] } }
+      extra: { props: { items: ['首页', '产品', '关于'], active: 0 } }
     }
   ),
   item(
     { category: 'layout', name: 'table', label: '表格', icon: 'i-lucide-table', type: 'table' },
-    { width: 400, height: 200 },
+    { width: 480, height: 240 },
     {
-      style: { stroke: { color: STROKE_MUTED, width: 1 }, color: TEXT_MAIN, fontSize: 14 },
+      style: {
+        fill: { type: 'solid', color: '#ffffff', opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
       extra: {
         cells: [
-          ['列一', '列二'],
-          ['单元格', '单元格']
-        ]
+          ['表头 1', '表头 2', '表头 3', '表头 4'],
+          ['', '', '', ''],
+          ['', '', '', ''],
+          ['', '', '', '']
+        ],
+        props: { header: true, colWidths: [0.25, 0.25, 0.25, 0.25] }
       }
     }
   ),
@@ -302,7 +428,7 @@ export const MATERIALS: MaterialItem[] = [
     { width: 280, height: 180 },
     {
       style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, stroke: { color: STROKE_MUTED, width: 1 } },
-      extra: { radius: 8, props: { title: '卡片标题', desc: '卡片描述' } }
+      extra: { radius: 8, props: { title: '卡片标题', desc: '卡片描述', extra: '' } }
     }
   ),
 
@@ -318,12 +444,19 @@ export const MATERIALS: MaterialItem[] = [
   item(
     { category: 'whiteboard', name: 'pen', label: '画笔', icon: 'i-lucide-pencil', type: 'pen' },
     { width: 160, height: 120 },
-    { style: { stroke: { color: TEXT_MAIN, width: 2 } }, extra: { points: [] } }
+    { style: { stroke: { color: TEXT_MAIN, width: 2 } }, extra: { points: penSamplePoints(160, 120) } }
   ),
   item(
     { category: 'whiteboard', name: 'connector', label: '连线', icon: 'i-lucide-git-branch', type: 'connector' },
     { width: 160, height: 80 },
-    { style: { stroke: { color: STROKE_MUTED, width: 2 } }, extra: { from: { x: 0, y: 0 }, to: { x: 160, y: 80 } } }
+    {
+      style: { stroke: { color: STROKE_MUTED, width: 2 } },
+      extra: {
+        from: { x: 0, y: 0 },
+        to: { x: 160, y: 80 },
+        props: { route: 'straight', startCap: 'none', endCap: 'arrow', dash: 'solid' }
+      }
+    }
   ),
   item(
     { category: 'whiteboard', name: 'comment', label: '评论', icon: 'i-lucide-message-square', type: 'comment' },

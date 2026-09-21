@@ -1,0 +1,25 @@
+/**
+ * 沙箱文档：只内联脚本，CSP 禁止外联。iframe 另设 sandbox=allow-scripts。
+ * 20260919-chenweihua
+ */
+
+const SCRIPT_END = '</' + 'script>';
+
+export function stripPluginScripts(html: string): string {
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+}
+
+/**
+ * 宿主抓到插件源码后塞进 srcdoc。执行仍在无 same-origin 的 iframe 里。
+ * 不透明源读不到宿主的 type=module，所以 SDK 与 main 都内联。
+ */
+export function buildPluginSrcdoc(sdkSource: string, mainSource: string, uiHtml = ''): string {
+  const body = stripPluginScripts(uiHtml);
+  const boot = `try{${escapeClose(mainSource)}}catch(error){parent.postMessage({kind:'crash',message:String(error&&error.message||error)},'*')}`;
+  return `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"></head><body>${body}<script>${escapeClose(sdkSource)}${SCRIPT_END}<script>${boot}${SCRIPT_END}</body></html>`;
+}
+
+/** 防止插件源码里的 </script> 提前闭合宿主标签 */
+function escapeClose(source: string): string {
+  return source.replace(/<\/script/gi, '<\\/' + 'script');
+}

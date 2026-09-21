@@ -19,7 +19,7 @@
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
  */
 
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import PanelLeft from '../components/PanelLeft.vue';
@@ -30,9 +30,15 @@ import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
 import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
+import ShareDialog from '../components/ShareDialog.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
+import Minimap from '../components/Minimap.vue';
+import CollabPresence from '../components/CollabPresence.vue';
+import { requestTableEdit } from '../core/table/intent';
+import { requestTextEdit } from '../core/text/intent';
+import { focusComment } from '../core/comment/focus';
 import {
   useClipboardStore,
   useDocumentStore,
@@ -96,6 +102,7 @@ const projectId = computed(() => {
   const value = route.params.projectId;
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 });
+const shareOpen = ref(false);
 
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
 const {
@@ -443,6 +450,23 @@ function runEditCommand(id: string): boolean {
     case 'ungroup':
       document.ungroupSelected(selectedIds());
       return true;
+    case 'create-component':
+      document.createMainComponent(selectedIds());
+      return true;
+    case 'create-instance': {
+      const id = document.createInstance(selectedIds());
+      if (id) selection.set([id]);
+      return true;
+    }
+    case 'detach-instance':
+      document.detachInstance(selectedIds());
+      return true;
+    case 'reset-instance':
+      document.resetInstance(selectedIds());
+      return true;
+    case 'release-component':
+      document.releaseMainComponent(selectedIds());
+      return true;
     case 'lock':
       document.setLocked(selectedIds(), !allLocked.value);
       return true;
@@ -588,6 +612,24 @@ function runSelectionCommand(id: string): boolean {
     case 'send-backward':
       document.moveLayer(selectedIds(), 'down');
       return true;
+    case 'mindmap-child': {
+      const ids = selectedIds();
+      if (ids.length !== 1) return true;
+      const childId = document.spawnMindmapChild(ids[0]);
+      if (childId) selection.set([childId]);
+      return true;
+    }
+    case 'edit-table':
+      requestTableEdit();
+      return true;
+    case 'add-comment': {
+      const id = document.addCommentPin(contextMenu.worldX.value, contextMenu.worldY.value);
+      if (id) {
+        focusComment(id);
+        ui.setLeftTab('comments');
+      }
+      return true;
+    }
     default:
       return false;
   }
@@ -609,6 +651,19 @@ const onShortcut: ShortcutHandler = (event, def) => {
 /** 排列类：无选中时不吞 Alt（留给浏览器菜单） */
 const onArrangeShortcut: ShortcutHandler = (event, def) => {
   if (selectedIds().length === 0) return;
+  event.preventDefault();
+  runCommand(def.id);
+};
+
+/**
+ * Tab 生子级：只在单选便签时吞键，其它时候把 Tab 留给焦点系统。
+ * 20260919-chenweihua
+ */
+const onMindmapShortcut: ShortcutHandler = (event, def) => {
+  const ids = selectedIds();
+  if (ids.length !== 1) return;
+  const node = document.findComponent(ids[0]);
+  if (!node || node.type !== 'sticky') return;
   event.preventDefault();
   runCommand(def.id);
 };
@@ -665,6 +720,7 @@ useShortcuts({
     escape: onShortcut,
     'bring-front': onShortcut,
     'send-back': onShortcut,
+    'mindmap-child': onMindmapShortcut,
     'align-left': onArrangeShortcut,
     'align-right': onArrangeShortcut,
     'align-top': onArrangeShortcut,
@@ -702,6 +758,23 @@ useShortcuts({
     // 浮层打开时吞掉其它快捷键，交给面板自己处理
     if (ui.commandPaletteOpen || ui.shortcutSheetOpen || ui.helpMenuOpen || contextMenu.open.value) {
       return true;
+    }
+    // 选中单个可编辑文本时 Enter 进入就地编辑（文档 10 §6.11.4）
+    if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      const ids = selection.selectedIds;
+      if (ids.length === 1) {
+        const node = document.orderedComponents.find(item => item.id === ids[0]);
+        const textual =
+          node &&
+          !node.locked &&
+          (['text', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio'].includes(node.type) ||
+            node.type.startsWith('shape'));
+        if (textual) {
+          requestTextEdit(ids[0]);
+          event.preventDefault();
+          return true;
+        }
+      }
     }
     return handleNudgeKey(event);
   }
@@ -745,6 +818,7 @@ function backToHome() {
       @rename="name => renameProject(name).catch(() => undefined)"
       @toggle-left-panel="ui.toggleLeftCollapse()"
       @toggle-right-panel="ui.toggleRightCollapse()"
+      @share="shareOpen = true"
     />
 
     <div class="studio-body">
@@ -777,6 +851,8 @@ function backToHome() {
           <RulerArea>
             <StudioCanvasDom />
           </RulerArea>
+          <Minimap />
+          <CollabPresence />
         </template>
       </main>
 
@@ -817,5 +893,6 @@ function backToHome() {
     <CommandPalette @run="runCommand" />
     <ContextMenu @run="runCommand" />
     <ShortcutCheatSheet />
+    <ShareDialog :open="shareOpen" :project-id="projectId" @close="shareOpen = false" />
   </div>
 </template>

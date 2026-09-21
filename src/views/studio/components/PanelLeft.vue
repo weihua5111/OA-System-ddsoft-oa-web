@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua（20260917 视觉重构：rail 独立化 + 分类折叠 + 2 列网格卡片）
- * 左面板：结构（画布/页面/图层）/ 素材 / 图层(跳转) / 组件 / 变量 / 资源。
+ * 左面板：结构（画布/页面/图层）/ 素材 / 图层(跳转) / 组件 / 变量 / 资源 / 插件。
  *
  * 依赖：route.ts（LeftPanelTab）、materials/index.ts、composables/useDragFromPanel.ts、navigator/StructureNavigator
  * 被依赖：editor/index.vue
@@ -10,8 +10,11 @@
  *   2. 素材不做模式过滤：设计 / 原型 / 白板融合。
  *   3. rail 独立于内容区常驻；折叠按钮随 rail。
  *   4. 分类折叠是纯 UI 态，不进 store。
- *   5. 「图层」rail 点进 structure（N2 图层 Tab 同壳）；组件/变量/资源仍占位。
+ *   5. 「图层」rail 点进 structure（N2 图层 Tab 同壳）；资源仍占位。
  *   20260918-chenweihua: 增 structure 页签（文档 17 N1）。
+ *   20260919-chenweihua: 组件库与变量页接入 M10 面板。
+ *   20260919-chenweihua: 插件页接入 M11。
+ *   20260919-chenweihua: 模板页接入 M12 六套白板模板。
  */
 
 import { computed, ref } from 'vue';
@@ -22,6 +25,12 @@ import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
 import { requestStructureSubTab } from '../core/structureNavIntent';
 import StructureNavigator from './navigator/StructureNavigator.vue';
+import ComponentLibraryPanel from './panels/ComponentLibraryPanel.vue';
+import TokenLibraryPanel from './panels/TokenLibraryPanel.vue';
+import PluginPanel from './panels/PluginPanel.vue';
+import TemplatePanel from './panels/TemplatePanel.vue';
+import CommentPanel from './panels/CommentPanel.vue';
+import VersionPanel from './panels/VersionPanel.vue';
 
 const props = defineProps<{
   activeTab: LeftPanelTab;
@@ -37,9 +46,13 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
   { value: 'structure', label: '结构', icon: 'i-lucide-panel-left', hint: '' },
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
   { value: 'layers', label: '图层', icon: 'i-lucide-layers', hint: '图层树在「结构」导航器 · 图层 Tab。' },
-  { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '组件库与变体将在里程碑 M10 接入。' },
-  { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: 'Design Token 变量体系将在里程碑 M10 接入。' },
-  { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在后续里程碑接入。' }
+  { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '' },
+  { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: '' },
+  { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在后续里程碑接入。' },
+  { value: 'templates', label: '模板', icon: 'i-lucide-layout-template', hint: '' },
+  { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
+  { value: 'versions', label: '版本', icon: 'i-lucide-clock', hint: '' },
+  { value: 'plugins', label: '插件', icon: 'i-lucide-puzzle', hint: '' }
 ];
 
 const { bind, unbind } = useMaterialDrag();
@@ -163,6 +176,13 @@ function onSelectTab(value: LeftPanelTab) {
             </div>
           </section>
         </template>
+
+        <ComponentLibraryPanel v-else-if="activeTab === 'components'" />
+        <TokenLibraryPanel v-else-if="activeTab === 'variables'" />
+        <TemplatePanel v-else-if="activeTab === 'templates'" />
+        <CommentPanel v-else-if="activeTab === 'comments'" />
+        <VersionPanel v-else-if="activeTab === 'versions'" />
+        <PluginPanel v-else-if="activeTab === 'plugins'" />
 
         <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
       </div>

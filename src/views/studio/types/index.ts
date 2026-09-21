@@ -13,3 +13,5 @@ export type * from './paint';
 export type * from './geometry';
 export type * from './material';
 export type * from './layout';
+export type * from './component';
+export type * from './token';

@@ -7,7 +7,8 @@
  * 约束：无 Vue / store 依赖，便于单测；快照必须与源数据脱钩，避免后续就地改写污染历史。
  */
 
-import type { CanvasBackground, ComponentSchema, Guide } from '../types';
+import type { CanvasBackground, CommentPin, ComponentSchema, Guide } from '../types';
+import type { ComponentLibrary } from '../types/component';
 import { HISTORY_MERGE_WINDOW_MS } from './constants';
 
 /** 一页上可撤销的编辑态（不含 view：缩放平移不进栈） */
@@ -16,6 +17,8 @@ export interface PageEditSnapshot {
   background: CanvasBackground | null;
   /** 页面参考线；缺省按 [] */
   guides: Guide[];
+  /** 评论钉。旧快照没有该字段时，撤销不改评论 */
+  comments?: CommentPin[];
 }
 
 export interface HistoryEntryInput {
@@ -25,6 +28,8 @@ export interface HistoryEntryInput {
   after: PageEditSnapshot;
   /** 文档级背景变更（setBackground scope=document）时才有 */
   documentBackground?: { before: CanvasBackground; after: CanvasBackground };
+  /** 项目级组件库变更（创建/脱离主组件）时才有 */
+  componentLibrary?: { before: ComponentLibrary; after: ComponentLibrary };
   at?: number;
 }
 
@@ -45,21 +50,26 @@ export function cloneValue<T>(value: T): T {
 export function snapshotPageEdit(
   components: ComponentSchema[],
   background: CanvasBackground | null,
-  guides: Guide[] = []
+  guides: Guide[] = [],
+  comments?: CommentPin[]
 ): PageEditSnapshot {
   return {
     components: cloneValue(components),
     background: background === null ? null : cloneValue(background),
-    guides: cloneValue(guides)
+    guides: cloneValue(guides),
+    comments: comments === undefined ? undefined : cloneValue(comments)
   };
 }
 
 /** UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪 */
-export function estimateEntryBytes(entry: Pick<HistoryEntryInput, 'before' | 'after' | 'documentBackground'>): number {
+export function estimateEntryBytes(
+  entry: Pick<HistoryEntryInput, 'before' | 'after' | 'documentBackground' | 'componentLibrary'>
+): number {
   const payload = {
     before: entry.before,
     after: entry.after,
-    documentBackground: entry.documentBackground
+    documentBackground: entry.documentBackground,
+    componentLibrary: entry.componentLibrary
   };
   return JSON.stringify(payload).length * 2;
 }
@@ -72,6 +82,7 @@ export function buildHistoryEntry(input: HistoryEntryInput): HistoryEntry {
     before: input.before,
     after: input.after,
     documentBackground: input.documentBackground,
+    componentLibrary: input.componentLibrary,
     at,
     bytes: 0
   };
@@ -98,6 +109,7 @@ export function canMergeEntries(
 export function mergeIntoTop(top: HistoryEntry, next: HistoryEntry): void {
   top.after = next.after;
   top.documentBackground = next.documentBackground ?? top.documentBackground;
+  top.componentLibrary = next.componentLibrary ?? top.componentLibrary;
   top.at = next.at;
   top.bytes = estimateEntryBytes(top);
 }

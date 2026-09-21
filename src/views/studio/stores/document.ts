@@ -19,6 +19,24 @@
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
+import { syncConnectors } from '../core/connector/route';
+import { spawnMindmapPair } from '../core/mindmap/spawn';
+import {
+  type CellGrid,
+  cellSize,
+  normalizeCells,
+  normalizeColWidths,
+  normalizeMerges,
+  syncColWidths,
+  syncMerges,
+  tableOuterSize
+} from '../core/table/cells';
+import { createCommentPin } from '../core/comment/pins';
+import type { PageVersionSlice } from '../core/versionHistory/persist';
+import { collabRole, emitCollab, isCollabApplying, runCollabRemote } from '../core/collab/bus';
+import { reverseCollabOps } from '../core/collab/reverse';
+import { type CollabOp, applyCollabOp } from '../core/collab/apply';
+import { collabAllows } from '../core/collab/role';
 import { applyLayerFlatDrag } from '../core/layerTree';
 import {
   applyParentResizeConstraints,
@@ -34,6 +52,24 @@ import { cubicsToSubPath, fitCubic } from '../core/geom/fit';
 import { flattenSubPath } from '../core/geom/pathFlat';
 import { closeSubPath, removeAnchors } from '../core/geom/pathEdit';
 import { booleanOperateOffthread } from '../core/worker/boolClient';
+import {
+  buildDisplayComponents,
+  bumpStructureVersion,
+  clearExpandCache,
+  materializeDetach
+} from '../core/component/expand';
+import { serializeLibrary } from '../core/component/library';
+import { collectSubtree, findDefByMain, pathFromRoot } from '../core/component/model';
+import {
+  buildInstanceShell,
+  createComponentDef,
+  resetInstanceOverrides,
+  resolveComponentRoot,
+  swapInstanceComponent
+} from '../core/component/ops';
+import { buildComponentSet, parseVariantName, resolveVariantDef } from '../core/component/variant';
+import { BUILTIN_COLLECTION_ID, builtinTokenCollection } from '../core/token/builtin';
+import { clearTokenCache } from '../core/token/resolve';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
@@ -49,7 +85,21 @@ import type {
   SubPath,
   VectorNode
 } from '../types';
+import type { ComponentLibrary, ComponentProp } from '../types/component';
+import type { TokenBinding, TokenCollection } from '../types/token';
 import { useHistoryStore } from './history';
+
+/** 编辑器当前变量模式（不落文档；文档 07 §4.3） */
+const TOKEN_MODE_KEY = 'studio.variableMode';
+const tokenMode = ref(readTokenMode());
+
+function readTokenMode(): string {
+  try {
+    return localStorage.getItem(TOKEN_MODE_KEY) || 'light';
+  } catch {
+    return 'light';
+  }
+}
 
 /**
  * 几何提交字段
@@ -130,6 +180,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
   });
 
   /**
+   * 画布显示列表：普通节点原样；实例展开为根 + 虚拟子（不写回 schema）。
+   * 20260919-chenweihua
+   */
+  const displayComponents = computed<ComponentSchema[]>(() => {
+    const value = doc.value;
+    if (!value) return [];
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    const sorted = [...(page?.components ?? [])].sort((a, b) => a.zIndex - b.zIndex);
+    const library = {
+      defs: value.componentDefs ?? [],
+      sets: value.componentSets ?? [],
+      tokens: value.tokenCollections ?? []
+    };
+    return buildDisplayComponents(sorted, library, def => componentsHosting(value, def.mainNodeId));
+  });
+
+  /**
    * 当前页 id → 节点（O(1) 查询）。
    * 依赖 doc + version：结构性变更才整表重建；拖拽帧内不 markStruct，不会每帧 O(n)。
    * 20260918-chenweihua
@@ -202,16 +269,155 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (current) doc.value = { ...current };
   }
 
+  /** 把已落在节点上的字段发出去。远程写入期间 emitCollab 自己会停。20260920-chenweihua */
+  function emitLive(pageId: string, ids: Iterable<string>, keys: readonly string[]) {
+    const page = doc.value?.pages.find(item => item.id === pageId);
+    if (!page || keys.length === 0) return;
+    const want = ids instanceof Set ? ids : new Set(ids);
+    if (want.size === 0) return;
+    for (const node of page.components) {
+      if (!want.has(node.id)) continue;
+      const record = node as unknown as Record<string, unknown>;
+      const fields: Record<string, unknown> = {};
+      for (const key of keys) fields[key] = record[key];
+      emitCollab('node.patch', pageId, { id: node.id, fields });
+    }
+  }
+
+  /** 组件库相对落库快照有改动；保存成功后清掉。20260919-chenweihua */
+  let libraryDirty = false;
+
+  function markLibraryDirty() {
+    libraryDirty = true;
+  }
+
+  function takeLibraryDirty(): boolean {
+    if (!libraryDirty) return false;
+    libraryDirty = false;
+    return true;
+  }
+
+  function librarySnapshot(value: StudioDocument): ComponentLibrary {
+    return {
+      defs: cloneValue(value.componentDefs ?? []),
+      sets: cloneValue(value.componentSets ?? []),
+      tokens: cloneValue(value.tokenCollections ?? [])
+    };
+  }
+
+  function exportLibraryJson(): string {
+    const value = doc.value;
+    if (!value) return serializeLibrary({ defs: [], sets: [], tokens: [] });
+    return serializeLibrary({
+      defs: value.componentDefs ?? [],
+      sets: value.componentSets ?? [],
+      tokens: value.tokenCollections ?? []
+    });
+  }
+
+  function componentsHosting(value: StudioDocument, mainNodeId: string): ComponentSchema[] {
+    for (const page of value.pages) {
+      if (page.components.some(c => c.id === mainNodeId)) return page.components;
+    }
+    return [];
+  }
+
+  /**
+   * 改动的节点若落在某主组件子树内，则 bump structureVersion 并清展开缓存。
+   * 保证实例跟主外观同步（审计 P0）。20260919-chenweihua
+   */
+  function touchMainsContaining(ids: readonly string[]) {
+    const current = doc.value;
+    if (!current?.componentDefs?.length || ids.length === 0) return;
+    const idSet = new Set(ids);
+    let dirty = false;
+    for (const def of current.componentDefs) {
+      const host = componentsHosting(current, def.mainNodeId);
+      if (host.length === 0) continue;
+      const subtree = collectSubtree(host, def.mainNodeId);
+      if (!subtree.some(n => idSet.has(n.id))) continue;
+      bumpStructureVersion(def);
+      dirty = true;
+    }
+    if (dirty) markLibraryDirty();
+  }
+
+  /**
+   * 插件写入先攒着，commit / 停止时合成一条「插件」历史（文档 07 §5.4）。
+   * 用户自己的操作进来之前先落账，两边的撤销互不吞。
+   * 20260919-chenweihua
+   */
+  let pluginMute = 0;
+  let pluginTx: { pageId: string; before: PageEditSnapshot; dirty: boolean } | null = null;
+
+  function sealPluginTx(): boolean {
+    const held = pluginTx;
+    pluginTx = null;
+    if (!held?.dirty) return false;
+    const value = doc.value;
+    const page = value?.pages.find(item => item.id === held.pageId);
+    if (!value || !page) return false;
+    const after = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []);
+    useHistoryStore().push({ label: '插件', pageId: held.pageId, before: held.before, after }, { merge: false });
+    return true;
+  }
+
+  function beginPluginTx() {
+    const page = currentPage.value;
+    if (!page) return;
+    if (pluginTx && pluginTx.pageId !== page.id) sealPluginTx();
+    if (pluginTx) return;
+    pluginTx = {
+      pageId: page.id,
+      before: snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []),
+      dirty: false
+    };
+  }
+
+  /** 插件 API 的写操作走这里，避免一次重命名打满撤销栈。 */
+  function runPluginMutate(mutate: () => void) {
+    beginPluginTx();
+    pluginMute += 1;
+    try {
+      mutate();
+    } finally {
+      pluginMute -= 1;
+    }
+  }
+
+  /** 会话 commit 或停止时调用。没有实际改动返回 false。 */
+  function commitPluginEdits(): boolean {
+    return sealPluginTx();
+  }
+
   /**
    * 可撤销写入的统一出口（文档 14）。
    * 先拍 before 快照 → 执行变更 → 拍 after → 推入 history。
    * mutate 返回 false 表示无实际改动，不入栈。
    */
+  /** 远程回放不拦。查看者不能改，评论者只能改评论。20260920-chenweihua */
+  function blockedLocal(kind: 'content' | 'comment' = 'content') {
+    if (isCollabApplying()) return false;
+    return !collabAllows(collabRole.value, kind);
+  }
+
   function runUndoable(
     label: string,
     mutate: () => boolean,
-    options?: { documentBackgroundBefore?: CanvasBackground; merge?: boolean }
+    options?: {
+      documentBackgroundBefore?: CanvasBackground;
+      libraryBefore?: ComponentLibrary;
+      merge?: boolean;
+      collabKind?: 'content' | 'comment';
+    }
   ) {
+    if (blockedLocal(options?.collabKind ?? 'content')) return;
+    if (pluginMute > 0) {
+      const changed = mutate();
+      if (changed && pluginTx) pluginTx.dirty = true;
+      return;
+    }
+    if (pluginTx) sealPluginTx();
     const value = doc.value;
     const page = currentPage.value;
     if (!value || !page) {
@@ -219,36 +425,68 @@ export const useDocumentStore = defineStore('studio-document', () => {
       return;
     }
     const pageId = page.id;
-    const before = snapshotPageEdit(page.components, page.background, page.guides ?? []);
+    const before = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []);
     const changed = mutate();
     if (!changed) return;
     const pageAfter = value.pages.find(item => item.id === pageId);
     if (!pageAfter) return;
-    const after = snapshotPageEdit(pageAfter.components, pageAfter.background, pageAfter.guides ?? []);
+    const after = snapshotPageEdit(
+      pageAfter.components,
+      pageAfter.background,
+      pageAfter.guides ?? [],
+      pageAfter.comments ?? []
+    );
     const documentBackground =
       options?.documentBackgroundBefore !== undefined
         ? { before: options.documentBackgroundBefore, after: cloneValue(value.background) }
         : undefined;
-    useHistoryStore().push({ label, pageId, before, after, documentBackground }, { merge: options?.merge });
+    const componentLibrary =
+      options?.libraryBefore !== undefined
+        ? { before: options.libraryBefore, after: librarySnapshot(value) }
+        : undefined;
+    useHistoryStore().push(
+      { label, pageId, before, after, documentBackground, componentLibrary },
+      { merge: options?.merge }
+    );
   }
 
   /**
    * 静默应用历史快照（undo/redo 专用）。不再入栈。
+   * 协作侧发字段级反向操作，不发整页 components。
    * 目标页不存在时返回 false，由调用方跳过该条目。
+   * 20260920-chenweihua
    */
-  function applyPageEdit(pageId: string, snapshot: PageEditSnapshot, documentBackground?: CanvasBackground): boolean {
+  function applyPageEdit(
+    pageId: string,
+    snapshot: PageEditSnapshot,
+    documentBackground?: CanvasBackground,
+    library?: ComponentLibrary
+  ): boolean {
     const value = doc.value;
     if (!value) return false;
     const page = value.pages.find(item => item.id === pageId);
     if (!page) return false;
+    const fromSnap = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments);
     page.components = cloneValue(snapshot.components);
     page.background = snapshot.background === null ? null : cloneValue(snapshot.background);
     page.guides = cloneValue(snapshot.guides ?? []);
+    if (snapshot.comments) page.comments = cloneValue(snapshot.comments);
     if (documentBackground !== undefined) {
       value.background = cloneValue(documentBackground);
     }
+    if (library) {
+      value.componentDefs = cloneValue(library.defs);
+      value.componentSets = cloneValue(library.sets);
+      value.tokenCollections = cloneValue(library.tokens ?? []);
+      markLibraryDirty();
+      clearExpandCache();
+    }
     if (value.currentPageId !== pageId) value.currentPageId = pageId;
     markStruct();
+    const toSnap = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments);
+    for (const op of reverseCollabOps(fromSnap, toSnap)) {
+      emitCollab(op.kind, pageId, op.payload);
+    }
     return true;
   }
 
@@ -300,22 +538,33 @@ export const useDocumentStore = defineStore('studio-document', () => {
       incoming.width = active.width;
       incoming.height = active.height;
     }
+    if (!Array.isArray(incoming.componentDefs)) incoming.componentDefs = [];
+    if (!Array.isArray(incoming.componentSets)) incoming.componentSets = [];
+    if (!Array.isArray(incoming.tokenCollections)) incoming.tokenCollections = [];
+    // 内置变量集合缺省补齐；已有同 id 不覆盖用户改值
+    if (!incoming.tokenCollections.some(c => c.id === BUILTIN_COLLECTION_ID)) {
+      incoming.tokenCollections = [builtinTokenCollection(), ...incoming.tokenCollections];
+    }
     doc.value = incoming;
     pageRevisions.value = { ...payload.pageRevisions };
     canvasRevisions.value = { ...payload.canvasRevisions };
     projectRevision.value = payload.projectRevision ?? 0;
     useHistoryStore().clear();
+    clearExpandCache();
+    clearTokenCache();
     markStruct();
   }
 
-  /** 离开编辑器时清空，避免下次进入看到上一个文档的残留数据 */
   function reset() {
     doc.value = null;
     pageRevisions.value = {};
     canvasRevisions.value = {};
     projectRevision.value = 0;
+    libraryDirty = false;
+    clearExpandCache();
+    clearTokenCache();
     useHistoryStore().clear();
-    markStruct();
+    version.value += 1;
   }
 
   /** 切换当前页。指向不存在的页面时保持原状 */
@@ -623,6 +872,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 20260918-chenweihua: 拒绝空 id；强制写入 canvasId，保证页→画布从属。
    */
   function addPage(page: StudioPage, revision: number) {
+    if (blockedLocal()) return;
     const value = doc.value;
     if (!value) return;
     if (!page.id) return;
@@ -637,6 +887,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     syncFlatPages(value);
     pageRevisions.value = { ...pageRevisions.value, [page.id]: revision };
     markStruct();
+    emitCollab('page.upsert', '', { page });
   }
 
   /**
@@ -644,6 +895,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 20260918-chenweihua
    */
   function renamePage(pageId: string, name: string): boolean {
+    if (blockedLocal()) return false;
     const value = doc.value;
     if (!value) return false;
     const page = value.pages.find(item => item.id === pageId);
@@ -651,6 +903,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!page || !next || page.name === next) return false;
     page.name = next;
     markStruct();
+    emitCollab('page.patch', pageId, { fields: { name: next } });
     return true;
   }
 
@@ -659,6 +912,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 不进撤销栈。20260918-chenweihua
    */
   function removePage(pageId: string): boolean {
+    if (blockedLocal()) return false;
     const value = doc.value;
     if (!value) return false;
     ensureDocumentCanvasTree(value);
@@ -680,6 +934,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       value.currentPageId = fallback?.id ?? '';
     }
     markStruct();
+    emitCollab('page.delete', '', { id: pageId });
     return true;
   }
 
@@ -748,6 +1003,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       page.components.push(node);
       reflowFromIds(page.components, [node.id]);
       markStruct();
+      emitCollab('node.upsert', page.id, { node });
       return true;
     });
   }
@@ -771,8 +1027,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
         nodes.map(item => item.id)
       );
       markStruct();
+      for (const node of nodes) emitCollab('node.upsert', page.id, { node });
       return true;
     });
+  }
+
+  /**
+   * 选中便签按 Tab：右侧生子便签 + 折线连上。一条撤销。
+   * 返回子便签 id；父不是 sticky 或找不到返回 null。
+   * 20260919-chenweihua
+   */
+  function spawnMindmapChild(parentId: string): string | null {
+    const page = currentPage.value;
+    if (!page) return null;
+    const pair = spawnMindmapPair(parentId, page.components);
+    if (!pair) return null;
+    addComponents([pair.child, pair.connector], '思维导图');
+    return pair.child.id;
   }
 
   function removeComponents(ids: string[]) {
@@ -787,6 +1058,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const kept = page.components.filter(node => !removing.has(node.id));
       if (kept.length === page.components.length) return false;
       page.components = kept;
+      emitCollab('node.delete', page.id, { ids });
+      touchMainsContaining(ids);
       reflowFromIds(page.components, parentSeeds);
       markStruct();
       return true;
@@ -820,7 +1093,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
         });
       }
       reflowFromIds(page.components, [id]);
+      touchMainsContaining([id]);
+      syncConnectors(page.components, new Set([id]));
       markStruct();
+      emitCollab('node.patch', page.id, {
+        id,
+        fields: { left: node.left, top: node.top, width: node.width, height: node.height, rotate: node.rotate }
+      });
       return true;
     });
   }
@@ -832,6 +1111,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 后者每次点选都要改写全部节点，在 2000 节点下等于一次全量重渲染。
    */
   function bringToFront(id: string) {
+    if (blockedLocal()) return;
     const page = currentPage.value;
     const node = page?.components.find(item => item.id === id);
     if (!page || !node) return;
@@ -840,6 +1120,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (node.zIndex >= maxZ) return;
     node.zIndex = maxZ + 1;
     markStruct();
+    emitLive(page.id, [id], ['zIndex']);
   }
 
   /**
@@ -858,7 +1139,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       }
-      if (changed) markStruct();
+      if (changed) {
+        markStruct();
+        emitLive(page.id, ids, ['locked']);
+      }
       return changed;
     });
   }
@@ -878,7 +1162,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       if (changed) {
         reflowFromIds(page.components, ids);
+        touchMainsContaining(ids);
         markStruct();
+        emitLive(page.id, ids, ['hidden']);
       }
       return changed;
     });
@@ -951,15 +1237,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
 
       let changed = false;
+      const changedIds: string[] = [];
       sorted.forEach((node, index) => {
         if (node.zIndex !== next[index]) {
           node.zIndex = next[index];
+          changedIds.push(node.id);
           changed = true;
         }
       });
       if (changed) {
         reflowFromIds(page.components, ids);
+        touchMainsContaining(ids);
         markStruct();
+        emitLive(page.id, changedIds, ['zIndex']);
       }
       return changed;
     });
@@ -1007,7 +1297,17 @@ export const useDocumentStore = defineStore('studio-document', () => {
         page.components,
         entries.map(entry => entry.id)
       );
+      touchMainsContaining(entries.map(entry => entry.id));
+      syncConnectors(page.components, new Set(entries.map(entry => entry.id)));
       markStruct();
+      for (const entry of entries) {
+        const node = page.components.find(item => item.id === entry.id);
+        if (!node) continue;
+        emitCollab('node.patch', page.id, {
+          id: node.id,
+          fields: { left: node.left, top: node.top, width: node.width, height: node.height, rotate: node.rotate }
+        });
+      }
       return true;
     });
   }
@@ -1044,6 +1344,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!changed) return false;
       reflowFromIds(page.components, ids);
       markStruct();
+      emitLive(page.id, ids, ['autoLayout']);
       return true;
     });
   }
@@ -1083,6 +1384,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!changed) return false;
       reflowFromIds(page.components, ids);
       markStruct();
+      emitLive(page.id, ids, Object.keys(clean));
       return true;
     });
   }
@@ -1104,6 +1406,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!changed) return false;
       reflowFromIds(page.components, Object.keys(orders));
       markStruct();
+      emitLive(page.id, Object.keys(orders), ['layoutOrder']);
       ok = true;
       return true;
     });
@@ -1138,6 +1441,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
         list.map(entry => entry.id)
       );
       markStruct();
+      emitLive(
+        page.id,
+        list.map(entry => entry.id),
+        ['absolute', 'left', 'top', 'width', 'height', 'rotate']
+      );
       ok = true;
       return true;
     });
@@ -1212,6 +1520,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
       reflowFromIds(page.components, [...ids, parentId, ...oldParents]);
       markStruct();
+      emitLive(page.id, ordered, ['parentId', 'absolute', 'layoutOrder']);
       ok = true;
       return true;
     });
@@ -1265,6 +1574,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!page) return false;
       page.background = background;
       markStruct();
+      emitCollab('page.patch', page.id, { fields: { background } });
       return true;
     });
   }
@@ -1295,7 +1605,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (stylePatchNeedsLayoutReflow(clean as Record<string, unknown>)) {
         reflowFromIds(page.components, ids);
       }
+      touchMainsContaining(ids);
       markStruct();
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (node) emitCollab('node.patch', page.id, { id, fields: { style: node.style } });
+      }
       return true;
     });
   }
@@ -1355,8 +1670,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       const layoutTouched =
         clean.left !== undefined || clean.top !== undefined || clean.width !== undefined || clean.height !== undefined;
-      if (layoutTouched) reflowFromIds(page.components, ids);
+      if (layoutTouched) {
+        reflowFromIds(page.components, ids);
+        syncConnectors(page.components, new Set(ids));
+      }
+      touchMainsContaining(ids);
       markStruct();
+      for (const id of ids) emitCollab('node.patch', page.id, { id, fields: clean });
       return true;
     });
   }
@@ -1384,8 +1704,307 @@ export const useDocumentStore = defineStore('studio-document', () => {
         }
       }
       if (!changed) return false;
-      // 文案变更 → 文本 hug 重算
       if ('text' in clean) reflowFromIds(page.components, ids);
+      if ('route' in clean) syncConnectors(page.components, new Set(ids));
+      touchMainsContaining(ids);
+      markStruct();
+      for (const id of ids) emitCollab('node.patch', page.id, { id, fields: { props: clean } });
+      return true;
+    });
+  }
+
+  /**
+   * 写表格 cells。归一化成矩形后整表替换，行列变化时同步节点宽高与列宽比例。
+   * 进「表格」撤销（可合并）。Delete 仍走 removeComponents，不在这里删节点。
+   * 20260919-chenweihua / 20260921 包围盒、列宽、格子随协作补丁走
+   */
+  function setNodeCells(ids: string[], cells: CellGrid) {
+    const next = normalizeCells(cells);
+    const nextSize = cellSize(next);
+    runUndoable(
+      '表格',
+      () => {
+        const page = currentPage.value;
+        if (!page || ids.length === 0) return false;
+        const target = new Set(ids);
+        let changed = false;
+        for (const node of page.components) {
+          if (!target.has(node.id) || node.type !== 'table') continue;
+          const prevSize = cellSize(normalizeCells(node.cells));
+          const box = tableOuterSize(node.width, node.height, prevSize, nextSize);
+          const nextWidths = syncColWidths(node.props?.colWidths, prevSize.cols, nextSize.cols);
+          const nextMerges = syncMerges(node.props?.merges, prevSize, nextSize);
+          const sameCells = JSON.stringify(normalizeCells(node.cells)) === JSON.stringify(next);
+          const sameWidths =
+            JSON.stringify(normalizeColWidths(node.props?.colWidths, prevSize.cols)) === JSON.stringify(nextWidths);
+          const sameMerges =
+            JSON.stringify(normalizeMerges(node.props?.merges, prevSize.rows, prevSize.cols)) ===
+            JSON.stringify(nextMerges);
+          if (sameCells && sameWidths && sameMerges && box.width === node.width && box.height === node.height) continue;
+          node.cells = cloneValue(next);
+          node.width = box.width;
+          node.height = box.height;
+          node.props = { ...node.props, colWidths: nextWidths, merges: nextMerges };
+          changed = true;
+          emitCollab('node.patch', page.id, {
+            id: node.id,
+            fields: {
+              width: node.width,
+              height: node.height,
+              cells: cloneValue(next),
+              props: { colWidths: nextWidths, merges: nextMerges }
+            }
+          });
+        }
+        if (!changed) return false;
+        touchMainsContaining(ids);
+        markStruct();
+        return true;
+      },
+      { merge: true }
+    );
+  }
+
+  /** 仅写列宽比例；拖列线松手时用。20260921-chenweihua */
+  function setNodeColWidths(ids: string[], colWidths: number[]) {
+    runUndoable(
+      '表格列宽',
+      () => {
+        const page = currentPage.value;
+        if (!page || ids.length === 0) return false;
+        const target = new Set(ids);
+        let changed = false;
+        for (const node of page.components) {
+          if (!target.has(node.id) || node.type !== 'table') continue;
+          const cols = cellSize(normalizeCells(node.cells)).cols;
+          const next = syncColWidths(colWidths, cols, cols);
+          const prev = syncColWidths(node.props?.colWidths, cols, cols);
+          if (JSON.stringify(prev) === JSON.stringify(next)) continue;
+          node.props = { ...node.props, colWidths: next };
+          changed = true;
+          emitCollab('node.patch', page.id, { id: node.id, fields: { props: { colWidths: next } } });
+        }
+        if (!changed) return false;
+        touchMainsContaining(ids);
+        markStruct();
+        return true;
+      },
+      { merge: true }
+    );
+  }
+
+  /**
+   * 在当前页落一颗评论钉。返回 id；没有当前页返回 null。
+   * 20260919-chenweihua
+   */
+  function addCommentPin(x: number, y: number, content = ''): string | null {
+    if (blockedLocal('comment')) return null;
+    const page = currentPage.value;
+    if (!page) return null;
+    const pin = createCommentPin(x, y, page.id, content);
+    runUndoable(
+      '评论',
+      () => {
+        const target = currentPage.value;
+        if (!target || target.id !== page.id) return false;
+        if (!target.comments) target.comments = [];
+        target.comments.push(pin);
+        markStruct();
+        emitCollab('comment.upsert', target.id, { pin });
+        return true;
+      },
+      { collabKind: 'comment' }
+    );
+    return pin.id;
+  }
+
+  function updateCommentContent(id: string, content: string) {
+    runUndoable(
+      '评论',
+      () => {
+        const page = currentPage.value;
+        const pin = page?.comments?.find(item => item.id === id);
+        if (!pin || pin.content === content) return false;
+        pin.content = content;
+        markStruct();
+        emitCollab('comment.upsert', page.id, { pin });
+        return true;
+      },
+      { merge: true, collabKind: 'comment' }
+    );
+  }
+
+  function replyComment(parentId: string, content: string): boolean {
+    if (blockedLocal('comment')) return false;
+    const text = content.trim();
+    if (!text) return false;
+    const page = currentPage.value;
+    const parent = page?.comments?.find(item => item.id === parentId && !item.parentId);
+    if (!page || !parent) return false;
+    const pin = createCommentPin(parent.x, parent.y, page.id, text, parent.id);
+    runUndoable(
+      '评论',
+      () => {
+        const target = currentPage.value;
+        if (!target) return false;
+        if (!target.comments) target.comments = [];
+        target.comments.push(pin);
+        markStruct();
+        emitCollab('comment.upsert', target.id, { pin });
+        return true;
+      },
+      { collabKind: 'comment' }
+    );
+    return true;
+  }
+
+  function setCommentResolved(id: string, resolved: boolean) {
+    runUndoable(
+      '评论',
+      () => {
+        const page = currentPage.value;
+        const pin = page?.comments?.find(item => item.id === id && !item.parentId);
+        if (!pin || !page || pin.resolved === resolved) return false;
+        pin.resolved = resolved;
+        markStruct();
+        emitCollab('comment.upsert', page.id, { pin });
+        return true;
+      },
+      { collabKind: 'comment' }
+    );
+  }
+
+  function removeComment(id: string) {
+    runUndoable(
+      '评论',
+      () => {
+        const page = currentPage.value;
+        if (!page?.comments) return false;
+        const next = page.comments.filter(item => item.id !== id && item.parentId !== id);
+        if (next.length === page.comments.length) return false;
+        page.comments = next;
+        markStruct();
+        emitCollab('comment.delete', page.id, { id });
+        return true;
+      },
+      { collabKind: 'comment' }
+    );
+  }
+
+  /**
+   * 按页 id 写回版本切片。未出现在快照里的页不动。一条「恢复版本」撤销。
+   * 20260919-chenweihua
+   */
+  function restorePageSlices(slices: PageVersionSlice[]): boolean {
+    const value = doc.value;
+    if (!value || slices.length === 0) return false;
+    const byId = new Map(slices.map(item => [item.id, item]));
+    let touched = false;
+    runUndoable('恢复版本', () => {
+      for (const page of value.pages) {
+        const slice = byId.get(page.id);
+        if (!slice) continue;
+        page.components = cloneValue(slice.components);
+        page.comments = cloneValue(slice.comments);
+        page.guides = cloneValue(slice.guides);
+        page.background = slice.background === null ? null : cloneValue(slice.background);
+        page.view = { ...slice.view };
+        touched = true;
+      }
+      if (!touched) return false;
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+    return touched;
+  }
+
+  /**
+   * 应用一条服务器操作。远程期间不回声。增删页走现有挂树。
+   * 20260920-chenweihua
+   */
+  function applyRemoteOp(op: CollabOp): boolean {
+    return runCollabRemote(() => {
+      const value = doc.value;
+      if (!value) return false;
+      const outcome = applyCollabOp(value.pages, op);
+      if (outcome.type === 'noop' || outcome.type === 'reject') return false;
+      if (outcome.type === 'add-page') {
+        addPage(outcome.page, 0);
+        return true;
+      }
+      if (outcome.type === 'remove-page') {
+        return removePage(outcome.id);
+      }
+      useHistoryStore().clear();
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+  }
+
+  /**
+   * 快照里的表格格子收成矩形，和 node.patch 同一套规则。
+   * 20260921-chenweihua
+   */
+  function normalizeRemoteTableCells(components: ComponentSchema[]) {
+    for (const node of components) {
+      if (node.type !== 'table' || !Array.isArray(node.cells)) continue;
+      node.cells = normalizeCells(node.cells);
+    }
+  }
+
+  /**
+   * 加入房间时用服务器快照对齐。空快照不覆盖本地。
+   * 20260920-chenweihua
+   */
+  function applyCollabSnapshot(pages: StudioPage[]): boolean {
+    return runCollabRemote(() => {
+      const value = doc.value;
+      if (!value || pages.length === 0) return false;
+      ensureDocumentCanvasTree(value);
+      const canvas = findCanvas(value, value.currentCanvasId) ?? activeCanvases(value.canvases)[0];
+      if (!canvas) return false;
+      const incoming = new Map(pages.map(page => [page.id, page]));
+      for (const page of [...value.pages]) {
+        const next = incoming.get(page.id);
+        if (!next) continue;
+        page.components = cloneValue(next.components ?? []);
+        normalizeRemoteTableCells(page.components);
+        page.comments = cloneValue(next.comments ?? []);
+        page.guides = cloneValue(next.guides ?? []);
+        page.name = next.name || page.name;
+        page.background = next.background == null ? null : cloneValue(next.background);
+        incoming.delete(page.id);
+      }
+      for (const page of incoming.values()) {
+        page.canvasId = canvas.id;
+        page.components = page.components ?? [];
+        normalizeRemoteTableCells(page.components);
+        page.comments = page.comments ?? [];
+        page.guides = page.guides ?? [];
+        canvas.pages.push(page);
+      }
+      const keep = new Set(pages.map(page => page.id));
+      const attached = new Set<string>();
+      for (const item of value.canvases) {
+        item.pages = item.pages.filter(page => keep.has(page.id));
+        for (const page of item.pages) attached.add(page.id);
+      }
+      for (const item of value.canvases) {
+        if (item.pages.length > 0) continue;
+        const spare = pages.find(page => !attached.has(page.id));
+        if (!spare) break;
+        spare.canvasId = item.id;
+        item.pages.push(spare);
+        attached.add(spare.id);
+      }
+      syncFlatPages(value);
+      if (!value.pages.some(page => page.id === value.currentPageId)) {
+        value.currentPageId = value.pages[0]?.id ?? '';
+      }
+      useHistoryStore().clear();
+      clearExpandCache();
       markStruct();
       return true;
     });
@@ -1409,7 +2028,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           changed = true;
         }
       }
-      if (changed) markStruct();
+      if (changed) {
+        markStruct();
+        emitLive(page.id, ids, ['groupId']);
+      }
       return changed;
     });
   }
@@ -1430,13 +2052,18 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       if (groups.size === 0) return false;
       let changed = false;
+      const cleared: string[] = [];
       for (const node of page.components) {
         if (node.groupId && groups.has(node.groupId)) {
           node.groupId = null;
+          cleared.push(node.id);
           changed = true;
         }
       }
-      if (changed) markStruct();
+      if (changed) {
+        markStruct();
+        emitLive(page.id, cleared, ['groupId']);
+      }
       return changed;
     });
   }
@@ -1460,6 +2087,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!v) continue;
         page.components[i] = v;
         changed = true;
+        emitCollab('node.delete', page.id, { ids: [v.id] });
+        emitCollab('node.upsert', page.id, { node: v });
       }
       if (changed) markStruct();
       ok = changed;
@@ -1485,6 +2114,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
       produced.zIndex = maxZ + 1;
       page.components.push(produced);
       markStruct();
+      emitCollab('node.delete', page.id, { ids: [...remove] });
+      emitCollab('node.upsert', page.id, { node: produced });
       id = produced.id;
       return true;
     });
@@ -1685,6 +2316,471 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return false;
   }
 
+  function ensureLibrary(value: StudioDocument): ComponentLibrary {
+    if (!value.componentDefs) value.componentDefs = [];
+    if (!value.componentSets) value.componentSets = [];
+    if (!value.tokenCollections) value.tokenCollections = [];
+    return { defs: value.componentDefs, sets: value.componentSets, tokens: value.tokenCollections };
+  }
+
+  /** 选中根（含子孙）转为主组件。20260919-chenweihua */
+  function createMainComponent(ids: string[]): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let created = false;
+    runUndoable(
+      '创建组件',
+      () => {
+        const page = currentPage.value;
+        const current = doc.value;
+        if (!page || !current) return false;
+        const library = ensureLibrary(current);
+        const rootId = resolveComponentRoot(page.components, ids);
+        if (!rootId) return false;
+        const result = createComponentDef(library, page.components, rootId);
+        if (!result.ok) return false;
+        current.componentDefs.push(result.def);
+        markLibraryDirty();
+        clearExpandCache();
+        markStruct();
+        created = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return created;
+  }
+
+  /** 从主组件或已有实例再造一个实例壳。 */
+  function createInstance(ids: string[]): string | null {
+    let createdId: string | null = null;
+    runUndoable('创建实例', () => {
+      const page = currentPage.value;
+      const current = doc.value;
+      if (!page || !current || ids.length !== 1) return false;
+      const node = page.components.find(c => c.id === ids[0]);
+      if (!node) return false;
+      const library = ensureLibrary(current);
+      let defId = node.componentId;
+      let main = node;
+      let variantValues = node.variantValues;
+      let propValues = node.propValues;
+      if (!defId) {
+        const def = findDefByMain(library, node.id);
+        if (!def) return false;
+        defId = def.id;
+        variantValues = undefined;
+        propValues = undefined;
+      } else {
+        const def = library.defs.find(d => d.id === defId);
+        if (!def) return false;
+        const resolved = resolveVariantDef(library, def, node.variantValues);
+        const host = componentsHosting(current, resolved.mainNodeId);
+        const found = host.find(c => c.id === resolved.mainNodeId);
+        if (!found) return false;
+        main = found;
+      }
+      const shell = buildInstanceShell(main, defId, { left: node.left + 24, top: node.top + 24 });
+      if (variantValues) shell.variantValues = { ...variantValues };
+      if (propValues) shell.propValues = { ...propValues };
+      const maxZ = page.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+      shell.zIndex = maxZ + 1;
+      page.components.push(shell);
+      clearExpandCache();
+      markStruct();
+      createdId = shell.id;
+      return true;
+    });
+    return createdId;
+  }
+
+  /** 实例展开为普通节点，去掉 componentId。 */
+  function detachInstance(ids: string[]): boolean {
+    let changed = false;
+    runUndoable('解除实例', () => {
+      const page = currentPage.value;
+      const current = doc.value;
+      if (!page || !current) return false;
+      const library = ensureLibrary(current);
+      for (const id of [...ids]) {
+        const idx = page.components.findIndex(c => c.id === id);
+        if (idx < 0) continue;
+        const node = page.components[idx];
+        if (!node.componentId) continue;
+        const def = library.defs.find(d => d.id === node.componentId);
+        if (!def) continue;
+        const resolved = resolveVariantDef(library, def, node.variantValues);
+        const host = componentsHosting(current, resolved.mainNodeId);
+        const resolveMain = (target: { mainNodeId: string }) => componentsHosting(current, target.mainNodeId);
+        const materialized = materializeDetach(node, library, host, nextId, resolveMain);
+        page.components.splice(idx, 1, ...materialized);
+        changed = true;
+      }
+      if (!changed) return false;
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+    return changed;
+  }
+
+  /** 清空实例 overrides。 */
+  function resetInstance(ids: string[]): boolean {
+    let changed = false;
+    runUndoable('复位实例', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      for (const id of ids) {
+        const node = page.components.find(c => c.id === id);
+        if (!node?.componentId || !node.overrides || Object.keys(node.overrides).length === 0) continue;
+        resetInstanceOverrides(node);
+        changed = true;
+      }
+      if (!changed) return false;
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+    return changed;
+  }
+
+  /** 删除主组件定义，并清掉指向它的实例引用。 */
+  function releaseMainComponent(ids: string[]): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '脱离组件',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const library = ensureLibrary(current);
+        const removeIds = new Set<string>();
+        for (const id of ids) {
+          const def = library.defs.find(d => d.mainNodeId === id);
+          if (def) removeIds.add(def.id);
+        }
+        if (removeIds.size === 0) return false;
+        // 先把指向这些定义的实例物化，避免留下空壳
+        for (const page of current.pages) {
+          for (let i = page.components.length - 1; i >= 0; i -= 1) {
+            const node = page.components[i];
+            if (!node.componentId || !removeIds.has(node.componentId)) continue;
+            const def = library.defs.find(d => d.id === node.componentId);
+            if (!def) {
+              delete node.componentId;
+              delete node.overrides;
+              delete node.variantValues;
+              delete node.propValues;
+              continue;
+            }
+            const resolved = resolveVariantDef(library, def, node.variantValues);
+            const host = componentsHosting(current, resolved.mainNodeId);
+            const resolveMain = (target: { mainNodeId: string }) => componentsHosting(current, target.mainNodeId);
+            const materialized = materializeDetach(node, library, host, nextId, resolveMain);
+            page.components.splice(i, 1, ...materialized);
+          }
+        }
+        current.componentDefs = library.defs.filter(d => !removeIds.has(d.id));
+        current.componentSets = (current.componentSets ?? []).filter(set => {
+          const still = current.componentDefs.some(d => d.setId === set.id);
+          return still;
+        });
+        markLibraryDirty();
+        clearExpandCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function swapInstance(instanceId: string, nextDefId: string): boolean {
+    let changed = false;
+    runUndoable('交换组件', () => {
+      const page = currentPage.value;
+      const current = doc.value;
+      if (!page || !current) return false;
+      const node = page.components.find(c => c.id === instanceId);
+      const def = (current.componentDefs ?? []).find(d => d.id === nextDefId);
+      if (!node?.componentId || !def || node.componentId === nextDefId) return false;
+      swapInstanceComponent(node, nextDefId);
+      clearExpandCache();
+      markStruct();
+      changed = true;
+      return true;
+    });
+    return changed;
+  }
+
+  function isMainComponent(id: string): boolean {
+    const defs = doc.value?.componentDefs;
+    return Boolean(defs?.some(d => d.mainNodeId === id));
+  }
+
+  /**
+   * 多选主组件组合为变体集。命名须带 `名/轴=值`；无轴名时仍建集但轴为空。
+   * 20260919-chenweihua
+   */
+  function combineAsVariants(ids: string[], setName?: string): boolean {
+    const value = doc.value;
+    if (!value || ids.length < 2) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '组合为变体',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const library = ensureLibrary(current);
+        const members: typeof library.defs = [];
+        for (const id of ids) {
+          const def = library.defs.find(d => d.mainNodeId === id || d.id === id);
+          if (!def) return false;
+          members.push(def);
+        }
+        if (members.length < 2) return false;
+        const setId = nextId('cset');
+        const base = parseVariantName(members[0].name).base || members[0].name;
+        const set = buildComponentSet(setId, setName?.trim() || base, members);
+        current.componentSets.push(set);
+        for (const def of members) {
+          def.setId = setId;
+          def.updatedAt = Date.now();
+          def.structureVersion += 1;
+        }
+        markLibraryDirty();
+        clearExpandCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  /** 写实例变体轴选择；展开时按轴换主树。 */
+  function setVariantValues(instanceId: string, values: Record<string, string>): boolean {
+    let changed = false;
+    runUndoable('切换变体', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const node = page.components.find(c => c.id === instanceId);
+      if (!node?.componentId) return false;
+      node.variantValues = { ...values };
+      clearExpandCache();
+      markStruct();
+      changed = true;
+      return true;
+    });
+    return changed;
+  }
+
+  /** 写实例属性覆盖（boolean/text/swap）。 */
+  function setPropValues(instanceId: string, values: Record<string, unknown>): boolean {
+    let changed = false;
+    runUndoable('组件属性', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const node = page.components.find(c => c.id === instanceId);
+      if (!node?.componentId) return false;
+      node.propValues = { ...(node.propValues ?? {}), ...values };
+      clearExpandCache();
+      markStruct();
+      changed = true;
+      return true;
+    });
+    return changed;
+  }
+
+  /**
+   * 把主组件内某层暴露为实例属性。
+   * nodeId 须在主树内；type 仅 boolean/text/swap。
+   */
+  function exposeComponentProp(
+    mainNodeId: string,
+    targetNodeId: string,
+    prop: { name: string; type: 'boolean' | 'text' | 'swap'; default?: boolean | string | null }
+  ): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '暴露属性',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const library = ensureLibrary(current);
+        const def = findDefByMain(library, mainNodeId);
+        if (!def) return false;
+        const host = componentsHosting(current, mainNodeId);
+        const path = pathFromRoot(host, mainNodeId, targetNodeId);
+        if (path === null) return false;
+        const target = host.find(c => c.id === targetNodeId);
+        if (!target) return false;
+        let entry: ComponentProp;
+        if (prop.type === 'boolean') {
+          entry = {
+            id: nextId('cprop'),
+            name: prop.name.trim() || '可见',
+            type: 'boolean',
+            default: typeof prop.default === 'boolean' ? prop.default : !target.hidden,
+            targetPath: path
+          };
+        } else if (prop.type === 'text') {
+          entry = {
+            id: nextId('cprop'),
+            name: prop.name.trim() || '文本',
+            type: 'text',
+            default: typeof prop.default === 'string' ? prop.default : String(target.props?.text ?? ''),
+            targetPath: path
+          };
+        } else {
+          entry = {
+            id: nextId('cprop'),
+            name: prop.name.trim() || '替换',
+            type: 'swap',
+            default: typeof prop.default === 'string' ? prop.default : null,
+            targetPath: path
+          };
+        }
+        def.properties = [...def.properties, entry];
+        def.updatedAt = Date.now();
+        def.structureVersion += 1;
+        markLibraryDirty();
+        clearExpandCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function removeComponentProp(mainNodeId: string, propId: string): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '移除属性',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const def = findDefByMain(ensureLibrary(current), mainNodeId);
+        if (!def) return false;
+        const next = def.properties.filter(p => p.id !== propId);
+        if (next.length === def.properties.length) return false;
+        def.properties = next;
+        def.updatedAt = Date.now();
+        markLibraryDirty();
+        clearExpandCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  /**
+   * 绑定/解绑节点变量。tokenId 为 null 时解绑该字段。
+   * 多选合成一次撤销，避免每个节点各压一栈。
+   * 20260919-chenweihua
+   */
+  function setTokenBinding(
+    nodeIds: string | readonly string[],
+    field: keyof TokenBinding,
+    tokenId: string | null
+  ): boolean {
+    const ids = typeof nodeIds === 'string' ? [nodeIds] : [...nodeIds];
+    if (ids.length === 0) return false;
+    let changed = false;
+    runUndoable('绑定变量', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      let touched = false;
+      for (const nodeId of ids) {
+        const node = page.components.find(c => c.id === nodeId);
+        if (!node) continue;
+        const next: TokenBinding = { ...(node.tokenBindings ?? {}) };
+        if (tokenId === null) {
+          if (next[field] === undefined) continue;
+          delete next[field];
+        } else if (next[field] === tokenId) {
+          continue;
+        } else {
+          next[field] = tokenId;
+        }
+        const empty = !next.fillTokenId && !next.strokeTokenId && !next.textTokenId;
+        if (empty) delete node.tokenBindings;
+        else node.tokenBindings = next;
+        touched = true;
+      }
+      if (!touched) return false;
+      markStruct();
+      changed = true;
+      return true;
+    });
+    return changed;
+  }
+
+  /** 切换编辑器变量模式（不进撤销，不落文档）。 */
+  function setTokenMode(modeId: string): void {
+    if (tokenMode.value === modeId) return;
+    tokenMode.value = modeId;
+    try {
+      localStorage.setItem(TOKEN_MODE_KEY, modeId);
+    } catch {
+      // 忽略隐私模式
+    }
+    clearTokenCache();
+    markStruct();
+  }
+
+  /** 改集合内字面量；只读集合也允许改值（文档 07 §4.5）。 */
+  function updateTokenLiteral(
+    collectionId: string,
+    tokenId: string,
+    modeId: string,
+    value: string | number | boolean
+  ): boolean {
+    const current = doc.value;
+    if (!current) return false;
+    const libraryBefore = librarySnapshot(current);
+    let changed = false;
+    runUndoable(
+      '修改变量',
+      () => {
+        const valueDoc = doc.value;
+        if (!valueDoc) return false;
+        const collection = (valueDoc.tokenCollections ?? []).find(c => c.id === collectionId);
+        const token = collection?.tokens.find(t => t.id === tokenId);
+        if (!collection || !token) return false;
+        token.values = { ...token.values, [modeId]: { kind: 'literal', value } };
+        markLibraryDirty();
+        clearTokenCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function tokenCollections(): TokenCollection[] {
+    return doc.value?.tokenCollections ?? [];
+  }
+
   /**
    * 把选中集扩展到完整组：点组内任一成员即选中整组（Figma 行为）。
    * 未分组的对象原样返回，因此选中单个游离对象不会有多余开销。
@@ -1756,6 +2852,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         // 就地改同一页对象，保持 canvas.pages 与扁平 pages 引用一致
         page.guides = cloneValue(guides);
         markStruct();
+        emitCollab('page.patch', page.id, { fields: { guides: page.guides } });
         return true;
       },
       { merge: false }
@@ -1773,6 +2870,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     canvasList,
     folderList,
     orderedComponents,
+    displayComponents,
     componentById,
     effectiveBackground,
     load,
@@ -1803,6 +2901,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     getComponentsByIds,
     addComponent,
     addComponents,
+    spawnMindmapChild,
+    runPluginMutate,
+    commitPluginEdits,
     removeComponents,
     commitGeometry,
     commitGeometries,
@@ -1813,6 +2914,16 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setNodeStyle,
     setNodeField,
     setNodeProps,
+    setNodeCells,
+    setNodeColWidths,
+    addCommentPin,
+    updateCommentContent,
+    replyComment,
+    setCommentResolved,
+    removeComment,
+    restorePageSlices,
+    applyRemoteOp,
+    applyCollabSnapshot,
     setAutoLayout,
     setLayoutFields,
     applyLayoutOrders,
@@ -1829,6 +2940,26 @@ export const useDocumentStore = defineStore('studio-document', () => {
     beginVectorPen,
     appendVectorPen,
     expandToGroups,
+    createMainComponent,
+    createInstance,
+    detachInstance,
+    resetInstance,
+    releaseMainComponent,
+    swapInstance,
+    isMainComponent,
+    combineAsVariants,
+    setVariantValues,
+    setPropValues,
+    exposeComponentProp,
+    removeComponentProp,
+    setTokenBinding,
+    setTokenMode,
+    updateTokenLiteral,
+    tokenCollections,
+    tokenMode,
+    markLibraryDirty,
+    takeLibraryDirty,
+    exportLibraryJson,
     setPageRevision,
     setCanvasRevision,
     setProjectRevision,

@@ -51,6 +51,9 @@ function makeDocument(pages: StudioPage[] = [], currentPageId = ''): StudioDocum
     background: { type: 'solid', color: '#ffffff' },
     canvases: [],
     folders: [],
+    componentDefs: [],
+    componentSets: [],
+    tokenCollections: [],
     currentCanvasId: '',
     pages,
     currentPageId,
@@ -560,6 +563,87 @@ describe('stores/document', () => {
       if (last) store.applyPageEdit(last.pageId, last.before);
       expect(store.currentPage?.guides).toHaveLength(1);
       expect(store.currentPage?.guides?.[0].id).toBe('g1');
+    });
+  });
+
+  describe('评论钉', () => {
+    it('添加后撤销回到空列表', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      const history = useHistoryStore();
+
+      const id = store.addCommentPin(12, 34, '看这里');
+      expect(id).toBeTruthy();
+      expect(store.currentPage?.comments).toHaveLength(1);
+      expect(history.past).toHaveLength(1);
+
+      const last = history.popPast();
+      expect(last).not.toBeNull();
+      if (last) store.applyPageEdit(last.pageId, last.before);
+      expect(store.currentPage?.comments).toEqual([]);
+    });
+  });
+
+  describe('恢复版本切片', () => {
+    it('按页 id 写回组件并可撤销', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeNode('a'));
+      expect(store.currentPage?.components).toHaveLength(1);
+
+      const ok = store.restorePageSlices([
+        {
+          id: page.id,
+          components: [],
+          comments: [],
+          guides: [],
+          background: null,
+          view: { x: 0, y: 0, zoom: 1 }
+        }
+      ]);
+      expect(ok).toBe(true);
+      expect(store.currentPage?.components).toHaveLength(0);
+
+      const history = useHistoryStore();
+      const last = history.popPast();
+      expect(last?.label).toBe('恢复版本');
+      if (last) store.applyPageEdit(last.pageId, last.before);
+      expect(store.currentPage?.components).toHaveLength(1);
+    });
+  });
+
+  describe('远程操作', () => {
+    it('applyCollabSnapshot 覆盖同 id 页，不切当前页，并清空撤销', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      const other = createPage('页面 2');
+      store.load({ document: makeDocument([page, other], page.id) });
+      store.addComponent(makeNode('local'));
+      const history = useHistoryStore();
+      expect(history.undoCount).toBeGreaterThan(0);
+
+      const currentId = store.doc?.currentPageId ?? '';
+      const first = store.doc?.pages[0];
+      expect(first).toBeTruthy();
+      if (!first) return;
+      const ok = store.applyCollabSnapshot([
+        {
+          ...first,
+          name: '改名',
+          background: { type: 'solid', color: '#112233' },
+          components: [makeNode('remote')]
+        },
+        other
+      ]);
+      expect(ok).toBe(true);
+      expect(store.doc?.currentPageId).toBe(currentId);
+      expect(store.doc?.pages[0].name).toBe('改名');
+      expect(store.doc?.pages[0].background).toEqual({ type: 'solid', color: '#112233' });
+      expect(store.doc?.pages[0].components[0]?.id).toBe('remote');
+      expect(store.doc?.pages[1].components).toHaveLength(0);
+      expect(history.undoCount).toBe(0);
     });
   });
 });

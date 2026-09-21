@@ -26,9 +26,12 @@ import type { StudioPageRecord } from '../repository/types';
 import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
+import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { createHealStats, parsePageContent, serializePage, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
+import { useCollabSync } from './useCollabSync';
+import { collabConnected, useOnlineCollab } from './useOnlineCollab';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
@@ -218,6 +221,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 不快照的话后续页会误判「缺少版本号」。
    */
   async function saveDirtyPages(): Promise<number | undefined> {
+    // 协作会话期间整页只由服务端压实写入。20260920-chenweihua
+    if (collabConnected.value) return undefined;
     const doc = documentStore.doc;
     if (!doc || dirtyPageIds.size === 0) return undefined;
 
@@ -234,15 +239,38 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       pending.push(page);
     });
 
-    if (pending.length === 0) return undefined;
+    if (pending.length === 0) {
+      await persistLibrary();
+      return undefined;
+    }
 
-    return saveInOrder(pending, 0, async page => {
+    const saved = await saveInOrder(pending, 0, async page => {
       const revision = revisions[page.id]!;
       const nextRevision = await studioRepository.savePage({ id: page.id, revision, content: serializePage(page) });
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
       return nextRevision;
     });
+    await persistLibrary();
+    return saved;
+  }
+
+  /** 组件库与页内容分开落库；失败时把脏标记放回去，交给自动保存重试。 */
+  async function persistLibrary(): Promise<void> {
+    if (!documentStore.takeLibraryDirty()) return;
+    const current = documentStore.doc;
+    if (!current) return;
+    try {
+      const next = await studioRepository.updateProject({
+        id: current.id,
+        revision: documentStore.projectRevision,
+        libraryJson: documentStore.exportLibraryJson()
+      });
+      documentStore.setProjectRevision(next);
+    } catch (error) {
+      documentStore.markLibraryDirty();
+      throw error;
+    }
   }
 
   const autosave = useAutoSave({
@@ -251,12 +279,21 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       saveErrorText.value = '';
       const id = projectId.value;
       if (id) clearSaveDraft(id);
+      // 自动保存成功后打版本点（3 分钟内不重复）
+      const current = documentStore.doc;
+      if (current && shouldAutoVersion(current.id)) {
+        pushVersion(current.id, current.pages, '自动保存');
+      }
     },
     onError: error => {
       // 两次都失败：脏标记仍在；写草稿兜底；绝不写 loadError（否则卸画布）
       persistDraftFallback(error);
     }
   });
+
+  // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
+  useCollabSync(projectId);
+  useOnlineCollab(projectId);
 
   async function retrySave(): Promise<void> {
     saveErrorText.value = '';
@@ -269,6 +306,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       const page = documentStore.currentPage;
       // reset() 之后 doc 为空，不应再排期保存
       if (!page) return;
+      if (collabConnected.value) return;
       dirtyPageIds.add(page.id);
       autosave.schedule();
     }

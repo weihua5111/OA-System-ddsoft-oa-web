@@ -33,6 +33,12 @@ export interface StudioProjectRecord {
   status: Flag;
   /** 乐观锁版本号，每次保存自增；保存时须回传，成功后用响应值覆盖本地值 */
   revision: number;
+  /**
+   * 项目级组件库 JSON（M10）：`{ defs, sets, tokens }`。
+   * 本地与远程均读写；关系表 API 见 studioComponentHttp / studioTokenHttp。
+   * 20260919-chenweihua
+   */
+  libraryJson?: string | null;
   createBy: string;
   createTime: string;
   updateBy: string;
@@ -132,6 +138,8 @@ export interface StudioProjectUpdate {
   coverUrl?: string;
   canvasWidth?: number;
   canvasHeight?: number;
+  /** 项目级组件库 JSON；本地与远程 updateProject 均写入 */
+  libraryJson?: string | null;
 }
 
 /** 新建页面入参（`sortOrder` 由服务端/本地分配，不要传） */
@@ -207,8 +215,7 @@ export interface StudioPageOrderItem {
  * Studio 仓储接口
  *
  * 20260916-chenweihua: 抽接口便于单测与本地/远端切换。
- * 20260918-chenweihua: 默认走 `localStudioRepository`（localStorage）；HTTP 实现保留，
- * 后台统一接入时改 `repository/index.ts` 一行即可。
+ * 20260920-chenweihua: 默认走 HTTP（`httpStudioRepository`）；本地实现仍可显式导入。
  *
  * 当前覆盖项目 / 页面 / 画布 / 文件夹链路。
  */

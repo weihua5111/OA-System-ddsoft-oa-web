@@ -120,6 +120,11 @@ export default defineConfig(configEnv => {
       changeOrigin: true,
       ws: true
     };
+    mergedProxy['/studio/collab'] = {
+      target: wsUrl,
+      changeOrigin: true,
+      ws: true
+    };
   }
 
   // Iconify 图标 API 代理（解决 api.unisvg.com 国内无法访问的问题）

@@ -265,6 +265,14 @@ describe('nodeVisualStyle', () => {
     expect(result.color).toBe('#333333');
   });
 
+  it('大小写与对齐写进行内样式', () => {
+    const style: ComponentStyle = { textCase: 'upper', textAlign: 'center', vAlign: 'bottom' };
+    const result = nodeVisualStyle({ ...base, style });
+    expect(result.textTransform).toBe('uppercase');
+    expect(result.justifyContent).toBe('center');
+    expect(result.alignItems).toBe('flex-end');
+  });
+
   it('未设置的字段不出现（节点多时不白白拼接属性）', () => {
     const result = nodeVisualStyle({ ...base, style: {} });
     expect(Object.keys(result).sort()).toEqual(['background', 'borderRadius', 'opacity']);

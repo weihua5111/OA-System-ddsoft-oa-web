@@ -5,17 +5,17 @@
  * 依赖：stores/document.ts、core/coords.ts、core/constants.ts、types/schema.ts
  * 被依赖：engine/dom/CanvasDom.vue、components/Toolbar.vue、composables/useCanvasZoom.ts
  * 约束：
- *   1. 视图状态**存在页面里**（StudioPage.view），不由本 store 另持一份 ——
- *      需求要求"每页独立记忆缩放"，存两份就会出现"切页后缩放跳回 100%"的漂移。
- *      本 store 只是对当前页 view 的读写封装。
+ *   1. 视图最终写在页面上（StudioPage.view），每页各记一份。
+ *      画布跟手读的是本 store 的 live；切页、加载时从新页抄回来，避免缩放跳回 100%。
  *   2. 换算全部走 core/coords.ts 的纯函数，这里不重复实现公式，
  *      也不直接读 DOM：容器矩形由调用方传入（否则单测无法驱动）。
- *   3. 改视图会调 markStruct()，因此会触发一次自动保存 —— 这是有意的，
- *      视图属于页面数据，下次打开应该停在用户上次的位置。
- *   4. 同帧多次缩放/平移只 markStruct 一次（rAF 合并），避免滚轮把浅拷贝打满 60 次。
+ *   3. 画布读的是本 store 的 live 视图。平移/缩放先改它，停手后再 markStruct 一次，
+ *      让自动保存把视口落库。拖动过程中不能每帧 markStruct：那会抬高 document.version，
+ *      所有节点按 revision 重画，空格平移就会一顿一顿。
+ *   4. 同一帧里的多次 apply 合成一次写入（rAF）。
  */
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../core/constants';
 import { fitRect, zoomAt } from '../core/coords';
@@ -28,6 +28,9 @@ import { useDocumentStore } from './document';
 /** 页面尚未加载时给一个安全值，避免画布算出 NaN 变换 */
 const DEFAULT_VIEW: ViewState = { x: 0, y: 0, zoom: 1 };
 
+/** 停手后再落库。拖动中不跟手写文档版本。20260921-chenweihua */
+const VIEW_PERSIST_MS = 280;
+
 export const useViewportStore = defineStore('studio-viewport', () => {
   const document = useDocumentStore();
 
@@ -38,51 +41,128 @@ export const useViewportStore = defineStore('studio-viewport', () => {
    */
   const size = ref<ContainerSize>({ width: 0, height: 0 });
 
-  /** 同帧 markStruct 合并句柄 */
-  let markRaf = 0;
+  /**
+   * 画布正在用的视图。不挂在 document.version 上。
+   * 切页、加载、恢复版本时由下面的 watch 从页面抄过来。
+   * 20260921-chenweihua
+   */
+  const live = ref<ViewState>({ ...DEFAULT_VIEW });
+
+  /** 本帧尚未落下去的视图。同一帧多次平移要叠在它上面，不能叠在旧 live 上。 */
+  let pending: ViewState | null = null;
+  /**
+   * 拖动中的视图。不进响应式：一写 live，画布组件就会整页重绘。
+   * 20260921-chenweihua
+   */
+  let gesture: ViewState | null = null;
+  let frame = 0;
+  let persistTimer = 0;
 
   function setSize(next: ContainerSize) {
     size.value = next;
   }
 
-  /**
-   * 当前页的视图状态。
-   *
-   * 直接查 doc 而不是走 document.currentPage：后者是 computed，
-   * markStruct 之后它重算出来仍是同一个页面对象，Vue 判定「值没变」不会通知下游，
-   * 缩放读数就会一直停在旧值（与 document.ts 的 orderedComponents 同一类坑）。
-   */
-  const view = computed<ViewState>(() => {
-    const doc = document.doc;
-    if (!doc) return DEFAULT_VIEW;
-    const page = doc.pages.find(item => item.id === doc.currentPageId);
-    return page?.view ?? DEFAULT_VIEW;
-  });
+  /** 画布、缩放读数都读这份。改它不会重渲染节点。 */
+  const view = computed<ViewState>(() => live.value);
 
   const zoomPercent = computed(() => zoomToPercent(view.value.zoom));
   const canZoomOut = computed(() => view.value.zoom > MIN_ZOOM + 1e-6);
   const canZoomIn = computed(() => view.value.zoom < MAX_ZOOM - 1e-6);
 
-  /** 同帧多次 apply 只触发一次浅拷贝通知 */
-  function scheduleMark() {
-    if (markRaf) return;
-    markRaf = requestAnimationFrame(() => {
-      markRaf = 0;
-      document.markStruct();
-    });
+  function pageView(): ViewState | null {
+    const doc = document.doc;
+    if (!doc) return null;
+    const page = doc.pages.find(item => item.id === doc.currentPageId);
+    return page?.view ?? null;
   }
 
   /**
-   * 写入当前页。没有当前页时静默忽略：编辑器在加载失败态下也可能收到缩放操作。
-   *
-   * 整对象替换而不是就地改三个字段：就地改的话 view computed 重算后返回的还是
-   * 同一个引用，下游（状态栏缩放读数、画布的 transform）都不会更新。
+   * 文档换了新对象时，把页面上的视图抄进 live。
+   * 平移只改 page.view、不换 doc，这条不会在拖动中途跑。
+   */
+  watch(
+    () => {
+      const next = pageView();
+      if (!next) return '';
+      return `${next.x},${next.y},${next.zoom}`;
+    },
+    () => {
+      const next = pageView();
+      if (!next) {
+        live.value = { ...DEFAULT_VIEW };
+        return;
+      }
+      const cur = live.value;
+      if (cur.x === next.x && cur.y === next.y && cur.zoom === next.zoom) return;
+      live.value = { x: next.x, y: next.y, zoom: next.zoom };
+    },
+    { immediate: true }
+  );
+
+  /** 手停之后再通知文档，给自动保存一次机会。 */
+  function schedulePersist() {
+    if (persistTimer) window.clearTimeout(persistTimer);
+    persistTimer = window.setTimeout(() => {
+      persistTimer = 0;
+      document.markStruct();
+    }, VIEW_PERSIST_MS);
+  }
+
+  /** 本帧已经叠过、还没画上去的视图。拖动中的 gesture 优先，避免缩放把平移盖掉。 */
+  function draft(): ViewState {
+    return gesture ?? pending ?? live.value;
+  }
+
+  /** 画布跟手读这个。拖动中它不等于 view，所以不会触发节点重绘。 */
+  function peek(): ViewState {
+    return gesture ?? pending ?? live.value;
+  }
+
+  function isPreviewing(): boolean {
+    return gesture !== null;
+  }
+
+  /**
+   * 拖动中的临时视图。只改内存，不改 live、不 markStruct。
+   * 调用方自己把 transform 写到 DOM 上。
+   */
+  function preview(next: ViewState) {
+    gesture = { x: next.x, y: next.y, zoom: next.zoom };
+  }
+
+  /** 松手或滚轮停住：把临时视图交回 live，并排一次落库。 */
+  function commitPreview() {
+    const value = gesture;
+    if (!value) return;
+    gesture = null;
+    const cur = live.value;
+    if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
+    const page = document.currentPage;
+    if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
+    live.value = { x: value.x, y: value.y, zoom: value.zoom };
+    if (page) schedulePersist();
+  }
+
+  /**
+   * 写入当前页，并让画布在下一帧跟上。
+   * 没有当前页时只更新 live：加载失败态下仍可能收到缩放。
    */
   function apply(next: ViewState) {
-    const page = document.currentPage;
-    if (!page) return;
-    page.view = { x: next.x, y: next.y, zoom: next.zoom };
-    scheduleMark();
+    gesture = null;
+    pending = { x: next.x, y: next.y, zoom: next.zoom };
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const value = pending;
+      pending = null;
+      if (!value) return;
+      const page = document.currentPage;
+      if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
+      const cur = live.value;
+      if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
+      live.value = { x: value.x, y: value.y, zoom: value.zoom };
+      if (page) schedulePersist();
+    });
   }
 
   /**
@@ -90,13 +170,14 @@ export const useViewportStore = defineStore('studio-viewport', () => {
    * 组件把光标位置换算成局部坐标传进来 —— store 不碰 DOM，这条边界不能破。
    */
   function zoomTo(nextZoom: number, localX: number, localY: number) {
-    apply(zoomAt(view.value, { x: localX, y: localY }, nextZoom));
+    apply(zoomAt(draft(), { x: localX, y: localY }, nextZoom));
   }
 
   /** 以视口中心为锚点做步进缩放（顶栏按钮与缩放快捷键走这里） */
   function zoomStep(direction: 1 | -1) {
-    const next = direction > 0 ? view.value.zoom * ZOOM_STEP : view.value.zoom / ZOOM_STEP;
-    zoomTo(next, size.value.width / 2, size.value.height / 2);
+    const current = draft();
+    const next = direction > 0 ? current.zoom * ZOOM_STEP : current.zoom / ZOOM_STEP;
+    apply(zoomAt(current, { x: size.value.width / 2, y: size.value.height / 2 }, next));
   }
 
   function zoomReset() {
@@ -114,8 +195,8 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /** 平移。dx/dy 是屏幕像素，直接叠加到 x/y 上（世界坐标不受影响） */
   function panBy(dx: number, dy: number) {
-    const current = view.value;
-    apply({ ...current, x: current.x + dx, y: current.y + dy });
+    const current = draft();
+    apply({ x: current.x + dx, y: current.y + dy, zoom: current.zoom });
   }
 
   /** 把整块画布适配进视口（首次进入画布时使用）。尺寸未就绪时跳过，避免算出 NaN */
@@ -131,6 +212,19 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     apply(fitRect(rect, size.value));
   }
 
+  /** 把世界点移到视口中心（迷你地图点击/拖拽）。 */
+  function centerOn(worldX: number, worldY: number) {
+    if (!Number.isFinite(worldX) || !Number.isFinite(worldY)) return;
+    if (size.value.width <= 0 || size.value.height <= 0) return;
+    const current = draft();
+    const zoom = current.zoom > 0 ? current.zoom : 1;
+    apply({
+      x: size.value.width / 2 - worldX * zoom,
+      y: size.value.height / 2 - worldY * zoom,
+      zoom
+    });
+  }
+
   return {
     size,
     view,
@@ -144,6 +238,11 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     zoomReset,
     setZoomPercent,
     panBy,
+    peek,
+    preview,
+    commitPreview,
+    isPreviewing,
+    centerOn,
     fitToCanvas,
     fitToRect
   };

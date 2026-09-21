@@ -44,6 +44,7 @@ const emit = defineEmits<{
   (e: 'update:theme', value: ThemeMode): void;
   (e: 'toggleLeftPanel'): void;
   (e: 'toggleRightPanel'): void;
+  (e: 'share'): void;
   /** 双击改名提交；外壳负责落库 */
   (e: 'rename', name: string): void;
 }>();
@@ -305,6 +306,11 @@ function cancelRename() {
       </div>
 
       <div class="studio-topbar__sep" />
+
+      <button type="button" class="studio-share-btn" title="分享" @click="emit('share')">
+        <span class="i-lucide-share-2" />
+        分享
+      </button>
 
       <button type="button" class="studio-icon-btn" :title="themeTitle" @click="cycleTheme">
         <span v-if="theme === 'auto'" class="i-lucide-monitor" />

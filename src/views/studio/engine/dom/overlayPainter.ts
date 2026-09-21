@@ -16,7 +16,7 @@
 import { worldToLocal } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
 import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
-import type { ViewState } from '../../types/schema';
+import type { CommentPin, ViewState } from '../../types/schema';
 
 export interface OverlayPalette {
   /** 对齐辅助线颜色：浅色 #f24822 / 深色 #ff6b57 */
@@ -329,4 +329,48 @@ export function drawLaser(target: PaintTarget, pts: Point[]): void {
   ctx.stroke();
   ctx.lineJoin = 'miter';
   ctx.lineCap = 'butt';
+}
+
+/** 顶层评论钉。已解决用灰，当前打开加白边。20260919-chenweihua */
+export function drawCommentPins(target: PaintTarget, pins: readonly CommentPin[], activeId: string | null): void {
+  const { ctx, view } = target;
+  for (const pin of pins) {
+    if (pin.parentId) continue;
+    const p = worldToLocal({ x: pin.x, y: pin.y }, view);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = pin.resolved ? '#94a3b8' : pin.authorColor || '#4c6fff';
+    ctx.fill();
+    ctx.lineWidth = pin.id === activeId ? 2.5 : 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
+}
+
+/** 其他标签页的光标。坐标是世界坐标。20260919-chenweihua */
+export function drawPeerCursors(
+  target: PaintTarget,
+  peers: readonly { x: number; y: number; color: string; name: string }[]
+): void {
+  if (peers.length === 0) return;
+  const { ctx, view } = target;
+  ctx.save();
+  ctx.font = '11px sans-serif';
+  ctx.textBaseline = 'middle';
+  for (const peer of peers) {
+    const p = worldToLocal({ x: peer.x, y: peer.y }, view);
+    ctx.fillStyle = peer.color;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x, p.y + 16);
+    ctx.lineTo(p.x + 11, p.y + 12);
+    ctx.closePath();
+    ctx.fill();
+    const label = peer.name || '同事';
+    const width = ctx.measureText(label).width;
+    ctx.fillRect(p.x + 12, p.y + 12, width + 10, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, p.x + 17, p.y + 20);
+  }
+  ctx.restore();
 }

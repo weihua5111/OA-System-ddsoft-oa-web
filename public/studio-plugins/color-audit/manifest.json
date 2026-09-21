@@ -1,0 +1,10 @@
+{
+  "id": "com.studio.color-audit",
+  "name": "用色统计",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "main": "main.js",
+  "ui": "ui.html",
+  "permissions": ["read"],
+  "network": []
+}

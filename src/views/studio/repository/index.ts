@@ -3,13 +3,20 @@
  *
  * 业务代码只从 `@/views/studio/repository` 引入，不要直接引用 `remote/` / `local/` 实现文件。
  *
- * 20260918-chenweihua:
- * 当前默认 **本地 localStorage**（画布/页新建 404，先通前端；后台统一接入延后）。
- * 切回后端：把下行改成 `export { studioRepository } from './remote/httpStudioRepository'`，
- * 并保留 `httpStudioRepository` 命名导出以便对照。清单见 docs/Studio/PROGRESS.md。
+ * 20260920-chenweihua:
+ * 默认 **HTTP**（文档 32 协作上线：没有服务器就没有房间）。
+ * 本地实现仍导出 `localStudioRepository`，仅作对照或临时回退。
  */
 
 export * from './types';
-export { localStudioRepository as studioRepository } from './local/localStudioRepository';
-export { localStudioRepository } from './local/localStudioRepository';
+export { studioRepository } from './remote/httpStudioRepository';
 export { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
+export { localStudioRepository } from './local/localStudioRepository';
+export { studioComponentHttp, studioTokenHttp } from './remote/studioLibraryHttp';
+export { studioAssetHttp, studioCommentHttp } from './remote/studioCollabHttp';
+export type {
+  StudioComponentRecord,
+  StudioComponentSetRecord,
+  StudioTokenCollectionRecord
+} from './remote/studioLibraryHttp';
+export type { StudioAssetRecord } from './remote/studioCollabHttp';

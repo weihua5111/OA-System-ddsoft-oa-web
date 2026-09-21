@@ -21,11 +21,21 @@ export function useHistoryActions() {
   }
 
   function applyUndoEntry(entry: HistoryEntry): boolean {
-    return document.applyPageEdit(entry.pageId, entry.before, entry.documentBackground?.before);
+    return document.applyPageEdit(
+      entry.pageId,
+      entry.before,
+      entry.documentBackground?.before,
+      entry.componentLibrary?.before
+    );
   }
 
   function applyRedoEntry(entry: HistoryEntry): boolean {
-    return document.applyPageEdit(entry.pageId, entry.after, entry.documentBackground?.after);
+    return document.applyPageEdit(
+      entry.pageId,
+      entry.after,
+      entry.documentBackground?.after,
+      entry.componentLibrary?.after
+    );
   }
 
   /** 撤销；页已不存在的条目丢弃并继续弹 */

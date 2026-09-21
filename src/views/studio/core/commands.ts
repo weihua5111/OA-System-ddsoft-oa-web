@@ -41,6 +41,11 @@ export const COMMANDS: CommandDef[] = [
   { id: 'duplicate', title: '创建副本', group: 'edit', shortcutId: 'duplicate', keywords: ['duplicate'] },
   { id: 'group', title: '编组', group: 'edit', shortcutId: 'group' },
   { id: 'ungroup', title: '解组', group: 'edit', shortcutId: 'ungroup' },
+  { id: 'create-component', title: '创建组件', group: 'edit', shortcutId: 'create-component', keywords: ['component'] },
+  { id: 'create-instance', title: '创建实例', group: 'edit', keywords: ['instance'] },
+  { id: 'detach-instance', title: '解除实例', group: 'edit', shortcutId: 'detach-instance', keywords: ['detach'] },
+  { id: 'reset-instance', title: '复位覆盖', group: 'edit', keywords: ['reset'] },
+  { id: 'release-component', title: '脱离组件', group: 'edit', keywords: ['release'] },
   { id: 'lock', title: '锁定/解锁', group: 'edit', shortcutId: 'lock' },
   { id: 'hide', title: '隐藏/显示', group: 'edit', shortcutId: 'hide' },
 
@@ -82,7 +87,15 @@ export const COMMANDS: CommandDef[] = [
   },
   { id: 'send-back', title: '置于底层', group: 'selection', shortcutId: 'send-back', keywords: ['back'] },
   { id: 'bring-forward', title: '上移一层', group: 'selection' },
-  { id: 'send-backward', title: '下移一层', group: 'selection' }
+  { id: 'send-backward', title: '下移一层', group: 'selection' },
+  {
+    id: 'mindmap-child',
+    title: '思维导图子级',
+    group: 'selection',
+    shortcutId: 'mindmap-child',
+    keywords: ['mindmap', 'tab', 'sticky', '便签']
+  },
+  { id: 'edit-table', title: '编辑表格', group: 'selection', keywords: ['table', '表格', '单元格'] }
 ];
 
 /**

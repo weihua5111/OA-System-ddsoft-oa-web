@@ -1,7 +1,7 @@
 /**
- * StudioRepository 的 HTTP 实现（保留；当前默认不导出为 studioRepository）。
+ * StudioRepository 的 HTTP 实现（默认导出为 studioRepository）。
  *
- * 20260918-chenweihua: 默认已切 localStorage；本文件供统一接后台时一行切回。
+ * 20260920-chenweihua: 协作上线后默认走 HTTP。
  *
  * 20260916-chenweihua: 本文件承担三件容易出错的事，集中在这里做，业务代码就不必重复处理：
  *
@@ -94,7 +94,8 @@ function normalizeProject(raw: unknown): StudioProjectRecord {
     canvasHeight: toNumber(source.canvasHeight),
     revision: toNumber(source.revision),
     starred: (source.starred ?? '0') as Flag,
-    status: (source.status ?? '0') as Flag
+    status: (source.status ?? '0') as Flag,
+    libraryJson: source.libraryJson ?? null
   };
 }
 
@@ -183,6 +184,8 @@ async function createProject(data: StudioProjectCreate): Promise<string> {
 }
 
 async function updateProject(data: StudioProjectUpdate): Promise<number> {
+  // libraryJson 随项目乐观锁一并落库（M10）；勿再剥掉，否则切回 HTTP 后组件库丢。
+  // 20260919-chenweihua
   const revision = await unwrap<unknown>(
     request({
       url: `${BASE}/project`,

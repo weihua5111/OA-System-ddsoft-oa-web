@@ -107,6 +107,9 @@ function wrapPagesAsDefaultCanvas(doc: StudioDocument): void {
  */
 export function ensureDocumentCanvasTree(doc: StudioDocument): StudioDocument {
   if (!Array.isArray(doc.folders)) doc.folders = [];
+  if (!Array.isArray(doc.componentDefs)) doc.componentDefs = [];
+  if (!Array.isArray(doc.componentSets)) doc.componentSets = [];
+  if (!Array.isArray(doc.tokenCollections)) doc.tokenCollections = [];
   if (doc.canvases && doc.canvases.length > 0) {
     syncExistingCanvasTree(doc);
     return doc;

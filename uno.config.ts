@@ -545,6 +545,7 @@ export default defineConfig<Theme>({
     'i-lucide-layers',
     'i-lucide-component',
     'i-lucide-braces',
+    'i-lucide-puzzle',
     'i-lucide-chevron-left',
     'i-lucide-moon',
     'i-lucide-italic',

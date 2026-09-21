@@ -43,6 +43,9 @@ const canvasEl = ref<HTMLCanvasElement | null>(null);
 const palette = ref<OverlayPalette>({ ...FALLBACK });
 let frame = 0;
 let observer: ResizeObserver | null = null;
+let ctx2d: CanvasRenderingContext2D | null = null;
+/** ResizeObserver 给的尺寸。平移时不再读 clientWidth，避免每帧强制布局。20260921-chenweihua */
+let cssSize: ContainerSize | null = null;
 
 function readToken(style: CSSStyleDeclaration, name: string, fallback: string): string {
   return style.getPropertyValue(name).trim() || fallback;
@@ -67,13 +70,14 @@ function syncSize(): ContainerSize | null {
   const el = canvasEl.value;
   if (!el) return null;
   const dpr = window.devicePixelRatio || 1;
-  const width = el.clientWidth;
-  const height = el.clientHeight;
+  const width = cssSize?.width ?? el.clientWidth;
+  const height = cssSize?.height ?? el.clientHeight;
   const nextW = Math.round(width * dpr);
   const nextH = Math.round(height * dpr);
   if (el.width !== nextW || el.height !== nextH) {
     el.width = nextW;
     el.height = nextH;
+    ctx2d = null;
   }
   return { width, height };
 }
@@ -83,13 +87,13 @@ function paint() {
   const el = canvasEl.value;
   if (!el) return;
   const size = syncSize();
-  const ctx = el.getContext('2d');
-  if (!size || !ctx) return;
+  if (!ctx2d) ctx2d = el.getContext('2d');
+  if (!size || !ctx2d) return;
 
   const dpr = window.devicePixelRatio || 1;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, size.width, size.height);
-  props.painter(ctx, size, palette.value);
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx2d.clearRect(0, 0, size.width, size.height);
+  props.painter(ctx2d, size, palette.value);
 }
 
 /** 请求重绘。同一帧内的多次调用会被合并成一次 */
@@ -106,7 +110,13 @@ onMounted(() => {
   resolvePalette();
   paint();
   // 面板折叠也会改变画布宽度，只监听 window.resize 会漏 —— 必须用 ResizeObserver
-  observer = new ResizeObserver(() => requestDraw());
+  observer = new ResizeObserver(entries => {
+    const rect = entries[0]?.contentRect;
+    if (rect && rect.width > 0 && rect.height > 0) {
+      cssSize = { width: rect.width, height: rect.height };
+    }
+    requestDraw();
+  });
   observer.observe(el);
 });
 

@@ -29,6 +29,7 @@ import {
   useSelectionStore,
   useToolStore,
   useTransientStore,
+  useUiStore,
   useViewportStore
 } from '../../stores';
 import { SHAPE_TO_COMPONENT } from '../../stores/tool';
@@ -52,6 +53,7 @@ import {
 import { inferResizeSide } from '../../core/snap';
 import { SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
+import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
 import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
 import type { Point, Rect } from '../../types/geometry';
@@ -65,11 +67,15 @@ import {
   isOutsideParent,
   layoutOrdersAfterInsertMany
 } from '../../core/layout/reorder';
+import { instanceIdFromVirtual, isVirtualInstanceChildId } from '../../core/component/model';
 import { isAutoLayoutActive } from '../../types/layout';
 import type { AutoLayout } from '../../types/layout';
 import type { DragMember } from '../../stores/transient';
-import type { OverlayPalette } from './overlayPainter';
+import { hitCommentRoot } from '../../core/comment/pins';
+import { activeCommentId, focusComment } from '../../core/comment/focus';
+import { collabPeers, publishCursor } from '../../composables/useCollabSync';
 import {
+  drawCommentPins,
   drawGaps,
   drawGrid,
   drawGuides,
@@ -78,9 +84,10 @@ import {
   drawLayoutInsert,
   drawMarquee,
   drawPageGuides,
+  drawPeerCursors,
   drawPolyline
 } from './overlayPainter';
-import OverlayCanvas from './OverlayCanvas.vue';
+import type { OverlayPalette, PaintTarget } from './overlayPainter';
 import DomNode from './DomNode.vue';
 import CanvasBackground from './CanvasBackground.vue';
 
@@ -92,6 +99,7 @@ const selection = useSelectionStore();
 const prefs = usePrefsStore();
 const transient = useTransientStore();
 const tool = useToolStore();
+const ui = useUiStore();
 const guidesStore = useGuidesStore();
 const contextMenu = useContextMenu();
 const vectorEdit = useVectorEditStore();
@@ -105,18 +113,66 @@ const canvasSize = computed(() => ({
   height: document.doc?.height ?? 0
 }));
 
-/** 世界层变换。先平移后缩放，与 coords.ts 的推导保持一致 */
+/** 世界层变换。先平移后缩放，与 coords.ts 的推导保持一致。拖动时不走这里，直接写 DOM。 */
 const worldStyle = computed(() => {
   const view = viewport.view;
   return {
     width: `${canvasSize.value.width}px`,
     height: `${canvasSize.value.height}px`,
-    transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+    transform: worldTransform(view),
     transformOrigin: '0 0'
   };
 });
 
-const visibleNodes = computed(() => document.orderedComponents.filter(node => !node.hidden));
+const worldEl = ref<HTMLElement | null>(null);
+
+/** 与 worldStyle 同一条字符串，拖动时直接写到节点上，避免 Vue 重绘整页。20260921-chenweihua */
+function worldTransform(view: { x: number; y: number; zoom: number }): string {
+  return `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.zoom})`;
+}
+
+let panPaintRaf = 0;
+let wheelCommitTimer = 0;
+
+function paintWorldTransform() {
+  const el = worldEl.value;
+  if (!el) return;
+  el.style.transform = worldTransform(viewport.peek());
+}
+
+/** 一帧最多改一次 transform、重画一次网格。 */
+function schedulePanPaint() {
+  if (panPaintRaf) return;
+  panPaintRaf = requestAnimationFrame(() => {
+    panPaintRaf = 0;
+    paintWorldTransform();
+    overlayRef.value?.requestDraw();
+  });
+}
+
+function clearPanPaint() {
+  if (!panPaintRaf) return;
+  cancelAnimationFrame(panPaintRaf);
+  panPaintRaf = 0;
+}
+
+/** 滚轮平移没有松手事件，停一小会儿再把视图交回 Vue。 */
+function scheduleWheelCommit() {
+  viewportEl.value?.classList.add('is-panning');
+  setHoverMove(false);
+  if (wheelCommitTimer) window.clearTimeout(wheelCommitTimer);
+  wheelCommitTimer = window.setTimeout(() => {
+    wheelCommitTimer = 0;
+    if (panning) return;
+    clearPanPaint();
+    paintWorldTransform();
+    viewport.commitPreview();
+    viewportEl.value?.classList.remove('is-panning');
+    if (!spaceDown) setHoverMove(true);
+  }, 80);
+}
+
+const visibleNodes = computed(() => document.displayComponents.filter(node => !node.hidden));
 
 // ============================================================
 // 投放
@@ -124,7 +180,7 @@ const visibleNodes = computed(() => document.orderedComponents.filter(node => !n
 
 useCanvasDropTarget({
   canvas: viewportEl,
-  getView: () => viewport.view,
+  getView: () => viewport.peek(),
   onDrop: (materialKey, world) => {
     const material = getMaterial(materialKey);
     if (!material) return;
@@ -157,8 +213,16 @@ function onTransformEnd(
 }
 
 function onSelect(id: string, additive: boolean) {
-  // 点组内任一成员即选中整组（Figma 行为）。未分组的对象原样返回
-  const ids = document.expandToGroups([id]);
+  // 点画布时收起右栏输入焦点，否则 Delete 被 isTypingTarget 吞掉（表格格尤其明显）
+  // 20260919-chenweihua
+  const active = window.document.activeElement;
+  if (active instanceof HTMLElement && active.closest('.studio-panel')) {
+    active.blur();
+  }
+
+  // 点到实例展开出的虚拟子：选中实例根，不把虚拟 id 写进选区
+  const target = isVirtualInstanceChildId(id) ? instanceIdFromVirtual(id) : id;
+  const ids = document.expandToGroups([target]);
 
   // 按下**已在选中集内**的对象（未按 Shift）时，保持多选不变 ——
   // 这是批量拖动的关键：框选了好几个对象后，按下其中任意一个拖动，
@@ -483,7 +547,7 @@ function clearSnapSuppress() {
 }
 
 const snap = useSnapEngine({
-  getView: () => viewport.view,
+  getView: () => viewport.peek(),
   getPrefs: () => ({
     // Alt 按住 = 临时关吸附（文档 11 P1-T26-02），可强制移出参考线
     guideEnabled: prefs.prefs.snapToGuide && !snapSuppress,
@@ -514,7 +578,7 @@ let hitZOrder = new Map<string, number>();
 
 const measure = useMeasureHover({
   getViewportEl: () => viewportEl.value,
-  getView: () => viewport.view,
+  getView: () => viewport.peek(),
   getNodes: () =>
     document.orderedComponents
       .filter(n => !n.hidden)
@@ -706,7 +770,7 @@ function marqueeNodes(): NodeBox[] {
 
 const marquee = useMarquee({
   viewport: () => viewportEl.value,
-  getView: () => viewport.view,
+  getView: () => viewport.peek(),
   getNodes: marqueeNodes,
   hitTest,
   onCommit: (ids, additive) => {
@@ -731,8 +795,14 @@ const marqueeHits = computed(() => new Set(marquee.hits.value));
  * 顺序：网格 → 持久参考线 → 框选 → 对齐辅助线 → 间距 → 工具预览
  */
 function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palette: OverlayPalette) {
-  const target = { ctx, size, view: viewport.view, palette };
+  const target = { ctx, size, view: viewport.peek(), palette };
   drawGrid(target, prefs.prefs.gridSize, prefs.prefs.showGrid);
+
+  // 平移中吸附、框选、量测、换位都不会变。只跟手画网格、参考线、评论和光标。20260921-chenweihua
+  if (panning || viewport.isPreviewing()) {
+    paintSceneMarks(target);
+    return;
+  }
 
   // 本帧吸附命中的页面参考线 id → 把该标尺线改成橙色高亮
   const pageGuideIdSet = new Set(guidesStore.pageGuides.map(g => g.id));
@@ -783,6 +853,26 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   // 工具预览与激光轨迹压在最上层：它们是最临时的反馈，不该被参考线盖住
   if (drawing) drawPolyline(target, drawing.pts, palette.marquee, 2);
   if (laserPts.length > 1) drawLaser(target, laserPts);
+  drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
+  drawPeerCursors(target, collabPeers.value);
+}
+
+/** 平移时仍要跟着动的标记：参考线、评论钉、他人光标。 */
+function paintSceneMarks(target: PaintTarget) {
+  if (prefs.prefs.guidesVisible && guidesStore.pageGuides.length > 0) {
+    drawPageGuides(target, {
+      guides: guidesStore.pageGuides.map(g => ({
+        id: g.id,
+        axis: g.axis,
+        position: g.position,
+        selected: guidesStore.selectedIds.includes(g.id),
+        color: g.color
+      })),
+      transient: null
+    });
+  }
+  drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
+  drawPeerCursors(target, collabPeers.value);
 }
 
 // 框选区域、视图变化与网格偏好都要重画覆盖层。参考线变化由 useSnapEngine 的
@@ -796,7 +886,9 @@ watch(
     () => prefs.prefs.guidesVisible,
     () => document.version,
     () => guidesStore.transient,
-    () => guidesStore.selectedIds.length
+    () => guidesStore.selectedIds.length,
+    () => activeCommentId.value,
+    () => collabPeers.value
   ],
   () => overlayRef.value?.requestDraw()
 );
@@ -831,15 +923,41 @@ function handleWheel(event: WheelEvent) {
 
   if (event.ctrlKey || event.metaKey) {
     const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
-    viewport.zoomTo(viewport.view.zoom * factor, localX, localY);
+    viewport.zoomTo(viewport.peek().zoom * factor, localX, localY);
     return;
   }
-  viewport.panBy(-event.deltaX, -event.deltaY);
+  const current = viewport.peek();
+  viewport.preview({
+    x: current.x - event.deltaX,
+    y: current.y - event.deltaY,
+    zoom: current.zoom
+  });
+  schedulePanPaint();
+  scheduleWheelCommit();
 }
 
 /** 中键拖动画布平移。中键是设计工具惯例，与框选的左键不冲突 */
 let panning = false;
 let panStart = { x: 0, y: 0 };
+/** 悬停用的 pointermove。平移期间摘掉，避免每动一下都做命中。20260921-chenweihua */
+let hoverMoveOn = true;
+
+function setHoverMove(on: boolean) {
+  const el = viewportEl.value;
+  if (!el || hoverMoveOn === on) return;
+  hoverMoveOn = on;
+  if (on) el.addEventListener('pointermove', handleViewportMove);
+  else el.removeEventListener('pointermove', handleViewportMove);
+}
+
+function beginCanvasPan(clientX: number, clientY: number) {
+  panning = true;
+  panStart = { x: clientX, y: clientY };
+  viewportEl.value?.classList.add('is-panning');
+  setHoverMove(false);
+  window.addEventListener('pointermove', onPanMove);
+  window.addEventListener('pointerup', onPanEnd);
+}
 
 /**
  * 空格键临时平移（Figma 行为：按住空格光标变抓手，左键拖动画布）。
@@ -864,6 +982,8 @@ function handleKeyDown(event: KeyboardEvent) {
     // 阻止空格滚动页面 / 激活聚焦按钮等浏览器默认行为
     event.preventDefault();
     viewportEl.value?.classList.add('is-space-pan');
+    // 按下空格就停掉悬停命中，等松手再恢复。20260921-chenweihua
+    setHoverMove(false);
   }
 }
 
@@ -871,6 +991,7 @@ function handleKeyUp(event: KeyboardEvent) {
   if (event.code !== 'Space') return;
   spaceDown = false;
   viewportEl.value?.classList.remove('is-space-pan');
+  if (!panning) setHoverMove(true);
 }
 
 /** 窗口失焦时清空空格态与 Alt 吸附压制，避免切走再切回时被「卡住」 */
@@ -878,6 +999,7 @@ function handleWindowBlur() {
   spaceDown = false;
   clearSnapSuppress();
   viewportEl.value?.classList.remove('is-space-pan');
+  if (!panning) setHoverMove(true);
 }
 
 /**
@@ -889,11 +1011,7 @@ function onCanvasPointerDownCapture(event: PointerEvent) {
   if (event.button !== 0 || !spaceDown) return;
   event.preventDefault();
   event.stopPropagation();
-  panning = true;
-  panStart = { x: event.clientX, y: event.clientY };
-  viewportEl.value?.classList.add('is-panning');
-  window.addEventListener('pointermove', onPanMove);
-  window.addEventListener('pointerup', onPanEnd);
+  beginCanvasPan(event.clientX, event.clientY);
 }
 
 /**
@@ -916,7 +1034,7 @@ function eventWorld(event: PointerEvent): Point {
   const el = viewportEl.value;
   if (!el) return { x: 0, y: 0 };
   const rect = el.getBoundingClientRect();
-  return clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+  return clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.peek());
 }
 
 /** 从顶层找命中：非隐藏、非锁定。橡皮点击删除用它（空间索引） */
@@ -1103,6 +1221,18 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
   } else if (draft.kind === 'connector') {
     node.from = { x: Math.round(first.x - rect.left), y: Math.round(first.y - rect.top) };
     node.to = { x: Math.round(last.x - rect.left), y: Math.round(last.y - rect.top) };
+    const nodes = document.currentPage?.components ?? [];
+    const hitFrom = pickAttachTarget(nodes, first);
+    const hitTo = pickAttachTarget(nodes, last);
+    if (hitFrom && hitFrom.id !== hitTo?.id) {
+      node.from = { ...node.from, id: hitFrom.id, port: nearestPort(hitFrom, last) };
+    }
+    if (hitTo && hitTo.id !== hitFrom?.id) {
+      node.to = { ...node.to, id: hitTo.id, port: nearestPort(hitTo, first) };
+    }
+    if (node.from?.id || node.to?.id) {
+      layoutConnector(node, new Map(nodes.map(item => [item.id, item])));
+    }
   }
   document.addComponent(node);
   selection.select(node.id);
@@ -1114,6 +1244,13 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
  * drawing / laserPts 已在上方提前声明。
  */
 function handleViewportMove(event: PointerEvent) {
+  // 平移时不要量布局，也不要发光标。getBoundingClientRect 会把整页节点强制重排。20260921-chenweihua
+  if (panning || spaceDown || viewport.isPreviewing()) return;
+  const el = viewportEl.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+  publishCursor(world.x, world.y);
   // 空格平移期间不收集激光轨迹（Figma：平移与绘制互斥）
   if (spaceDown) return;
   if (tool.tool !== 'laser') return;
@@ -1121,9 +1258,6 @@ function handleViewportMove(event: PointerEvent) {
   // buttons 的低位表示左键；不用位运算以过 no-bitwise
   const leftPressed = event.buttons % 2 === 1;
   if (!leftPressed) return;
-  const el = viewportEl.value;
-  if (!el) return;
-  const rect = el.getBoundingClientRect();
   laserPts.push({ x: event.clientX - rect.left, y: event.clientY - rect.top });
   if (laserPts.length > 60) laserPts.shift();
   overlayRef.value?.requestDraw();
@@ -1141,17 +1275,24 @@ function onPointerDown(event: PointerEvent) {
   // 中键一贯是平移；左键在手型工具下也平移（miro 的手型 = 左键拖画布）
   if (event.button === 1 || (event.button === 0 && tool.tool === 'hand')) {
     event.preventDefault();
-    panning = true;
-    panStart = { x: event.clientX, y: event.clientY };
-    viewportEl.value?.classList.add('is-panning');
-    window.addEventListener('pointermove', onPanMove);
-    window.addEventListener('pointerup', onPanEnd);
+    beginCanvasPan(event.clientX, event.clientY);
     return;
   }
   if (event.button !== 0) return;
 
   downOnEmpty = isBackground(event.target);
   downWorld = eventWorld(event);
+
+  if (tool.tool === 'select') {
+    const hit = hitCommentRoot(document.currentPage?.comments ?? [], downWorld.x, downWorld.y, viewport.view.zoom);
+    if (hit) {
+      downOnEmpty = false;
+      focusComment(hit.id);
+      ui.setLeftTab('comments');
+      event.preventDefault();
+      return;
+    }
+  }
 
   // 钢笔：空白点击起笔或追加锚点（不占用白板画笔工具 P）
   if (vectorEdit.penArmed && downOnEmpty && tool.tool === 'select') {
@@ -1267,6 +1408,15 @@ function onPointerUp(event: PointerEvent) {
   // Shift 时保留选中（用户正在加选）；否则创建类工具在此放置节点，
   // 非创建类工具维持原行为（清空选中）。
   if (!marquee.rect.value && !event.shiftKey) {
+    if (tool.tool === 'comment') {
+      const id = document.addCommentPin(downWorld.x, downWorld.y);
+      if (id) {
+        focusComment(id);
+        ui.setLeftTab('comments');
+      }
+      tool.setTool('select');
+      return;
+    }
     const created = placeFromTool(downWorld);
     if (created) {
       tool.setTool('select');
@@ -1278,13 +1428,27 @@ function onPointerUp(event: PointerEvent) {
 
 function onPanMove(event: PointerEvent) {
   if (!panning) return;
-  viewport.panBy(event.clientX - panStart.x, event.clientY - panStart.y);
+  const current = viewport.peek();
+  viewport.preview({
+    x: current.x + (event.clientX - panStart.x),
+    y: current.y + (event.clientY - panStart.y),
+    zoom: current.zoom
+  });
   panStart = { x: event.clientX, y: event.clientY };
+  schedulePanPaint();
 }
 
 function onPanEnd() {
   panning = false;
+  if (wheelCommitTimer) {
+    window.clearTimeout(wheelCommitTimer);
+    wheelCommitTimer = 0;
+  }
+  clearPanPaint();
+  paintWorldTransform();
+  viewport.commitPreview();
   viewportEl.value?.classList.remove('is-panning');
+  if (!spaceDown) setHoverMove(true);
   window.removeEventListener('pointermove', onPanMove);
   window.removeEventListener('pointerup', onPanEnd);
 }
@@ -1322,6 +1486,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearPanPaint();
+  if (wheelCommitTimer) window.clearTimeout(wheelCommitTimer);
+  wheelCommitTimer = 0;
   viewportEl.value?.removeEventListener('wheel', handleWheel);
   viewportEl.value?.removeEventListener('pointerdown', onCanvasPointerDownCapture, true);
   viewportEl.value?.removeEventListener('pointermove', handleViewportMove);
@@ -1347,7 +1514,7 @@ onBeforeUnmount(() => {
     @pointerup="onPointerUp"
     @contextmenu="onContextMenu"
   >
-    <div class="studio-world" :style="worldStyle">
+    <div ref="worldEl" class="studio-world" :style="worldStyle">
       <!-- 背景层必须排在节点之前：它属于画布内容，要随缩放平移与节点严格同步 -->
       <CanvasBackground
         :background="document.effectiveBackground"

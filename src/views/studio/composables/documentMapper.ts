@@ -14,6 +14,7 @@
 
 import { MAX_CONTENT_CHARS } from '../core/constants';
 import { createCanvas, ensureDocumentCanvasTree } from '../core/canvas';
+import { parseLibrary } from '../core/component/library';
 import { normalizeGuides } from '../core/guides';
 import type {
   StudioCanvasRecord,
@@ -233,6 +234,8 @@ export function toDocument(
       sortOrder: record.sortOrder
     }));
 
+  const library = parseLibrary(project.libraryJson);
+
   const doc: StudioDocument = {
     id: project.id,
     // 后端项目模型没有业务编号字段（文档 08 §7.4 契约缺口），先留空，别在组件层猜
@@ -248,6 +251,9 @@ export function toDocument(
     background: { type: 'none' },
     canvases,
     folders,
+    componentDefs: library.defs,
+    componentSets: library.sets,
+    tokenCollections: library.tokens,
     currentCanvasId: firstActive?.id ?? '',
     pages,
     currentPageId: pages[0]?.id ?? '',
