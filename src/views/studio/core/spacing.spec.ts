@@ -351,6 +351,38 @@ describe('core/spacing detectSpacing', () => {
     expect(marks.every(mark => mark.to - mark.from === 166)).toBe(true);
   });
 
+  it('对角相邻且夹缝为空时，水平间距也进同距', () => {
+    // 上右矩形与左便签错开一行，水平空档 79；下中/右边便签与之同宽
+    const index = buildSpacingIndex([
+      box('left', [0, 100, 80, 80]),
+      box('top', [159, 0, 200, 80]),
+      box('mid', [159, 159, 80, 80]),
+      box('right', [318, 159, 80, 80])
+    ]);
+    const marks = listEqualGaps(index).filter(mark => mark.equal === 79);
+    expect(marks.some(mark => mark.axis === 'x' && mark.from === 80 && mark.to === 159)).toBe(true);
+    expect(marks.filter(mark => mark.axis === 'x').length).toBeGreaterThanOrEqual(3);
+    expect(marks.some(mark => mark.axis === 'y' && mark.from === 80 && mark.to === 159)).toBe(true);
+  });
+
+  it('同行已有同距时，齐边的对角不再重复画一条', () => {
+    // 左列上下齐边；上张与右边同行 398。下张对角到同一右边对象不再第二遍
+    const index = buildSpacingIndex([
+      box('midL', [0, 0, 100, 80]),
+      box('lowL', [0, 199, 100, 80]),
+      box('right', [498, 0, 80, 80]),
+      box('p1', [0, 400, 40, 40]),
+      box('p2', [438, 400, 40, 40])
+    ]);
+    const marks = listEqualGaps(index).filter(mark => mark.axis === 'x' && mark.equal === 398);
+    expect(marks).toHaveLength(2);
+    expect(marks.every(mark => mark.from === 100 || mark.from === 40)).toBe(true);
+    expect(marks.some(mark => mark.from === 100 && mark.to === 498)).toBe(true);
+    expect(marks.some(mark => mark.from === 100 && mark.to === 498 && mark.band != null && mark.band >= 199)).toBe(
+      false
+    );
+  });
+
   it('横竖间距相同就用同一个颜色', () => {
     const index = buildSpacingIndex([
       box('y1', [0, 0, 80, 80]),
@@ -358,10 +390,10 @@ describe('core/spacing detectSpacing', () => {
       box('brown', [492, 0, 160, 40]),
       box('white', [246, 246, 120, 40])
     ]);
-    // 两条水平缝和一条垂直缝都是 166，选中时三条一起上色
+    // 两条水平缝和垂直缝都是 166；对角贴邻也会带上同宽垂直缝
     const marks = listEqualGaps(index).filter(mark => mark.equal === 166);
     expect(marks.filter(mark => mark.axis === 'x')).toHaveLength(2);
-    expect(marks.filter(mark => mark.axis === 'y')).toHaveLength(1);
+    expect(marks.filter(mark => mark.axis === 'y').length).toBeGreaterThanOrEqual(1);
 
     const dragging = buildSpacingIndex([
       box('y1', [0, 0, 80, 80]),

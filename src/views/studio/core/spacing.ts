@@ -5,12 +5,12 @@
  * 依赖：types/geometry.ts、types/schema.ts（NodeBox）、core/constants.ts
  * 被依赖：core/snap.ts、composables/useSnapEngine.ts
  * 约束：
- *   1. 每条缝只量同一行左右最近、同一列上下最近。边贴齐也算同一行/列。隔着别人的不穿过去量。
+ *   1. 每条缝量相邻：同一行/列（含边贴齐），或对角且夹缝里没有别的对象。隔着别人的不穿过去量。
  *   2. 同宽按取整后的缝宽计，横竖放在一起：出现至少两次就上同一个颜色，不限位置、不限方向。
  *      起手分桶，帧内不再两两扫描。隔着别人的缝仍然不穿过去量。
  *   3. 拖动时，活动缝靠近某个同宽（阈值内）就贴到那个整数缝宽。参考线已经吸住的轴不再改。
  *   4. 连线、画笔不进这个索引（调用方过滤）。
- * 20260921-chenweihua
+ * 20260922-chenweihua
  */
 
 import type { Axis, GapMark, Rect } from '../types/geometry';
@@ -64,7 +64,74 @@ function overlapOf(a: NodeBox, b: NodeBox, axis: Axis): { start: number; size: n
 }
 
 /**
- * 构造索引：排序一次，同行/同列的相邻缝按缝宽分桶一次。
+ * 量缝用的交叉带宽。同行/同列用重叠段；对角则夹缝整段用来判遮挡，绘制落在中线细色块。
+ * 20260922-chenweihua
+ */
+function crossBand(
+  a: NodeBox,
+  b: NodeBox,
+  axis: Axis
+): { paint: { start: number; size: number }; clear: { start: number; size: number } } | null {
+  const overlap = overlapOf(a, b, axis);
+  if (overlap) return { paint: overlap, clear: overlap };
+  const a0 = axis === 'x' ? a.top : a.left;
+  const a1 = axis === 'x' ? a.top + a.height : a.left + a.width;
+  const b0 = axis === 'x' ? b.top : b.left;
+  const b1 = axis === 'x' ? b.top + b.height : b.left + b.width;
+  if (a1 < b0) {
+    const clear = { start: a1, size: b0 - a1 };
+    return { paint: { start: a1 + clear.size / 2, size: 0 }, clear };
+  }
+  if (b1 < a0) {
+    const clear = { start: b1, size: a0 - b1 };
+    return { paint: { start: b1 + clear.size / 2, size: 0 }, clear };
+  }
+  return null;
+}
+
+/** 夹缝矩形里有没有别的盒子。先扫轴向上夹在中间的，再扫身子伸进夹缝的。 */
+function corridorClear(
+  sorted: NodeBox[],
+  fromIndex: number,
+  toIndex: number,
+  axis: Axis,
+  from: number,
+  to: number,
+  band: { start: number; size: number }
+): boolean {
+  const cross0 = band.size > 0 ? band.start : band.start - 0.5;
+  const cross1 = band.size > 0 ? band.start + band.size : band.start + 0.5;
+  const hits = (box: NodeBox): boolean => {
+    const span = spanOf(box, axis);
+    if (!(span.start < to && span.end > from)) return false;
+    const c0 = axis === 'x' ? box.top : box.left;
+    const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
+    return c0 < cross1 && c1 > cross0;
+  };
+  for (let k = fromIndex + 1; k < toIndex; k += 1) {
+    if (hits(sorted[k])) return false;
+  }
+  for (let k = 0; k < fromIndex; k += 1) {
+    if (hits(sorted[k])) return false;
+  }
+  return true;
+}
+
+/**
+ * 对角缝是否与已有同行/同列缝重复。
+ * 左侧齐边的对象已经与同一个右侧对象同行时，只保留同行那条。
+ * 20260922-chenweihua
+ */
+function cornerRedundant(sorted: NodeBox[], left: NodeBox, right: NodeBox, axis: Axis, from: number): boolean {
+  for (const box of sorted) {
+    if (box.id === left.id || box.id === right.id) continue;
+    if (Math.abs(spanOf(box, axis).end - from) <= 0.5 && overlapOf(box, right, axis)) return true;
+  }
+  return false;
+}
+
+/**
+ * 构造索引：排序一次，相邻缝（含对角且夹缝为空）按缝宽分桶一次。
  * 拖拽不增删对象，这份快照整个手势都有效。
  */
 export function buildSpacingIndex(nodes: NodeBox[]): SpacingIndex {
@@ -114,14 +181,14 @@ export function listEqualGaps(index: SpacingIndex): GapMark[] {
   return index.equalX.concat(index.equalY);
 }
 
-/** 每个对象只记下同一行/列上紧挨着的下一张，不跨对象配对 */
+/** 记下轴向上每一对夹缝为空的相邻缝。同行/同列与对角都算，隔着别人的不要。 */
 function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
   for (let i = 0; i < sorted.length; i += 1) {
     const left = sorted[i];
     const leftEnd = spanOf(left, axis).end;
     for (let j = i + 1; j < sorted.length; j += 1) {
       const right = sorted[j];
-      const band = overlapOf(left, right, axis);
+      const band = crossBand(left, right, axis);
       if (!band) continue;
       const rightStart = spanOf(right, axis).start;
       // 伸到当前对象外面的重叠才挡住外侧的缝；完全盖在里面的跳过，继续找外面那张
@@ -132,8 +199,12 @@ function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPa
       // 同组相邻不记缝，也不跨过去量外面那张
       if (left.groupId && left.groupId === right.groupId) break;
       const gap = rightStart - leftEnd;
-      if (gap >= GAP_MIN_DISPLAY) pushPair(byGap, axis, leftEnd, rightStart, gap, band);
-      break;
+      if (gap < GAP_MIN_DISPLAY) continue;
+      // 对角空档比要量的缝还宽，只是远处错开，不算贴邻
+      if (band.paint.size === 0 && band.clear.size > gap) continue;
+      if (band.paint.size === 0 && cornerRedundant(sorted, left, right, axis, leftEnd)) continue;
+      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, band.clear)) continue;
+      pushPair(byGap, axis, leftEnd, rightStart, gap, band.paint);
     }
   }
 }
