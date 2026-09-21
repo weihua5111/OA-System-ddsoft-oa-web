@@ -118,14 +118,41 @@ function corridorClear(
 }
 
 /**
- * 对角缝是否与已有同行/同列缝重复。
- * 左侧齐边的对象已经与同一个右侧对象同行时，只保留同行那条。
+ * 对角缝是否与已有同行缝重复。
+ * 齐边对象必须真能量到同一个右侧（夹缝通畅），不能只因纵坐标碰到就判重复。
  * 20260922-chenweihua
  */
+function sameBandReachable(sorted: NodeBox[], left: NodeBox, right: NodeBox, axis: Axis): boolean {
+  const overlap = overlapOf(left, right, axis);
+  if (!overlap) return false;
+  const from = spanOf(left, axis).end;
+  const to = spanOf(right, axis).start;
+  if (to - from < GAP_MIN_DISPLAY) return false;
+  let leftIndex = -1;
+  let rightIndex = -1;
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (sorted[i].id === left.id) leftIndex = i;
+    if (sorted[i].id === right.id) rightIndex = i;
+  }
+  if (leftIndex < 0 || rightIndex <= leftIndex) return false;
+  return corridorClear(sorted, leftIndex, rightIndex, axis, from, to, overlap);
+}
+
 function cornerRedundant(sorted: NodeBox[], left: NodeBox, right: NodeBox, axis: Axis, from: number): boolean {
   for (const box of sorted) {
     if (box.id === left.id || box.id === right.id) continue;
-    if (Math.abs(spanOf(box, axis).end - from) <= 0.5 && overlapOf(box, right, axis)) return true;
+    if (Math.abs(spanOf(box, axis).end - from) > 0.5) continue;
+    if (sameBandReachable(sorted, box, right, axis)) return true;
+  }
+  return false;
+}
+
+/** 同行是否已经记过同一条 from-to，对角不要再画悬空的一条。 */
+function hasGapSpan(byGap: Map<number, StaticPair[]>, from: number, to: number): boolean {
+  for (const pairs of byGap.values()) {
+    for (const pair of pairs) {
+      if (Math.abs(pair.from - from) <= 0.5 && Math.abs(pair.to - to) <= 0.5) return true;
+    }
   }
   return false;
 }
@@ -181,28 +208,51 @@ export function listEqualGaps(index: SpacingIndex): GapMark[] {
   return index.equalX.concat(index.equalY);
 }
 
-/** 记下轴向上每一对夹缝为空的相邻缝。同行/同列与对角都算，隔着别人的不要。 */
+/** 先收同行/同列，再收对角；对角若与已有 from-to 相同或齐边已能量通则跳过。 */
 function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+  collectBandPairs(sorted, axis, byGap);
+  collectCornerPairs(sorted, axis, byGap);
+}
+
+function collectBandPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
   for (let i = 0; i < sorted.length; i += 1) {
     const left = sorted[i];
     const leftEnd = spanOf(left, axis).end;
     for (let j = i + 1; j < sorted.length; j += 1) {
       const right = sorted[j];
-      const band = crossBand(left, right, axis);
-      if (!band) continue;
+      const overlap = overlapOf(left, right, axis);
+      if (!overlap) continue;
       const rightStart = spanOf(right, axis).start;
-      // 伸到当前对象外面的重叠才挡住外侧的缝；完全盖在里面的跳过，继续找外面那张
       if (rightStart < leftEnd) {
         if (spanOf(right, axis).end > leftEnd) break;
         continue;
       }
-      // 同组相邻不记缝，也不跨过去量外面那张
       if (left.groupId && left.groupId === right.groupId) break;
       const gap = rightStart - leftEnd;
       if (gap < GAP_MIN_DISPLAY) continue;
-      // 对角空档比要量的缝还宽，只是远处错开，不算贴邻
-      if (band.paint.size === 0 && band.clear.size > gap) continue;
-      if (band.paint.size === 0 && cornerRedundant(sorted, left, right, axis, leftEnd)) continue;
+      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, overlap)) continue;
+      pushPair(byGap, axis, leftEnd, rightStart, gap, overlap);
+    }
+  }
+}
+
+function collectCornerPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+  for (let i = 0; i < sorted.length; i += 1) {
+    const left = sorted[i];
+    const leftEnd = spanOf(left, axis).end;
+    for (let j = i + 1; j < sorted.length; j += 1) {
+      const right = sorted[j];
+      if (overlapOf(left, right, axis)) continue;
+      const band = crossBand(left, right, axis);
+      if (!band || band.paint.size !== 0) continue;
+      const rightStart = spanOf(right, axis).start;
+      if (rightStart < leftEnd) continue;
+      if (left.groupId && left.groupId === right.groupId) continue;
+      const gap = rightStart - leftEnd;
+      if (gap < GAP_MIN_DISPLAY) continue;
+      if (band.clear.size > gap) continue;
+      if (hasGapSpan(byGap, leftEnd, rightStart)) continue;
+      if (cornerRedundant(sorted, left, right, axis, leftEnd)) continue;
       if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, band.clear)) continue;
       pushPair(byGap, axis, leftEnd, rightStart, gap, band.paint);
     }

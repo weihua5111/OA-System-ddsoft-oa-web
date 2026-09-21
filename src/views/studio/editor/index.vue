@@ -61,6 +61,7 @@ import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
+import { buildSpacingIndex, detectSpacing } from '../core/spacing';
 import {
   PASTE_OFFSET,
   offsetNodes,
@@ -74,9 +75,13 @@ import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import type { Rect } from '../types/geometry';
+import type { NodeBox } from '../types/schema';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioEditor' });
+
+/** 键盘微移间距池也跳过笔画外框，与画布拖动一致 */
+const NUDGE_SPACING_SKIP = new Set(['connector', 'pen', 'line']);
 
 const route = useRoute();
 const router = useRouter();
@@ -91,6 +96,7 @@ const guidesStore = useGuidesStore();
 const vectorEdit = useVectorEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
+const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
 
@@ -346,10 +352,10 @@ function onBoolean(op: 'union' | 'subtract' | 'intersect' | 'exclude') {
 }
 
 /**
- * 方向键微移选中组件；靠近参考线/对象时吸附（与拖拽同决议）。
+ * 方向键微移选中组件；靠近参考线/对象/同距时吸附（与拖拽同决议）。
  * Shift = 大步；Alt = 强制不吸附（精确移出）。
  * 表驱动严格匹配放不下可选修饰，故 dispatch:false，在 beforeMatch 里走本函数。
- * 20260918-chenweihua
+ * 20260922-chenweihua
  */
 function handleNudgeKey(event: KeyboardEvent): boolean {
   const dir = arrowDirection(event.code);
@@ -366,9 +372,21 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
   if (!bounds) return true;
 
   const own = new Set(nodes.map(n => n.id));
-  const pool = document.orderedComponents
-    .filter(n => !n.hidden && !own.has(n.id))
-    .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height }));
+  const pool: NodeBox[] = [];
+  const spacingPool: NodeBox[] = [];
+  for (const n of document.orderedComponents) {
+    if (n.hidden || own.has(n.id)) continue;
+    const box: NodeBox = {
+      id: n.id,
+      left: n.left,
+      top: n.top,
+      width: n.width,
+      height: n.height,
+      groupId: n.groupId
+    };
+    pool.push(box);
+    if (!NUDGE_SPACING_SKIP.has(n.type)) spacingPool.push(box);
+  }
   const pageGuides = prefs.prefs.guidesVisible && prefs.prefs.snapToGuide ? [...guidesStore.pageGuides] : [];
   const guideIndex = pageGuides.length ? guidesToAlignCandidates(pageGuides) : [];
   const elementIndex = buildAlignIndex({
@@ -379,13 +397,17 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
   });
 
   const snapEnabled = prefs.prefs.snapToGuide && !event.altKey;
+  const gridEnabled = prefs.prefs.snapToGrid && !event.altKey;
+  const spacingIndex = gridEnabled ? null : buildSpacingIndex(spacingPool);
   const result = resolveNudgeSnap({
     bounds,
     delta,
     alignIndex: [...guideIndex, ...elementIndex],
+    spacingIndex,
+    spacingGroupId: sharedNudgeGroup(nodes),
     view: viewport.view,
     snapEnabled,
-    gridEnabled: prefs.prefs.snapToGrid && !event.altKey,
+    gridEnabled,
     gridSize: prefs.prefs.gridSize
   });
 
@@ -409,7 +431,37 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
     });
   }
   document.commitGeometries(entries);
+  // 用本次写入的几何算缝，不读 store（避免浅响应时序差导致仍按旧盒子出同距）。
+  // paint 进 nudgeSession，version watch 洗 selectionGaps 也不影响绘制。20260922-chenweihua
+  const committedBox = unionRect(
+    entries.map(entry => ({
+      left: entry.geometry.left,
+      top: entry.geometry.top,
+      width: entry.geometry.width,
+      height: entry.geometry.height
+    }))
+  );
+  const gaps =
+    spacingIndex && committedBox
+      ? detectSpacing({
+          index: spacingIndex,
+          box: committedBox,
+          groupId: sharedNudgeGroup(nodes)
+        })
+      : [];
+  canvasDomRef.value?.paintNudgeMarks(result.lines, gaps);
   return true;
+}
+
+/** 成员同属一个编组才记下，与拖动间距一致 */
+function sharedNudgeGroup(nodes: { groupId?: string | null }[]): string | null {
+  let found: string | null | undefined;
+  for (const node of nodes) {
+    const next = node.groupId || null;
+    if (found === undefined) found = next;
+    else if (found !== next) return null;
+  }
+  return found ?? null;
 }
 
 // ============================================================
@@ -849,7 +901,7 @@ function backToHome() {
             <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
           </p>
           <RulerArea>
-            <StudioCanvasDom />
+            <StudioCanvasDom ref="canvasDomRef" />
           </RulerArea>
           <Minimap />
           <CollabPresence />

@@ -57,7 +57,7 @@ import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
 import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
-import type { GapMark, Point, Rect } from '../../types/geometry';
+import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
 import VectorOverlay from '../../components/VectorOverlay.vue';
 import { useVectorEditStore } from '../../stores/vectorEdit';
@@ -76,6 +76,7 @@ import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
 import { collabPeers, publishCursor } from '../../composables/useCollabSync';
 import {
+  clearStaticGapCache,
   drawCommentPins,
   drawGaps,
   drawGrid,
@@ -575,6 +576,12 @@ let snapPalette: OverlayPalette | null = null;
 let lastPageGuideHits = '';
 /** 拖/缩会话进行中只画这一帧的吸附缝；松开后改画选中对象的同距。20260921-chenweihua */
 let snapSession = false;
+/**
+ * 键盘微移会话：标记单独存放，不被 version→refreshSelectionGaps 洗成选中同距。
+ * 与 snapSession 同级；换选区或起手拖/缩时结束。20260922-chenweihua
+ */
+let nudgeSession = false;
+let nudgeGaps: GapMark[] = [];
 /** 选中时的同距标记。普通数组，不进响应式，避免每次重算都触发组件更新。 */
 let selectionGaps: GapMark[] = [];
 /** 间距层上次绘制时的视图。平移中用它算位移，避免每帧重画标签。20260922-chenweihua */
@@ -650,7 +657,8 @@ function drawSnapLayer() {
   snapCtx.clearRect(0, 0, size.width, size.height);
   const target = { ctx: snapCtx, size, view, palette: readSnapPalette(canvas) };
   drawGuides(target, snap.frame.lines);
-  drawGaps(target, snapSession ? snap.frame.gaps : selectionGaps);
+  const gaps = snapSession ? snap.frame.gaps : nudgeSession ? nudgeGaps : selectionGaps;
+  drawGaps(target, gaps);
 }
 
 watch(
@@ -722,15 +730,47 @@ function spacingPool(own: Set<string>): NodeBox[] {
 function refreshSelectionGaps() {
   if (snapSession || prefs.prefs.snapToGrid || selection.selectedIds.length === 0) {
     selectionGaps = [];
+    if (!snapSession && !nudgeSession) snap.frame.lines = [];
+    clearStaticGapCache();
     return;
   }
+  // 微移会话中只更新选中同距缓存，不动对齐线；松开选区后再画这份。20260922-chenweihua
+  if (!nudgeSession) snap.frame.lines = [];
   selectionGaps = listEqualGaps(buildSpacingIndex(spacingPool(new Set())));
+  if (!nudgeSession) clearStaticGapCache();
 }
+
+/** 结束键盘微移标记会话，回到选中同距。20260922-chenweihua */
+function endNudgeSession() {
+  if (!nudgeSession) return;
+  nudgeSession = false;
+  nudgeGaps = [];
+  snap.frame.lines = [];
+  clearStaticGapCache();
+}
+
+/**
+ * 键盘微移后的对齐线与间距。写入微移槽，不进 selectionGaps，避免被 version watch 洗掉。
+ * 20260922-chenweihua
+ */
+function paintNudgeMarks(lines: GuideLine[], gaps: GapMark[]) {
+  if (snapSession) return;
+  nudgeSession = true;
+  snap.frame.lines = lines;
+  nudgeGaps = gaps;
+  clearStaticGapCache();
+  requestSnapDraw();
+}
+
+defineExpose({ paintNudgeMarks });
 
 watch(
   () => [selection.selectedIds.join('\n'), document.version, prefs.prefs.snapToGrid] as const,
-  () => {
+  (now, prev) => {
     if (snapSession) return;
+    const selChanged = !prev || now[0] !== prev[0];
+    const gridChanged = !prev || now[2] !== prev[2];
+    if (selChanged || gridChanged) endNudgeSession();
     refreshSelectionGaps();
     requestSnapDraw();
   },
@@ -751,6 +791,7 @@ watch(
 /** 多选拖拽：用 transient 里的成员起始快照建会话 */
 function beginDragSession() {
   snapSession = true;
+  endNudgeSession();
   selectionGaps = [];
   const ids = transient.members.map(member => member.id);
   const own = new Set(ids);
@@ -784,6 +825,7 @@ function beginDragSession() {
 /** 单选缩放：只有这一个对象在动；盒子用起手整数化后的值 */
 function beginResizeSession(node: ComponentSchema, box: Rect) {
   snapSession = true;
+  endNudgeSession();
   selectionGaps = [];
   snap.begin({
     ids: [node.id],

@@ -352,7 +352,7 @@ describe('core/spacing detectSpacing', () => {
   });
 
   it('对角相邻且夹缝为空时，水平间距也进同距', () => {
-    // 上右矩形与左便签错开一行，水平空档 79；下中/右边便签与之同宽
+    // 上右矩形与左便签错开一行，水平空档 79；与中间齐左边的同行缝共用 from-to，只画一条
     const index = buildSpacingIndex([
       box('left', [0, 100, 80, 80]),
       box('top', [159, 0, 200, 80]),
@@ -361,7 +361,8 @@ describe('core/spacing detectSpacing', () => {
     ]);
     const marks = listEqualGaps(index).filter(mark => mark.equal === 79);
     expect(marks.some(mark => mark.axis === 'x' && mark.from === 80 && mark.to === 159)).toBe(true);
-    expect(marks.filter(mark => mark.axis === 'x').length).toBeGreaterThanOrEqual(3);
+    expect(marks.filter(mark => mark.axis === 'x' && mark.from === 80 && mark.to === 159)).toHaveLength(1);
+    expect(marks.filter(mark => mark.axis === 'x').length).toBeGreaterThanOrEqual(2);
     expect(marks.some(mark => mark.axis === 'y' && mark.from === 80 && mark.to === 159)).toBe(true);
   });
 
@@ -381,6 +382,34 @@ describe('core/spacing detectSpacing', () => {
     expect(marks.some(mark => mark.from === 100 && mark.to === 498 && mark.band != null && mark.band >= 199)).toBe(
       false
     );
+  });
+
+  it('齐边对象被挡住时，上面错开的 170 仍进同距', () => {
+    // 上排白块与粉色错开一行 170；中排左块齐边但被中间挡住，不能误杀上排对角缝
+    const index = buildSpacingIndex([
+      box('whiteTop', [250, 0, 80, 60]),
+      box('pink', [500, 100, 200, 80]),
+      box('midL', [0, 100, 330, 80]),
+      box('center', [400, 100, 80, 80]),
+      box('a', [0, 300, 40, 40]),
+      box('b', [210, 300, 40, 40])
+    ]);
+    const marks = listEqualGaps(index).filter(mark => mark.equal === 170);
+    expect(marks.some(mark => mark.axis === 'x' && mark.from === 330 && mark.to === 500)).toBe(true);
+  });
+
+  it('同行已有 from-to 时，对角不再画悬空的同距', () => {
+    const index = buildSpacingIndex([
+      box('midL', [0, 100, 100, 80]),
+      box('midR', [270, 100, 100, 80]),
+      box('topL', [0, 0, 100, 40]),
+      box('botL', [0, 250, 100, 40]),
+      box('a', [0, 400, 40, 40]),
+      box('b', [210, 400, 40, 40])
+    ]);
+    // 中间同行 170；上下齐边对角到 midR 不再各画一条悬空 170
+    const marks = listEqualGaps(index).filter(mark => mark.axis === 'x' && mark.equal === 170);
+    expect(marks.filter(mark => mark.from === 100 && mark.to === 270)).toHaveLength(1);
   });
 
   it('横竖间距相同就用同一个颜色', () => {

@@ -4,9 +4,15 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { NodeBox } from '../types/schema';
 import { createGuide, guidesToAlignCandidates } from './guides';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from './nudge';
+import { buildSpacingIndex } from './spacing';
 import { inferResizeSide, resolveResizeSnap } from './snap';
+
+function box(id: string, area: [number, number, number, number]): NodeBox {
+  return { id, left: area[0], top: area[1], width: area[2], height: area[3] };
+}
 
 describe('core/nudge', () => {
   it('nudgeDelta：普通 1px，Shift 10px', () => {
@@ -48,6 +54,30 @@ describe('core/nudge', () => {
     });
     expect(result.dx).toBe(1);
     expect(result.lines).toEqual([]);
+    expect(result.gaps).toEqual([]);
+  });
+
+  it('微移时画出活动缝与同距色，同距不拽回步进', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 40]),
+      box('b', [200, 0, 100, 40]),
+      box('c', [0, 200, 40, 40]),
+      box('d', [140, 200, 40, 40])
+    ]);
+    // 左边缝 98：同距会想吸 +2，微移不能吸，否则方向键原地踏步
+    const result = resolveNudgeSnap({
+      bounds: { left: 398, top: 0, width: 100, height: 40 },
+      delta: { dx: 1, dy: 0 },
+      alignIndex: [],
+      spacingIndex: index,
+      view: { x: 0, y: 0, zoom: 1 },
+      snapEnabled: true,
+      gridEnabled: false,
+      gridSize: 8
+    });
+    expect(result.dx).toBe(1);
+    expect(result.gaps.some(mark => mark.related && mark.axis === 'x')).toBe(true);
+    expect(result.gaps.some(mark => mark.equal === 100)).toBe(true);
   });
 });
 

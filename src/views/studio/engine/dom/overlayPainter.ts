@@ -214,6 +214,17 @@ let cachedWidth = 0;
 let cachedHeight = 0;
 let cachedDpr = 0;
 
+/** 微移/选区重算后丢掉离屏同距，避免旧色带贴在新几何上。20260922-chenweihua */
+export function clearStaticGapCache(): void {
+  cachedStatic = [];
+  cachedViewX = Number.NaN;
+  cachedViewY = Number.NaN;
+  cachedZoom = Number.NaN;
+  cachedWidth = 0;
+  cachedHeight = 0;
+  cachedDpr = 0;
+}
+
 export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
   if (gaps.length === 0) return;
   const { ctx, view, size } = target;
@@ -287,9 +298,10 @@ function paintStaticGaps(
   dpr: number
 ): void {
   const { ctx, view, size } = target;
-  const reusable = staticCache && sameStaticGaps(cachedStatic, staticScratch) && staticViewSame(view, size, dpr);
-  if (reusable) {
-    ctx.drawImage(staticCache, 0, 0, staticCache.width / dpr, staticCache.height / dpr);
+  const cache = staticCache;
+  const reusable = cache && sameStaticGaps(cachedStatic, staticScratch) && staticViewSame(view, size, dpr);
+  if (reusable && cache) {
+    ctx.drawImage(cache, 0, 0, cache.width / dpr, cache.height / dpr);
     return;
   }
 
