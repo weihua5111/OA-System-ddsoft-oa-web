@@ -19,7 +19,7 @@ import type { ViewState } from '../types/schema';
 import { findBestAlign, solveEdge } from './align';
 import type { buildAlignIndex } from './align';
 import { SNAP_THRESHOLD_SCREEN } from './constants';
-import { detectSpacing } from './spacing';
+import { resolveMoveSpacing } from './spacing';
 import type { SpacingIndex } from './spacing';
 
 /** 参考线候选集的类型直接由构造函数派生，避免手写一份与实现不同步 */
@@ -38,6 +38,8 @@ export interface SnapOptions {
   guideEnabled: boolean;
   /** 是否启用网格吸附（偏好）。开启后参考线整体让位 */
   gridEnabled: boolean;
+  /** 活动对象所属编组。同组邻居不标间距。20260921-chenweihua */
+  spacingGroupId?: string | null;
   /** 网格间距（世界坐标） */
   gridSize: number;
 }
@@ -253,8 +255,8 @@ export function resolveResizeSnap(options: ResizeSnapOptions): ResizeDecision {
  * 求最终吸附量。
  *
  * 三种来源的优先级（文档 09 §2.5、§2.6）：网格 > 参考线 > 等间距。
- * 等间距只出标记、不产生位移修正 —— Figma 的等间距也是「提示」而不是「自动对齐」，
- * 真把它做成吸附会让对象在拖动中莫名其妙被拉走。
+ * 等间距在阈值内把活动缝贴到已有的同宽上；这一轴已经被参考线吸住时不再改。
+ * 20260921-chenweihua
  */
 export function resolveSnap(options: SnapOptions): SnapDecision {
   if (options.gridEnabled) {
@@ -272,7 +274,26 @@ export function resolveSnap(options: SnapOptions): SnapDecision {
 
   const threshold = SNAP_THRESHOLD_SCREEN / options.view.zoom;
   const align = findBestAlign({ box: options.box, index: options.alignIndex, threshold });
-  const gaps = options.spacingIndex ? detectSpacing({ index: options.spacingIndex, box: options.box }) : [];
-
-  return { dx: align.dx, dy: align.dy, lines: align.lines, gaps };
+  const heldX = align.lines.some(line => line.axis === 'x');
+  const heldY = align.lines.some(line => line.axis === 'y');
+  const left = options.box.left + align.dx;
+  const top = options.box.top + align.dy;
+  if (!options.spacingIndex) {
+    return { dx: align.dx, dy: align.dy, lines: align.lines, gaps: [] };
+  }
+  // 对齐后的盒子上一次算完吸附和标记。没吸上就不再扫第二遍邻居。20260922-chenweihua
+  const spacing = resolveMoveSpacing({
+    index: options.spacingIndex,
+    box: { ...options.box, left, top },
+    groupId: options.spacingGroupId,
+    threshold,
+    holdX: heldX,
+    holdY: heldY
+  });
+  return {
+    dx: align.dx + spacing.dx,
+    dy: align.dy + spacing.dy,
+    lines: align.lines,
+    gaps: spacing.gaps
+  };
 }

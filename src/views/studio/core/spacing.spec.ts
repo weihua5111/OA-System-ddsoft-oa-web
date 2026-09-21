@@ -2,18 +2,27 @@
  * 等间距检测的单测
  *
  * 20260917-chenweihua
- * 这里守四件事：① 相邻才配对（隔着第三个的不算「空隙」）；
- * ② X/Y 不串组；③ 容差判定（0.5 内算相等）；④ 过多时不标记，避免满屏数字。
+ * 这里守四件事：① 被拖对象只量相邻缝，隔着第三个不算；
+ * ② X/Y 各自只量本方向的相邻缝；③ 取整后横竖合计出现至少两次的缝宽共用颜色键，画布上所有同宽相邻缝都上色；
+ * ④ 不在同一行不标水平间距。靠近已有同宽时，活动缝贴到那个整数缝宽。
  */
 
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
-import { buildSpacingIndex, detectSpacing } from './spacing';
+import {
+  buildSpacingIndex,
+  detectSpacing,
+  gapInView,
+  listEqualGaps,
+  resolveMoveSpacing,
+  sameStaticGaps,
+  snapEqualSpacing
+} from './spacing';
 
-function box(id: string, area: [number, number, number, number]): NodeBox {
+function box(id: string, area: [number, number, number, number], groupId?: string): NodeBox {
   const [left, top, width, height] = area;
-  return { id, left, top, width, height };
+  return { id, left, top, width, height, groupId: groupId ?? null };
 }
 
 function rect(area: [number, number, number, number]): Rect {
@@ -22,25 +31,10 @@ function rect(area: [number, number, number, number]): Rect {
 }
 
 describe('core/spacing buildSpacingIndex', () => {
-  it('只配对轴向上真正相邻的一对', () => {
-    const index = buildSpacingIndex([box('a', [0, 0, 100, 100]), box('b', [200, 0, 100, 100])]);
-    expect(index.pairs.filter(pair => pair.axis === 'x')).toHaveLength(1);
-    expect(index.pairs[0].gap).toBe(100);
-  });
-
-  it('中间隔着对象时不跨对象配对', () => {
-    const index = buildSpacingIndex([
-      box('a', [0, 0, 100, 100]),
-      box('b', [150, 0, 100, 100]),
-      box('c', [700, 0, 100, 100])
-    ]);
-    // a-b 相邻、b-c 相邻；a-c 不相邻 → 共 2 对
-    expect(index.pairs.filter(pair => pair.axis === 'x')).toHaveLength(2);
-  });
-
-  it('重叠对象不产生间距', () => {
-    const index = buildSpacingIndex([box('a', [0, 0, 100, 100]), box('b', [50, 0, 100, 100])]);
-    expect(index.pairs.filter(pair => pair.axis === 'x')).toHaveLength(0);
+  it('按左边缘、上边缘排序', () => {
+    const index = buildSpacingIndex([box('b', [200, 40, 100, 100]), box('a', [0, 0, 100, 100])]);
+    expect(index.xs.map(node => node.id)).toEqual(['a', 'b']);
+    expect(index.ys.map(node => node.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -54,13 +48,21 @@ describe('core/spacing detectSpacing', () => {
     expect(related[0].gap).toBe(50);
     expect(related[1].gap).toBe(50);
     expect(related.map(mark => mark.axis)).toEqual(['x', 'x']);
+    expect(related.every(mark => mark.equal === 50)).toBe(true);
   });
 
-  it('两侧间距不等时不标记', () => {
+  it('两侧间距不等时仍标出各自的缝', () => {
     const index = buildSpacingIndex([box('a', [0, 0, 100, 100]), box('b', [300, 0, 100, 100])]);
     // 活动对象 120~220，左缝 20、右缝 80
     const marks = detectSpacing({ index, box: rect([120, 0, 100, 100]) });
-    expect(marks.filter(mark => mark.related)).toHaveLength(0);
+    const related = marks.filter(mark => mark.related);
+    expect(related.map(mark => mark.gap).sort((a, b) => a - b)).toEqual([20, 80]);
+  });
+
+  it('不在同一行时不标水平间距', () => {
+    const index = buildSpacingIndex([box('a', [0, 0, 100, 40])]);
+    const marks = detectSpacing({ index, box: rect([140, 200, 100, 40]) });
+    expect(marks.filter(mark => mark.axis === 'x')).toHaveLength(0);
   });
 
   it('容差内（差 0.5）仍判定为相等', () => {
@@ -80,42 +82,340 @@ describe('core/spacing detectSpacing', () => {
 
   it('间距过小（< 2）不标记', () => {
     const index = buildSpacingIndex([box('a', [0, 0, 100, 100]), box('b', [202.5, 0, 100, 100])]);
-    // 活动对象 101~200.5：左右各 1、2，均不满足最小显示阈值
-    const marks = detectSpacing({ index, box: rect([101, 0, 99.5, 100]) });
+    // 活动对象 101~201：左缝 1、右缝 1.5，都低于最小显示阈值
+    const marks = detectSpacing({ index, box: rect([101, 0, 100, 100]) });
     expect(marks).toHaveLength(0);
   });
 
-  it('L2：页面上存在同宽的其它间距时也标出（related=false）', () => {
+  it('隔着第三个对象时不标更远的缝', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 100]),
+      box('b', [220, 0, 100, 100]),
+      box('c', [700, 0, 100, 100])
+    ]);
+    // 活动对象在 a、b 之间：只标到 a 和到 b，不标到 c
+    const marks = detectSpacing({ index, box: rect([140, 0, 40, 100]) });
+    expect(marks).toHaveLength(2);
+    expect(marks.map(mark => mark.gap).sort((a, b) => a - b)).toEqual([40, 40]);
+    expect(marks.every(mark => mark.to <= 220 || mark.from >= 180)).toBe(true);
+  });
+
+  it('别处同宽的相邻缝用同一个颜色键', () => {
     const index = buildSpacingIndex([
       box('a', [0, 0, 100, 100]),
       box('b', [300, 0, 100, 100]),
       box('c', [0, 500, 100, 100]),
       box('d', [150, 500, 100, 100])
     ]);
-    // c-d 之间同样是 50，应作为无关标记一并出现（d-b 之间也是 50，故共两条无关标记）
+    // 活动对象左右都是 50，c-d 也是 50。正下方 400 与 a-c 的 400 同色
     const marks = detectSpacing({ index, box: rect([150, 0, 100, 100]) });
-    const unrelated = marks.filter(mark => !mark.related);
-    expect(unrelated.every(mark => mark.gap === 50)).toBe(true);
-    // c 右边缘 100 → d 左边缘 150 这一段必须被标出来
-    expect(unrelated.some(mark => mark.from === 100 && mark.to === 150)).toBe(true);
+    const same = marks.filter(mark => mark.equal === 50);
+    expect(same.filter(mark => mark.related && mark.axis === 'x')).toHaveLength(2);
+    expect(same.some(mark => !mark.related && mark.from === 100 && mark.to === 150)).toBe(true);
+    // 正下方到 d 是 400，a 到 c 也是 400，这两条垂直缝同色
+    expect(marks.some(mark => mark.equal === 400 && mark.related && mark.axis === 'y')).toBe(true);
+    expect(marks.some(mark => mark.equal === 400 && !mark.related && mark.from === 100 && mark.to === 500)).toBe(true);
   });
 
-  it('没有邻居时不产生标记', () => {
+  it('只有一侧与别处同宽时，这一侧和别处一起上色', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 100]),
+      box('b', [400, 0, 100, 100]),
+      box('c', [0, 300, 80, 40]),
+      box('d', [100, 300, 80, 40])
+    ]);
+    // 左缝 20 与 c-d 的 20 同色。右缝 180 没有第二段。下沿 200 与 a-c 同色
+    const marks = detectSpacing({ index, box: rect([120, 0, 100, 100]) });
+    const colored = marks.filter(mark => mark.equal === 20);
+    expect(colored.some(mark => mark.related && mark.gap === 20)).toBe(true);
+    expect(colored.some(mark => !mark.related && mark.from === 80 && mark.to === 100)).toBe(true);
+    expect(marks.find(mark => mark.gap === 180)?.equal).toBeUndefined();
+    // 下沿到 d 是 200，a 到 c 也是 200
+    expect(marks.some(mark => mark.equal === 200 && mark.axis === 'y')).toBe(true);
+  });
+
+  it('水平同宽与垂直同宽用不同颜色键', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 100]),
+      box('b', [300, 0, 100, 100]),
+      box('e', [150, 180, 100, 40]),
+      box('below', [150, 300, 100, 40]),
+      box('c', [0, 400, 100, 40]),
+      box('d', [150, 400, 100, 40])
+    ]);
+    // 左右都是 50，c-d 也是 50。下沿到 e 是 80，e 到 below 也是 80
+    const marks = detectSpacing({ index, box: rect([150, 0, 100, 100]) });
+    expect(marks.filter(mark => mark.equal === 50).every(mark => mark.axis === 'x')).toBe(true);
+    expect(marks.filter(mark => mark.equal === 50).length).toBeGreaterThanOrEqual(2);
+    expect(marks.some(mark => mark.equal === 80 && mark.related && mark.axis === 'y')).toBe(true);
+    expect(marks.some(mark => mark.equal === 80 && !mark.related && mark.from === 220 && mark.to === 300)).toBe(true);
+  });
+
+  it('只有一侧邻居时也标出这一侧的缝', () => {
     const index = buildSpacingIndex([box('a', [0, 0, 100, 100])]);
     const marks = detectSpacing({ index, box: rect([500, 0, 100, 100]) });
-    expect(marks).toHaveLength(0);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].gap).toBe(400);
+    expect(marks[0].axis).toBe('x');
   });
 
-  it('标记数量不超过 6 段', () => {
+  it('画布上所有同宽相邻缝都上色，不因离得远或数量多而丢掉', () => {
     const nodes: NodeBox[] = [box('a', [0, 0, 100, 100]), box('b', [0, 240, 100, 100])];
-    // 再堆 20 个纵向间隔同为 20 的对象，凑出远超上限的候选对数
-    for (let i = 0; i < 20; i += 1) {
+    for (let i = 0; i < 40; i += 1) {
       nodes.push(box(`n${i}`, [0, 1000 + i * 30, 100, 10]));
     }
     const index = buildSpacingIndex(nodes);
-    // 活动对象 120~220：左缝 20、右缝 20 相等 → L1 命中；纵向 21 组同宽间距 → L2 全部命中
+    // 活动对象上下缝都是 20。远处 39 段同宽全部保留
     const marks = detectSpacing({ index, box: rect([0, 120, 100, 100]) });
-    expect(marks.length).toBe(6);
-    expect(marks.every(mark => mark.gap === 20)).toBe(true);
+    const same = marks.filter(mark => mark.equal === 20);
+    expect(same.filter(mark => mark.related)).toHaveLength(2);
+    expect(same.filter(mark => !mark.related)).toHaveLength(39);
+  });
+
+  it('活动缝不是这个宽度时，远处的同宽缝仍然显示', () => {
+    const index = buildSpacingIndex([
+      box('near', [0, 0, 100, 40]),
+      box('a', [0, 400, 40, 40]),
+      box('b', [140, 400, 40, 40]),
+      box('c', [0, 600, 40, 40]),
+      box('d', [140, 600, 40, 40])
+    ]);
+    const marks = detectSpacing({ index, box: rect([180, 0, 40, 40]) });
+    expect(marks.some(mark => mark.related && mark.gap === 80)).toBe(true);
+    expect(marks.filter(mark => !mark.related && mark.equal === 100 && mark.axis === 'x')).toHaveLength(2);
+    expect(listEqualGaps(index).filter(mark => mark.equal === 100)).toHaveLength(2);
+  });
+
+  it('上下同宽和左右同宽都进选中列表', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 40, 40]),
+      box('b', [140, 0, 40, 40]),
+      box('c', [0, 200, 40, 40]),
+      box('d', [140, 200, 40, 40]),
+      box('e', [400, 0, 40, 40]),
+      box('f', [400, 140, 40, 40]),
+      box('g', [500, 0, 40, 40]),
+      box('h', [500, 140, 40, 40])
+    ]);
+    const marks = listEqualGaps(index);
+    expect(marks.filter(mark => mark.axis === 'x' && mark.equal === 100).length).toBeGreaterThanOrEqual(2);
+    expect(marks.filter(mark => mark.axis === 'y' && mark.equal === 100).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('活动缝靠近已有同宽时贴到那个整数', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 40]),
+      box('b', [200, 0, 100, 40]),
+      box('c', [0, 200, 40, 40]),
+      box('d', [140, 200, 40, 40])
+    ]);
+    // b 右边缘 300。左边缝 98、99、101、102 都贴到 100；107 超出 6px 阈值
+    const cases: Array<[number, number]> = [
+      [398, 2],
+      [399, 1],
+      [401, -1],
+      [402, -2]
+    ];
+    for (const [left, dx] of cases) {
+      const delta = snapEqualSpacing({ index, box: rect([left, 0, 100, 40]), threshold: 6 });
+      expect(delta.dx).toBe(dx);
+      expect(delta.dy).toBe(0);
+    }
+    expect(snapEqualSpacing({ index, box: rect([407, 0, 100, 40]), threshold: 6 }).dx).toBe(0);
+  });
+
+  it('移动帧没吸上时复用邻居扫描，吸上后标签是吸稳的缝宽', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 40]),
+      box('b', [200, 0, 100, 40]),
+      box('c', [0, 200, 40, 40]),
+      box('d', [140, 200, 40, 40])
+    ]);
+    const idle = resolveMoveSpacing({ index, box: rect([320, 0, 100, 40]), threshold: 6 });
+    expect(idle.dx).toBe(0);
+    expect(idle.gaps.find(mark => mark.related && mark.axis === 'x')?.gap).toBe(20);
+
+    const pulled = resolveMoveSpacing({ index, box: rect([398, 0, 100, 40]), threshold: 6 });
+    expect(pulled.dx).toBe(2);
+    expect(pulled.gaps.find(mark => mark.related && mark.axis === 'x')?.gap).toBe(100);
+  });
+
+  it('右边和下边的缝靠近同宽时按拉开缝的方向修正', () => {
+    const horizontal = buildSpacingIndex([
+      box('right', [400, 0, 100, 40]),
+      box('p1', [0, 200, 40, 40]),
+      box('p2', [140, 200, 40, 40]),
+      box('p3', [0, 280, 40, 40]),
+      box('p4', [140, 280, 40, 40])
+    ]);
+    // 右边缘 302，邻居 400，缝 98，往左 2 才变成 100
+    expect(snapEqualSpacing({ index: horizontal, box: rect([202, 0, 100, 40]), threshold: 6 }).dx).toBe(-2);
+
+    const vertical = buildSpacingIndex([
+      box('below', [0, 400, 40, 100]),
+      box('v1', [200, 0, 40, 40]),
+      box('v2', [200, 140, 40, 40]),
+      box('v3', [280, 0, 40, 40]),
+      box('v4', [280, 140, 40, 40])
+    ]);
+    // 底边 298，邻居 400，缝 102，往下 2 才变成 100
+    expect(snapEqualSpacing({ index: vertical, box: rect([0, 198, 40, 100]), threshold: 6 }).dy).toBe(2);
+  });
+
+  it('盖在内部的对象不挡住外侧相邻缝', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 200, 40]),
+      box('in', [20, 0, 30, 40]),
+      box('c', [250, 0, 40, 40]),
+      box('a2', [0, 100, 200, 40]),
+      box('in2', [20, 100, 30, 40]),
+      box('c2', [250, 100, 40, 40])
+    ]);
+    const marks = listEqualGaps(index).filter(mark => mark.equal === 50 && mark.from === 200 && mark.to === 250);
+    expect(marks).toHaveLength(2);
+  });
+
+  it('两个同宽目标一样近时不吸', () => {
+    const index = buildSpacingIndex([
+      box('near', [0, 0, 100, 20]),
+      box('a', [0, 80, 40, 20]),
+      box('b', [56, 80, 40, 20]),
+      box('c', [0, 120, 40, 20]),
+      box('d', [56, 120, 40, 20]),
+      box('e', [0, 160, 40, 20]),
+      box('f', [64, 160, 40, 20]),
+      box('g', [0, 200, 40, 20]),
+      box('h', [64, 200, 40, 20])
+    ]);
+    // 缝 20，离 16 和 24 都是 4
+    expect(snapEqualSpacing({ index, box: rect([120, 0, 40, 20]), threshold: 6 }).dx).toBe(0);
+  });
+
+  it('左右两边抢相反的修正且幅度相同则不吸', () => {
+    const index = buildSpacingIndex([
+      box('leftN', [0, 0, 100, 40]),
+      box('rightN', [396, 0, 40, 40]),
+      box('e1', [0, 200, 40, 40]),
+      box('e2', [140, 200, 40, 40]),
+      box('e3', [0, 280, 40, 40]),
+      box('e4', [140, 280, 40, 40])
+    ]);
+    // 左缝 98 想往右 2，右缝 98 想往左 2
+    expect(snapEqualSpacing({ index, box: rect([198, 0, 100, 40]), threshold: 6 }).dx).toBe(0);
+  });
+
+  it('只重叠下半段时仍标到相邻的那张，同宽缝一起上色', () => {
+    const index = buildSpacingIndex([box('left', [0, 0, 160, 160]), box('mid', [240, 0, 160, 160])]);
+    // 活动对象顶边落在便签垂直中线（80），左右缝都是 80：标中间那张，并把左边那条同宽缝染上
+    const marks = detectSpacing({ index, box: rect([480, 80, 120, 80]) });
+    const horizontal = marks.filter(mark => mark.axis === 'x' && mark.related);
+    expect(horizontal).toHaveLength(1);
+    expect(horizontal[0].from).toBe(400);
+    expect(horizontal[0].to).toBe(480);
+    expect(horizontal[0].equal).toBe(80);
+    expect(marks.some(mark => !mark.related && mark.equal === 80 && mark.from === 160 && mark.to === 240)).toBe(true);
+  });
+
+  it('高度为 0 时对不上同一行，不标水平间距', () => {
+    const index = buildSpacingIndex([box('mid', [240, 0, 160, 160])]);
+    const marks = detectSpacing({ index, box: { left: 480, top: 80, width: 120, height: 0 } });
+    expect(marks.filter(mark => mark.axis === 'x')).toHaveLength(0);
+  });
+
+  it('同一行拖最右边时，间距从中间那张量起', () => {
+    const index = buildSpacingIndex([box('left', [0, 0, 160, 160]), box('mid', [240, 0, 160, 160])]);
+    // 被拖的是最右边那张，不在索引里。左缝从中间那张的右边缘 400 量起
+    const marks = detectSpacing({ index, box: rect([720, 0, 160, 160]) });
+    const horizontal = marks.filter(mark => mark.axis === 'x');
+    expect(horizontal).toHaveLength(1);
+    expect(horizontal[0].from).toBe(400);
+    expect(horizontal[0].to).toBe(720);
+  });
+
+  it('中间盒子挡住缝时，不退回到最左边', () => {
+    const index = buildSpacingIndex([box('left', [0, 0, 160, 160]), box('mid', [240, 0, 500, 160])]);
+    // 中间盒子右边缘 740，已经伸进活动对象（left 720），不能再去量最左边
+    const marks = detectSpacing({ index, box: rect([720, 0, 160, 160]) });
+    expect(marks.filter(mark => mark.axis === 'x')).toHaveLength(0);
+  });
+
+  it('上下边贴齐、左右错开时仍标水平间距', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 80, 80]),
+      box('b', [246, 80, 80, 80]),
+      box('c', [492, 0, 160, 80])
+    ]);
+    // a 底边贴着 b 顶边，b 顶边贴着 c 底边。两条水平缝都是 166，一起上色
+    const marks = listEqualGaps(index).filter(mark => mark.axis === 'x' && mark.equal === 166);
+    expect(marks.map(mark => mark.from).sort((p, q) => p - q)).toEqual([80, 326]);
+    expect(marks.every(mark => mark.to - mark.from === 166)).toBe(true);
+  });
+
+  it('横竖间距相同就用同一个颜色', () => {
+    const index = buildSpacingIndex([
+      box('y1', [0, 0, 80, 80]),
+      box('y2', [246, 0, 80, 80]),
+      box('brown', [492, 0, 160, 40]),
+      box('white', [246, 246, 120, 40])
+    ]);
+    // 两条水平缝和一条垂直缝都是 166，选中时三条一起上色
+    const marks = listEqualGaps(index).filter(mark => mark.equal === 166);
+    expect(marks.filter(mark => mark.axis === 'x')).toHaveLength(2);
+    expect(marks.filter(mark => mark.axis === 'y')).toHaveLength(1);
+
+    const dragging = buildSpacingIndex([
+      box('y1', [0, 0, 80, 80]),
+      box('y2', [246, 0, 80, 80]),
+      box('brown', [492, 0, 160, 40])
+    ]);
+    const live = detectSpacing({ index: dragging, box: rect([246, 246, 120, 40]) });
+    expect(live.find(mark => mark.related && mark.axis === 'y' && mark.gap === 166)?.equal).toBe(166);
+  });
+
+  it('水平缝与垂直缝同宽时一起上色', () => {
+    const index = buildSpacingIndex([
+      box('a', [0, 0, 100, 40]),
+      box('c', [500, 0, 40, 40]),
+      box('d', [500, 140, 40, 40]),
+      box('e', [0, 300, 40, 40]),
+      box('f', [0, 440, 40, 40])
+    ]);
+    // 左边缝 100。c-d、e-f 的垂直缝也是 100，水平缝染上同一个颜色
+    const marks = detectSpacing({ index, box: rect([200, 0, 100, 40]) });
+    expect(marks.find(mark => mark.axis === 'x' && mark.gap === 100)?.equal).toBe(100);
+    expect(marks.filter(mark => mark.axis === 'y' && mark.equal === 100)).toHaveLength(2);
+  });
+
+  it('同组相邻不标间距，组内缝也不给外面配色', () => {
+    const blocked = buildSpacingIndex([box('sib', [200, 0, 100, 100], 'g1'), box('out', [500, 0, 100, 100])]);
+    const dragging = detectSpacing({ index: blocked, box: rect([0, 0, 100, 100]), groupId: 'g1' });
+    expect(dragging.filter(mark => mark.axis === 'x')).toHaveLength(0);
+
+    const colored = buildSpacingIndex([
+      box('sibA', [0, 200, 40, 40], 'g1'),
+      box('sibB', [80, 200, 40, 40], 'g1'),
+      box('left', [0, 0, 40, 40])
+    ]);
+    const marks = detectSpacing({ index: colored, box: rect([80, 0, 40, 40]) });
+    expect(marks.find(mark => mark.gap === 40)?.equal).toBeUndefined();
+  });
+});
+
+describe('core/spacing gapInView', () => {
+  const view = { left: 0, top: 0, right: 800, bottom: 600 };
+
+  it('视口内的缝要画', () => {
+    expect(gapInView({ axis: 'x', from: 100, to: 200, cross: 40, gap: 100, related: false }, view)).toBe(true);
+  });
+
+  it('视口外的缝不画', () => {
+    expect(gapInView({ axis: 'x', from: 2000, to: 2200, cross: 40, gap: 200, related: false }, view)).toBe(false);
+    expect(gapInView({ axis: 'y', from: 10, to: 80, cross: 900, gap: 70, related: false }, view)).toBe(false);
+  });
+
+  it('静态同距几何没变才可复用上一帧', () => {
+    const mark = { axis: 'x' as const, from: 0, to: 100, cross: 20, gap: 100, related: false, equal: 100 };
+    expect(sameStaticGaps([mark], [{ ...mark }])).toBe(true);
+    expect(sameStaticGaps([mark], [{ ...mark, from: 8 }])).toBe(false);
   });
 });

@@ -364,4 +364,6 @@ export interface PageContent {
 /** 供布局算法使用的节点尺寸快照，避免算法层依赖完整节点对象。 */
 export interface NodeBox extends Rect {
   id: string;
+  /** 编组 id。同组相邻缝不参与等间距。20260921-chenweihua */
+  groupId?: string | null;
 }

@@ -8,11 +8,12 @@
  *   1. 全部按**屏幕像素**绘制：世界坐标要先经 worldToLocal 换算。
  *      覆盖层 canvas 放在 .world 之外，不受 transform 影响，
  *      因此线宽恒为 1px —— 放进 .world 会随缩放到 400% 变粗 4 倍（文档 09 §2.8）。
- *   2. **不创建任何 DOM / 不读 getComputedStyle**：每帧只做 clearRect + 十几次 path 调用。
- *      用 DOM 画参考线会每帧触发 style recalc + layout，十几条线时肉眼可见地掉帧。
+ *   2. **不往文档里插节点、不读 getComputedStyle**：拖动帧不触发样式重算。
+ *      静态同距画进一张离屏 canvas，几何没变时整张贴上，不逐条重建路径。
  *   3. 颜色由调用方从 CSS 变量取好后传进来：拖拽中读 getComputedStyle 会强制样式重算。
  */
 
+import { gapInView, sameStaticGaps } from '../../core/spacing';
 import { worldToLocal } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
 import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
@@ -43,7 +44,30 @@ export interface PaintTarget {
 
 /** 间距标记两端短线的长度（屏幕像素）。与 Figma 的间距标记视觉一致 */
 const TICK = 6;
-/** 数值标签的字号 */
+/**
+ * 相同间距按缝宽取色：同一距离值始终同一对颜色，不同距离值错开。
+ * 20260921-chenweihua
+ */
+const EQUAL_GAP_COLORS = [
+  { color: '#E53935', bg: 'rgba(229, 57, 53, 0.25)' },
+  { color: '#1E88E5', bg: 'rgba(30, 136, 229, 0.25)' },
+  { color: '#43A047', bg: 'rgba(67, 160, 71, 0.25)' },
+  { color: '#FB8C00', bg: 'rgba(251, 140, 0, 0.25)' },
+  { color: '#8E24AA', bg: 'rgba(142, 36, 170, 0.25)' },
+  { color: '#00ACC1', bg: 'rgba(0, 172, 193, 0.25)' },
+  { color: '#D81B60', bg: 'rgba(216, 27, 96, 0.25)' },
+  { color: '#6D4C41', bg: 'rgba(109, 76, 65, 0.25)' },
+  { color: '#546E7A', bg: 'rgba(84, 110, 122, 0.25)' },
+  { color: '#7CB342', bg: 'rgba(124, 179, 66, 0.25)' },
+  { color: '#FFB300', bg: 'rgba(255, 179, 0, 0.25)' },
+  { color: '#5E35B1', bg: 'rgba(94, 53, 177, 0.25)' }
+];
+/**
+ * 被拖对象自己的缝、还没和别处同宽时，按对面组件取色，一次拖动内不变。
+ * 20260921-chenweihua
+ */
+const ACTIVE_GAP_COLORS = ['#2196F3', '#4CAF50', '#FF9800', '#9C27B0', '#00BCD4', '#E91E63', '#795548', '#607D8B'];
+/** 数值标签的字号。量测虚线用这个；拖动间距用加粗 */
 const LABEL_FONT = 10;
 /** 网格线的屏幕间距下限。比这更密等于糊上一层灰，反而看不清内容 */
 const GRID_MIN_SCREEN_SPACING = 4;
@@ -171,71 +195,248 @@ export function drawPageGuides(
 }
 
 /**
- * 画等间距标记：间距段两端各一条垂直短线 + 中间连接线 + 中点数值标签。
+ * 画间距标记。
  *
- * 与被拖对象直接相关的用主色，页面上「恰好同宽」的其它间距用弱色 ——
- * 一屏同时出现十几段全是主色时，用户分不清该看哪个。
+ * 拖动：同宽缝按距离取色并铺色带；还没同宽的缝按对面组件取色。数值是白底色字，标在线外侧。
+ * 量测（虚线）：参考线色 + 两端短线，和拖动区分开。
+ * 20260921-chenweihua
  */
+/** 活动缝每帧都变；静态同距在手势里经常一整段不变，画进离屏画布再贴上去。20260922-chenweihua */
+const staticScratch: GapMark[] = [];
+const liveScratch: GapMark[] = [];
+let staticCache: HTMLCanvasElement | null = null;
+let staticCacheCtx: CanvasRenderingContext2D | null = null;
+let cachedStatic: GapMark[] = [];
+let cachedViewX = Number.NaN;
+let cachedViewY = Number.NaN;
+let cachedZoom = Number.NaN;
+let cachedWidth = 0;
+let cachedHeight = 0;
+let cachedDpr = 0;
+
 export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
   if (gaps.length === 0) return;
-  const { ctx, view, palette } = target;
+  const { ctx, view, size } = target;
+  const zoom = view.zoom || 1;
+  // 标签在线外约 16px，再留字盒，贴边的缝不要被裁掉。20260922-chenweihua
+  const pad = 28 / zoom;
+  const visible = {
+    left: (0 - view.x) / zoom - pad,
+    top: (0 - view.y) / zoom - pad,
+    right: (size.width - view.x) / zoom + pad,
+    bottom: (size.height - view.y) / zoom + pad
+  };
+  const dpr = ctx.getTransform().a || 1;
 
+  staticScratch.length = 0;
+  liveScratch.length = 0;
+  for (const mark of gaps) {
+    if (mark.related || mark.dashed) liveScratch.push(mark);
+    else staticScratch.push(mark);
+  }
+
+  // 活动缝在下、静态同距在上，和 detectSpacing 的拼接顺序一致
+  if (liveScratch.length > 0) paintGapList(target, liveScratch, visible);
+  if (staticScratch.length > 0) paintStaticGaps(target, visible, dpr);
+
+  ctx.setLineDash([]);
   ctx.lineWidth = 1;
-  ctx.font = `${LABEL_FONT}px ${'system-ui, sans-serif'}`;
+  ctx.globalAlpha = 1;
+}
+
+function paintGapList(
+  target: PaintTarget,
+  marks: GapMark[],
+  visible: { left: number; top: number; right: number; bottom: number }
+): void {
+  const { ctx, palette } = target;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-
-  for (const mark of gaps) {
-    // 量测虚线用参考线蓝；等距实线用 gap 红（文档 16 Q4）
-    const stroke = mark.dashed ? palette.pageGuide : palette.gap;
-    ctx.strokeStyle = stroke;
-    ctx.globalAlpha = mark.related ? 1 : 0.45;
-    ctx.setLineDash(mark.dashed ? [4, 3] : []);
-    const head =
-      mark.axis === 'x'
-        ? worldToLocal({ x: mark.from, y: mark.cross }, view)
-        : worldToLocal({ x: mark.cross, y: mark.from }, view);
-    const tail =
-      mark.axis === 'x'
-        ? worldToLocal({ x: mark.to, y: mark.cross }, view)
-        : worldToLocal({ x: mark.cross, y: mark.to }, view);
-
-    // 两端垂直于间距方向的短线
-    ctx.beginPath();
-    if (mark.axis === 'x') {
-      ctx.moveTo(crisp(head.x), head.y - TICK / 2);
-      ctx.lineTo(crisp(head.x), head.y + TICK / 2);
-      ctx.moveTo(crisp(tail.x), tail.y - TICK / 2);
-      ctx.lineTo(crisp(tail.x), tail.y + TICK / 2);
-    } else {
-      ctx.moveTo(head.x - TICK / 2, crisp(head.y));
-      ctx.lineTo(head.x + TICK / 2, crisp(head.y));
-      ctx.moveTo(tail.x - TICK / 2, crisp(tail.y));
-      ctx.lineTo(tail.x + TICK / 2, crisp(tail.y));
-    }
-    ctx.stroke();
-
-    // 连接线
-    ctx.beginPath();
-    ctx.moveTo(crisp(head.x), crisp(head.y));
-    ctx.lineTo(crisp(tail.x), crisp(tail.y));
-    ctx.stroke();
-
-    // 数值标签：沿间距方向测量，太短会盖住线本身，短于标签宽度时不画
-    const text = String(Math.round(mark.gap));
-    const width = ctx.measureText(text).width + 8;
-    const span = Math.abs(mark.axis === 'x' ? tail.x - head.x : tail.y - head.y);
-    if (span >= width + TICK) {
-      const centerX = (head.x + tail.x) / 2;
-      const centerY = (head.y + tail.y) / 2;
-      ctx.fillStyle = stroke;
-      ctx.fillRect(centerX - width / 2, centerY - LABEL_FONT * 0.8, width, LABEL_FONT * 1.6);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(text, centerX, centerY);
-    }
+  for (const mark of marks) {
+    if (!gapInView(mark, visible)) continue;
+    if (mark.dashed) drawMeasureGap(target, mark, palette.pageGuide);
+    else drawMoveGap(target, mark);
   }
-  ctx.setLineDash([]);
+}
+
+function staticViewSame(view: ViewState, size: ContainerSize, dpr: number): boolean {
+  return (
+    cachedViewX === view.x &&
+    cachedViewY === view.y &&
+    cachedZoom === view.zoom &&
+    cachedWidth === size.width &&
+    cachedHeight === size.height &&
+    cachedDpr === dpr
+  );
+}
+
+function rememberStatic(view: ViewState, size: ContainerSize, dpr: number): void {
+  cachedStatic = staticScratch.slice();
+  cachedViewX = view.x;
+  cachedViewY = view.y;
+  cachedZoom = view.zoom;
+  cachedWidth = size.width;
+  cachedHeight = size.height;
+  cachedDpr = dpr;
+}
+
+/** 静态同距没变就贴上一帧的位图；被挡住或视口变了才重画。 */
+function paintStaticGaps(
+  target: PaintTarget,
+  visible: { left: number; top: number; right: number; bottom: number },
+  dpr: number
+): void {
+  const { ctx, view, size } = target;
+  const reusable = staticCache && sameStaticGaps(cachedStatic, staticScratch) && staticViewSame(view, size, dpr);
+  if (reusable) {
+    ctx.drawImage(staticCache, 0, 0, staticCache.width / dpr, staticCache.height / dpr);
+    return;
+  }
+
+  const pxW = Math.max(1, Math.round(size.width * dpr));
+  const pxH = Math.max(1, Math.round(size.height * dpr));
+  if (!staticCache) staticCache = document.createElement('canvas');
+  if (staticCache.width !== pxW || staticCache.height !== pxH) {
+    staticCache.width = pxW;
+    staticCache.height = pxH;
+    staticCacheCtx = staticCache.getContext('2d');
+  } else if (!staticCacheCtx) {
+    staticCacheCtx = staticCache.getContext('2d');
+  }
+  if (!staticCacheCtx) {
+    paintGapList(target, staticScratch, visible);
+    return;
+  }
+
+  staticCacheCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  staticCacheCtx.clearRect(0, 0, size.width, size.height);
+  paintGapList({ ...target, ctx: staticCacheCtx }, staticScratch, visible);
+  rememberStatic(view, size, dpr);
+  ctx.drawImage(staticCache, 0, 0, staticCache.width / dpr, staticCache.height / dpr);
+}
+
+/** 同一缝宽的字宽不变，拖动帧里不要对每条缝都 measureText。 */
+const moveLabelWidth = new Map<string, number>();
+
+function moveLabelBox(ctx: CanvasRenderingContext2D, text: string): number {
+  const cached = moveLabelWidth.get(text);
+  if (cached !== undefined) return cached;
+  const width = ctx.measureText(text).width;
+  moveLabelWidth.set(text, width);
+  return width;
+}
+
+/** 拖动间距：同距走距离色，否则走对面组件的颜色 */
+function moveGapInk(mark: GapMark): { color: string; fill: string | null } {
+  if (mark.equal != null) {
+    const pair = EQUAL_GAP_COLORS[Math.abs(mark.equal) % EQUAL_GAP_COLORS.length];
+    return { color: pair.color, fill: pair.bg };
+  }
+  const tone = mark.tone ?? 0;
+  return { color: ACTIVE_GAP_COLORS[Math.abs(tone) % ACTIVE_GAP_COLORS.length], fill: null };
+}
+
+function drawMoveGap(target: PaintTarget, mark: GapMark): void {
+  const { ctx, view } = target;
+  const ink = moveGapInk(mark);
+  const head =
+    mark.axis === 'x'
+      ? worldToLocal({ x: mark.from, y: mark.cross }, view)
+      : worldToLocal({ x: mark.cross, y: mark.from }, view);
+  const tail =
+    mark.axis === 'x'
+      ? worldToLocal({ x: mark.to, y: mark.cross }, view)
+      : worldToLocal({ x: mark.cross, y: mark.to }, view);
+
+  if (ink.fill && mark.band != null && mark.bandSize != null) {
+    // 边贴齐时重叠厚度是 0，色块仍留出约 8 个屏幕像素，否则同距色看不见
+    const pad = mark.bandSize > 0 ? 0 : 4 / (view.zoom || 1);
+    const band = mark.band - pad;
+    const bandSize = mark.bandSize > 0 ? mark.bandSize : pad * 2;
+    const topLeft =
+      mark.axis === 'x' ? worldToLocal({ x: mark.from, y: band }, view) : worldToLocal({ x: band, y: mark.from }, view);
+    const bottomRight =
+      mark.axis === 'x'
+        ? worldToLocal({ x: mark.to, y: band + bandSize }, view)
+        : worldToLocal({ x: band + bandSize, y: mark.to }, view);
+    ctx.fillStyle = ink.fill;
+    ctx.fillRect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+  }
+
+  ctx.strokeStyle = ink.color;
+  ctx.lineWidth = 2;
   ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(crisp(head.x), crisp(head.y));
+  ctx.lineTo(crisp(tail.x), crisp(tail.y));
+  ctx.stroke();
+
+  // 数值离开线段，白底色字，短缝也能看见
+  const dx = tail.x - head.x;
+  const dy = tail.y - head.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const labelX = (head.x + tail.x) / 2 + (-dy / len) * 16;
+  const labelY = (head.y + tail.y) / 2 + (dx / len) * 16;
+  const text = `${Math.round(mark.gap)}px`;
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  const textWidth = moveLabelBox(ctx, text);
+  const pad = 6;
+  const height = 18;
+  const left = labelX - textWidth / 2 - pad;
+  const top = labelY - height / 2;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
+  ctx.fillRect(left, top, textWidth + pad * 2, height);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(left, top, textWidth + pad * 2, height);
+  ctx.fillStyle = ink.color;
+  ctx.fillText(text, labelX, labelY);
+}
+
+/** 悬停量测：虚线 + 两端短线，不参与拖动配色 */
+function drawMeasureGap(target: PaintTarget, mark: GapMark, stroke: string): void {
+  const { ctx, view } = target;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.font = `${LABEL_FONT}px system-ui, sans-serif`;
+  const head =
+    mark.axis === 'x'
+      ? worldToLocal({ x: mark.from, y: mark.cross }, view)
+      : worldToLocal({ x: mark.cross, y: mark.from }, view);
+  const tail =
+    mark.axis === 'x'
+      ? worldToLocal({ x: mark.to, y: mark.cross }, view)
+      : worldToLocal({ x: mark.cross, y: mark.to }, view);
+
+  ctx.beginPath();
+  if (mark.axis === 'x') {
+    ctx.moveTo(crisp(head.x), head.y - TICK / 2);
+    ctx.lineTo(crisp(head.x), head.y + TICK / 2);
+    ctx.moveTo(crisp(tail.x), tail.y - TICK / 2);
+    ctx.lineTo(crisp(tail.x), tail.y + TICK / 2);
+  } else {
+    ctx.moveTo(head.x - TICK / 2, crisp(head.y));
+    ctx.lineTo(head.x + TICK / 2, crisp(head.y));
+    ctx.moveTo(tail.x - TICK / 2, crisp(tail.y));
+    ctx.lineTo(tail.x + TICK / 2, crisp(tail.y));
+  }
+  ctx.moveTo(crisp(head.x), crisp(head.y));
+  ctx.lineTo(crisp(tail.x), crisp(tail.y));
+  ctx.stroke();
+
+  const text = String(Math.round(mark.gap));
+  const width = ctx.measureText(text).width + 8;
+  const span = Math.abs(mark.axis === 'x' ? tail.x - head.x : tail.y - head.y);
+  if (span < width + TICK) return;
+  const centerX = (head.x + tail.x) / 2;
+  const centerY = (head.y + tail.y) / 2;
+  ctx.fillStyle = stroke;
+  ctx.fillRect(centerX - width / 2, centerY - LABEL_FONT * 0.8, width, LABEL_FONT * 1.6);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, centerX, centerY);
 }
 
 // ============================================================

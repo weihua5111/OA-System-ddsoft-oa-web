@@ -4,12 +4,13 @@
  * 20260917-chenweihua
  * 这里守三件容易改坏的事：① 网格与参考线互斥（开着网格还出参考线会造成视觉矛盾）；
  * ② 阈值必须随 zoom 换算（不换算是「缩小后吸不住」的根因）；
- * ③ 等间距只给标记、不改位移（真做成吸附会让对象被莫名拉走）。
+ * ③ 等间距在阈值内贴到已有同宽，这一轴已被参考线吸住时不再改。
  */
 
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '../types/geometry';
 import type { NodeBox, ViewState } from '../types/schema';
+import { useSnapEngine } from '../composables/useSnapEngine';
 import { buildAlignIndex } from './align';
 import { createGuide, guidesToAlignCandidates } from './guides';
 import { buildSpacingIndex } from './spacing';
@@ -79,7 +80,7 @@ describe('core/snap resolveSnap', () => {
     expect(far.lines).toEqual([]);
   });
 
-  it('等间距只出标记，不产生位移修正', () => {
+  it('缝宽已经等于同宽时不再额外位移', () => {
     const nodes = [box('a', [0, 0, 100, 100]), box('b', [300, 0, 100, 100])];
     const decision = resolveSnap(
       makeOptions({
@@ -94,9 +95,85 @@ describe('core/snap resolveSnap', () => {
       })
     );
     expect(decision.gaps.filter(gap => gap.related)).toHaveLength(2);
-    // 等间距是提示而非吸附：位移只可能来自参考线，这里没有候选对齐 → 必须为 0
+    // 左右都是 50，没有更近的同宽目标，参考线也对不上 → 位移为 0
     expect(decision.dx).toBe(0);
     expect(decision.dy).toBe(0);
+  });
+
+  it('靠近已有同宽 100 时，98 到 102 都贴到 100', () => {
+    const spacingIndex = buildSpacingIndex([
+      box('a', [0, 0, 100, 40]),
+      box('b', [200, 0, 100, 40]),
+      box('c', [0, 200, 40, 40]),
+      box('d', [140, 200, 40, 40])
+    ]);
+    const alignIndex = buildAlignIndex({
+      nodes: [],
+      draggingIds: [],
+      dragBox: rect([0, 0, 1, 1]),
+      viewSize: { width: 1200, height: 800 }
+    });
+    for (const [left, dx] of [
+      [398, 2],
+      [399, 1],
+      [401, -1],
+      [402, -2]
+    ] as Array<[number, number]>) {
+      const decision = resolveSnap(
+        makeOptions({
+          alignIndex,
+          spacingIndex,
+          box: rect([left, 0, 100, 40])
+        })
+      );
+      expect(decision.dx).toBe(dx);
+      expect(decision.gaps.some(gap => gap.related && gap.gap === 100)).toBe(true);
+    }
+  });
+
+  it('参考线已经吸住的轴，等间距不再改', () => {
+    const decision = resolveSnap(
+      makeOptions({
+        box: rect([195, 0, 80, 40]),
+        alignIndex: buildAlignIndex({
+          nodes: [box('edge', [200, 80, 40, 40])],
+          draggingIds: [],
+          dragBox: rect([195, 0, 80, 40]),
+          viewSize: { width: 1200, height: 800 }
+        }),
+        spacingIndex: buildSpacingIndex([
+          box('prev', [0, 0, 97, 40]),
+          box('p1', [0, 120, 40, 40]),
+          box('p2', [140, 120, 40, 40]),
+          box('p3', [0, 220, 40, 40]),
+          box('p4', [140, 220, 40, 40])
+        ])
+      })
+    );
+    expect(decision.dx).toBe(5);
+  });
+
+  it('已经贴住对齐线时，等间距不能再把这一轴拽开', () => {
+    const decision = resolveSnap(
+      makeOptions({
+        box: rect([100, 0, 80, 40]),
+        alignIndex: buildAlignIndex({
+          nodes: [box('edge', [100, 80, 40, 40])],
+          draggingIds: [],
+          dragBox: rect([100, 0, 80, 40]),
+          viewSize: { width: 1200, height: 800 }
+        }),
+        spacingIndex: buildSpacingIndex([
+          box('prev', [0, 0, 2, 40]),
+          box('p1', [0, 200, 40, 40]),
+          box('p2', [140, 200, 40, 40]),
+          box('p3', [0, 280, 40, 40]),
+          box('p4', [140, 280, 40, 40])
+        ])
+      })
+    );
+    expect(decision.dx).toBe(0);
+    expect(decision.lines.some(line => line.axis === 'x')).toBe(true);
   });
 
   it('网格间距为 0 时不产生位移（防除零）', () => {
@@ -227,5 +304,39 @@ describe('core/snap resolveResizeSnap', () => {
     // 右边 103 → 最近格线 100
     expect(decision.dWidth).toBe(-3);
     expect(decision.lines).toEqual([]);
+  });
+});
+
+describe('拖边与拖角的间距显示', () => {
+  it('拖右边和拖右下角时标出间距值和同距色', () => {
+    const engine = useSnapEngine({
+      getView: () => VIEW,
+      getPrefs: () => ({ guideEnabled: true, gridEnabled: false, gridSize: 8 }),
+      onInvalidate: () => undefined
+    });
+    engine.begin({
+      ids: ['self'],
+      boxes: [{ id: 'self', left: 0, top: 0, width: 100, height: 100 }],
+      pool: [],
+      spacingPool: [
+        box('a', [200, 0, 40, 40]),
+        box('b', [340, 0, 40, 40]),
+        box('c', [0, 200, 40, 40]),
+        box('d', [0, 340, 40, 40])
+      ],
+      viewSize: { width: 800, height: 600 }
+    });
+    const live = { left: 0, top: 0, width: 100, height: 100 };
+    engine.resize('right', live);
+    expect(engine.frame.gaps.some(gap => gap.axis === 'x' && gap.related && gap.gap === 100 && gap.equal === 100)).toBe(
+      true
+    );
+    engine.resize('bottom-right', live);
+    expect(engine.frame.gaps.some(gap => gap.axis === 'x' && gap.equal === 100)).toBe(true);
+    expect(engine.frame.gaps.some(gap => gap.axis === 'y' && gap.related && gap.gap === 100 && gap.equal === 100)).toBe(
+      true
+    );
+    engine.resize('top', { left: 0, top: 0, width: 100, height: 100 });
+    expect(engine.frame.gaps.some(gap => gap.related)).toBe(true);
   });
 });

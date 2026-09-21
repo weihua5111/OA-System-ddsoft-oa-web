@@ -51,12 +51,13 @@ import {
   snapGuidePosition
 } from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
+import { buildSpacingIndex, listEqualGaps } from '../../core/spacing';
 import { SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
 import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
-import type { Point, Rect } from '../../types/geometry';
+import type { GapMark, Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
 import VectorOverlay from '../../components/VectorOverlay.vue';
 import { useVectorEditStore } from '../../stores/vectorEdit';
@@ -140,12 +141,13 @@ function paintWorldTransform() {
   el.style.transform = worldTransform(viewport.peek());
 }
 
-/** 一帧最多改一次 transform、重画一次网格。 */
+/** 一帧最多改一次 transform、重画一次网格。间距层只跟着平移，不在拖动画布时重画路径。 */
 function schedulePanPaint() {
   if (panPaintRaf) return;
   panPaintRaf = requestAnimationFrame(() => {
     panPaintRaf = 0;
     paintWorldTransform();
+    syncSnapFollow();
     overlayRef.value?.requestDraw();
   });
 }
@@ -167,6 +169,7 @@ function scheduleWheelCommit() {
     clearPanPaint();
     paintWorldTransform();
     viewport.commitPreview();
+    requestSnapDraw();
     viewportEl.value?.classList.remove('is-panning');
     if (!spaceDown) setHoverMove(true);
   }, 80);
@@ -554,9 +557,108 @@ const snap = useSnapEngine({
     gridEnabled: prefs.prefs.snapToGrid && !snapSuppress,
     gridSize: prefs.prefs.gridSize
   }),
-  // 参考线数据刻意不进响应式，所以这里要显式通知覆盖层重绘
-  onInvalidate: () => overlayRef.value?.requestDraw()
+  // 标线和间距画在单独的一层，不重画网格。页面参考线高亮只在命中集合变化时重画。20260921-chenweihua
+  onInvalidate: () => {
+    requestSnapDraw();
+    const hits = pageGuideHitKey(snap.frame.lines);
+    if (hits === lastPageGuideHits) return;
+    lastPageGuideHits = hits;
+    overlayRef.value?.requestDraw();
+  }
 });
+
+const snapEl = ref<HTMLCanvasElement | null>(null);
+let snapCss: ContainerSize | null = null;
+let snapCtx: CanvasRenderingContext2D | null = null;
+let snapRaf = 0;
+let snapPalette: OverlayPalette | null = null;
+let lastPageGuideHits = '';
+/** 拖/缩会话进行中只画这一帧的吸附缝；松开后改画选中对象的同距。20260921-chenweihua */
+let snapSession = false;
+/** 选中时的同距标记。普通数组，不进响应式，避免每次重算都触发组件更新。 */
+let selectionGaps: GapMark[] = [];
+/** 间距层上次绘制时的视图。平移中用它算位移，避免每帧重画标签。20260922-chenweihua */
+let snapDrawnAt: { x: number; y: number; zoom: number } | null = null;
+
+/** 平移只移动间距层。缩放会改变线的屏幕位置，不能靠平移凑合。 */
+function syncSnapFollow() {
+  const canvas = snapEl.value;
+  const drawn = snapDrawnAt;
+  if (!canvas || !drawn) return;
+  const view = viewport.peek();
+  if (view.zoom !== drawn.zoom) return;
+  const dx = view.x - drawn.x;
+  const dy = view.y - drawn.y;
+  canvas.style.transform = dx === 0 && dy === 0 ? '' : `translate3d(${dx}px, ${dy}px, 0)`;
+}
+
+function pageGuideHitKey(lines: { participants: string[] }[]): string {
+  if (lines.length === 0 || guidesStore.pageGuides.length === 0) return '';
+  const ids = new Set(guidesStore.pageGuides.map(guide => guide.id));
+  const hits: string[] = [];
+  for (const line of lines) {
+    for (const id of line.participants) {
+      if (ids.has(id)) hits.push(id);
+    }
+  }
+  hits.sort();
+  return hits.join(',');
+}
+
+function requestSnapDraw() {
+  if (snapRaf) return;
+  snapRaf = requestAnimationFrame(() => {
+    snapRaf = 0;
+    drawSnapLayer();
+  });
+}
+
+function readSnapPalette(el: HTMLElement): OverlayPalette {
+  if (snapPalette) return snapPalette;
+  const style = getComputedStyle(el);
+  const pick = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  snapPalette = {
+    guide: pick('--st-guide', '#f24822'),
+    pageGuide: pick('--st-page-guide', '#0d99ff'),
+    gap: pick('--st-gap-mark', '#f24822'),
+    marquee: pick('--st-accent', '#0d99ff'),
+    marqueeFill: pick('--st-accent-weak', 'rgba(13, 153, 255, 0.12)'),
+    grid: pick('--st-grid', '#e8e8e8')
+  };
+  return snapPalette;
+}
+
+/** 只清这一层并画对齐线、间距。网格留在底下那张画布上，拖动时不重画。 */
+function drawSnapLayer() {
+  const canvas = snapEl.value;
+  const size = snapCss;
+  if (!canvas || !size || size.width <= 0 || size.height <= 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  const nextW = Math.round(size.width * dpr);
+  const nextH = Math.round(size.height * dpr);
+  if (canvas.width !== nextW || canvas.height !== nextH) {
+    canvas.width = nextW;
+    canvas.height = nextH;
+    snapCtx = null;
+  }
+  if (!snapCtx) snapCtx = canvas.getContext('2d');
+  if (!snapCtx) return;
+  canvas.style.transform = '';
+  const view = viewport.peek();
+  snapDrawnAt = { x: view.x, y: view.y, zoom: view.zoom };
+  snapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  snapCtx.clearRect(0, 0, size.width, size.height);
+  const target = { ctx: snapCtx, size, view, palette: readSnapPalette(canvas) };
+  drawGuides(target, snap.frame.lines);
+  drawGaps(target, snapSession ? snap.frame.gaps : selectionGaps);
+}
+
+watch(
+  () => prefs.resolvedTheme,
+  () => {
+    snapPalette = null;
+  }
+);
 
 /**
  * Alt 悬停量测（文档 16 ①）。
@@ -593,15 +695,63 @@ const measure = useMeasureHover({
   onInvalidate: () => overlayRef.value?.requestDraw()
 });
 
+/** 连线、画笔、直线的宽高是整段笔画的外框，会横跨中间的便签，不能当间距邻居。20260921-chenweihua */
+const SPACING_SKIP = new Set(['connector', 'pen', 'line']);
+
+function componentBox(node: ComponentSchema): NodeBox {
+  return { id: node.id, left: node.left, top: node.top, width: node.width, height: node.height, groupId: node.groupId };
+}
+
 /** 静态候选池：隐藏节点不参与对齐，被拖对象自身也不能当成参照 */
 function staticPool(own: Set<string>): NodeBox[] {
-  return document.orderedComponents
-    .filter(node => !node.hidden && !own.has(node.id))
-    .map(node => ({ id: node.id, left: node.left, top: node.top, width: node.width, height: node.height }));
+  return document.orderedComponents.filter(node => !node.hidden && !own.has(node.id)).map(componentBox);
 }
+
+/** 间距候选：对齐池再去掉笔画外框 */
+function spacingPool(own: Set<string>): NodeBox[] {
+  return document.orderedComponents
+    .filter(node => !node.hidden && !own.has(node.id) && !SPACING_SKIP.has(node.type))
+    .map(componentBox);
+}
+
+/**
+ * 选中且不在拖/缩时，画出画布上所有同宽相邻缝。
+ * 网格吸附与参考线互斥，开网格时不画。改选区或文档结构时重算一次，不进拖动帧。
+ * 20260921-chenweihua
+ */
+function refreshSelectionGaps() {
+  if (snapSession || prefs.prefs.snapToGrid || selection.selectedIds.length === 0) {
+    selectionGaps = [];
+    return;
+  }
+  selectionGaps = listEqualGaps(buildSpacingIndex(spacingPool(new Set())));
+}
+
+watch(
+  () => [selection.selectedIds.join('\n'), document.version, prefs.prefs.snapToGrid] as const,
+  () => {
+    if (snapSession) return;
+    refreshSelectionGaps();
+    requestSnapDraw();
+  },
+  { immediate: true }
+);
+
+// 缩放、适应画布会改视图。间距层在屏幕上，不重画就会和组件错位。平移过程走 syncSnapFollow。20260922-chenweihua
+watch(
+  () => {
+    const view = viewport.view;
+    return `${view.x}|${view.y}|${view.zoom}`;
+  },
+  () => {
+    requestSnapDraw();
+  }
+);
 
 /** 多选拖拽：用 transient 里的成员起始快照建会话 */
 function beginDragSession() {
+  snapSession = true;
+  selectionGaps = [];
   const ids = transient.members.map(member => member.id);
   const own = new Set(ids);
   const boxes: NodeBox[] = [];
@@ -613,7 +763,9 @@ function beginDragSession() {
         left: member.startLeft,
         top: member.startTop,
         width: item.width,
-        height: item.height
+        // 高度必须带上：缺了盒子变成一条线，垂直方向对不上邻居，间距和同间距都不会画。20260921-chenweihua
+        height: item.height,
+        groupId: item.groupId
       });
     }
   }
@@ -621,21 +773,27 @@ function beginDragSession() {
     ids,
     boxes,
     pool: staticPool(own),
+    spacingPool: spacingPool(own),
     viewSize: viewport.size,
     // 起手快照：吸附只读这份，不读标尺；标尺只负责拖出线
     pageGuides: snapshotPageGuidesForSnap()
   });
+  requestSnapDraw();
 }
 
 /** 单选缩放：只有这一个对象在动；盒子用起手整数化后的值 */
 function beginResizeSession(node: ComponentSchema, box: Rect) {
+  snapSession = true;
+  selectionGaps = [];
   snap.begin({
     ids: [node.id],
-    boxes: [{ id: node.id, left: box.left, top: box.top, width: box.width, height: box.height }],
+    boxes: [{ id: node.id, left: box.left, top: box.top, width: box.width, height: box.height, groupId: node.groupId }],
     pool: staticPool(new Set([node.id])),
+    spacingPool: spacingPool(new Set([node.id])),
     viewSize: viewport.size,
     pageGuides: snapshotPageGuidesForSnap()
   });
+  requestSnapDraw();
 }
 
 /** 拖/缩起手：可见且已开吸附时拷参考线进会话（拖出线会联动打开吸附） */
@@ -673,6 +831,8 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   // 不再重复算一次吸附：drag-end 的 payload 就是最后一次 drag 里被改过的那个对象，
   // 已经带上了修正量，再算一遍会变成双倍偏移
   snap.end();
+  snapSession = false;
+  refreshSelectionGaps();
   batchDrag.onDragEnd(node, payload);
   reorderSession = null;
   dropCandidates = null;
@@ -717,7 +877,9 @@ function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
 
 function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
   snap.end();
+  snapSession = false;
   resizeStart = null;
+  refreshSelectionGaps();
   onTransformEnd(node, payload);
 }
 
@@ -832,9 +994,7 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   }
 
   drawMarquee(target, marquee.rect.value);
-  drawGuides(target, snap.frame.lines);
-  drawGaps(target, snap.frame.gaps);
-  // Alt 悬停量测：虚线 GapMark，与拖拽等距共用绘制内核（文档 16）
+  // 对齐线和间距在 studio-snap 上画，这里不重画网格。20260921-chenweihua
   drawGaps(target, measure.frame.gaps);
   // 自动布局换位蓝线（文档 19 / P8-06）
   drawLayoutInsert(target, transient.layoutInsert);
@@ -1447,6 +1607,8 @@ function onPanEnd() {
   clearPanPaint();
   paintWorldTransform();
   viewport.commitPreview();
+  // 视图没变时 watch 不会跑；清掉平移跟随，并按最终视口补画刚露出来的缝。20260922-chenweihua
+  requestSnapDraw();
   viewportEl.value?.classList.remove('is-panning');
   if (!spaceDown) setHoverMove(true);
   window.removeEventListener('pointermove', onPanMove);
@@ -1477,9 +1639,15 @@ onMounted(() => {
   // 视口尺寸变化要同步给 store：顶栏缩放按钮以视口中心为锚点，依赖这份尺寸。
   // 用 ResizeObserver 而不是 window.resize —— 面板折叠也会改变画布宽度，那时窗口尺寸没变。
   viewport.setSize({ width: el.clientWidth, height: el.clientHeight });
-  resizeObserver = new ResizeObserver(() => {
-    viewport.setSize({ width: el.clientWidth, height: el.clientHeight });
+  snapCss = { width: el.clientWidth, height: el.clientHeight };
+  resizeObserver = new ResizeObserver(entries => {
+    const rect = entries[0]?.contentRect;
+    const width = rect && rect.width > 0 ? rect.width : el.clientWidth;
+    const height = rect && rect.height > 0 ? rect.height : el.clientHeight;
+    viewport.setSize({ width, height });
+    snapCss = { width, height };
     overlayRef.value?.requestDraw();
+    requestSnapDraw();
   });
   resizeObserver.observe(el);
   overlayRef.value?.requestDraw();
@@ -1487,6 +1655,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearPanPaint();
+  if (snapRaf) cancelAnimationFrame(snapRaf);
+  snapRaf = 0;
   if (wheelCommitTimer) window.clearTimeout(wheelCommitTimer);
   wheelCommitTimer = 0;
   viewportEl.value?.removeEventListener('wheel', handleWheel);
@@ -1546,6 +1716,8 @@ onBeforeUnmount(() => {
 
     <!-- 覆盖层：必须在 .world 之外，否则线宽会跟着缩放变粗 -->
     <OverlayCanvas ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
+    <!-- 对齐线与间距单独一层：拖动时只清这一层，不重画网格。20260921-chenweihua -->
+    <canvas ref="snapEl" class="studio-snap" />
     <VectorOverlay :to-world="eventWorld" />
   </div>
 </template>

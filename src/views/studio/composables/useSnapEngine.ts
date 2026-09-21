@@ -14,7 +14,7 @@
  */
 
 import { buildAlignIndex } from '../core/align';
-import { buildSpacingIndex } from '../core/spacing';
+import { buildSpacingIndex, detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import type { SpacingIndex } from '../core/spacing';
@@ -37,6 +37,12 @@ export interface SnapSession {
   boxes: NodeBox[];
   /** 静态候选池。必须已排除被拖对象与隐藏节点 */
   pool: NodeBox[];
+  /**
+   * 间距候选。缺省沿用 pool。
+   * 连线/画笔的外框会横跨便签，调用方不要放进来。
+   * 20260921-chenweihua
+   */
+  spacingPool?: NodeBox[];
   /** 视口尺寸，用于候选裁剪 */
   viewSize: Size;
   /** 页面持久参考线（优先级高于元素，低于网格） */
@@ -76,11 +82,14 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   let spacingIndex: SpacingIndex | null = null;
   /** 多选外框的起始位置。整组平移时它跟着平移，所以参考线只对这一个框求解（文档 09 §4-P8） */
   let startBox: Rect | null = null;
+  /** 本次拖动若同属一个编组，间距不标到组内兄弟 */
+  let spacingGroupId: string | null = null;
 
   function begin(next: SnapSession) {
     const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
     const bounds = unionRects(members);
     startBox = bounds;
+    spacingGroupId = sharedGroup(next.boxes);
     const elementIndex = buildAlignIndex({
       nodes: next.pool,
       draggingIds: next.ids,
@@ -91,7 +100,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
     alignIndex = [...guideIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
-    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(next.pool);
+    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(next.spacingPool ?? next.pool);
   }
 
   function clear() {
@@ -112,6 +121,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       box: rawBox,
       alignIndex,
       spacingIndex,
+      spacingGroupId,
       view: options.getView(),
       guideEnabled: prefs.guideEnabled,
       gridEnabled: prefs.gridEnabled,
@@ -135,7 +145,17 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       gridSize: prefs.gridSize
     });
     frame.lines = decision.lines;
-    frame.gaps = [];
+    // 拖边、拖角都用吸附后的盒子量间距。只显示，不改被抓边。20260921-chenweihua
+    const next: Rect = {
+      left: box.left + decision.dLeft,
+      top: box.top + decision.dTop,
+      width: box.width + decision.dWidth,
+      height: box.height + decision.dHeight
+    };
+    frame.gaps =
+      spacingIndex && prefs.guideEnabled && !prefs.gridEnabled
+        ? detectSpacing({ index: spacingIndex, box: next, groupId: spacingGroupId })
+        : [];
     options.onInvalidate();
     return decision;
   }
@@ -143,10 +163,22 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   function end() {
     alignIndex = [];
     spacingIndex = null;
+    spacingGroupId = null;
     startBox = null;
     clear();
     options.onInvalidate();
   }
 
   return { frame, begin, move, resize, end };
+}
+
+/** 成员同属一个编组才记下；混组或未编组不拦截组外间距。 */
+function sharedGroup(boxes: NodeBox[]): string | null {
+  let found: string | null | undefined;
+  for (const box of boxes) {
+    const next = box.groupId || null;
+    if (found === undefined) found = next;
+    else if (found !== next) return null;
+  }
+  return found ?? null;
 }

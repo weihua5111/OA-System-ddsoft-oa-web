@@ -88,6 +88,20 @@ export interface GapMark {
   /** 是否与被拖对象相关：相关的标记用主色，无关的用弱色 */
   related: boolean;
   /**
+   * 相同间距的取整缝宽。同一键绘制同一颜色；缺省表示这条缝没有和别的缝同宽。
+   * 20260921-chenweihua
+   */
+  equal?: number;
+  /**
+   * 被拖对象这条缝对面的组件取色号。同距时不用，改走 equal。
+   * 20260921-chenweihua
+   */
+  tone?: number;
+  /** 色带在垂直于间距方向上的起点（两对象重叠段） */
+  band?: number;
+  /** 色带厚度 */
+  bandSize?: number;
+  /**
    * 虚线样式（Alt 悬停量测用）。
    * 缺省实线：拖拽等间距检测保持原样；量测用虚线与之区分（文档 16 Q4）。
    * 20260918-chenweihua

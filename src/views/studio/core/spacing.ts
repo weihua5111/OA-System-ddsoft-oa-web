@@ -1,181 +1,511 @@
 /**
  * 20260917-chenweihua
- * 等间距检测（纯算法，不依赖 Vue 与 DOM）。
+ * 拖动间距（纯算法，不依赖 Vue 与 DOM）。
  *
  * 依赖：types/geometry.ts、types/schema.ts（NodeBox）、core/constants.ts
  * 被依赖：core/snap.ts、composables/useSnapEngine.ts
  * 约束：
- *   1. **相邻配对在建索引时算一次**（buildSpacingIndex），每帧只算「与被拖对象相关」的那几个。
- *      全局 O(n²) 扫描在 2000 节点下是 400 万次比较，每帧都算必卡（文档 09 §3.2）。
- *   2. 等距判定用容差（GAP_TOLERANCE），不用严格相等 —— 手拖不可能精确到整数，
- *      严格相等几乎永不触发，Figma 判定的是「看起来相等」。
- *   3. **X 轴与 Y 轴的间距不串组**：水平方向的一对只在 xs 里找邻居，
- *      否则一个「为了水平等距而摆放」的竖向对象会被误标记。
+ *   1. 每条缝只量同一行左右最近、同一列上下最近。边贴齐也算同一行/列。隔着别人的不穿过去量。
+ *   2. 同宽按取整后的缝宽计，横竖放在一起：出现至少两次就上同一个颜色，不限位置、不限方向。
+ *      起手分桶，帧内不再两两扫描。隔着别人的缝仍然不穿过去量。
+ *   3. 拖动时，活动缝靠近某个同宽（阈值内）就贴到那个整数缝宽。参考线已经吸住的轴不再改。
+ *   4. 连线、画笔不进这个索引（调用方过滤）。
+ * 20260921-chenweihua
  */
 
 import type { Axis, GapMark, Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
-import { GAP_MIN_DISPLAY, GAP_NEIGHBOR_LIMIT, GAP_TOLERANCE } from './constants';
+import { GAP_MIN_DISPLAY } from './constants';
 
-/** 相邻静态对的间距信息。拖拽开始时算好，整个手势内只读 */
-export interface StaticPair {
+/** 起手记下的一条相邻缝。拖动期间只读 */
+interface StaticPair {
   axis: Axis;
-  /** 间距段起点（沿 axis 方向的文档坐标） */
   from: number;
-  /** 间距段终点 */
   to: number;
-  /** 垂直于 axis 的标注位置 */
   cross: number;
   gap: number;
+  band: number;
+  bandSize: number;
 }
 
-/** 等间距索引：静态对象的排序快照与相邻配对，两者都是在拖拽起手时算一次 */
+/** 等间距索引。排序和分桶都在拖拽起手做一次。水平与垂直分开存，计数合在一起，同宽用同一个颜色。 */
 export interface SpacingIndex {
   xs: NodeBox[];
   ys: NodeBox[];
-  pairs: StaticPair[];
+  /** 取整缝宽 → 同一行上真正相邻的缝 */
+  byGapX: Map<number, StaticPair[]>;
+  /** 取整缝宽 → 同一列上真正相邻的缝 */
+  byGapY: Map<number, StaticPair[]>;
+  /** 横竖加在一起的缝宽次数。帧内只读 */
+  counts: Map<number, number>;
+  /** 起手时横竖合计出现至少两次的相邻缝。帧内只做遮挡过滤。 */
+  equalX: GapMark[];
+  equalY: GapMark[];
 }
 
-/** 每段等间距最多展示 6 个，再多屏幕上全是数字，反而看不清（文档 09 §3.4） */
-const MAX_MARKS = 6;
-
-/** 取矩形在轴上的起止 */
 function spanOf(box: NodeBox, axis: Axis): { start: number; end: number } {
   return axis === 'x' ? { start: box.left, end: box.left + box.width } : { start: box.top, end: box.top + box.height };
 }
 
-/** 取矩形在垂直于轴方向上的中心，用作标注线的位置 */
-function crossOf(box: NodeBox, axis: Axis): number {
-  return axis === 'x' ? box.top + box.height / 2 : box.left + box.width / 2;
-}
-
-/** 两个盒子在垂直方向上的中点，标注画在这里最贴近视觉重心 */
-function midCross(a: NodeBox, b: NodeBox, axis: Axis): number {
-  return (crossOf(a, axis) + crossOf(b, axis)) / 2;
+/** 垂直于间距方向的重叠段。边贴齐也算同一行/列；落在对方内部的一条线不算。 */
+function overlapOf(a: NodeBox, b: NodeBox, axis: Axis): { start: number; size: number } | null {
+  const a0 = axis === 'x' ? a.top : a.left;
+  const a1 = axis === 'x' ? a.top + a.height : a.left + a.width;
+  const b0 = axis === 'x' ? b.top : b.left;
+  const b1 = axis === 'x' ? b.top + b.height : b.left + b.width;
+  const start = Math.max(a0, b0);
+  const end = Math.min(a1, b1);
+  const size = end - start;
+  if (size > 0) return { start, size };
+  // 一个的终点贴着另一个的起点（含半像素误差）。中间还有空档的不算同一条带
+  const flush = Math.abs(a1 - b0) <= 0.5 || Math.abs(b1 - a0) <= 0.5;
+  if (!flush) return null;
+  return { start: size === 0 ? end : a1 < b0 ? a1 : b1, size: 0 };
 }
 
 /**
- * 构造等间距索引。
- *
- * 排序一次、配对一次：拖拽期间对象集合不变（拖拽不增删对象），
- * 所以这份快照在整个手势里都有效 —— 这是性能的关键。
+ * 构造索引：排序一次，同行/同列的相邻缝按缝宽分桶一次。
+ * 拖拽不增删对象，这份快照整个手势都有效。
  */
 export function buildSpacingIndex(nodes: NodeBox[]): SpacingIndex {
   const xs = [...nodes].sort((a, b) => a.left - b.left);
   const ys = [...nodes].sort((a, b) => a.top - b.top);
-
-  const pairs: StaticPair[] = [];
-  collectPairs(xs, 'x', pairs);
-  collectPairs(ys, 'y', pairs);
-  return { xs, ys, pairs };
+  const byGapX = new Map<number, StaticPair[]>();
+  const byGapY = new Map<number, StaticPair[]>();
+  collectPairs(xs, 'x', byGapX);
+  collectPairs(ys, 'y', byGapY);
+  const counts = mergeCounts(byGapX, byGapY);
+  return {
+    xs,
+    ys,
+    byGapX,
+    byGapY,
+    counts,
+    equalX: equalMarks(byGapX, counts),
+    equalY: equalMarks(byGapY, counts)
+  };
 }
 
-/**
- * 收集同轴上相邻对象的间距。
- *
- * 只看**相邻**的一对：中间隔着第三个对象的两个对象，它们的间距不是视觉上的「空隙」，
- * 标出来会让用户误以为可以直接对齐到那一格。
- */
-function collectPairs(sorted: NodeBox[], axis: Axis, out: StaticPair[]): void {
-  for (let i = 0; i + 1 < sorted.length; i += 1) {
-    const left = sorted[i];
-    const right = sorted[i + 1];
-    const from = spanOf(left, axis).end;
-    const to = spanOf(right, axis).start;
-    // 太窄的缝隙不标：贴边的对象之间那点空隙没有对齐价值，标出来反而干扰
-    if (to - from >= GAP_MIN_DISPLAY) {
-      out.push({ axis, from, to, cross: midCross(left, right, axis), gap: to - from });
-    }
+/** 横竖缝宽次数加在一起。同一数值只要出现两次，方向不同也算同距。 */
+function mergeCounts(byGapX: Map<number, StaticPair[]>, byGapY: Map<number, StaticPair[]>): Map<number, number> {
+  const counts = new Map<number, number>();
+  const add = (byGap: Map<number, StaticPair[]>) => {
+    for (const [key, pairs] of byGap) counts.set(key, (counts.get(key) ?? 0) + pairs.length);
+  };
+  add(byGapX);
+  add(byGapY);
+  return counts;
+}
+
+/** 缝宽在横竖合计里出现至少两次的相邻缝。选中时直接画这份。 */
+function equalMarks(byGap: Map<number, StaticPair[]>, counts: Map<number, number>): GapMark[] {
+  const out: GapMark[] = [];
+  for (const [key, pairs] of byGap) {
+    if ((counts.get(key) ?? 0) < 2) continue;
+    for (const pair of pairs) out.push({ ...pair, related: false, equal: key });
   }
+  return out;
 }
 
-/** 找紧邻活动对象的前一个与后一个对象（在该轴上不重叠、且是最近的那个） */
-function nearestNeighbors(
-  sorted: NodeBox[],
-  moving: { start: number; end: number },
-  axis: Axis
-): { prev: NodeBox | null; next: NodeBox | null } {
-  let prev: NodeBox | null = null;
-  let next: NodeBox | null = null;
-  for (const box of sorted) {
-    const span = spanOf(box, axis);
-    if (span.end <= moving.start) {
-      if (!prev || span.end > spanOf(prev, axis).end) prev = box;
-    } else if (span.start >= moving.end && !next) {
-      // 数组已按起点升序，第一个满足的就是最近的右侧邻居，可以立即收手
-      next = box;
+/** 选中时要画的同距缝：画布上所有取整后出现至少两次的相邻缝，上下左右都在。 */
+export function listEqualGaps(index: SpacingIndex): GapMark[] {
+  if (index.equalX.length === 0) return index.equalY;
+  if (index.equalY.length === 0) return index.equalX;
+  return index.equalX.concat(index.equalY);
+}
+
+/** 每个对象只记下同一行/列上紧挨着的下一张，不跨对象配对 */
+function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+  for (let i = 0; i < sorted.length; i += 1) {
+    const left = sorted[i];
+    const leftEnd = spanOf(left, axis).end;
+    for (let j = i + 1; j < sorted.length; j += 1) {
+      const right = sorted[j];
+      const band = overlapOf(left, right, axis);
+      if (!band) continue;
+      const rightStart = spanOf(right, axis).start;
+      // 伸到当前对象外面的重叠才挡住外侧的缝；完全盖在里面的跳过，继续找外面那张
+      if (rightStart < leftEnd) {
+        if (spanOf(right, axis).end > leftEnd) break;
+        continue;
+      }
+      // 同组相邻不记缝，也不跨过去量外面那张
+      if (left.groupId && left.groupId === right.groupId) break;
+      const gap = rightStart - leftEnd;
+      if (gap >= GAP_MIN_DISPLAY) pushPair(byGap, axis, leftEnd, rightStart, gap, band);
       break;
     }
   }
-  return { prev, next };
 }
 
-function isNear(a: number, b: number): boolean {
-  return Math.abs(a - b) <= GAP_TOLERANCE;
+function pushPair(
+  byGap: Map<number, StaticPair[]>,
+  axis: Axis,
+  from: number,
+  to: number,
+  gap: number,
+  band: { start: number; size: number }
+): void {
+  const pair: StaticPair = {
+    axis,
+    from,
+    to,
+    cross: band.start + band.size / 2,
+    gap,
+    band: band.start,
+    bandSize: band.size
+  };
+  const key = Math.round(gap);
+  const bucket = byGap.get(key);
+  if (bucket) bucket.push(pair);
+  else byGap.set(key, [pair]);
 }
 
 /**
- * 每帧检测等间距。
- *
- * 两级检测（文档 09 §3.2）：
- *   L1 局部 —— 活动对象与左右（上下）最近邻居的间距是否相等，覆盖绝大多数实际使用；
- *   L2 邻域 —— 静态 Pair 里是否存在与活动对象间距相等的另一对，让用户看到「页面上还有同样宽的一道缝」。
+ * 每帧：被拖对象四周最近的缝，加上画布上所有同宽相邻缝。
+ * 同宽按横竖合计：取整后出现至少两次就写入 equal，同一数值同一颜色。
+ * 20260921-chenweihua
  */
-export function detectSpacing(options: { index: SpacingIndex; box: Rect }): GapMark[] {
-  const moving = { id: '', ...options.box };
-  const related = [...detectAxis(options, moving, 'x'), ...detectAxis(options, moving, 'y')];
-  const marks = [...related, ...matchStaticPairs(options.index.pairs, related)];
-
-  // 超出上限时保留间距最小的一段：大间距到处都有，小间距才是用户真正想对齐的
-  return marks.sort((a, b) => a.gap - b.gap).slice(0, MAX_MARKS);
+export function detectSpacing(options: { index: SpacingIndex; box: Rect; groupId?: string | null }): GapMark[] {
+  const moving = movingBox(options.box, options.groupId);
+  const live = detectAxis(options.index, moving, 'x').concat(detectAxis(options.index, moving, 'y'));
+  return finishGaps(live, options.index, moving);
 }
 
-/** 单轴的 L1 局部检测：活动对象两侧间距是否相等 */
-function detectAxis(options: { index: SpacingIndex; box: Rect }, moving: NodeBox, axis: Axis): GapMark[] {
-  const sorted = axis === 'x' ? options.index.xs : options.index.ys;
+/**
+ * 移动一帧的间距：先在对齐后的盒子上算吸附，没吸上就复用这次邻居扫描画标记。
+ * 吸上了再按最终位置扫一次，标签显示的是吸稳后的缝宽。
+ * 20260922-chenweihua
+ */
+export function resolveMoveSpacing(options: {
+  index: SpacingIndex;
+  box: Rect;
+  groupId?: string | null;
+  threshold: number;
+  holdX?: boolean;
+  holdY?: boolean;
+}): { dx: number; dy: number; gaps: GapMark[] } {
+  const moving = movingBox(options.box, options.groupId);
+  const liveX = detectAxis(options.index, moving, 'x');
+  const liveY = detectAxis(options.index, moving, 'y');
+  const dx = options.holdX
+    ? 0
+    : axisSnap(liveX, moving, { counts: options.index.counts, threshold: options.threshold });
+  const dy = options.holdY
+    ? 0
+    : axisSnap(liveY, moving, { counts: options.index.counts, threshold: options.threshold });
+
+  if (dx === 0 && dy === 0) {
+    return { dx: 0, dy: 0, gaps: finishGaps(liveX.concat(liveY), options.index, moving) };
+  }
+
+  const final = movingBox(
+    {
+      left: options.box.left + dx,
+      top: options.box.top + dy,
+      width: options.box.width,
+      height: options.box.height
+    },
+    options.groupId
+  );
+  const live = detectAxis(options.index, final, 'x').concat(detectAxis(options.index, final, 'y'));
+  return { dx, dy, gaps: finishGaps(live, options.index, final) };
+}
+
+/** 活动缝上色，再挂上画布里已有的同宽缝。 */
+function finishGaps(live: GapMark[], index: SpacingIndex, moving: NodeBox): GapMark[] {
+  const matched = colorLive(live, index.counts);
+  const extras: GapMark[] = [];
+  appendEqual(extras, { marks: index.equalX, buckets: index.byGapX, matched }, moving);
+  appendEqual(extras, { marks: index.equalY, buckets: index.byGapY, matched }, moving);
+  return live.concat(extras);
+}
+
+/**
+ * 活动缝靠近同宽时的修正量。已经等于目标缝宽时修正为 0。
+ * 同一轴上两个方向抢不同修正、幅度又一样时不吸，避免来回抖。
+ * 20260921-chenweihua
+ */
+export function snapEqualSpacing(options: {
+  index: SpacingIndex;
+  box: Rect;
+  groupId?: string | null;
+  threshold: number;
+}): { dx: number; dy: number } {
+  const moving = movingBox(options.box, options.groupId);
+  return {
+    dx: axisSnap(detectAxis(options.index, moving, 'x'), moving, {
+      counts: options.index.counts,
+      threshold: options.threshold
+    }),
+    dy: axisSnap(detectAxis(options.index, moving, 'y'), moving, {
+      counts: options.index.counts,
+      threshold: options.threshold
+    })
+  };
+}
+
+function movingBox(box: Rect, groupId?: string | null): NodeBox {
+  return {
+    id: '',
+    left: box.left,
+    top: box.top,
+    width: box.width,
+    height: box.height,
+    groupId: groupId ?? null
+  };
+}
+
+/** 活动缝与静物缝横竖加在一起凑满两次才写 equal。返回「静物里还不到两次、靠活动缝才凑上」的键。 */
+function colorLive(live: GapMark[], counts: Map<number, number>): Set<number> {
+  const active = new Map<number, number>();
+  for (const mark of live) {
+    const key = Math.round(mark.gap);
+    active.set(key, (active.get(key) ?? 0) + 1);
+  }
+  const matched = new Set<number>();
+  for (const [key, count] of active) {
+    const staticCount = counts.get(key) ?? 0;
+    if (count + staticCount < 2) continue;
+    if (staticCount < 2) matched.add(key);
+    for (const mark of live) {
+      if (Math.round(mark.gap) === key) mark.equal = key;
+    }
+  }
+  return matched;
+}
+
+/** 起手已同宽的缝全部带上；再补上这一帧才凑成同宽、静物里只有一条的缝。 */
+function appendEqual(
+  out: GapMark[],
+  source: { marks: GapMark[]; buckets: Map<number, StaticPair[]>; matched: Set<number> },
+  moving: NodeBox
+): void {
+  for (const mark of source.marks) {
+    if (!coversMoving(mark, moving)) out.push(mark);
+  }
+  for (const key of source.matched) {
+    const pairs = source.buckets.get(key);
+    if (!pairs) continue;
+    for (const pair of pairs) {
+      if (coversMoving(pair, moving)) continue;
+      out.push({ ...pair, related: false, equal: key });
+    }
+  }
+}
+
+function axisSnap(live: GapMark[], moving: NodeBox, snap: { counts: Map<number, number>; threshold: number }): number {
+  if (!(snap.threshold > 0) || live.length === 0) return 0;
+  const targets = equalTargetKeys(snap.counts, live);
+  if (targets.length === 0) return 0;
+  const candidates: number[] = [];
+  for (const mark of live) {
+    const target = nearestKey(mark.gap, targets, snap.threshold);
+    if (target === null) continue;
+    const delta = gapDelta(mark, moving, target);
+    if (Math.abs(delta) < 1e-6) continue;
+    candidates.push(delta);
+  }
+  if (candidates.length === 0) return 0;
+  candidates.sort((a, b) => Math.abs(a) - Math.abs(b));
+  const bestAbs = Math.abs(candidates[0]);
+  const first = candidates[0];
+  for (let i = 1; i < candidates.length; i += 1) {
+    if (Math.abs(Math.abs(candidates[i]) - bestAbs) > 1e-6) break;
+    if (Math.abs(candidates[i] - first) > 1e-6) return 0;
+  }
+  return first;
+}
+
+/** 横竖合计已有两次，或这一帧活动缝凑满两次，这个整数缝宽才能当吸附目标。 */
+function equalTargetKeys(counts: Map<number, number>, live: GapMark[]): number[] {
+  const active = new Map<number, number>();
+  for (const mark of live) {
+    const key = Math.round(mark.gap);
+    active.set(key, (active.get(key) ?? 0) + 1);
+  }
+  const keys: number[] = [];
+  const seen = new Set<number>();
+  for (const [key, staticCount] of counts) {
+    if (staticCount + (active.get(key) ?? 0) >= 2) {
+      keys.push(key);
+      seen.add(key);
+    }
+  }
+  for (const [key, count] of active) {
+    if (!seen.has(key) && count >= 2) keys.push(key);
+  }
+  return keys;
+}
+
+function nearestKey(gap: number, keys: number[], threshold: number): number | null {
+  let best: number | null = null;
+  let bestAbs = Infinity;
+  let tied = false;
+  for (const key of keys) {
+    const distance = Math.abs(key - gap);
+    if (distance <= threshold) {
+      if (best === null || distance < bestAbs) {
+        best = key;
+        bestAbs = distance;
+        tied = false;
+      } else if (distance === bestAbs) {
+        tied = true;
+      }
+    }
+  }
+  return tied ? null : best;
+}
+
+/**
+ * 邻居在起点一侧：正向移动会把缝拉大。邻居在终点一侧：正向移动会把缝压小。
+ */
+function gapDelta(mark: GapMark, moving: NodeBox, target: number): number {
+  const span = spanOf(moving, mark.axis);
+  const onStart = Math.abs(mark.to - span.start) <= Math.abs(mark.from - span.end);
+  return onStart ? target - mark.gap : mark.gap - target;
+}
+
+/** 这条静态缝已经被拖对象占住，再画会穿在对象身上 */
+function coversMoving(
+  pair: { axis: Axis; from: number; to: number; band?: number; bandSize?: number },
+  moving: NodeBox
+): boolean {
+  if (pair.band === undefined || pair.bandSize === undefined) return false;
+  const span = spanOf(moving, pair.axis);
+  if (pair.from >= span.end || pair.to <= span.start) return false;
+  const m0 = pair.axis === 'x' ? moving.top : moving.left;
+  const m1 = pair.axis === 'x' ? moving.top + moving.height : moving.left + moving.width;
+  return pair.band < m1 && pair.band + pair.bandSize > m0;
+}
+
+/**
+ * 同一条带上离被拖对象最近的左右（或上下）缝。
+ * 有盒子伸进被拖对象时，不退回去量更远的那张。
+ */
+function detectAxis(index: SpacingIndex, moving: NodeBox, axis: Axis): GapMark[] {
+  const sorted = axis === 'x' ? index.xs : index.ys;
   if (sorted.length === 0) return [];
 
   const span = spanOf(moving, axis);
-  const { prev, next } = nearestNeighbors(sorted, span, axis);
-  if (!prev || !next) return [];
+  const band: NodeBox[] = [];
+  for (const box of sorted) {
+    if (overlapOf(moving, box, axis)) band.push(box);
+  }
 
-  const before = span.start - spanOf(prev, axis).end;
-  const after = spanOf(next, axis).start - span.end;
-  if (before < GAP_MIN_DISPLAY || after < GAP_MIN_DISPLAY) return [];
-  if (!isNear(before, after)) return [];
-
-  return [
-    {
-      axis,
-      from: spanOf(prev, axis).end,
-      to: span.start,
-      cross: midCross(prev, moving, axis),
-      gap: before,
-      related: true
-    },
-    {
-      axis,
-      from: span.end,
-      to: spanOf(next, axis).start,
-      cross: midCross(moving, next, axis),
-      gap: after,
-      related: true
+  let prev: NodeBox | null = null;
+  let next: NodeBox | null = null;
+  for (const box of band) {
+    const other = spanOf(box, axis);
+    if (other.end <= span.start) {
+      if (!prev || other.end > spanOf(prev, axis).end) prev = box;
+    } else if (other.start >= span.end) {
+      if (!next || other.start < spanOf(next, axis).start) next = box;
     }
-  ];
+  }
+
+  const marks: GapMark[] = [];
+  if (prev && !sameGroup(moving, prev) && gapClear(band, prev, axis, spanOf(prev, axis).end, span.start)) {
+    pushLive(marks, axis, spanOf(prev, axis).end, span.start, prev, moving);
+  }
+  if (next && !sameGroup(moving, next) && gapClear(band, next, axis, span.end, spanOf(next, axis).start)) {
+    pushLive(marks, axis, span.end, spanOf(next, axis).start, moving, next);
+  }
+  return marks;
+}
+
+function sameGroup(a: NodeBox, b: NodeBox): boolean {
+  return Boolean(a.groupId) && a.groupId === b.groupId;
+}
+
+function gapClear(band: NodeBox[], neighbor: NodeBox, axis: Axis, from: number, to: number): boolean {
+  for (const box of band) {
+    if (box.id === neighbor.id) continue;
+    const other = spanOf(box, axis);
+    if (other.start < to && other.end > from) return false;
+  }
+  return true;
+}
+
+function pushLive(out: GapMark[], axis: Axis, from: number, to: number, a: NodeBox, b: NodeBox): void {
+  const gap = to - from;
+  if (gap < GAP_MIN_DISPLAY) return;
+  const band = overlapOf(a, b, axis);
+  if (!band) return;
+  const neighborId = a.id || b.id;
+  out.push({
+    axis,
+    from,
+    to,
+    cross: band.start + band.size / 2,
+    gap,
+    related: true,
+    tone: toneOf(neighborId),
+    band: band.start,
+    bandSize: band.size
+  });
+}
+
+/** 同一邻居在一次拖动里颜色不变 */
+function toneOf(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash + id.charCodeAt(i)) | 0;
+  return Math.abs(hash);
 }
 
 /**
- * L2 邻域检测：把与活动对象间距相等的其它静态对也标出来。
- *
- * 只比 GAP_NEIGHBOR_LIMIT 对以内 —— 远处的对象即使间距相同，用户也看不到，
- * 标出来只会让满屏都是数字（文档 09 §3.2「不做全局 O(n²) 扫描」）。
+ * 缝和色带是否落进视口。视口矩形用世界坐标，调用方按标签外扩。
+ * 视口外的同距不画，避免大画布每一帧把看不见的标签都描一遍。
+ * 20260922-chenweihua
  */
-function matchStaticPairs(pairs: StaticPair[], related: GapMark[]): GapMark[] {
-  const references = related.map(mark => mark.gap);
-  if (references.length === 0) return [];
+export function gapInView(mark: GapMark, view: { left: number; top: number; right: number; bottom: number }): boolean {
+  let x0: number;
+  let y0: number;
+  let x1: number;
+  let y1: number;
+  if (mark.axis === 'x') {
+    x0 = Math.min(mark.from, mark.to);
+    x1 = Math.max(mark.from, mark.to);
+    y0 = mark.cross;
+    y1 = mark.cross;
+    if (mark.band != null && mark.bandSize != null && mark.bandSize > 0) {
+      y0 = Math.min(y0, mark.band);
+      y1 = Math.max(y1, mark.band + mark.bandSize);
+    }
+  } else {
+    y0 = Math.min(mark.from, mark.to);
+    y1 = Math.max(mark.from, mark.to);
+    x0 = mark.cross;
+    x1 = mark.cross;
+    if (mark.band != null && mark.bandSize != null && mark.bandSize > 0) {
+      x0 = Math.min(x0, mark.band);
+      x1 = Math.max(x1, mark.band + mark.bandSize);
+    }
+  }
+  return x1 >= view.left && x0 <= view.right && y1 >= view.top && y0 <= view.bottom;
+}
 
-  return pairs
-    .slice(0, GAP_NEIGHBOR_LIMIT)
-    .filter(pair => references.some(gap => isNear(gap, pair.gap)))
-    .map(pair => ({ ...pair, related: false }));
+/**
+ * 两条静态同距列表是否同一套几何。拖动帧里列表没变就不用重画路径。
+ * 20260922-chenweihua
+ */
+export function sameStaticGaps(prev: GapMark[], next: GapMark[]): boolean {
+  if (prev.length !== next.length) return false;
+  for (let i = 0; i < next.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (
+      a.axis !== b.axis ||
+      a.from !== b.from ||
+      a.to !== b.to ||
+      a.cross !== b.cross ||
+      a.gap !== b.gap ||
+      a.equal !== b.equal ||
+      a.band !== b.band ||
+      a.bandSize !== b.bandSize
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
