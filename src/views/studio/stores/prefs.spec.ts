@@ -44,6 +44,15 @@ describe('stores/prefs', () => {
       expect(prefs.gridSize).toBe(DEFAULT_PREFS.gridSize);
       // 缺失的字段同样回落，而不是变成 undefined
       expect(prefs.snapToGrid).toBe(DEFAULT_PREFS.snapToGrid);
+      expect(prefs.leftPanelWidth).toBe(DEFAULT_PREFS.leftPanelWidth);
+      expect(prefs.leftFloating).toBe(false);
+    });
+
+    it('面板宽度越界回默认；合法宽度保留', () => {
+      localStorage.setItem(LS_PREFS, JSON.stringify({ leftPanelWidth: 10, rightPanelWidth: 300 }));
+      const prefs = readPrefs();
+      expect(prefs.leftPanelWidth).toBe(DEFAULT_PREFS.leftPanelWidth);
+      expect(prefs.rightPanelWidth).toBe(300);
     });
 
     it('拒绝非正数的网格间距（0 会让吸附除零、网格画满整屏）', () => {

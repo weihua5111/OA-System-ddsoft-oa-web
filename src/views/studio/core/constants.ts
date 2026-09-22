@@ -167,3 +167,22 @@ export const HISTORY_MAX_BYTES = 24 * 1024 * 1024;
  * 属性滑条连拖应合成一步；手势类（拖拽 end）本身只入栈一次，不依赖此窗口。
  */
 export const HISTORY_MERGE_WINDOW_MS = 800;
+
+// ============================================================
+// 面板布局（文档 10 §6.16 / 11 §7.16 18.17–18.18）
+// ============================================================
+
+/** 左右内容区默认宽度（不含左栏 rail） */
+export const PANEL_WIDTH_DEFAULT = 260;
+/** 左面板内容区可拖宽度下限 */
+export const PANEL_WIDTH_LEFT_MIN = 200;
+/** 左面板内容区可拖宽度上限 */
+export const PANEL_WIDTH_LEFT_MAX = 320;
+/** 右面板可拖宽度下限 */
+export const PANEL_WIDTH_RIGHT_MIN = 200;
+/** 右面板可拖宽度上限 */
+export const PANEL_WIDTH_RIGHT_MAX = 360;
+/** 浮动面板默认顶边距（避开顶栏） */
+export const PANEL_FLOAT_DEFAULT_TOP = 56;
+/** 浮动面板贴边安全距 */
+export const PANEL_FLOAT_EDGE_PAD = 8;

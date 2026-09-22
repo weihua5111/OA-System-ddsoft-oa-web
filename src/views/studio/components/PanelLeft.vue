@@ -15,6 +15,7 @@
  *   20260919-chenweihua: 组件库与变量页接入 M10 面板。
  *   20260919-chenweihua: 插件页接入 M11。
  *   20260919-chenweihua: 模板页接入 M12 六套白板模板。
+ *   20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  */
 
 import { computed, ref } from 'vue';
@@ -34,11 +35,17 @@ import VersionPanel from './panels/VersionPanel.vue';
 const props = defineProps<{
   activeTab: LeftPanelTab;
   collapsed: boolean;
+  /** 是否浮动在画布之上（脱离三栏） */
+  floating?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:activeTab', value: LeftPanelTab): void;
   (e: 'toggleCollapse'): void;
+  (e: 'toggleFloat'): void;
+  (e: 'resizeStart', event: PointerEvent): void;
+  (e: 'resizeReset'): void;
+  (e: 'floatDragStart', event: PointerEvent): void;
 }>();
 
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
@@ -100,8 +107,15 @@ function onSelectTab(value: LeftPanelTab) {
 </script>
 
 <template>
-  <aside class="studio-panel studio-panel--left" :class="[{ 'is-collapsed': collapsed }]">
-    <nav class="studio-rail" aria-label="左面板页签">
+  <aside
+    class="studio-panel studio-panel--left"
+    :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]"
+  >
+    <nav
+      class="studio-rail"
+      aria-label="左面板页签"
+      @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
+    >
       <button
         v-for="tab in TABS"
         :key="tab.value"
@@ -119,6 +133,15 @@ function onSelectTab(value: LeftPanelTab) {
       <button
         type="button"
         class="studio-icon-btn"
+        :title="floating ? '停靠面板' : '浮动面板'"
+        @click="emit('toggleFloat')"
+      >
+        <span :class="floating ? 'i-lucide-panel-left' : 'i-lucide-app-window'" />
+      </button>
+
+      <button
+        type="button"
+        class="studio-icon-btn"
         :title="collapsed ? '展开面板' : '折叠面板'"
         @click="emit('toggleCollapse')"
       >
@@ -127,7 +150,12 @@ function onSelectTab(value: LeftPanelTab) {
     </nav>
 
     <div class="studio-panel__main">
-      <div v-if="activeTab !== 'structure'" class="studio-panel__head">
+      <div
+        v-if="activeTab !== 'structure'"
+        class="studio-panel__head"
+        :class="{ 'is-float-drag': floating }"
+        @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
+      >
         <span class="studio-panel__title">{{ currentTab().label }}</span>
       </div>
 
@@ -180,5 +208,14 @@ function onSelectTab(value: LeftPanelTab) {
         <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
       </div>
     </div>
+
+    <!-- 右侧分隔条：拖宽 / 双击复位；折叠时隐藏 -->
+    <div
+      v-show="!collapsed"
+      class="studio-panel-resizer studio-panel-resizer--left"
+      title="拖动调整宽度，双击复位"
+      @pointerdown="emit('resizeStart', $event)"
+      @dblclick.prevent="emit('resizeReset')"
+    />
   </aside>
 </template>

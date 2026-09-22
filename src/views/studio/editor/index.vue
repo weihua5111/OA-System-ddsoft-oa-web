@@ -17,6 +17,7 @@
  *   4. 文档数据的载入与自动保存由 ../composables/useDocumentSession.ts 编排，
  *      本文件只消费它给出的状态（loading / errorText / docName / pageLabel），
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
+ *   5. 20260922-chenweihua：面板拖宽/浮动/布局记忆由 usePanelLayout 装配（P1-T26-16）。
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -28,6 +29,7 @@ import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
 import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
+import { usePanelLayout } from '../composables/usePanelLayout';
 import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import ShareDialog from '../components/ShareDialog.vue';
@@ -104,6 +106,19 @@ const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
+
+const {
+  appStyle,
+  leftFloating,
+  rightFloating,
+  leftFloatStyle,
+  rightFloatStyle,
+  startResize,
+  resetWidth,
+  startFloatDrag,
+  toggleLeftFloat,
+  toggleRightFloat
+} = usePanelLayout();
 
 /**
  * 路由参数可能是数组（同名参数重复时 vue-router 给数组）。
@@ -956,7 +971,7 @@ function backToHome() {
 </script>
 
 <template>
-  <div class="studio-app" :data-theme="resolvedTheme">
+  <div class="studio-app" :data-theme="resolvedTheme" :style="appStyle">
     <Toolbar
       :theme="theme"
       :doc-name="docName"
@@ -974,8 +989,14 @@ function backToHome() {
       <PanelLeft
         :active-tab="leftTab"
         :collapsed="leftCollapsed"
+        :floating="leftFloating"
+        :style="leftFloating ? leftFloatStyle : undefined"
         @update:active-tab="ui.setLeftTab($event)"
         @toggle-collapse="ui.toggleLeftCollapse()"
+        @toggle-float="toggleLeftFloat"
+        @resize-start="startResize('left', $event)"
+        @resize-reset="resetWidth('left')"
+        @float-drag-start="startFloatDrag('left', $event)"
       />
 
       <main class="studio-canvas">
@@ -1007,6 +1028,8 @@ function backToHome() {
 
       <PanelRight
         :collapsed="rightCollapsed"
+        :floating="rightFloating"
+        :style="rightFloating ? rightFloatStyle : undefined"
         :selected-count="selectedNodes.length"
         :selected-type="selectedType"
         :selected-types="selectedTypes"
@@ -1014,6 +1037,10 @@ function backToHome() {
         :all-locked="allLocked"
         :all-hidden="allHidden"
         @toggle-collapse="ui.toggleRightCollapse()"
+        @toggle-float="toggleRightFloat"
+        @resize-start="startResize('right', $event)"
+        @resize-reset="resetWidth('right')"
+        @float-drag-start="startFloatDrag('right', $event)"
         @set-locked="onSetLocked"
         @set-hidden="onSetHidden"
         @move-layer="onMoveLayer"

@@ -21,6 +21,7 @@
  *      共用属性恒显示，组件特有属性由选中对象的「能力」决定（core/capabilities.ts）。
  *      原先的分段控件只切换高亮、不参与内容渲染，属幽灵控件，已删除。
  *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
+ *   5. 20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  */
 
 import { type Component, computed } from 'vue';
@@ -38,6 +39,8 @@ import TextPanel from './panels/TextPanel.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
 const props = defineProps<{
   collapsed: boolean;
+  /** 是否浮动在画布之上 */
+  floating?: boolean;
   /** 当前选中对象数。为 0 时展示空态 */
   selectedCount: number;
   /** 第一个选中对象的类型，用于标题展示中文类型名 */
@@ -55,6 +58,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   // emit 名用 camelCase，模板端写作 @toggle-collapse 由 Vue 归一化匹配
   (e: 'toggleCollapse'): void;
+  (e: 'toggleFloat'): void;
+  (e: 'resizeStart', event: PointerEvent): void;
+  (e: 'resizeReset'): void;
+  (e: 'floatDragStart', event: PointerEvent): void;
   (e: 'setLocked', locked: boolean): void;
   (e: 'setHidden', hidden: boolean): void;
   (e: 'moveLayer', direction: 'up' | 'down' | 'front' | 'back'): void;
@@ -166,8 +173,24 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
 </script>
 
 <template>
-  <aside class="studio-panel studio-panel--right" :class="[{ 'is-collapsed': collapsed }]">
-    <div class="studio-panel__head">
+  <aside
+    class="studio-panel studio-panel--right"
+    :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]"
+  >
+    <!-- 左侧分隔条：拖宽 / 双击复位 -->
+    <div
+      v-show="!collapsed"
+      class="studio-panel-resizer studio-panel-resizer--right"
+      title="拖动调整宽度，双击复位"
+      @pointerdown="emit('resizeStart', $event)"
+      @dblclick.prevent="emit('resizeReset')"
+    />
+
+    <div
+      class="studio-panel__head"
+      :class="{ 'is-float-drag': floating }"
+      @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
+    >
       <!-- 未选中时显示「文档」，选中时显示对象类型中文标题 -->
       <span class="studio-panel__title">{{ panelTitle }}</span>
       <div class="studio-panel__head-actions">
@@ -176,6 +199,14 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
         </button>
         <button v-if="selectedCount > 1" type="button" class="studio-icon-btn" title="布尔运算">
           <span class="i-lucide-figma" />
+        </button>
+        <button
+          type="button"
+          class="studio-icon-btn"
+          :title="floating ? '停靠面板' : '浮动面板'"
+          @click="emit('toggleFloat')"
+        >
+          <span :class="floating ? 'i-lucide-panel-right' : 'i-lucide-app-window'" />
         </button>
         <button
           type="button"

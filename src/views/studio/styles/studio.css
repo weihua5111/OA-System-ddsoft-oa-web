@@ -24,6 +24,9 @@
   /* ===== 尺寸令牌（文档 06 §4.2）===== */
   --studio-topbar-h: 48px;
   --studio-panel-w: 260px;
+  /* 左右可独立拖宽；未设置时回落 --studio-panel-w。20260922-chenweihua */
+  --studio-panel-w-left: var(--studio-panel-w);
+  --studio-panel-w-right: var(--studio-panel-w);
   /* 折叠后只剩 rail（40px），不要再加空气 —— 多出的宽度会让折叠态显得「没折干净」 */
   --studio-panel-w-collapsed: 40px;
   --studio-statusbar-h: 32px;
@@ -1834,10 +1837,11 @@
 }
 
 .studio-panel {
+  position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
-  width: var(--studio-panel-w);
+  width: var(--studio-panel-w-right);
   overflow: hidden;
   background: var(--st-bg);
   transition: width 0.16s ease;
@@ -1847,11 +1851,12 @@
   flex-direction: row;
   border-right: 1px solid var(--st-border);
   /* 左面板总宽 = 内容区（与右面板等宽）+ rail，保证两边内容区宽度一致 */
-  width: calc(var(--studio-panel-w) + var(--studio-rail-w));
+  width: calc(var(--studio-panel-w-left) + var(--studio-rail-w));
 }
 
 .studio-panel--right {
   border-left: 1px solid var(--st-border);
+  width: var(--studio-panel-w-right);
 }
 
 /* 折叠后只留 rail；内容区整体隐藏，避免出现被压扁的半截面板。
@@ -1865,6 +1870,81 @@
 .studio-panel.is-collapsed .studio-panel__main,
 .studio-panel.is-collapsed .studio-panel__content {
   display: none;
+}
+
+/* 浮动：脱离三栏流，固定在视口上。20260922-chenweihua */
+.studio-panel.is-floating {
+  position: fixed;
+  z-index: 40;
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  transition: none;
+}
+
+.studio-panel--left.is-floating {
+  width: calc(var(--studio-panel-w-left) + var(--studio-rail-w));
+}
+
+.studio-panel--right.is-floating {
+  width: var(--studio-panel-w-right);
+}
+
+.studio-panel.is-floating.is-collapsed {
+  width: var(--studio-panel-w-collapsed);
+}
+
+/* 分隔条：4px 命中区，hover 显 accent；双击复位由组件处理 */
+.studio-panel-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 6;
+  width: 4px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.studio-panel-resizer--left {
+  right: -2px;
+}
+
+.studio-panel-resizer--right {
+  left: -2px;
+}
+
+.studio-panel-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+.studio-panel-resizer:hover::after,
+.studio-panel-resizer:active::after,
+html.is-resizing-panel .studio-panel-resizer::after {
+  background: var(--st-accent);
+}
+
+/* 拖宽期间关掉宽度过渡，避免跟手延迟 */
+html.is-resizing-panel .studio-panel {
+  transition: none;
+}
+
+/* 浮动时标题栏可拖 */
+.studio-panel__head.is-float-drag,
+.studio-panel.is-floating .studio-rail {
+  cursor: grab;
+}
+
+.studio-panel__head.is-float-drag:active,
+.studio-panel.is-floating .studio-rail:active {
+  cursor: grabbing;
 }
 
 .studio-panel__head {

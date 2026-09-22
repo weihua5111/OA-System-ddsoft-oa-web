@@ -2,7 +2,7 @@
  * 外壳界面状态：面板页签与开合
  *
  * 20260916-chenweihua
- * 依赖：route.ts（枚举与取值类型）
+ * 依赖：route.ts（枚举与取值类型）、stores/prefs.ts（折叠/浮动布局记忆）
  * 被依赖：index.vue、components/Toolbar.vue、components/PanelLeft.vue、components/PanelRight.vue
  * 约束：
  *   1. 只放「与文档数据无关」的界面态。凡是能由文档推导出来的（比如当前页有几层）
@@ -15,17 +15,24 @@
  *      任何按形态联动的 watch 都属于把三者重新拆开，不要再加回来。
  *   5. 右栏没有页签态：右面板是单一纵向属性面板，形态不参与显隐判断，
  *      因此这里只有 leftTab，没有 rightTab 与之对称。别为了「对称」把它加回来。
+ *   6. 折叠/浮动真源在 prefs（localStorage 布局记忆）；本 store 的 collapsed/floating
+ *      是会话内快捷引用，写入时同步 prefs。20260922-chenweihua
  */
 
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { LeftPanelTab } from '../route';
+import { usePrefsStore } from './prefs';
 
 export const useUiStore = defineStore('studio-ui', () => {
+  const prefsStore = usePrefsStore();
+
   // 默认停在结构导航：画布列表是文档骨架入口（文档 17）；素材仍一键可达
   const leftTab = ref<LeftPanelTab>('structure');
-  const leftCollapsed = ref(false);
-  const rightCollapsed = ref(false);
+  const leftCollapsed = ref(prefsStore.prefs.leftCollapsed);
+  const rightCollapsed = ref(prefsStore.prefs.rightCollapsed);
+  const leftFloating = ref(prefsStore.prefs.leftFloating);
+  const rightFloating = ref(prefsStore.prefs.rightFloating);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -39,10 +46,35 @@ export const useUiStore = defineStore('studio-ui', () => {
 
   function toggleLeftCollapse() {
     leftCollapsed.value = !leftCollapsed.value;
+    prefsStore.updatePrefs({ leftCollapsed: leftCollapsed.value });
   }
 
   function toggleRightCollapse() {
     rightCollapsed.value = !rightCollapsed.value;
+    prefsStore.updatePrefs({ rightCollapsed: rightCollapsed.value });
+  }
+
+  /** 左面板停靠 ↔ 浮动；切入浮动时若处于折叠则先展开，否则浮窗只剩窄条难辨。 */
+  function toggleLeftFloat() {
+    const next = !leftFloating.value;
+    leftFloating.value = next;
+    if (next && leftCollapsed.value) {
+      leftCollapsed.value = false;
+      prefsStore.updatePrefs({ leftFloating: true, leftCollapsed: false });
+      return;
+    }
+    prefsStore.updatePrefs({ leftFloating: next });
+  }
+
+  function toggleRightFloat() {
+    const next = !rightFloating.value;
+    rightFloating.value = next;
+    if (next && rightCollapsed.value) {
+      rightCollapsed.value = false;
+      prefsStore.updatePrefs({ rightFloating: true, rightCollapsed: false });
+      return;
+    }
+    prefsStore.updatePrefs({ rightFloating: next });
   }
 
   function setCommandPaletteOpen(open: boolean) {
@@ -70,12 +102,16 @@ export const useUiStore = defineStore('studio-ui', () => {
     leftTab,
     leftCollapsed,
     rightCollapsed,
+    leftFloating,
+    rightFloating,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
     setLeftTab,
     toggleLeftCollapse,
     toggleRightCollapse,
+    toggleLeftFloat,
+    toggleRightFloat,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen

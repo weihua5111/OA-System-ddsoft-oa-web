@@ -18,7 +18,8 @@ import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import type { ResolvedTheme, ThemeMode } from '../route';
 import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
-import { GRID_DEFAULT_SIZE } from '../core/constants';
+import { GRID_DEFAULT_SIZE, PANEL_WIDTH_DEFAULT } from '../core/constants';
+import { defaultLeftFloat, readFloatPoint, readPanelWidth } from '../core/panelLayout';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
 import type { StudioUnit } from '../core/unit';
 import { STUDIO_UNITS } from '../core/unit';
@@ -44,9 +45,31 @@ export interface StudioPrefs {
   unit: StudioUnit;
   /** 是否显示持久参考线 */
   guidesVisible: boolean;
+  /** 左面板内容区宽度（不含 rail；文档 10 §6.16 / 11 18.17） */
+  leftPanelWidth: number;
+  /** 右面板宽度 */
+  rightPanelWidth: number;
+  /** 左面板是否折叠（布局记忆，与 ui store 同步） */
+  leftCollapsed: boolean;
+  /** 右面板是否折叠 */
+  rightCollapsed: boolean;
+  /** 左面板是否浮动（脱离三栏固定位） */
+  leftFloating: boolean;
+  /** 右面板是否浮动 */
+  rightFloating: boolean;
+  /** 左浮动面板屏幕坐标 x */
+  leftFloatX: number;
+  /** 左浮动面板屏幕坐标 y */
+  leftFloatY: number;
+  /** 右浮动面板屏幕坐标 x */
+  rightFloatX: number;
+  /** 右浮动面板屏幕坐标 y */
+  rightFloatY: number;
 }
 
-/** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关 */
+const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
+
+/** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关；面板贴边停靠 */
 export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
   gridSize: GRID_DEFAULT_SIZE,
@@ -55,7 +78,18 @@ export const DEFAULT_PREFS: StudioPrefs = {
   rulerVisible: true,
   rulerThickness: 20,
   unit: 'px',
-  guidesVisible: true
+  guidesVisible: true,
+  leftPanelWidth: PANEL_WIDTH_DEFAULT,
+  rightPanelWidth: PANEL_WIDTH_DEFAULT,
+  leftCollapsed: false,
+  rightCollapsed: false,
+  leftFloating: false,
+  rightFloating: false,
+  leftFloatX: DEFAULT_LEFT_FLOAT.x,
+  leftFloatY: DEFAULT_LEFT_FLOAT.y,
+  // 右浮动默认 x 用大数，挂载时按视口钳到贴右；未开浮动前不必精确
+  rightFloatX: 100_000,
+  rightFloatY: DEFAULT_LEFT_FLOAT.y
 };
 
 const THEME_MODES: ThemeMode[] = ['auto', 'light', 'dark'];
@@ -157,6 +191,14 @@ export function readPrefs(): StudioPrefs {
     typeof unitRaw === 'string' && STUDIO_UNITS.includes(unitRaw as StudioUnit)
       ? (unitRaw as StudioUnit)
       : DEFAULT_PREFS.unit;
+  const leftFloat = readFloatPoint(source.leftFloatX, source.leftFloatY, {
+    x: DEFAULT_PREFS.leftFloatX,
+    y: DEFAULT_PREFS.leftFloatY
+  });
+  const rightFloat = readFloatPoint(source.rightFloatX, source.rightFloatY, {
+    x: DEFAULT_PREFS.rightFloatX,
+    y: DEFAULT_PREFS.rightFloatY
+  });
   return {
     showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
     // 网格间距为 0 或负数会让吸附除零、网格线画满整屏，因此要求正数才采纳
@@ -169,7 +211,17 @@ export function readPrefs(): StudioPrefs {
         ? source.rulerThickness
         : DEFAULT_PREFS.rulerThickness,
     unit,
-    guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible
+    guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible,
+    leftPanelWidth: readPanelWidth('left', source.leftPanelWidth),
+    rightPanelWidth: readPanelWidth('right', source.rightPanelWidth),
+    leftCollapsed: typeof source.leftCollapsed === 'boolean' ? source.leftCollapsed : DEFAULT_PREFS.leftCollapsed,
+    rightCollapsed: typeof source.rightCollapsed === 'boolean' ? source.rightCollapsed : DEFAULT_PREFS.rightCollapsed,
+    leftFloating: typeof source.leftFloating === 'boolean' ? source.leftFloating : DEFAULT_PREFS.leftFloating,
+    rightFloating: typeof source.rightFloating === 'boolean' ? source.rightFloating : DEFAULT_PREFS.rightFloating,
+    leftFloatX: leftFloat.x,
+    leftFloatY: leftFloat.y,
+    rightFloatX: rightFloat.x,
+    rightFloatY: rightFloat.y
   };
 }
 

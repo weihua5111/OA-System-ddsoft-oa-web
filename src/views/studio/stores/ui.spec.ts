@@ -7,15 +7,20 @@
  *      组件特有属性由选中对象的「能力」决定，不由任何「当前形态」开关决定。
  *      留一条反向用例守住它 —— 一旦有人为了「左右对称」把 rightTab 加回来，这里会红。
  *   2. 面板开合与左栏页签可独立切换。
+ *   3. 20260922：折叠/浮动写入 prefs 布局记忆（P1-T26-16）。
  */
 
+import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LS_PREFS } from '../route';
+import { usePrefsStore } from './prefs';
 import { useUiStore } from './ui';
 
 describe('stores/ui', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    localStorage.clear();
   });
 
   it('右栏不带页签态：rightTab / setRightTab 不得存在', () => {
@@ -31,8 +36,9 @@ describe('stores/ui', () => {
     expect(store.leftTab).toBe('assets');
   });
 
-  it('面板开合可切换', () => {
+  it('面板开合可切换并写入 prefs', async () => {
     const store = useUiStore();
+    const prefs = usePrefsStore();
     expect(store.leftCollapsed).toBe(false);
 
     store.toggleLeftCollapse();
@@ -40,5 +46,26 @@ describe('stores/ui', () => {
 
     expect(store.leftCollapsed).toBe(true);
     expect(store.rightCollapsed).toBe(true);
+    await nextTick();
+    expect(prefs.prefs.leftCollapsed).toBe(true);
+    expect(prefs.prefs.rightCollapsed).toBe(true);
+    expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({
+      leftCollapsed: true,
+      rightCollapsed: true
+    });
+  });
+
+  it('浮动切换写入 prefs；切入浮动时自动展开', async () => {
+    const store = useUiStore();
+    const prefs = usePrefsStore();
+    store.toggleLeftCollapse();
+    expect(store.leftCollapsed).toBe(true);
+
+    store.toggleLeftFloat();
+    expect(store.leftFloating).toBe(true);
+    expect(store.leftCollapsed).toBe(false);
+    await nextTick();
+    expect(prefs.prefs.leftFloating).toBe(true);
+    expect(prefs.prefs.leftCollapsed).toBe(false);
   });
 });
