@@ -19,6 +19,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { createPage, useDocumentStore } from '../stores/document';
+import type { ComponentType } from '../types/schema';
 import PanelRight from './PanelRight.vue';
 import ComponentInspector from './panels/ComponentInspector.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
@@ -28,7 +29,6 @@ import TablePanel from './panels/TablePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
 import ConstraintPanel from './panels/ConstraintPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
-import type { ComponentType } from '../types/schema';
 
 function makeNode(id: string, type: ComponentType): ComponentSchema {
   return {

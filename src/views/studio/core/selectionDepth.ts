@@ -8,14 +8,11 @@
  * 20260922-chenweihua
  */
 
+import type { ComponentSchema, ComponentType } from '../types/schema';
 import { capabilitiesOf } from './capabilities';
 import { buildInheritMap, inheritOf } from './lockHideInherit';
-import type { ComponentSchema, ComponentType } from '../types/schema';
 
-export type EnterPlan =
-  | { kind: 'depth'; containerId: string }
-  | { kind: 'group'; ids: string[] }
-  | null;
+export type EnterPlan = { kind: 'depth'; containerId: string } | { kind: 'group'; ids: string[] } | null;
 
 /** id → parentId；一次扫页建表，进退/命中共用。 */
 export function buildParentMap(nodes: Iterable<ComponentSchema>): Map<string, string | null> {
@@ -25,11 +22,7 @@ export function buildParentMap(nodes: Iterable<ComponentSchema>): Map<string, st
 }
 
 /** 是否为 id 的真子孙（不含自身）。 */
-export function isDescendantOf(
-  id: string,
-  ancestorId: string,
-  parentOf: Map<string, string | null>
-): boolean {
+export function isDescendantOf(id: string, ancestorId: string, parentOf: Map<string, string | null>): boolean {
   let walk = parentOf.get(id) ?? null;
   while (walk) {
     if (walk === ancestorId) return true;
@@ -43,9 +36,7 @@ function hasDirectChild(
   nodes: ComponentSchema[],
   inherit: ReturnType<typeof buildInheritMap>
 ): boolean {
-  return nodes.some(
-    node => node.parentId === containerId && !inheritOf(inherit, node.id).effectiveHidden
-  );
+  return nodes.some(node => node.parentId === containerId && !inheritOf(inherit, node.id).effectiveHidden);
 }
 
 /** 可进深度：有 container 能力，或已有挂 parentId 的子节点。 */
@@ -71,10 +62,7 @@ export function planEnter(selectedIds: readonly string[], nodes: ComponentSchema
     if (!node) return null;
     const st = inheritOf(inherit, node.id);
     if (st.effectiveHidden || st.dragBlocked) return null;
-    if (
-      hasDirectChild(node.id, nodes, inherit) ||
-      capabilitiesOf(node.type as ComponentType).has('container')
-    ) {
+    if (hasDirectChild(node.id, nodes, inherit) || capabilitiesOf(node.type as ComponentType).has('container')) {
       return { kind: 'depth', containerId: node.id };
     }
     if (node.groupId) {
@@ -90,9 +78,7 @@ export function planEnter(selectedIds: readonly string[], nodes: ComponentSchema
   const gid = first?.groupId;
   if (!gid) return null;
   if (!selectedIds.every(id => byId.get(id)?.groupId === gid)) return null;
-  const all = nodes
-    .filter(n => n.groupId === gid && !inheritOf(inherit, n.id).effectiveHidden)
-    .map(n => n.id);
+  const all = nodes.filter(n => n.groupId === gid && !inheritOf(inherit, n.id).effectiveHidden).map(n => n.id);
   if (all.length <= selectedIds.length) return null;
   const selected = new Set(selectedIds);
   if (all.every(id => selected.has(id))) return null;

@@ -52,7 +52,7 @@ import {
   useViewportStore
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
-import type { ComponentType } from '../types/schema';
+import type { ComponentType, NodeBox } from '../types/schema';
 import { STUDIO_HOME_PATH } from '../route';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
@@ -80,7 +80,6 @@ import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import type { Rect } from '../types/geometry';
-import type { NodeBox } from '../types/schema';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioEditor' });

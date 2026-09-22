@@ -19,7 +19,7 @@
  * 20260922-chenweihua
  */
 import type { ComponentType } from '../types/schema';
-import { capabilitiesOf, type CapabilityId, type SelectionCapabilityId } from './capabilities';
+import { type CapabilityId, type SelectionCapabilityId, capabilitiesOf } from './capabilities';
 
 /**
  * 单个属性分组的注册项

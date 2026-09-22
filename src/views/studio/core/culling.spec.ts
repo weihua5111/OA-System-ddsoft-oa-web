@@ -4,12 +4,7 @@
  * 对齐文档 11 §7.17 D19.4（只渲染视口内+缓冲带）。
  */
 import { describe, expect, it } from 'vitest';
-import {
-  CULL_BUFFER_PX,
-  cullVisibleNodes,
-  rectsIntersect,
-  viewportWorldRect
-} from './culling';
+import { CULL_BUFFER_PX, cullVisibleNodes, rectsIntersect, viewportWorldRect } from './culling';
 
 describe('viewportWorldRect 视口世界矩形推导', () => {
   it('zoom=1 且 view 在原点：矩形即视口尺寸 + 缓冲带', () => {
@@ -55,19 +50,27 @@ describe('viewportWorldRect 视口世界矩形推导', () => {
 
 describe('rectsIntersect 相交判定', () => {
   it('相交返回 true', () => {
-    expect(rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 5, top: 5, width: 10, height: 10 })).toBe(true);
+    expect(rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 5, top: 5, width: 10, height: 10 })).toBe(
+      true
+    );
   });
 
   it('完全包含返回 true', () => {
-    expect(rectsIntersect({ left: 0, top: 0, width: 100, height: 100 }, { left: 25, top: 25, width: 10, height: 10 })).toBe(true);
+    expect(
+      rectsIntersect({ left: 0, top: 0, width: 100, height: 100 }, { left: 25, top: 25, width: 10, height: 10 })
+    ).toBe(true);
   });
 
   it('完全不相交返回 false', () => {
-    expect(rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 20, top: 0, width: 10, height: 10 })).toBe(false);
+    expect(
+      rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 20, top: 0, width: 10, height: 10 })
+    ).toBe(false);
   });
 
   it('边界相接（面积为零）不算相交', () => {
-    expect(rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 10, top: 0, width: 10, height: 10 })).toBe(false);
+    expect(
+      rectsIntersect({ left: 0, top: 0, width: 10, height: 10 }, { left: 10, top: 0, width: 10, height: 10 })
+    ).toBe(false);
   });
 });
 
@@ -110,13 +113,7 @@ describe('cullVisibleNodes 裁剪', () => {
 
   it('谓词存在时快速返回失效：画布全覆盖也必须剔除 hidden 节点', () => {
     const full = viewportWorldRect({ x: 0, y: 0, zoom: 1 }, { width: 5000, height: 3000 });
-    const out = cullVisibleNodes(
-      nodes,
-      full,
-      new Set(),
-      { width: 5000, height: 3000 },
-      n => n.id !== 'a'
-    );
+    const out = cullVisibleNodes(nodes, full, new Set(), { width: 5000, height: 3000 }, n => n.id !== 'a');
     // a 被谓词剔除；b、c 都在 5000×3000 视口矩形内，正常保留
     expect(out.map(n => n.id)).toEqual(['b', 'c']);
   });

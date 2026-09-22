@@ -2,8 +2,8 @@
  * P1-T26-05 容器化单测。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import { canWrapInFrame, planWrapInFrame } from './wrapInFrame';
 import type { ComponentSchema } from '../types/schema';
+import { canWrapInFrame, planWrapInFrame } from './wrapInFrame';
 
 function node(id: string, patch: Partial<ComponentSchema> = {}): ComponentSchema {
   return {

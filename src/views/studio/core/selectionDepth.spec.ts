@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { ComponentSchema } from '../types/schema';
 import {
   buildParentMap,
   canEnterDepth,
@@ -12,7 +13,6 @@ import {
   planEnter,
   pruneDepthStack
 } from './selectionDepth';
-import type { ComponentSchema } from '../types/schema';
 
 function node(partial: Partial<ComponentSchema> & { id: string; type?: string }): ComponentSchema {
   return {
@@ -67,11 +67,7 @@ describe('selectionDepth', () => {
   });
 
   it('pruneDepthStack：选中逃出则弹出', () => {
-    const nodes = [
-      node({ id: 'f', type: 'frame' }),
-      node({ id: 'c', parentId: 'f' }),
-      node({ id: 'out' })
-    ];
+    const nodes = [node({ id: 'f', type: 'frame' }), node({ id: 'c', parentId: 'f' }), node({ id: 'out' })];
     const map = buildParentMap(nodes);
     expect(pruneDepthStack(['f'], ['c'], map)).toEqual(['f']);
     expect(pruneDepthStack(['f'], ['out'], map)).toEqual([]);

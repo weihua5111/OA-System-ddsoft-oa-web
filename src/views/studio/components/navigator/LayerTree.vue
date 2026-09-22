@@ -191,32 +191,20 @@ defineExpose({ onCreate, toggleSearch });
             <button
               type="button"
               class="studio-icon-btn"
-              :title="
-                element.inheritHidden ? '被父级隐藏' : element.hidden ? '显示' : '隐藏'
-              "
+              :title="element.inheritHidden ? '被父级隐藏' : element.hidden ? '显示' : '隐藏'"
               :class="{ 'is-on': element.hidden || element.inheritHidden }"
               @click="toggleHidden(element.id)"
             >
-              <span
-                :class="
-                  element.hidden || element.inheritHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'
-                "
-              />
+              <span :class="element.hidden || element.inheritHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
             </button>
             <button
               type="button"
               class="studio-icon-btn"
-              :title="
-                element.inheritLocked ? '被父级锁定' : element.locked ? '解锁' : '锁定'
-              "
+              :title="element.inheritLocked ? '被父级锁定' : element.locked ? '解锁' : '锁定'"
               :class="{ 'is-on': element.locked || element.inheritLocked }"
               @click="toggleLocked(element.id)"
             >
-              <span
-                :class="
-                  element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-unlock'
-                "
-              />
+              <span :class="element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-unlock'" />
             </button>
           </div>
         </div>

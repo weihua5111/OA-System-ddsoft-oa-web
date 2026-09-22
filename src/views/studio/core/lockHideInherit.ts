@@ -68,9 +68,6 @@ export function buildInheritMap(nodes: readonly ComponentSchema[]): Map<string, 
   return out;
 }
 
-export function inheritOf(
-  map: Map<string, InheritState>,
-  id: string
-): InheritState {
+export function inheritOf(map: Map<string, InheritState>, id: string): InheritState {
   return map.get(id) ?? ROOT;
 }

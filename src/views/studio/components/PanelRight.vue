@@ -23,10 +23,10 @@
  *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
  */
 
-import { computed, type Component } from 'vue';
+import { type Component, computed } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import type { ComponentType } from '../types/schema';
-import { sectionsForSelection, type AttrSectionId } from '../core/attributeRegistry';
+import { type AttrSectionId, sectionsForSelection } from '../core/attributeRegistry';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
@@ -162,9 +162,7 @@ const REGISTRY: Record<AttrSectionId, Component> = {
  * 当前选中集对应的可见分组：由注册表推导，含多选并集 / 多选能力位 / 父容器标记。
  * 分组面板仍保留各自的内部 v-if 兜底，二者叠加不会出现回归。
  */
-const visibleSections = computed(() =>
-  sectionsForSelection(props.selectedTypes, { hasParent: props.hasParent })
-);
+const visibleSections = computed(() => sectionsForSelection(props.selectedTypes, { hasParent: props.hasParent }));
 </script>
 
 <template>

@@ -20,7 +20,6 @@
  */
 
 import { request } from '@/service/request';
-import { asCreatedId, asPathId } from './asCreatedId';
 import type {
   Flag,
   StudioCanvasCreate,
@@ -41,6 +40,7 @@ import type {
   StudioProjectUpdate,
   StudioRepository
 } from '../types';
+import { asCreatedId, asPathId } from './asCreatedId';
 
 export { asCreatedId } from './asCreatedId';
 

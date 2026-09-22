@@ -12,10 +12,12 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentType } from '../types/schema';
-import { resolveSections, sectionsForSelection, ATTR_SECTIONS } from './attributeRegistry';
+import { ATTR_SECTIONS, resolveSections, sectionsForSelection } from './attributeRegistry';
 
 /** 按注册表 order 排序后的 id 序列（正确的默认展示顺序） */
-const ORDERED = ATTR_SECTIONS.slice().sort((a, b) => a.order - b.order).map(s => s.id);
+const ORDERED = ATTR_SECTIONS.slice()
+  .sort((a, b) => a.order - b.order)
+  .map(s => s.id);
 
 describe('sectionsForSelection 顺序', () => {
   it('任何选中组合的结果都与注册表 order 一致，且无重复', () => {
@@ -95,10 +97,26 @@ describe('性能预算', () => {
   it('20 个选中对象的推导平均耗时 ≤ 0.05ms（文档 33 §10）', () => {
     // 20 个对象，去重后为 20 种不同几何类型 —— 覆盖并集遍历最坏路径
     const twenty: ComponentType[] = [
-      'rect', 'ellipse', 'line', 'polygon', 'star',
-      'text', 'button', 'input', 'textarea', 'select',
-      'checkbox', 'radio', 'switch', 'image', 'icon',
-      'divider', 'avatar', 'badge', 'tag', 'progress'
+      'rect',
+      'ellipse',
+      'line',
+      'polygon',
+      'star',
+      'text',
+      'button',
+      'input',
+      'textarea',
+      'select',
+      'checkbox',
+      'radio',
+      'switch',
+      'image',
+      'icon',
+      'divider',
+      'avatar',
+      'badge',
+      'tag',
+      'progress'
     ];
     // 预热：能力缓存/常量构建只发生一次，不计入测量
     sectionsForSelection(twenty);

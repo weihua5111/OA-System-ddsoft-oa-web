@@ -77,11 +77,7 @@ import type { AutoLayout } from '../../types/layout';
 import type { DragMember } from '../../stores/transient';
 import { planAltDragDuplicates } from '../../core/altDragDuplicate';
 import { requestTextEdit } from '../../core/text/intent';
-import {
-  buildParentMap,
-  isHitAllowedInDepth,
-  pruneDepthStack
-} from '../../core/selectionDepth';
+import { buildParentMap, isHitAllowedInDepth, pruneDepthStack } from '../../core/selectionDepth';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
@@ -1194,8 +1190,12 @@ const culledKeepIds = computed(() => {
 const visibleNodes = computed(() => {
   const inherit = inheritById.value;
   const base = document.displayComponents;
-  return cullVisibleNodes(base, viewportWorldRectCulled.value, culledKeepIds.value, canvasSize.value, node =>
-    !inheritOf(inherit, node.id).effectiveHidden
+  return cullVisibleNodes(
+    base,
+    viewportWorldRectCulled.value,
+    culledKeepIds.value,
+    canvasSize.value,
+    node => !inheritOf(inherit, node.id).effectiveHidden
   );
 });
 
@@ -1363,10 +1363,7 @@ watch(
   () => {
     const parentOf = buildParentMap(document.orderedComponents);
     const pruned = pruneDepthStack(selection.depthStack, selection.selectedIds, parentOf);
-    if (
-      pruned.length !== selection.depthStack.length ||
-      pruned.some((id, i) => id !== selection.depthStack[i])
-    ) {
+    if (pruned.length !== selection.depthStack.length || pruned.some((id, i) => id !== selection.depthStack[i])) {
       selection.replaceDepth(pruned);
     }
     rebuildHitSpatial();

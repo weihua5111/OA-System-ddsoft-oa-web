@@ -2,13 +2,10 @@
  * P1-T26-04 锁定/隐藏层级传播单测。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import { buildInheritMap, inheritOf } from './lockHideInherit';
 import type { ComponentSchema } from '../types/schema';
+import { buildInheritMap, inheritOf } from './lockHideInherit';
 
-function node(
-  id: string,
-  patch: Partial<ComponentSchema> = {}
-): ComponentSchema {
+function node(id: string, patch: Partial<ComponentSchema> = {}): ComponentSchema {
   return {
     id,
     type: 'frame',
@@ -37,10 +34,7 @@ describe('buildInheritMap', () => {
   });
 
   it('父 locked：子不可选但仍可见，且不可拖', () => {
-    const map = buildInheritMap([
-      node('p', { locked: true }),
-      node('c', { parentId: 'p' })
-    ]);
+    const map = buildInheritMap([node('p', { locked: true }), node('c', { parentId: 'p' })]);
     expect(inheritOf(map, 'p').selectBlocked).toBe(false);
     expect(inheritOf(map, 'p').dragBlocked).toBe(true);
     expect(inheritOf(map, 'c')).toEqual({
@@ -70,10 +64,7 @@ describe('buildInheritMap', () => {
   });
 
   it('环状 parentId 不死循环', () => {
-    const map = buildInheritMap([
-      node('a', { parentId: 'b' }),
-      node('b', { parentId: 'a' })
-    ]);
+    const map = buildInheritMap([node('a', { parentId: 'b' }), node('b', { parentId: 'a' })]);
     expect(inheritOf(map, 'a').effectiveHidden).toBe(false);
     expect(inheritOf(map, 'b').effectiveHidden).toBe(false);
   });

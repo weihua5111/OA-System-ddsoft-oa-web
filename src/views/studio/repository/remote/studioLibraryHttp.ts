@@ -5,8 +5,8 @@
  */
 
 import { request } from '@/service/request';
-import { asCreatedId } from './asCreatedId';
 import type { Flag } from '../types';
+import { asCreatedId } from './asCreatedId';
 
 /** 扁平请求结果：拦截器已把 R<T> 解包 */
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;

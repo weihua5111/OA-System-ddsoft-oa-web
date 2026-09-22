@@ -5,10 +5,10 @@
  * 一次 O(n) 校验 + 包围盒，无 DOM。20260922-chenweihua
  */
 
-import { nextId } from './id';
-import { unionRects } from './geometry';
 import type { ComponentSchema } from '../types/schema';
 import type { Rect } from '../types/geometry';
+import { nextId } from './id';
+import { unionRects } from './geometry';
 
 export interface WrapInFramePlan {
   frame: ComponentSchema;
@@ -26,11 +26,7 @@ function isWrapCandidate(node: ComponentSchema | undefined): node is ComponentSc
 }
 
 /** id 是否为 ancestorId 的真子孙（仅在 byId 内行走）。 */
-function isDescendantIn(
-  id: string,
-  ancestorId: string,
-  byId: Map<string, ComponentSchema>
-): boolean {
+function isDescendantIn(id: string, ancestorId: string, byId: Map<string, ComponentSchema>): boolean {
   let walk = byId.get(id)?.parentId ?? null;
   const guard = new Set<string>();
   while (walk) {
@@ -74,9 +70,7 @@ export function planWrapInFrame(
     }
   }
 
-  const bounds = unionRects(
-    children.map(c => ({ left: c.left, top: c.top, width: c.width, height: c.height }))
-  );
+  const bounds = unionRects(children.map(c => ({ left: c.left, top: c.top, width: c.width, height: c.height })));
   if (!bounds) return null;
   const width = Math.max(1, bounds.width);
   const height = Math.max(1, bounds.height);
@@ -113,9 +107,6 @@ export function planWrapInFrame(
 }
 
 /** 是否可容器化（菜单/命令可用性，O(k)）。 */
-export function canWrapInFrame(
-  components: readonly ComponentSchema[],
-  selectedIds: readonly string[]
-): boolean {
+export function canWrapInFrame(components: readonly ComponentSchema[], selectedIds: readonly string[]): boolean {
   return planWrapInFrame(components, selectedIds) !== null;
 }

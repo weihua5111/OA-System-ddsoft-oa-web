@@ -60,11 +60,7 @@ export const CULL_BUFFER_PX = 240;
  * 视口尺寸未就绪（0×0，画布挂载前的首帧）时返回「无限大」矩形：
  * 此时无从裁剪，全部节点放行，等 ResizeObserver 写入真实尺寸后再收敛。
  */
-export function viewportWorldRect(
-  view: ViewportLike,
-  size: SizeLike,
-  bufferPx = CULL_BUFFER_PX
-): WorldViewportRect {
+export function viewportWorldRect(view: ViewportLike, size: SizeLike, bufferPx = CULL_BUFFER_PX): WorldViewportRect {
   if (size.width <= 0 || size.height <= 0) {
     return { left: -Infinity, top: -Infinity, width: Infinity, height: Infinity };
   }
@@ -79,23 +75,14 @@ export function viewportWorldRect(
 
 /** 两个轴对齐矩形是否相交（面积 > 0 才算；相接 / 相切不渲染） */
 export function rectsIntersect(a: WorldViewportRect, b: WorldViewportRect): boolean {
-  return (
-    a.left < b.left + b.width &&
-    a.left + a.width > b.left &&
-    a.top < b.top + b.height &&
-    a.top + a.height > b.top
-  );
+  return a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
 }
 
 /**
  * 单个节点是否应渲染：与世界视口矩形相交，或 id 在保活集里。
  * 父子链不影响判定（坐标独立，见文件头规则 1）。
  */
-export function shouldRenderNode(
-  node: RectNodeLike,
-  worldRect: WorldViewportRect,
-  keep: ReadonlySet<string>
-): boolean {
+export function shouldRenderNode(node: RectNodeLike, worldRect: WorldViewportRect, keep: ReadonlySet<string>): boolean {
   if (keep.has(node.id)) return true;
   return rectsIntersect(node, worldRect);
 }

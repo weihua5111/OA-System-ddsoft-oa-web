@@ -2,14 +2,7 @@
  * IME 门闩单测。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  createImeEditGate,
-  imeCancel,
-  imeComposeEnd,
-  imeComposeStart,
-  imeRequestCommit,
-  imeReset
-} from './imeEdit';
+import { createImeEditGate, imeCancel, imeComposeEnd, imeComposeStart, imeRequestCommit, imeReset } from './imeEdit';
 
 describe('imeEdit', () => {
   it('非组合期直接 commit', () => {
