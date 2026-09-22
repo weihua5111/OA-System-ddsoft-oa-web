@@ -45,22 +45,22 @@ export interface PaintTarget {
 /** 间距标记两端短线的长度（屏幕像素）。与 Figma 的间距标记视觉一致 */
 const TICK = 6;
 /**
- * 相同间距按缝宽取色：同一距离值始终同一颜色，不同距离值错开。
- * 20260921-chenweihua / 20260922 去掉缝带宽底色，只留线色。
+ * 相同间距按缝宽取色：同一距离值始终同一对颜色，不同距离值错开。
+ * 同距才铺浅色大块；常规邻距只画线。20260921-chenweihua / 20260922
  */
 const EQUAL_GAP_COLORS = [
-  '#E53935',
-  '#1E88E5',
-  '#43A047',
-  '#FB8C00',
-  '#8E24AA',
-  '#00ACC1',
-  '#D81B60',
-  '#6D4C41',
-  '#546E7A',
-  '#7CB342',
-  '#FFB300',
-  '#5E35B1'
+  { color: '#E53935', bg: 'rgba(229, 57, 53, 0.25)' },
+  { color: '#1E88E5', bg: 'rgba(30, 136, 229, 0.25)' },
+  { color: '#43A047', bg: 'rgba(67, 160, 71, 0.25)' },
+  { color: '#FB8C00', bg: 'rgba(251, 140, 0, 0.25)' },
+  { color: '#8E24AA', bg: 'rgba(142, 36, 170, 0.25)' },
+  { color: '#00ACC1', bg: 'rgba(0, 172, 193, 0.25)' },
+  { color: '#D81B60', bg: 'rgba(216, 27, 96, 0.25)' },
+  { color: '#6D4C41', bg: 'rgba(109, 76, 65, 0.25)' },
+  { color: '#546E7A', bg: 'rgba(84, 110, 122, 0.25)' },
+  { color: '#7CB342', bg: 'rgba(124, 179, 66, 0.25)' },
+  { color: '#FFB300', bg: 'rgba(255, 179, 0, 0.25)' },
+  { color: '#5E35B1', bg: 'rgba(94, 53, 177, 0.25)' }
 ];
 /**
  * 被拖对象自己的缝、还没和别处同宽时，按对面组件取色，一次拖动内不变。
@@ -348,21 +348,22 @@ function moveLabelBox(ctx: CanvasRenderingContext2D, text: string): number {
 }
 
 /**
- * 拖动/选中间距：只画线 + 数值，不再铺缝带宽色块（大浅色底显得过渡、抢视线）。
- * 同距仍用线色区分；四边距固定粉。20260922-chenweihua
+ * 拖动/选中间距配色：同距有线色+浅色大块；常规邻距/四边距只有线色。
+ * 20260922-chenweihua
  */
-function moveGapInk(mark: GapMark): string {
-  if (mark.kind === 'page') return PAGE_MARGIN_COLOR;
+function moveGapInk(mark: GapMark): { color: string; fill: string | null } {
+  if (mark.kind === 'page') return { color: PAGE_MARGIN_COLOR, fill: null };
   if (mark.equal != null) {
-    return EQUAL_GAP_COLORS[Math.abs(mark.equal) % EQUAL_GAP_COLORS.length];
+    const pair = EQUAL_GAP_COLORS[Math.abs(mark.equal) % EQUAL_GAP_COLORS.length];
+    return { color: pair.color, fill: pair.bg };
   }
   const tone = mark.tone ?? 0;
-  return ACTIVE_GAP_COLORS[Math.abs(tone) % ACTIVE_GAP_COLORS.length];
+  return { color: ACTIVE_GAP_COLORS[Math.abs(tone) % ACTIVE_GAP_COLORS.length], fill: null };
 }
 
 function drawMoveGap(target: PaintTarget, mark: GapMark): void {
   const { ctx, view } = target;
-  const color = moveGapInk(mark);
+  const ink = moveGapInk(mark);
   const head =
     mark.axis === 'x'
       ? worldToLocal({ x: mark.from, y: mark.cross }, view)
@@ -372,7 +373,22 @@ function drawMoveGap(target: PaintTarget, mark: GapMark): void {
       ? worldToLocal({ x: mark.to, y: mark.cross }, view)
       : worldToLocal({ x: mark.cross, y: mark.to }, view);
 
-  ctx.strokeStyle = color;
+  // 仅同距铺缝带宽浅色底；常规邻距不要大块底。20260922-chenweihua
+  if (ink.fill && mark.band != null && mark.bandSize != null) {
+    const pad = mark.bandSize > 0 ? 0 : 4 / (view.zoom || 1);
+    const band = mark.band - pad;
+    const bandSize = mark.bandSize > 0 ? mark.bandSize : pad * 2;
+    const topLeft =
+      mark.axis === 'x' ? worldToLocal({ x: mark.from, y: band }, view) : worldToLocal({ x: band, y: mark.from }, view);
+    const bottomRight =
+      mark.axis === 'x'
+        ? worldToLocal({ x: mark.to, y: band + bandSize }, view)
+        : worldToLocal({ x: band + bandSize, y: mark.to }, view);
+    ctx.fillStyle = ink.fill;
+    ctx.fillRect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+  }
+
+  ctx.strokeStyle = ink.color;
   ctx.lineWidth = 2;
   ctx.globalAlpha = 1;
   ctx.setLineDash([]);
@@ -399,7 +415,7 @@ function drawMoveGap(target: PaintTarget, mark: GapMark): void {
   ctx.strokeStyle = mark.kind === 'page' ? PAGE_MARGIN_COLOR : 'rgba(0, 0, 0, 0.18)';
   ctx.lineWidth = 1;
   ctx.strokeRect(left, top, textWidth + pad * 2, height);
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink.color;
   ctx.fillText(text, labelX, labelY);
 }
 

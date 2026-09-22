@@ -233,11 +233,12 @@ describe('core/spacing detectSpacing', () => {
     ]);
     const idle = resolveMoveSpacing({ index, box: rect([320, 0, 100, 40]), threshold: 6 });
     expect(idle.dx).toBe(0);
-    expect(idle.gaps.find(mark => mark.related && mark.axis === 'x')?.gap).toBe(20);
+    // 同行到 b 的缝是 20；对角到 c/d 也会出线，不能用 find 第一条
+    expect(idle.gaps.some(mark => mark.related && mark.axis === 'x' && mark.gap === 20)).toBe(true);
 
     const pulled = resolveMoveSpacing({ index, box: rect([398, 0, 100, 40]), threshold: 6 });
     expect(pulled.dx).toBe(2);
-    expect(pulled.gaps.find(mark => mark.related && mark.axis === 'x')?.gap).toBe(100);
+    expect(pulled.gaps.some(mark => mark.related && mark.axis === 'x' && mark.gap === 100)).toBe(true);
   });
 
   it('右边和下边的缝靠近同宽时按拉开缝的方向修正', () => {
@@ -459,6 +460,24 @@ describe('core/spacing detectSpacing', () => {
     ]);
     const marks = detectSpacing({ index: colored, box: rect([80, 0, 40, 40]) });
     expect(marks.find(mark => mark.gap === 40)?.equal).toBeUndefined();
+  });
+
+  it('右侧上下叠两个都标到各自的水平缝', () => {
+    const index = buildSpacingIndex([box('up', [300, 0, 100, 80]), box('down', [300, 120, 100, 80])]);
+    // 活动对象高度盖住上下两个，右缝都通畅，必须各出一条
+    const marks = detectSpacing({ index, box: rect([0, 40, 100, 120]) });
+    const right = marks.filter(mark => mark.related && mark.axis === 'x' && mark.from === 100);
+    expect(right).toHaveLength(2);
+    expect(right.every(mark => mark.gap === 200)).toBe(true);
+  });
+
+  it('右侧错开的对角邻居也各标一条水平缝', () => {
+    const index = buildSpacingIndex([box('up', [300, 0, 100, 60]), box('down', [300, 200, 100, 60])]);
+    // 活动对象与两者都不重叠，但对角夹缝空，1 对 2、1 对 3 都要有线
+    const marks = detectSpacing({ index, box: rect([0, 80, 100, 60]) });
+    const right = marks.filter(mark => mark.related && mark.axis === 'x' && mark.from === 100);
+    expect(right).toHaveLength(2);
+    expect(right.every(mark => mark.gap === 200)).toBe(true);
   });
 });
 

@@ -613,59 +613,101 @@ function coversMoving(
 }
 
 /**
- * 同一条带上离被拖对象最近的左右（或上下）缝。
- * 有盒子伸进被拖对象时，不退回去量更远的那张。
+ * 活动对象这一轴上所有通畅邻缝：同行/同列可多个，对角夹缝空也算。
+ * 不再只取最近一个——右边叠两个要对各自出线与数值。
+ * 20260922-chenweihua
  */
 function detectAxis(index: SpacingIndex, moving: NodeBox, axis: Axis): GapMark[] {
   const sorted = axis === 'x' ? index.xs : index.ys;
   if (sorted.length === 0) return [];
 
   const span = spanOf(moving, axis);
-  const band: NodeBox[] = [];
+  const marks: GapMark[] = [];
   for (const box of sorted) {
-    if (overlapOf(moving, box, axis)) band.push(box);
-  }
-
-  let prev: NodeBox | null = null;
-  let next: NodeBox | null = null;
-  for (const box of band) {
+    if (sameGroup(moving, box)) continue;
     const other = spanOf(box, axis);
     if (other.end <= span.start) {
-      if (!prev || other.end > spanOf(prev, axis).end) prev = box;
+      tryPushLiveNeighbor(marks, sorted, moving, box, axis, other.end, span.start, true);
     } else if (other.start >= span.end) {
-      if (!next || other.start < spanOf(next, axis).start) next = box;
+      tryPushLiveNeighbor(marks, sorted, moving, box, axis, span.end, other.start, false);
     }
   }
-
-  const marks: GapMark[] = [];
-  if (prev && !sameGroup(moving, prev) && gapClear(band, prev, axis, spanOf(prev, axis).end, span.start)) {
-    pushLive(marks, axis, spanOf(prev, axis).end, span.start, prev, moving);
-  }
-  if (next && !sameGroup(moving, next) && gapClear(band, next, axis, span.end, spanOf(next, axis).start)) {
-    pushLive(marks, axis, span.end, spanOf(next, axis).start, moving, next);
-  }
   return marks;
+}
+
+/**
+ * 通畅则写入一条活动缝。neighborIsLeft：邻居在活动对象起点一侧。
+ * 20260922-chenweihua
+ */
+function tryPushLiveNeighbor(
+  out: GapMark[],
+  sorted: NodeBox[],
+  moving: NodeBox,
+  neighbor: NodeBox,
+  axis: Axis,
+  from: number,
+  to: number,
+  neighborIsLeft: boolean
+): void {
+  const gap = to - from;
+  if (gap < GAP_MIN_DISPLAY) return;
+  const overlap = overlapOf(moving, neighbor, axis);
+  if (overlap) {
+    if (!liveCorridorClear(sorted, neighbor, axis, from, to, overlap)) return;
+    if (neighborIsLeft) pushLive(out, axis, from, to, neighbor, moving);
+    else pushLive(out, axis, from, to, moving, neighbor);
+    return;
+  }
+  const band = crossBand(moving, neighbor, axis);
+  if (!band || band.paint.size !== 0) return;
+  if (band.clear.size > gap) return;
+  if (!liveCorridorClear(sorted, neighbor, axis, from, to, band.clear)) return;
+  pushLiveBand(out, axis, from, to, neighbor, band.paint);
+}
+
+/** 夹缝矩形里有没有别的静物挡住（活动对象 id 为空，不进索引）。20260922-chenweihua */
+function liveCorridorClear(
+  sorted: NodeBox[],
+  neighbor: NodeBox,
+  axis: Axis,
+  from: number,
+  to: number,
+  band: { start: number; size: number }
+): boolean {
+  const cross0 = band.size > 0 ? band.start : band.start - 0.5;
+  const cross1 = band.size > 0 ? band.start + band.size : band.start + 0.5;
+  for (const box of sorted) {
+    if (box.id === neighbor.id) continue;
+    const span = spanOf(box, axis);
+    if (!(span.start < to && span.end > from)) continue;
+    const c0 = axis === 'x' ? box.top : box.left;
+    const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
+    if (c0 < cross1 && c1 > cross0) return false;
+  }
+  return true;
 }
 
 function sameGroup(a: NodeBox, b: NodeBox): boolean {
   return Boolean(a.groupId) && a.groupId === b.groupId;
 }
 
-function gapClear(band: NodeBox[], neighbor: NodeBox, axis: Axis, from: number, to: number): boolean {
-  for (const box of band) {
-    if (box.id === neighbor.id) continue;
-    const other = spanOf(box, axis);
-    if (other.start < to && other.end > from) return false;
-  }
-  return true;
-}
-
 function pushLive(out: GapMark[], axis: Axis, from: number, to: number, a: NodeBox, b: NodeBox): void {
-  const gap = to - from;
-  if (gap < GAP_MIN_DISPLAY) return;
   const band = overlapOf(a, b, axis);
   if (!band) return;
-  const neighborId = a.id || b.id;
+  pushLiveBand(out, axis, from, to, a.id ? a : b, band);
+}
+
+/** 用已算好的交叉带写活动缝（同行重叠或对角中线）。20260922-chenweihua */
+function pushLiveBand(
+  out: GapMark[],
+  axis: Axis,
+  from: number,
+  to: number,
+  neighbor: NodeBox,
+  band: { start: number; size: number }
+): void {
+  const gap = to - from;
+  if (gap < GAP_MIN_DISPLAY) return;
   out.push({
     axis,
     from,
@@ -673,7 +715,7 @@ function pushLive(out: GapMark[], axis: Axis, from: number, to: number, a: NodeB
     cross: band.start + band.size / 2,
     gap,
     related: true,
-    tone: toneOf(neighborId),
+    tone: toneOf(neighbor.id),
     band: band.start,
     bandSize: band.size
   });
