@@ -15,19 +15,13 @@
 import type { ComponentSchema } from '../types/schema';
 
 import { STUDIO_PREVIEW_PATH, studioPreviewPath } from '../route';
+import { PREVIEW_BUDGET, previewBudgetDigest } from '../core/previewBudget';
 
 /** 预览路由 path 前缀（与 route.ts / customRoutes 一致） */
 export { STUDIO_PREVIEW_PATH, studioPreviewPath };
 
-/** 预览性能预算声明（设计门槛；压测钉死见 T27-03） */
-export const PREVIEW_BUDGET = {
-  /** L9 首屏可交互 */
-  firstInteractiveMs: 1500,
-  /** L0 幻灯片切页（仅 viewport） */
-  slideChangeMs: 16,
-  /** L4 预览稳态帧率目标 */
-  steadyFps: 55
-} as const;
+/** 预算常量（真源在 core/previewBudget；此处再导出兼容旧 import） */
+export { PREVIEW_BUDGET, previewBudgetDigest };
 
 /**
  * 当前页画框作幻灯片：稳定顺序 = zIndex 升序，同值按 id。

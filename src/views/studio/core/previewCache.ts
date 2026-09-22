@@ -10,6 +10,7 @@
 
 import type { StudioDocument } from '../types';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
+import { PREVIEW_BUDGET } from './previewBudget';
 
 export interface PreviewSnapshot {
   document: StudioDocument;
@@ -20,7 +21,7 @@ export interface PreviewSnapshot {
   cachedAt: number;
 }
 
-const MAX_ENTRIES = 8;
+const MAX_ENTRIES = PREVIEW_BUDGET.snapshotCacheEntries;
 const store = new Map<string, PreviewSnapshot>();
 
 function keyOf(projectId: string, projectRevision: number): string {

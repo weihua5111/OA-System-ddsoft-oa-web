@@ -20,6 +20,7 @@ import { collabConnected } from '../composables/useOnlineCollab';
 import { collabRole } from '../core/collab/bus';
 import { resolveShareAccess } from '../core/share/access';
 import { STUDIO_HOME_PATH, studioEditorPath } from '../route';
+import { previewBudgetDigest } from '../core/previewBudget';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
 
@@ -96,7 +97,11 @@ watch(
 </script>
 
 <template>
-  <div class="studio-preview" :data-theme="resolvedTheme" data-preview-budget="L9/L0/L4">
+  <div
+    class="studio-preview"
+    :data-theme="resolvedTheme"
+    :data-preview-budget="previewBudgetDigest()"
+  >
     <header class="studio-preview__bar">
       <button type="button" class="studio-text-btn" @click="backHome">返回列表</button>
       <h1 class="studio-preview__title">{{ docName }}</h1>
