@@ -285,6 +285,8 @@ describe('read', () => {
     expect(readImageSrc('data:text/plain;base64,xx')).toBe('');
     expect(readImageSrc('/filemanager/2026-09/a.png')).toBe('/filemanager/2026-09/a.png');
     expect(readImageSrc('/dev-api/filemanager/2026-09/a.png')).toBe('/dev-api/filemanager/2026-09/a.png');
+    expect(readImageSrc('/common/2026-09/a.png')).toBe('/common/2026-09/a.png');
+    expect(readImageSrc('/dev-api/common/2026-09/a.png')).toBe('/dev-api/common/2026-09/a.png');
     expect(readImageSrc('/etc/passwd')).toBe('');
     expect(readImageSources({ src: 'https://a.com/1.png' })).toEqual(['https://a.com/1.png']);
     expect(readImageSources({ sources: ['https://a.com/1.png', data] })).toEqual(['https://a.com/1.png', data]);

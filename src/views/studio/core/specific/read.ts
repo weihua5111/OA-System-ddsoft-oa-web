@@ -782,7 +782,7 @@ function isStudioMediaPath(pathname: string): boolean {
 /**
  * 图片地址：http(s) / 统一附件相对路径 / 历史 data:image。
  * 非法/超长当空。头像不走这里。
- * 20260920-chenweihua；20260922：接 filemanager 上传（P1-T26-15）。
+ * 20260920-chenweihua；20260922：接统一附件上传（common / filemanager 等，P1-T26-15）。
  */
 export function readImageSrc(value: unknown): string {
   if (typeof value !== 'string') return '';
