@@ -13,6 +13,7 @@ import type { Ref } from 'vue';
 import { buildLayerRows } from '../core/layerTree';
 import type { LayerRow } from '../core/layerTree';
 import { resolveLayerToggleIds } from '../core/layerBatch';
+import { clampFrameSide } from '../core/framePresets';
 import { getMaterial } from '../materials';
 import { useDocumentStore, useSelectionStore } from '../stores';
 
@@ -92,7 +93,7 @@ export function useLayerActions(): UseLayerActionsReturn {
 
   /**
    * 当前页中心放一个 Frame。
-   * 可传入设备预设尺寸（P1-T26-12）；未传则用素材默认 320×240。
+   * 可传入设备预设尺寸（P1-T26-12）；未传则用素材默认。
    * 20260922-chenweihua
    */
   function createFrame(sizeOverride?: { width: number; height: number; name?: string }): string | null {
@@ -100,14 +101,14 @@ export function useLayerActions(): UseLayerActionsReturn {
     const doc = document.doc;
     if (!material || !doc || !document.currentPage) return null;
     const size = sizeOverride
-      ? { width: sizeOverride.width, height: sizeOverride.height }
+      ? { width: clampFrameSide(sizeOverride.width), height: clampFrameSide(sizeOverride.height) }
       : material.defaultSize;
     const left = Math.max(0, Math.round((doc.width - size.width) / 2));
     const top = Math.max(0, Math.round((doc.height - size.height) / 2));
     const node = material.create(left, top);
     if (sizeOverride) {
-      node.width = sizeOverride.width;
-      node.height = sizeOverride.height;
+      node.width = size.width;
+      node.height = size.height;
       if (sizeOverride.name) node.name = sizeOverride.name;
     }
     document.addComponent(node);

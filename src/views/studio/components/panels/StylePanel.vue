@@ -2,6 +2,7 @@
 /**
  * 20260917-chenweihua
  * 对象外观面板：填充 / 描边 / 圆角 / 阴影 / 透明度 / 混合模式（用户需求第 4 条）。
+ * 20260922：画板选中时挂载 FramePresetPicker（P1-T26-12）。
  *
  * 依赖：stores/document.ts、stores/selection.ts、core/paint.ts、components/commons/*
  * 被依赖：components/PanelRight.vue
@@ -24,6 +25,7 @@ import ColorPicker from '../commons/ColorPicker.vue';
 import GradientEditor from '../commons/GradientEditor.vue';
 import type { TokenBinding } from '../../types/token';
 import { hidesFill, hidesRadius } from '../../core/specific/read';
+import FramePresetPicker from './FramePresetPicker.vue';
 import TokenBindField from './TokenBindField.vue';
 
 defineOptions({ name: 'StudioStylePanel' });
@@ -488,6 +490,8 @@ function flip(axis: 'horizontal' | 'vertical') {
         <span class="i-lucide-link" />
       </button>
     </div>
+    <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->
+    <FramePresetPicker />
 
     <!-- ===== 外观（圆角 + 不透明度） ===== -->
     <h4 class="studio-group__title">外观</h4>
