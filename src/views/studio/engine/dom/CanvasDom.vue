@@ -57,11 +57,17 @@ import { lastSpacingBuildMs, spacingIndexOf } from '../../core/spacingCache';
 import { composeAssistMarks } from '../../core/assistMarks';
 import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
+import type { HitNodeBox, SpatialDebugCell, SpatialIndex } from '../../core/spatial';
+import {
+  drawDebugCullRect,
+  drawDebugSnapCandidates,
+  drawDebugSpatialCells
+} from '../../core/debugPaint';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
-import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
 import { getMaterial } from '../../materials';
 import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
+import DebugHud from '../../components/DebugHud.vue';
 import VectorOverlay from '../../components/VectorOverlay.vue';
 import { useVectorEditStore } from '../../stores/vectorEdit';
 import {
@@ -104,6 +110,11 @@ import CanvasBackground from './CanvasBackground.vue';
 import OverlayCanvas from './OverlayCanvas.vue';
 
 defineOptions({ name: 'StudioCanvasDom' });
+
+/** 调试模式：由外壳根据 ?debug=1 传入。关时零开销。20260922-chenweihua */
+const props = defineProps<{
+  debug?: boolean;
+}>();
 
 const document = useDocumentStore();
 const viewport = useViewportStore();
@@ -726,6 +737,14 @@ function drawSnapLayer() {
   if (snapSession) gaps = snap.frame.gaps;
   else if (nudgeSession) gaps = nudgeGaps;
   drawGaps(target, gaps);
+  // 调试：全量吸附候选包围盒（紫虚线）。20260922-chenweihua
+  if (props.debug) {
+    const candidates = snap.getDebugCandidates();
+    debugSnapCandidateCount.value = candidates.length;
+    drawDebugSnapCandidates(target, candidates);
+  } else if (debugSnapCandidateCount.value !== 0) {
+    debugSnapCandidateCount.value = 0;
+  }
 }
 
 watch(
@@ -750,6 +769,12 @@ let laserTimer: number | null = null;
  * 20260918-chenweihua
  */
 let hitSpatial: SpatialIndex = buildSpatialIndex([]);
+/** 调试：非空格子缓存，随 rebuildHitSpatial 刷新 */
+let spatialDebugCells: SpatialDebugCell[] = [];
+/** 调试 HUD：格子数（响应式，因 cells 数组本身非 ref） */
+const debugSpatialCellCount = ref(0);
+/** 调试：吸附候选数（HUD）；候选几何只在 snap 层即时读取 */
+const debugSnapCandidateCount = ref(0);
 let hitById = new Map<string, HitNodeBox>();
 let hitZOrder = new Map<string, number>();
 
@@ -1112,6 +1137,13 @@ function rebuildHitSpatial() {
     order += 1;
   }
   hitSpatial = buildSpatialIndex(boxes);
+  if (props.debug) {
+    spatialDebugCells = hitSpatial.debugCells();
+    debugSpatialCellCount.value = spatialDebugCells.length;
+  } else {
+    spatialDebugCells = [];
+    debugSpatialCellCount.value = 0;
+  }
 }
 
 function hitNodeAt(world: Point, skipLocked: boolean): ComponentSchema | null {
@@ -1309,6 +1341,13 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   if (laserPts.length > 1) drawLaser(target, laserPts);
   drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
   drawPeerCursors(target, collabPeers.value);
+
+  // 调试层压最顶：空间格子 + 视口裁剪框。20260922-chenweihua
+  if (props.debug) {
+    const cull = viewportWorldRectCulled.value;
+    drawDebugSpatialCells(target, spatialDebugCells, cull);
+    drawDebugCullRect(target, cull);
+  }
 }
 
 /** 平移时仍要跟着动的标记：参考线、评论钉、他人光标。 */
@@ -1342,7 +1381,8 @@ watch(
     () => guidesStore.transient,
     () => guidesStore.selectedIds.length,
     () => activeCommentId.value,
-    () => collabPeers.value
+    () => collabPeers.value,
+    () => props.debug
   ],
   () => overlayRef.value?.requestDraw()
 );
@@ -1356,6 +1396,36 @@ watch(
   },
   { immediate: true }
 );
+
+watch(
+  () => props.debug,
+  on => {
+    if (on) {
+      spatialDebugCells = hitSpatial.debugCells();
+      debugSpatialCellCount.value = spatialDebugCells.length;
+      overlayRef.value?.requestDraw();
+      requestSnapDraw();
+    } else {
+      spatialDebugCells = [];
+      debugSpatialCellCount.value = 0;
+      debugSnapCandidateCount.value = 0;
+      overlayRef.value?.requestDraw();
+      requestSnapDraw();
+    }
+  }
+);
+
+/** 调试 HUD 数字：只在 debug 时由模板读。 */
+const debugHud = computed(() => ({
+  objectCount: document.currentPage?.components.length ?? 0,
+  visibleCount: visibleNodes.value.length,
+  renderCount: renderNodes.value.length,
+  batchCap: renderBatchCount.value,
+  spatialSize: hitSpatial.size,
+  spatialCells: debugSpatialCellCount.value,
+  snapCandidates: debugSnapCandidateCount.value,
+  zoomPercent: Math.round((viewport.view.zoom || 1) * 100)
+}));
 
 // 进退容器 / 图层点选逃出时重建命中并修剪深度栈。20260922-chenweihua
 watch(
@@ -2063,5 +2133,16 @@ onBeforeUnmount(() => {
     <!-- 对齐线与间距单独一层：拖动时只清这一层，不重画网格。20260921-chenweihua -->
     <canvas ref="snapEl" class="studio-snap" />
     <VectorOverlay :to-world="eventWorld" />
+    <DebugHud
+      v-if="debug"
+      :object-count="debugHud.objectCount"
+      :visible-count="debugHud.visibleCount"
+      :render-count="debugHud.renderCount"
+      :batch-cap="debugHud.batchCap"
+      :spatial-size="debugHud.spatialSize"
+      :spatial-cells="debugHud.spatialCells"
+      :snap-candidates="debugHud.snapCandidates"
+      :zoom-percent="debugHud.zoomPercent"
+    />
   </div>
 </template>

@@ -79,6 +79,11 @@ export interface UseSnapEngineReturn {
   resize: (side: ResizeSide, box: Rect) => ResizeDecision;
   /** 结束：清空索引与画面 */
   end: () => void;
+  /**
+   * 调试只读：当前吸附会话的候选池（GuideCandidate[]）。
+   * 返回内部数组只读视图（勿修改）；无会话时空数组。不进响应式。20260922-chenweihua
+   */
+  getDebugCandidates: () => AlignIndex;
 }
 
 export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineReturn {
@@ -209,7 +214,12 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     options.onInvalidate();
   }
 
-  return { frame, begin, move, resize, end };
+  function getDebugCandidates(): AlignIndex {
+    // 只读视图，禁止 slice：拖拽每帧会读，拷贝会制造无谓 GC。20260922-chenweihua
+    return alignIndex;
+  }
+
+  return { frame, begin, move, resize, end, getDebugCandidates };
 }
 
 /** 成员同属一个编组才记下；混组或未编组不拦截组外间距。 */

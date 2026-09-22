@@ -19,6 +19,7 @@
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
  *   5. 20260922-chenweihua：面板拖宽/浮动/布局记忆由 usePanelLayout 装配（P1-T26-16）。
  *   6. 20260922-chenweihua：性能面板由 usePerfPanel 装配（P1-T26-18）；关闭时零 rAF。
+ *   7. 20260922-chenweihua：?debug=1 经 useStudioDebug 注入 CanvasDom（P1-T26-19）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -33,6 +34,7 @@ import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
+import { useStudioDebug } from '../composables/useStudioDebug';
 import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import ShareDialog from '../components/ShareDialog.vue';
@@ -110,29 +112,38 @@ const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
 const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen } = storeToRefs(ui);
 
+const { enabled: studioDebug } = useStudioDebug();
+
 /** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
 const canvasWorldEl = computed(() => canvasDomRef.value?.getWorldEl?.() ?? null);
 
 const { snapshot: perfSnapshot, markRender } = usePerfPanel({
   enabled: perfPanelOpen,
   canvasRoot: canvasWorldEl,
-  objectCount: () => document.orderedComponents.length
+  // 用 components.length，禁止走 orderedComponents（会 sort+拷贝）
+  objectCount: () => document.currentPage?.components.length ?? 0
 });
 
-// 渲染耗时：仅面板打开时挂 version→nextTick 探针，关闭后卸载
+// 渲染耗时：仅面板打开时挂 version→nextTick 探针；世代号合并连击，关闭丢弃在途
 watch(
   perfPanelOpen,
   (open, _prev, onCleanup) => {
     if (!open) return;
+    let gen = 0;
     const stop = watch(
       () => document.version,
       async () => {
+        const my = ++gen;
         const t0 = performance.now();
         await nextTick();
+        if (my !== gen || !perfPanelOpen.value) return;
         markRender(performance.now() - t0);
       }
     );
-    onCleanup(stop);
+    onCleanup(() => {
+      gen += 1;
+      stop();
+    });
   },
   { immediate: true }
 );
@@ -1080,7 +1091,7 @@ async function toggleBrowserFullscreen() {
             <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
           </p>
           <RulerArea>
-            <StudioCanvasDom ref="canvasDomRef" />
+            <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
           </RulerArea>
           <Minimap />
           <CollabPresence />

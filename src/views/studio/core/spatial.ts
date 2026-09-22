@@ -27,6 +27,24 @@ export interface SpatialIndex {
   queryPoint(world: Point): readonly string[];
   /** 索引中的对象总数 */
   readonly size: number;
+  /** 格子边长（世界 px） */
+  readonly cellSize: number;
+  /**
+   * 调试：导出非空格子世界矩形（P1-T26-19）。
+   * 仅排障用；热路径勿每帧调用。
+   */
+  debugCells(): SpatialDebugCell[];
+}
+
+/** 调试可视化用的非空格子快照。20260922-chenweihua */
+export interface SpatialDebugCell {
+  cx: number;
+  cy: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  count: number;
 }
 
 /** 格子键。用字符串而不是嵌套 Map：均匀网格的格子绝大多数为空，扁平键更省内存 */
@@ -89,7 +107,27 @@ export function buildSpatialIndex(items: NodeBox[], cellSize = SPATIAL_CELL_SIZE
     return bucket ?? EMPTY_IDS;
   }
 
-  return { query, queryPoint, size: items.length };
+  function debugCells(): SpatialDebugCell[] {
+    const out: SpatialDebugCell[] = [];
+    for (const [key, ids] of grid) {
+      const sep = key.indexOf(',');
+      const cx = Number(key.slice(0, sep));
+      const cy = Number(key.slice(sep + 1));
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
+      out.push({
+        cx,
+        cy,
+        left: cx * cellSize,
+        top: cy * cellSize,
+        width: cellSize,
+        height: cellSize,
+        count: ids.length
+      });
+    }
+    return out;
+  }
+
+  return { query, queryPoint, size: items.length, cellSize, debugCells };
 }
 
 export interface HitNodeBox extends NodeBox {

@@ -72,6 +72,20 @@ describe('core/spatial', () => {
     expect(index.size).toBe(3);
   });
 
+  it('debugCells 导出非空格且世界矩形与 cellSize 对齐', () => {
+    const index = buildSpatialIndex([box('a', [10, 10, 20, 20]), box('b', [250, 250, 10, 10])], CELL);
+    expect(index.cellSize).toBe(CELL);
+    const cells = index.debugCells();
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      expect(cell.width).toBe(CELL);
+      expect(cell.height).toBe(CELL);
+      expect(cell.left).toBe(cell.cx * CELL);
+      expect(cell.top).toBe(cell.cy * CELL);
+      expect(cell.count).toBeGreaterThan(0);
+    }
+  });
+
   it('queryPoint 单格只读桶；hitTopIdAt 取最高 z', () => {
     const index = buildSpatialIndex(
       [box('under', [0, 0, 50, 50]), box('over', [10, 10, 50, 50]), box('locked', [15, 15, 20, 20])],
