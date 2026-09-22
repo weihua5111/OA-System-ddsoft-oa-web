@@ -159,4 +159,26 @@ describe('PanelRight 按能力注册表渲染', () => {
     expect(wrapper.findComponent(StylePanel).exists()).toBe(true);
     wrapper.unmount();
   });
+
+  it('折叠后露出右 rail 底端展开钮，内容区卸掉', async () => {
+    const wrapper = mount(PanelRight, {
+      props: {
+        collapsed: true,
+        selectedCount: 0,
+        selectedType: '',
+        selectedTypes: [],
+        hasParent: false,
+        allLocked: false,
+        allHidden: false
+      }
+    });
+    await nextTick();
+    expect(wrapper.find('.studio-rail--right').exists()).toBe(true);
+    const expand = wrapper.find('.studio-rail--right button[title="展开面板"]');
+    expect(expand.exists()).toBe(true);
+    expect(wrapper.find('.studio-panel__content').exists()).toBe(false);
+    await expand.trigger('click');
+    expect(wrapper.emitted('toggleCollapse')).toBeTruthy();
+    wrapper.unmount();
+  });
 });

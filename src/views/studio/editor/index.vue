@@ -21,6 +21,7 @@
  *   6. 20260922-chenweihua：性能面板由 usePerfPanel 装配（P1-T26-18）；关闭时零 rAF。
  *   7. 20260922-chenweihua：?debug=1 经 useStudioDebug 注入 CanvasDom（P1-T26-19）。
  *   8. 20260922-chenweihua：变换命令 flip/±90° 经 mapNodeRotate（P1-T26-21）。
+ *   9. 20260922-chenweihua：StudioErrorBoundary 包壳与画布，崩溃降级不白屏（P1-T26-20）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -33,6 +34,7 @@ import Toolbar from '../components/Toolbar.vue';
 import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
+import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
 import { useStudioDebug } from '../composables/useStudioDebug';
@@ -1047,146 +1049,154 @@ function backToHome() {
 /**
  * 浏览器全屏（文档 11 §7.16 18.19 的 F11 侧）。
  * 与专注模式独立：全屏只占显示器，专注只藏壳；菜单可分别点。
- * 20260922-chenweihua
+ * 必须在用户手势栈内同步发起 requestFullscreen，勿先 await。20260922-chenweihua
  */
-async function toggleBrowserFullscreen() {
-  try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
-    } else {
-      await document.documentElement.requestFullscreen();
-    }
-  } catch {
-    // 用户拒绝或浏览器不支持：静默，专注模式仍可用
+function toggleBrowserFullscreen() {
+  const doc = document as Document & {
+    webkitFullscreenElement?: Element | null;
+    webkitExitFullscreen?: () => void;
+  };
+  const active = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  if (active) {
+    if (document.exitFullscreen) void document.exitFullscreen();
+    else doc.webkitExitFullscreen?.();
+    return;
   }
+  const root = (document.querySelector('.studio-app') as HTMLElement | null) ?? document.documentElement;
+  const el = root as HTMLElement & {
+    requestFullscreen?: () => Promise<void>;
+    webkitRequestFullscreen?: () => void;
+  };
+  if (el.requestFullscreen) void el.requestFullscreen();
+  else el.webkitRequestFullscreen?.();
 }
-
 </script>
 
 <template>
   <div class="studio-app" :class="{ 'is-focus': focusMode }" :data-theme="resolvedTheme" :style="appStyle">
-    <Toolbar
-      :theme="theme"
-      :doc-name="docName"
-      :left-visible="!leftCollapsed"
-      :right-visible="!rightCollapsed"
-      :focus-mode="focusMode"
-      :perf-panel-open="perfPanelOpen"
-      @update:theme="prefs.setTheme($event)"
-      @back="backToHome"
-      @rename="name => renameProject(name).catch(() => undefined)"
-      @toggle-left-panel="ui.toggleLeftCollapse()"
-      @toggle-right-panel="ui.toggleRightCollapse()"
-      @toggle-focus="ui.toggleFocusMode()"
-      @toggle-perf="ui.togglePerfPanel()"
-      @toggle-browser-fullscreen="toggleBrowserFullscreen"
-      @share="shareOpen = true"
-    />
-
-    <div class="studio-body">
-      <PanelLeft
-        :active-tab="leftTab"
-        :collapsed="leftCollapsed"
-        :floating="leftFloating"
-        :style="leftFloating ? leftFloatStyle : undefined"
-        @update:active-tab="ui.setLeftTab($event)"
-        @toggle-collapse="ui.toggleLeftCollapse()"
-        @toggle-float="toggleLeftFloat"
-        @resize-start="startResize('left', $event)"
-        @resize-reset="resetWidth('left')"
-        @float-drag-start="startFloatDrag('left', $event)"
+    <!-- 外壳边界：顶栏/面板崩溃时整壳降级，仍可重试，不白屏 -->
+    <StudioErrorBoundary title="编辑器遇到问题">
+      <Toolbar
+        :theme="theme"
+        :doc-name="docName"
+        :left-visible="!leftCollapsed"
+        :right-visible="!rightCollapsed"
+        :focus-mode="focusMode"
+        :perf-panel-open="perfPanelOpen"
+        @update:theme="prefs.setTheme($event)"
+        @back="backToHome"
+        @rename="name => renameProject(name).catch(() => undefined)"
+        @toggle-left-panel="ui.toggleLeftCollapse()"
+        @toggle-right-panel="ui.toggleRightCollapse()"
+        @toggle-focus="ui.toggleFocusMode()"
+        @toggle-perf="ui.togglePerfPanel()"
+        @toggle-browser-fullscreen="toggleBrowserFullscreen"
+        @share="shareOpen = true"
       />
 
-      <main class="studio-canvas">
-        <!-- 加载 / 出错优先于形态提示：这两种状态下画布没有数据，展示提示反而误导 -->
-        <p v-if="loading" class="studio-canvas__state">加载项目中…</p>
+      <div class="studio-body">
+        <PanelLeft
+          :active-tab="leftTab"
+          :collapsed="leftCollapsed"
+          :floating="leftFloating"
+          :style="leftFloating ? leftFloatStyle : undefined"
+          @update:active-tab="ui.setLeftTab($event)"
+          @toggle-collapse="ui.toggleLeftCollapse()"
+          @toggle-float="toggleLeftFloat"
+          @resize-start="startResize('left', $event)"
+          @resize-reset="resetWidth('left')"
+          @float-drag-start="startFloatDrag('left', $event)"
+        />
 
-        <div v-else-if="errorText" class="studio-canvas__state is-error">
-          <p>
-            <span class="i-lucide-triangle-alert" />
-            {{ errorText }}
-          </p>
-          <button class="studio-text-btn" type="button" @click="reload">重试</button>
-        </div>
+        <main class="studio-canvas">
+          <!-- 加载 / 出错优先于形态提示：这两种状态下画布没有数据，展示提示反而误导 -->
+          <p v-if="loading" class="studio-canvas__state">加载项目中…</p>
 
-        <!-- 加载完成后才挂载画布：没有文档时画布尺寸为 0，挂载了也只是空白 -->
-        <template v-else>
-          <p v-if="noticeText" class="studio-canvas__notice" role="status">
-            <span class="i-lucide-info" />
-            {{ noticeText }}
-            <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
-          </p>
-          <RulerArea>
-            <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
-          </RulerArea>
-          <Minimap />
-          <CollabPresence />
-        </template>
-      </main>
+          <div v-else-if="errorText" class="studio-canvas__state is-error">
+            <p>
+              <span class="i-lucide-triangle-alert" />
+              {{ errorText }}
+            </p>
+            <button class="studio-text-btn" type="button" @click="reload">重试</button>
+          </div>
 
-      <PanelRight
-        :collapsed="rightCollapsed"
-        :floating="rightFloating"
-        :style="rightFloating ? rightFloatStyle : undefined"
-        :selected-count="selectedNodes.length"
-        :selected-type="selectedType"
-        :selected-types="selectedTypes"
-        :has-parent="hasParent"
-        :all-locked="allLocked"
-        :all-hidden="allHidden"
-        @toggle-collapse="ui.toggleRightCollapse()"
-        @toggle-float="toggleRightFloat"
-        @resize-start="startResize('right', $event)"
-        @resize-reset="resetWidth('right')"
-        @float-drag-start="startFloatDrag('right', $event)"
-        @set-locked="onSetLocked"
-        @set-hidden="onSetHidden"
-        @move-layer="onMoveLayer"
-        @align="onAlign"
-        @distribute="onDistribute"
-      />
-    </div>
+          <!-- 画布边界：画布崩了顶栏/左右栏仍可用 -->
+          <template v-else>
+            <p v-if="noticeText" class="studio-canvas__notice" role="status">
+              <span class="i-lucide-info" />
+              {{ noticeText }}
+              <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
+            </p>
+            <StudioErrorBoundary title="画布遇到问题">
+              <RulerArea>
+                <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
+              </RulerArea>
+              <Minimap />
+              <CollabPresence />
+            </StudioErrorBoundary>
+          </template>
+        </main>
 
-    <footer class="studio-statusbar">
-      <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
-      <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
+        <PanelRight
+          :collapsed="rightCollapsed"
+          :floating="rightFloating"
+          :style="rightFloating ? rightFloatStyle : undefined"
+          :selected-count="selectedNodes.length"
+          :selected-type="selectedType"
+          :selected-types="selectedTypes"
+          :has-parent="hasParent"
+          :all-locked="allLocked"
+          :all-hidden="allHidden"
+          @toggle-collapse="ui.toggleRightCollapse()"
+          @toggle-float="toggleRightFloat"
+          @resize-start="startResize('right', $event)"
+          @resize-reset="resetWidth('right')"
+          @float-drag-start="startFloatDrag('right', $event)"
+          @set-locked="onSetLocked"
+          @set-hidden="onSetHidden"
+          @move-layer="onMoveLayer"
+          @align="onAlign"
+          @distribute="onDistribute"
+        />
+      </div>
+
+      <footer class="studio-statusbar">
+        <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
+        <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
+        <button
+          v-else-if="saveErrorText"
+          type="button"
+          class="studio-statusbar__slot studio-statusbar__save-fail"
+          :title="saveErrorText"
+          @click="retrySave().catch(() => undefined)"
+        >
+          保存失败 · 点击重试
+        </button>
+        <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">已保存</span>
+        <span class="studio-statusbar__spacer" />
+        <HelpMenu />
+        <StatusCanvasSize />
+        <StatusZoom />
+      </footer>
+
       <button
-        v-else-if="saveErrorText"
+        v-if="focusMode"
         type="button"
-        class="studio-statusbar__slot studio-statusbar__save-fail"
-        :title="saveErrorText"
-        @click="retrySave().catch(() => undefined)"
+        class="studio-focus-exit"
+        title="退出专注模式 Ctrl+\\"
+        @click="ui.toggleFocusMode()"
       >
-        保存失败 · 点击重试
+        <span class="i-lucide-panel-top" />
+        退出专注
+        <kbd>Ctrl+\</kbd>
       </button>
-      <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">已保存</span>
-      <span class="studio-statusbar__spacer" />
-      <HelpMenu />
-      <StatusCanvasSize />
-      <StatusZoom />
-    </footer>
 
-    <button
-      v-if="focusMode"
-      type="button"
-      class="studio-focus-exit"
-      title="退出专注模式 Ctrl+\\"
-      @click="ui.toggleFocusMode()"
-    >
-      <span class="i-lucide-panel-top" />
-      退出专注
-      <kbd>Ctrl+\</kbd>
-    </button>
+      <PerfPanel v-if="perfPanelOpen" :snapshot="perfSnapshot" @close="ui.setPerfPanelOpen(false)" />
 
-    <PerfPanel
-      v-if="perfPanelOpen"
-      :snapshot="perfSnapshot"
-      @close="ui.setPerfPanelOpen(false)"
-    />
-
-    <CommandPalette @run="runCommand" />
-    <ContextMenu @run="runCommand" />
-    <ShortcutCheatSheet />
-    <ShareDialog :open="shareOpen" :project-id="projectId" @close="shareOpen = false" />
+      <CommandPalette @run="runCommand" />
+      <ContextMenu @run="runCommand" />
+      <ShortcutCheatSheet />
+      <ShareDialog :open="shareOpen" :project-id="projectId" @close="shareOpen = false" />
+    </StudioErrorBoundary>
   </div>
 </template>

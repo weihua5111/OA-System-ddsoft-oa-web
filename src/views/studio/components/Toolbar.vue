@@ -155,6 +155,16 @@ function onPanelMenuMouseDown(event: MouseEvent) {
   }
 }
 
+/** 菜单项点选：关菜单并上抛。勾选框勿 stop，否则点方框无效。20260922-chenweihua */
+function onPanelMenuToggle(kind: 'left' | 'right' | 'focus' | 'perf' | 'fullscreen') {
+  if (kind === 'left') emit('toggleLeftPanel');
+  else if (kind === 'right') emit('toggleRightPanel');
+  else if (kind === 'focus') emit('toggleFocus');
+  else if (kind === 'perf') emit('togglePerf');
+  else emit('toggleBrowserFullscreen');
+  panelMenuOpen.value = false;
+}
+
 onMounted(() => {
   document.addEventListener('mousedown', onPanelMenuMouseDown);
 });
@@ -287,58 +297,28 @@ function cancelRename() {
           <span class="i-lucide-layout-template" />
         </button>
         <div v-if="panelMenuOpen" ref="panelMenuRef" class="studio-dropdown__menu" @mousedown.stop>
-          <label
-            class="studio-dropdown__item"
-            @click="
-              emit('toggleLeftPanel');
-              panelMenuOpen = false;
-            "
-          >
-            <input type="checkbox" :checked="leftVisible" @click.stop />
+          <!-- click.prevent：统一点文字/勾选；阻止 checkbox 原生翻转与 :checked 打架 -->
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('left')">
+            <input type="checkbox" :checked="leftVisible" tabindex="-1" />
             <span>显示左侧面板</span>
             <span class="studio-shortcut">Ctrl + [</span>
           </label>
-          <label
-            class="studio-dropdown__item"
-            @click="
-              emit('toggleRightPanel');
-              panelMenuOpen = false;
-            "
-          >
-            <input type="checkbox" :checked="rightVisible" @click.stop />
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('right')">
+            <input type="checkbox" :checked="rightVisible" tabindex="-1" />
             <span>显示右侧面板</span>
             <span class="studio-shortcut">Ctrl + ]</span>
           </label>
-          <label
-            class="studio-dropdown__item"
-            @click="
-              emit('toggleFocus');
-              panelMenuOpen = false;
-            "
-          >
-            <input type="checkbox" :checked="focusMode" @click.stop />
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('focus')">
+            <input type="checkbox" :checked="focusMode" tabindex="-1" />
             <span>专注模式</span>
             <span class="studio-shortcut">Ctrl + \</span>
           </label>
-          <label
-            class="studio-dropdown__item"
-            @click="
-              emit('togglePerf');
-              panelMenuOpen = false;
-            "
-          >
-            <input type="checkbox" :checked="perfPanelOpen" @click.stop />
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('perf')">
+            <input type="checkbox" :checked="perfPanelOpen" tabindex="-1" />
             <span>性能面板</span>
             <span class="studio-shortcut">Shift + 3</span>
           </label>
-          <button
-            type="button"
-            class="studio-dropdown__item"
-            @click="
-              emit('toggleBrowserFullscreen');
-              panelMenuOpen = false;
-            "
-          >
+          <button type="button" class="studio-dropdown__item" @click="onPanelMenuToggle('fullscreen')">
             <span>浏览器全屏</span>
             <span class="studio-shortcut">F11</span>
           </button>

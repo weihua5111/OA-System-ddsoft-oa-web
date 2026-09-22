@@ -22,6 +22,7 @@
  *      原先的分段控件只切换高亮、不参与内容渲染，属幽灵控件，已删除。
  *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
  *   5. 20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
+ *   6. 20260922-chenweihua: 折叠后只留右 rail，展开钮沉底（与左栏对称，避免顶栏挤没）。
  */
 
 import { type Component, computed } from 'vue';
@@ -173,115 +174,128 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
 </script>
 
 <template>
-  <aside
-    class="studio-panel studio-panel--right"
-    :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]"
-  >
-    <!-- 左侧分隔条：拖宽 / 双击复位 -->
-    <div
-      v-show="!collapsed"
-      class="studio-panel-resizer studio-panel-resizer--right"
-      title="拖动调整宽度，双击复位"
-      @pointerdown="emit('resizeStart', $event)"
-      @dblclick.prevent="emit('resizeReset')"
-    />
-
-    <div
-      class="studio-panel__head"
-      :class="{ 'is-float-drag': floating }"
+  <aside class="studio-panel studio-panel--right" :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]">
+    <!-- 折叠态：窄条 + 底端展开，与左栏 rail 沉底对称。20260922-chenweihua -->
+    <nav
+      v-if="collapsed"
+      class="studio-rail studio-rail--right"
+      aria-label="右面板"
       @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
     >
-      <!-- 未选中时显示「文档」，选中时显示对象类型中文标题 -->
-      <span class="studio-panel__title">{{ panelTitle }}</span>
-      <div class="studio-panel__head-actions">
-        <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
-          <span class="i-lucide-component" />
-        </button>
-        <button v-if="selectedCount > 1" type="button" class="studio-icon-btn" title="布尔运算">
-          <span class="i-lucide-figma" />
-        </button>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :title="floating ? '停靠面板' : '浮动面板'"
-          @click="emit('toggleFloat')"
-        >
-          <span :class="floating ? 'i-lucide-panel-right' : 'i-lucide-app-window'" />
-        </button>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :title="collapsed ? '展开面板' : '折叠面板'"
-          @click="emit('toggleCollapse')"
-        >
-          <span v-if="collapsed" class="i-lucide-chevron-left" />
-          <span v-else class="i-lucide-chevron-right" />
-        </button>
-      </div>
-    </div>
+      <div class="studio-rail__spacer" />
+      <button
+        type="button"
+        class="studio-icon-btn"
+        :title="floating ? '停靠面板' : '浮动面板'"
+        @click="emit('toggleFloat')"
+      >
+        <span :class="floating ? 'i-lucide-panel-right' : 'i-lucide-app-window'" />
+      </button>
+      <button type="button" class="studio-icon-btn" title="展开面板" @click="emit('toggleCollapse')">
+        <span class="studio-rail__collapse is-rotated i-lucide-chevron-right" />
+      </button>
+    </nav>
 
-    <div class="studio-panel__content">
-      <template v-if="selectedCount > 0">
-        <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
-        <div class="studio-quick-bar">
-          <button
-            type="button"
-            class="studio-icon-btn"
-            :class="[{ 'is-active': allLocked }]"
-            :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
-            @click="emit('setLocked', !allLocked)"
-          >
-            <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
+    <template v-else>
+      <!-- 左侧分隔条：拖宽 / 双击复位 -->
+      <div
+        class="studio-panel-resizer studio-panel-resizer--right"
+        title="拖动调整宽度，双击复位"
+        @pointerdown="emit('resizeStart', $event)"
+        @dblclick.prevent="emit('resizeReset')"
+      />
+
+      <div
+        class="studio-panel__head"
+        :class="{ 'is-float-drag': floating }"
+        @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
+      >
+        <!-- 未选中时显示「文档」，选中时显示对象类型中文标题 -->
+        <span class="studio-panel__title">{{ panelTitle }}</span>
+        <div class="studio-panel__head-actions">
+          <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
+            <span class="i-lucide-component" />
+          </button>
+          <button v-if="selectedCount > 1" type="button" class="studio-icon-btn" title="布尔运算">
+            <span class="i-lucide-figma" />
           </button>
           <button
             type="button"
             class="studio-icon-btn"
-            :class="[{ 'is-active': allHidden }]"
-            :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
-            @click="emit('setHidden', !allHidden)"
+            :title="floating ? '停靠面板' : '浮动面板'"
+            @click="emit('toggleFloat')"
           >
-            <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+            <span :class="floating ? 'i-lucide-panel-right' : 'i-lucide-app-window'" />
           </button>
-          <div class="studio-quick-bar__sep" />
-          <button
-            v-for="action in LAYER_ACTIONS"
-            :key="action.value"
-            type="button"
-            class="studio-icon-btn"
-            :title="action.title"
-            @click="emit('moveLayer', action.value)"
-          >
-            <span :class="action.icon" />
-          </button>
-          <div class="studio-quick-bar__sep" />
-          <button
-            v-for="action in ALIGN_ACTIONS"
-            :key="action.mode"
-            type="button"
-            class="studio-icon-btn"
-            :title="action.title"
-            @click="emit('align', action.mode)"
-          >
-            <span :class="action.icon" />
-          </button>
-          <button
-            v-for="action in DISTRIBUTE_ACTIONS"
-            :key="action.axis"
-            type="button"
-            class="studio-icon-btn"
-            :title="action.title"
-            :disabled="selectedCount < 3"
-            @click="emit('distribute', action.axis)"
-          >
-            <span :class="action.icon" />
+          <button type="button" class="studio-icon-btn" title="折叠面板" @click="emit('toggleCollapse')">
+            <span class="i-lucide-chevron-right" />
           </button>
         </div>
-        <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
+      </div>
 
-        <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
-      </template>
+      <div class="studio-panel__content">
+        <template v-if="selectedCount > 0">
+          <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
+          <div class="studio-quick-bar">
+            <button
+              type="button"
+              class="studio-icon-btn"
+              :class="[{ 'is-active': allLocked }]"
+              :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
+              @click="emit('setLocked', !allLocked)"
+            >
+              <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
+            </button>
+            <button
+              type="button"
+              class="studio-icon-btn"
+              :class="[{ 'is-active': allHidden }]"
+              :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
+              @click="emit('setHidden', !allHidden)"
+            >
+              <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+            </button>
+            <div class="studio-quick-bar__sep" />
+            <button
+              v-for="action in LAYER_ACTIONS"
+              :key="action.value"
+              type="button"
+              class="studio-icon-btn"
+              :title="action.title"
+              @click="emit('moveLayer', action.value)"
+            >
+              <span :class="action.icon" />
+            </button>
+            <div class="studio-quick-bar__sep" />
+            <button
+              v-for="action in ALIGN_ACTIONS"
+              :key="action.mode"
+              type="button"
+              class="studio-icon-btn"
+              :title="action.title"
+              @click="emit('align', action.mode)"
+            >
+              <span :class="action.icon" />
+            </button>
+            <button
+              v-for="action in DISTRIBUTE_ACTIONS"
+              :key="action.axis"
+              type="button"
+              class="studio-icon-btn"
+              :title="action.title"
+              :disabled="selectedCount < 3"
+              @click="emit('distribute', action.axis)"
+            >
+              <span :class="action.icon" />
+            </button>
+          </div>
+          <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
-      <BackgroundPanel v-else />
-    </div>
+          <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+        </template>
+
+        <BackgroundPanel v-else />
+      </div>
+    </template>
   </aside>
 </template>
