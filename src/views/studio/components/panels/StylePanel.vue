@@ -136,6 +136,7 @@ const view = computed(() => {
     width: first?.width ?? 0,
     height: first?.height ?? 0,
     rotate: first?.rotate ?? 0,
+    aspectLock: Boolean(first?.aspectLock),
     type: first?.type ?? ''
   };
 });
@@ -385,6 +386,7 @@ function onPositionField(field: 'left' | 'top', event: Event) {
 function onDimensionField(field: 'width' | 'height', event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
   if (!Number.isFinite(value) || value <= 0 || ids.value.length === 0) return;
+  // aspectLock 时 setNodeField 按各节点当前比补另一边。20260922-chenweihua
   document.setNodeField(ids.value, { [field]: value });
 }
 
@@ -406,6 +408,12 @@ function flip(axis: 'horizontal' | 'vertical') {
   if (ids.value.length === 0) return;
   const current = view.value.rotate ?? 0;
   document.setNodeField(ids.value, { rotate: axis === 'horizontal' ? -current : current + 180 });
+}
+
+/** 切换固定宽高比；比例取各节点当前宽/高，不另存 ratio 字段。20260922-chenweihua */
+function toggleAspectLock() {
+  if (ids.value.length === 0) return;
+  document.setNodeField(ids.value, { aspectLock: !view.value.aspectLock });
 }
 </script>
 
@@ -488,8 +496,14 @@ function flip(axis: 'horizontal' | 'vertical') {
           @input="onDimensionField('height', $event)"
         />
       </div>
-      <button type="button" class="studio-icon-btn studio-field__action" title="锁定宽高比">
-        <span class="i-lucide-link" />
+      <button
+        type="button"
+        class="studio-icon-btn studio-field__action"
+        :class="{ 'is-active': view.aspectLock }"
+        :title="view.aspectLock ? '解除宽高比锁定' : '锁定宽高比'"
+        @click="toggleAspectLock"
+      >
+        <span :class="view.aspectLock ? 'i-lucide-link' : 'i-lucide-unlink'" />
       </button>
     </div>
     <!-- P1-T26-12：仅 Frame / frameBoard 显示设备预设库 -->

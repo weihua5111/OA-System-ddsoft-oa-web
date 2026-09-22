@@ -521,6 +521,37 @@ describe('stores/document', () => {
       expect(second.opacity).toBe(0.5);
     });
 
+    it('aspectLock 时只改宽则按节点自身比例补高', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, { ...makeNode('a'), width: 200, height: 100, aspectLock: true });
+
+      store.setNodeField(['a'], { width: 300 });
+
+      expect(node.width).toBe(300);
+      expect(node.height).toBe(150);
+    });
+
+    it('未锁定时只改宽不改高', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, { ...makeNode('a'), width: 200, height: 100 });
+
+      store.setNodeField(['a'], { width: 300 });
+
+      expect(node.width).toBe(300);
+      expect(node.height).toBe(100);
+    });
+
+    it('aspectLock 开关可写入并可关闭', () => {
+      const store = useDocumentStore();
+      const node = withNode(store, makeNode('a'));
+
+      store.setNodeField(['a'], { aspectLock: true });
+      expect(node.aspectLock).toBe(true);
+
+      store.setNodeField(['a'], { aspectLock: false });
+      expect(node.aspectLock).toBe(false);
+    });
+
     it('未命中任何 id 时不推进 version，避免无意义的自动保存', () => {
       const store = useDocumentStore();
       withNode(store, makeNode('a'));

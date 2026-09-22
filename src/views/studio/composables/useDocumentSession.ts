@@ -16,7 +16,7 @@
  *   4. 20260918-chenweihua（T21-04）：单页拉取失败跳过；坏 content 自愈并 notice。
  */
 
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { toMessage } from '../core/message';
@@ -27,6 +27,8 @@ import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
+import { readViewSession, setViewportPersistHook } from '../core/viewSession';
+import { useViewportStore } from '../stores/viewport';
 import { createHealStats, parsePageContent, serializePage, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
@@ -118,6 +120,28 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     saveErrorText.value = wrote ? `${base}；已写入本地草稿` : base;
   }
 
+  /**
+   * 用本地缓存视口覆盖内存页（刷新场景；协作跳过 PUT 时尤其依赖这条）。
+   * 写回 page.view 后强制 hydrate live，不依赖 watch 时序。20260922-chenweihua
+   */
+  function applyViewSessionCache(): void {
+    const doc = documentStore.doc;
+    if (!doc) return;
+    const projectId = doc.id;
+    let touched = false;
+    for (const page of doc.pages) {
+      const cached = readViewSession(projectId, page.id);
+      if (!cached) continue;
+      const cur = page.view;
+      if (cur.x === cached.x && cur.y === cached.y && cur.zoom === cached.zoom) continue;
+      page.view = { x: cached.x, y: cached.y, zoom: cached.zoom };
+      touched = true;
+    }
+    if (touched) documentStore.markStruct();
+    // 无论是否 markStruct，都把当前页视口抄进 live（load 后 CanvasDom 才挂载）
+    useViewportStore().hydrateFromDocument();
+  }
+
   /** 载入后若有草稿，合并进内存并标脏，待下次保存回主存 */
   function applyDraftIfAny(projectIdValue: string): boolean {
     const draft = readSaveDraft(projectIdValue);
@@ -203,6 +227,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
       const healNotice = formatHealNotice(heal.corruptPages, heal.droppedNodes, skippedFetches);
       const restoredDraft = applyDraftIfAny(id);
+      // 草稿合并后再叠 session：同标签 F5 时平移比库里的旧 view 新。20260922-chenweihua
+      applyViewSessionCache();
       const notices = [healNotice, restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '']
         .filter(Boolean)
         .join('。');
@@ -290,6 +316,16 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       persistDraftFallback(error);
     }
   });
+
+  // 平移/缩放松手后立刻 flush：不等防抖，刷新前尽量落库。协作中跳过 PUT。20260922-chenweihua
+  setViewportPersistHook(() => {
+    const page = documentStore.currentPage;
+    if (!page) return;
+    dirtyPageIds.add(page.id);
+    if (collabConnected.value) return;
+    void autosave.flush();
+  });
+  onScopeDispose(() => setViewportPersistHook(null));
 
   // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
   useCollabSync(projectId);

@@ -122,6 +122,12 @@ export interface ComponentSchema {
   height: number;
   /** 旋转角度，顺时针为正，单位度 */
   rotate: number;
+  /**
+   * 锁定宽高比：缩放 / 面板改一边尺寸时另一边按当前比联动。
+   * 缺省 false；与 sizeH/sizeV 的 hug/fill 无关（文档 11 §7.3 4.37 固定比例另开）。
+   * 20260922-chenweihua
+   */
+  aspectLock?: boolean;
 
   /**
    * 原型事件（文档 34）；预览端运行时读取。缺省无交互。

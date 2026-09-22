@@ -9,10 +9,11 @@
  *      画布跟手读的是本 store 的 live；切页、加载时从新页抄回来，避免缩放跳回 100%。
  *   2. 换算全部走 core/coords.ts 的纯函数，这里不重复实现公式，
  *      也不直接读 DOM：容器矩形由调用方传入（否则单测无法驱动）。
- *   3. 画布读的是本 store 的 live 视图。平移/缩放先改它，停手后再 markStruct 一次，
- *      让自动保存把视口落库。拖动过程中不能每帧 markStruct：那会抬高 document.version，
- *      所有节点按 revision 重画，空格平移就会一顿一顿。
+ *   3. 画布读的是本 store 的 live 视图。平移/缩放先改它；松手立刻 markStruct 标脏，
+ *      让自动保存（及 pagehide flush）能把视口落库。拖动过程中不能每帧 markStruct：
+ *      那会抬高 document.version，所有节点按 revision 重画，空格平移就会一顿一顿。
  *   4. 同一帧里的多次 apply 合成一次写入（rAF）。
+ *   5. 同标签 sessionStorage 缓存视口，刷新抢在网络落库前也能还原。20260922-chenweihua
  */
 
 import { computed, ref, watch } from 'vue';
@@ -23,13 +24,11 @@ import type { ContainerSize } from '../core/coords';
 import { percentToZoom, zoomToPercent } from '../core/zoomPercent';
 import type { Rect } from '../types/geometry';
 import type { ViewState } from '../types/schema';
+import { notifyViewportPersisted, writeViewSession } from '../core/viewSession';
 import { useDocumentStore } from './document';
 
 /** 页面尚未加载时给一个安全值，避免画布算出 NaN 变换 */
 const DEFAULT_VIEW: ViewState = { x: 0, y: 0, zoom: 1 };
-
-/** 停手后再落库。拖动中不跟手写文档版本。20260921-chenweihua */
-const VIEW_PERSIST_MS = 280;
 
 export const useViewportStore = defineStore('studio-viewport', () => {
   const document = useDocumentStore();
@@ -56,7 +55,6 @@ export const useViewportStore = defineStore('studio-viewport', () => {
    */
   let gesture: ViewState | null = null;
   let frame = 0;
-  let persistTimer = 0;
 
   function setSize(next: ContainerSize) {
     size.value = next;
@@ -99,13 +97,15 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     { immediate: true }
   );
 
-  /** 手停之后再通知文档，给自动保存一次机会。 */
-  function schedulePersist() {
-    if (persistTimer) window.clearTimeout(persistTimer);
-    persistTimer = window.setTimeout(() => {
-      persistTimer = 0;
-      document.markStruct();
-    }, VIEW_PERSIST_MS);
+  /**
+   * 视口写入 page.view 后立刻 markStruct：标脏给自动保存。
+   * 并写 localStorage（协作跳过整页 PUT 时刷新仍能还原）。20260922-chenweihua
+   */
+  function persistView(pageId: string, value: ViewState) {
+    const projectId = document.doc?.id ?? '';
+    writeViewSession(projectId, pageId, value);
+    document.markStruct();
+    notifyViewportPersisted();
   }
 
   /** 本帧已经叠过、还没画上去的视图。拖动中的 gesture 优先，避免缩放把平移盖掉。 */
@@ -130,7 +130,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     gesture = { x: next.x, y: next.y, zoom: next.zoom };
   }
 
-  /** 松手或滚轮停住：把临时视图交回 live，并排一次落库。 */
+  /** 松手或滚轮停住：把临时视图交回 live，并立刻标脏落库。 */
   function commitPreview() {
     const value = gesture;
     if (!value) return;
@@ -140,7 +140,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     const page = document.currentPage;
     if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
     live.value = { x: value.x, y: value.y, zoom: value.zoom };
-    if (page) schedulePersist();
+    if (page) persistView(page.id, live.value);
   }
 
   /**
@@ -161,8 +161,23 @@ export const useViewportStore = defineStore('studio-viewport', () => {
       const cur = live.value;
       if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
       live.value = { x: value.x, y: value.y, zoom: value.zoom };
-      if (page) schedulePersist();
+      if (page) persistView(page.id, live.value);
     });
+  }
+
+  /**
+   * 从当前页 page.view 强制抄进 live（载入叠本地缓存后调用，不依赖 watch 时序）。
+   * 20260922-chenweihua
+   */
+  function hydrateFromDocument() {
+    gesture = null;
+    pending = null;
+    const next = pageView();
+    if (!next) {
+      live.value = { ...DEFAULT_VIEW };
+      return;
+    }
+    live.value = { x: next.x, y: next.y, zoom: next.zoom };
   }
 
   /**
@@ -242,6 +257,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     preview,
     commitPreview,
     isPreviewing,
+    hydrateFromDocument,
     centerOn,
     fitToCanvas,
     fitToRect

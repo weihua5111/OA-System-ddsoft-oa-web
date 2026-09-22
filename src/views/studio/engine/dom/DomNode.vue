@@ -161,7 +161,7 @@ import {
   imeReset
 } from '../../core/text/imeEdit';
 import { resolveTextOverflow, splitMiddleEllipsis } from '../../core/text/overflow';
-import { cssFontFamily, DEFAULT_TEXT_FONT } from '../../core/text/fontStack';
+import { DEFAULT_TEXT_FONT, cssFontFamily } from '../../core/text/fontStack';
 import { wrapCached } from '../../core/text/wrapCached';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
@@ -1848,6 +1848,7 @@ function onListSubEnter(index: number) {
     :height="editHugBox?.height ?? node.height"
     :angle="node.rotate"
     :scale-ratio="zoom"
+    :equal-proportion="Boolean(node.aspectLock)"
     :snap="false"
     :markline="false"
     :border="false"

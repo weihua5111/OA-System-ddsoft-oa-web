@@ -47,6 +47,16 @@ function emptyView() {
   return { x: 0, y: 0, zoom: 1 };
 }
 
+/** 把 content.view 收成合法三元组；缺/坏回落默认，避免 NaN 变换。20260922-chenweihua */
+function normalizeView(raw: unknown): { x: number; y: number; zoom: number } {
+  if (!raw || typeof raw !== 'object') return emptyView();
+  const v = raw as { x?: unknown; y?: unknown; zoom?: unknown };
+  const x = typeof v.x === 'number' && Number.isFinite(v.x) ? v.x : 0;
+  const y = typeof v.y === 'number' && Number.isFinite(v.y) ? v.y : 0;
+  const zoom = typeof v.zoom === 'number' && Number.isFinite(v.zoom) && v.zoom > 0 ? v.zoom : 1;
+  return { x, y, zoom };
+}
+
 /** 节点最低合法性：有非空 id + type，否则丢弃以免拖垮渲染 */
 function isUsableNode(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
@@ -74,7 +84,7 @@ export function parsePageContent(raw: string | null | undefined): PageContentPar
       content: {
         nodes,
         comments: Array.isArray(parsed.comments) ? parsed.comments : [],
-        view: parsed.view ?? emptyView(),
+        view: normalizeView(parsed.view),
         background: parsed.background ?? null,
         guides: normalizeGuides(parsed.guides)
       },

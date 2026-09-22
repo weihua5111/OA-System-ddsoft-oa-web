@@ -6,7 +6,7 @@
  *   auto-height → sizeH=fixed + sizeV=hug（定宽折行，高度随内容）
  *   fixed       → sizeH=fixed + sizeV=fixed
  *
- * 文档 11 另列「固定比例」需 aspectLock + 缩放路径，本刀不做半截实现。
+ * 文档 11「固定比例」走节点 aspectLock + 缩放路径，与本三态正交。
  * 20260922-chenweihua
  */
 

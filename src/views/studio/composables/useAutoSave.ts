@@ -158,9 +158,16 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveReturn {
     }
   }
 
+  function handlePageHide() {
+    flush();
+  }
+
   document.addEventListener('visibilitychange', handleVisibilityChange);
+  // pagehide 覆盖部分浏览器硬刷新时 visibility 不可靠的情况。20260922-chenweihua
+  window.addEventListener('pagehide', handlePageHide);
   onScopeDispose(() => {
     document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.removeEventListener('pagehide', handlePageHide);
     cancelTimer();
   });
 

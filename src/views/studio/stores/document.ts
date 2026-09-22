@@ -45,6 +45,7 @@ import {
   reflowFromIds,
   stylePatchNeedsLayoutReflow
 } from '../core/layout/reflow';
+import { companionSize } from '../core/aspectLock';
 import { defaultAutoLayout, isAutoLayoutActive } from '../core/layout/types';
 import type { AutoLayout } from '../types/layout';
 import { booleanOperate, canConvertToVector, toVector, worldToLocalPoint } from '../core/geom';
@@ -1633,7 +1634,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
   function setNodeField(
     ids: string[],
     patch: Partial<
-      Pick<ComponentSchema, 'radius' | 'opacity' | 'name' | 'left' | 'top' | 'width' | 'height' | 'rotate'>
+      Pick<
+        ComponentSchema,
+        'radius' | 'opacity' | 'name' | 'left' | 'top' | 'width' | 'height' | 'rotate' | 'aspectLock'
+      >
     >
   ) {
     runUndoable('外观', () => {
@@ -1647,6 +1651,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const oldBoxes = sizePatch
         ? new Map<string, { left: number; top: number; width: number; height: number }>()
         : null;
+      // 只改宽或高时：已锁定比例的节点按自身当前比补另一边（多选各自算，不互相盖）。20260922-chenweihua
+      const aspectCompanion =
+        (clean.width !== undefined) !== (clean.height !== undefined) && clean.aspectLock !== false;
       let changed = false;
       for (const node of page.components) {
         if (!target.has(node.id)) continue;
@@ -1658,7 +1665,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
             height: node.height
           });
         }
-        Object.assign(node, clean);
+        const next: typeof clean = { ...clean };
+        const willLock = clean.aspectLock !== undefined ? clean.aspectLock : node.aspectLock;
+        if (aspectCompanion && willLock && node.width > 0 && node.height > 0) {
+          const ratio = node.width / node.height;
+          if (clean.width !== undefined) {
+            const sized = companionSize('width', clean.width, ratio);
+            next.width = sized.width;
+            next.height = sized.height;
+          } else if (clean.height !== undefined) {
+            const sized = companionSize('height', clean.height, ratio);
+            next.width = sized.width;
+            next.height = sized.height;
+          }
+        }
+        Object.assign(node, next);
         changed = true;
       }
       if (!changed) return false;
@@ -1684,9 +1705,24 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       touchMainsContaining(ids);
       markStruct();
-      for (const id of ids) emitCollab('node.patch', page.id, { id, fields: clean });
+      // 补边后的真实宽高必须写入 patch，对端 apply 不做 aspect 推算。20260922-chenweihua
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (!node) continue;
+        const fields: Record<string, unknown> = { ...clean };
+        if (aspectCompanion && willLockField(clean, node)) {
+          fields.width = node.width;
+          fields.height = node.height;
+        }
+        emitCollab('node.patch', page.id, { id, fields });
+      }
       return true;
     });
+  }
+
+  /** 本节点在本次 patch 下是否处于宽高比锁定（含刚打开的） */
+  function willLockField(clean: Partial<Pick<ComponentSchema, 'aspectLock'>>, node: ComponentSchema): boolean {
+    return Boolean(clean.aspectLock !== undefined ? clean.aspectLock : node.aspectLock);
   }
 
   /**

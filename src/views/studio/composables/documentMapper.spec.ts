@@ -88,6 +88,11 @@ describe('toPageContent', () => {
     expect(content.background).toBeNull();
   });
 
+  it('坏 view 字段自愈为默认视口', () => {
+    const healed = toPageContent(JSON.stringify({ nodes: [], view: { x: '坏', zoom: -1 } }));
+    expect(healed.view).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
   it('nodes 不是数组（脏数据）时按空数组处理', () => {
     const content = toPageContent(JSON.stringify({ nodes: { id: 'rc_1' } }));
     expect(content.nodes).toEqual([]);
