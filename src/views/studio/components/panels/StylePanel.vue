@@ -125,6 +125,8 @@ const view = computed(() => {
     fill: style.fill,
     stroke: style.stroke,
     shadow: style.shadow,
+    /** 文字色：填充取色器对比度对照（P1-T27-05） */
+    color: style.color,
     radius: first?.radius,
     opacity: first?.opacity ?? 1,
     blendMode: style.blendMode ?? 'normal',
@@ -586,6 +588,7 @@ function flip(axis: 'horizontal' | 'vertical') {
           label=""
           :model-value="solidColor"
           :opacity="solidOpacity"
+          :contrast-against="view.color || undefined"
           @update:model-value="onSolidColor"
           @update:opacity="onSolidOpacity"
         />

@@ -10,6 +10,7 @@
 
 import { computed, ref } from 'vue';
 import ColorPicker from '../commons/ColorPicker.vue';
+import { resolveContrastBackground } from '../../core/contrast';
 import { isShapePathType } from '../../core/shapePath';
 import {
   TEXT_OVERFLOW_OPTIONS,
@@ -70,6 +71,26 @@ const first = computed(() => selected.value.find(node => isTextual(node.type, no
 const visible = computed(() => first.value !== null);
 const ids = computed(() => selected.value.filter(node => isTextual(node.type, node.props)).map(node => node.id));
 const style = computed(() => first.value?.style ?? {});
+
+/**
+ * 文字色对比底：节点填充 → 父级填充 → 页面背景（P1-T27-05）。
+ * 填充与文字同色时（部分形状 onColor 会同步）跳过填充，避免永远 1:1。
+ * 20260922-chenweihua
+ */
+const contrastAgainst = computed(() => {
+  const text = (style.value.color ?? '#1e1e1e').toLowerCase();
+  const fill = style.value.fill;
+  const fillColor =
+    fill?.type === 'solid' && fill.color && fill.color.toLowerCase() !== text ? fill.color : null;
+  const parentId = first.value?.parentId;
+  const parentFill = parentId ? document.componentById.get(parentId)?.style?.fill : undefined;
+  const parentFillColor = parentFill?.type === 'solid' ? parentFill.color : null;
+  return resolveContrastBackground({
+    fillColor,
+    parentFillColor,
+    pageBackground: document.effectiveBackground
+  });
+});
 
 const editingContent = ref(false);
 
@@ -255,7 +276,12 @@ const showContent = computed(() => {
     <div v-if="!boundToken('textTokenId')" class="studio-prop">
       <span class="studio-prop__label">颜色</span>
       <div class="studio-prop__body">
-        <ColorPicker label="" :model-value="style.color ?? '#1e1e1e'" @update:model-value="onColor" />
+        <ColorPicker
+          label=""
+          :model-value="style.color ?? '#1e1e1e'"
+          :contrast-against="contrastAgainst"
+          @update:model-value="onColor"
+        />
       </div>
     </div>
     <div class="studio-prop">

@@ -3,8 +3,9 @@
  * 20260917-chenweihua
  * 通用取色器：色板 + 系统拾色 + 色号输入 + 最近使用颜色（用户需求第 4 条）。
  *
- * 依赖：core/paint.ts、stores/prefs.ts（最近使用颜色的唯一存放处）
- * 被依赖：components/panels/{BackgroundPanel,StylePanel}.vue、commons/GradientEditor.vue
+ * 依赖：core/paint.ts、core/contrast.ts、stores/prefs.ts（最近使用颜色的唯一存放处）
+ * 被依赖：components/panels/{BackgroundPanel,StylePanel,TextPanel}.vue、commons/GradientEditor.vue
+ * 20260922-chenweihua：P1-T27-05 可选 contrastAgainst 实时 WCAG 比值
  * 约束：
  *   1. **全模块唯一的颜色入口**。填充、描边、文字、画布背景、渐变色标都必须用它 ——
  *      各处自己写一个 `input[type=color]`，「最近使用颜色」就会被割裂成互不可见的几份。
@@ -16,8 +17,9 @@
  *      浮层会被裁掉一半；就地展开没有层级与定位问题，键盘可达性也更好。
  */
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { COLOR_SWATCHES, colorToHex, normalizeHex, parseColor } from '../../core/paint';
+import { contrastReport } from '../../core/contrast';
 import { usePrefsStore } from '../../stores/prefs';
 
 const props = defineProps<{
@@ -27,6 +29,11 @@ const props = defineProps<{
   opacity?: number;
   /** 行首标签。由调用方传入而不是在这里写死，同一组件要复用于填充/描边/文字/背景 */
   label?: string;
+  /**
+   * 对比色（通常为背景填充）。传入则实时显示 WCAG 比值（P1-T27-05）。
+   * 不传不显示，避免填充/描边等无关场景噪音。
+   */
+  contrastAgainst?: string;
 }>();
 
 const emit = defineEmits<{
@@ -40,6 +47,18 @@ const prefs = usePrefsStore();
 const open = ref(false);
 /** 输入框的草稿值。只有解析成功才提交，避免半成品色号污染节点数据 */
 const draft = ref('');
+
+const contrast = computed(() => {
+  const bg = props.contrastAgainst;
+  if (!bg) return null;
+  return contrastReport(props.modelValue, bg);
+});
+
+const contrastTitle = computed(() => {
+  const c = contrast.value;
+  if (!c) return '';
+  return `对比度 ${c.label} · 普通 ${c.normal} · 大字 ${c.large}（WCAG）`;
+});
 
 const showOpacity = () => props.opacity !== undefined;
 
@@ -144,6 +163,15 @@ function hexText(): string {
         >
           <span class="i-lucide-palette" />
         </button>
+        <span
+          v-if="contrast"
+          class="studio-color__contrast"
+          :class="[`is-${contrast.normal}`]"
+          :title="contrastTitle"
+        >
+          {{ contrast.label }}
+          <em>{{ contrast.normal === 'fail' ? '未达标' : contrast.normal }}</em>
+        </span>
       </div>
     </div>
 

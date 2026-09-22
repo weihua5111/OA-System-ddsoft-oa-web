@@ -4497,6 +4497,38 @@ textarea.studio-input,
   cursor: pointer;
 }
 
+/* WCAG 对比度徽标（P1-T27-05）；20260922-chenweihua */
+.studio-color__contrast {
+  flex: 0 0 auto;
+  margin-left: 2px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--st-text-2);
+  background: var(--st-bg-3);
+  border-radius: var(--studio-radius-sm);
+}
+
+.studio-color__contrast em {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.studio-color__contrast.is-AAA em {
+  color: var(--st-success, #16a34a);
+}
+
+.studio-color__contrast.is-AA em {
+  color: var(--st-accent);
+}
+
+.studio-color__contrast.is-fail em {
+  color: var(--st-danger, #dc2626);
+}
+
 /* ============================================================
    渐变编辑器
    ============================================================ */
