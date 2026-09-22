@@ -14,11 +14,10 @@
 
 import type { ComponentSchema } from '../types/schema';
 
-import { STUDIO_PREVIEW_PATH, studioPreviewPath } from '../route';
 import { PREVIEW_BUDGET, previewBudgetDigest } from '../core/previewBudget';
 
 /** 预览路由 path 前缀（与 route.ts / customRoutes 一致） */
-export { STUDIO_PREVIEW_PATH, studioPreviewPath };
+export { STUDIO_PREVIEW_PATH, studioPreviewPath, studioPreviewHref } from '../route';
 
 /** 预算常量（真源在 core/previewBudget；此处再导出兼容旧 import） */
 export { PREVIEW_BUDGET, previewBudgetDigest };

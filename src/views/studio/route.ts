@@ -34,9 +34,25 @@ export function studioEditorPath(projectId: string): string {
 export const STUDIO_PREVIEW_PATH = '/studio/preview';
 export const STUDIO_PREVIEW_ROUTE_NAME = 'studio_preview';
 
-/** 拼出某个项目的预览地址 */
-export function studioPreviewPath(projectId: string): string {
-  return `${STUDIO_PREVIEW_PATH}/${projectId}`;
+/**
+ * 拼预览地址。带 pageId 时为**页面永久链**（可配菜单）；
+ * 仅 projectId 时预览文档默认页（分享链接兼容）。
+ * 20260923-chenweihua
+ */
+export function studioPreviewPath(projectId: string, pageId?: string): string {
+  const pid = encodeURIComponent(projectId);
+  const base = `${STUDIO_PREVIEW_PATH}/${pid}`;
+  if (!pageId) return base;
+  return `${base}/${encodeURIComponent(pageId)}`;
+}
+
+/** 绝对 URL，供复制 / 外链菜单 */
+export function studioPreviewHref(
+  projectId: string,
+  pageId: string,
+  origin = typeof window !== 'undefined' ? window.location.origin : ''
+): string {
+  return `${origin}${studioPreviewPath(projectId, pageId)}`;
 }
 
 /** 页签与菜单标题 */

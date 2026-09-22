@@ -11,7 +11,7 @@ import {
   previewSnapshotSize,
   putPreviewSnapshot
 } from '../core/previewCache';
-import { clampSlideIndex, listFrameSlides, PREVIEW_BUDGET, studioPreviewPath } from '../utils/preview';
+import { clampSlideIndex, listFrameSlides, PREVIEW_BUDGET, studioPreviewHref, studioPreviewPath } from '../utils/preview';
 
 function node(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema {
   return {
@@ -37,8 +37,12 @@ function node(id: string, extra: Partial<ComponentSchema> = {}): ComponentSchema
 }
 
 describe('utils/preview', () => {
-  it('studioPreviewPath 拼地址', () => {
+  it('studioPreviewPath 拼地址（项目 / 永久页链）', () => {
     expect(studioPreviewPath('abc')).toBe('/studio/preview/abc');
+    expect(studioPreviewPath('abc', 'page-1')).toBe('/studio/preview/abc/page-1');
+    expect(studioPreviewHref('abc', 'page-1', 'http://localhost:9527')).toBe(
+      'http://localhost:9527/studio/preview/abc/page-1'
+    );
   });
 
   it('预算常量对齐文档 12 L9/L0', () => {

@@ -1099,11 +1099,13 @@ function backToHome() {
   router.push(STUDIO_HOME_PATH);
 }
 
-/** 打开站内只读预览（高并发零写路径） */
+/** 打开当前页永久预览链（新标签；可配菜单）。20260923-chenweihua */
 function openPreview() {
   const id = projectId.value;
   if (!id) return;
-  router.push(studioPreviewPath(id)).catch(() => undefined);
+  const page = document.doc?.currentPageId ?? '';
+  const path = studioPreviewPath(id, page || undefined);
+  window.open(path, '_blank', 'noopener,noreferrer');
 }
 
 /**

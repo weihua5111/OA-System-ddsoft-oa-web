@@ -4,9 +4,10 @@
  * 相对 useDocumentSession：
  *   - 无 autosave / 无草稿恢复 / 无协作写 / 无版本点
  *   - 命中 previewCache 则跳过二次全量拉（高并发多标签）
+ *   - 可选 pageId：切到指定页（永久预览链）
  *
  * 性能归属：L9 首屏；红线 R2（预览过程不写脏）。
- * 20260922-chenweihua（P1-T27-01）
+ * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链
  */
 
 import { computed, ref, watch } from 'vue';
@@ -20,7 +21,7 @@ import {
 } from '../core/previewCache';
 import { studioRepository } from '../repository';
 import type { StudioPageRecord } from '../repository/types';
-import { useDocumentStore } from '../stores';
+import { useDocumentStore, useViewportStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import { createHealStats, toDocument } from './documentMapper';
 
@@ -35,12 +36,27 @@ export interface UsePreviewSessionReturn {
   reload: () => void;
 }
 
-export function usePreviewSession(projectId: Ref<string>): UsePreviewSessionReturn {
+export function usePreviewSession(
+  projectId: Ref<string>,
+  pageId?: Ref<string>
+): UsePreviewSessionReturn {
   const documentStore = useDocumentStore();
+  const viewport = useViewportStore();
   const loading = ref(false);
   const errorText = ref('');
   const noticeText = ref('');
   const fromCache = ref(false);
+
+  /** 装入后落到 URL 指定页，并用该页 page.view 还原视口（与编辑态一致） */
+  function applyTargetPage() {
+    const doc = documentStore.doc;
+    if (!doc) return;
+    const target = pageId?.value?.trim();
+    if (target && doc.pages.some(p => p.id === target)) {
+      if (doc.currentPageId !== target) documentStore.setCurrentPage(target);
+    }
+    viewport.hydrateFromDocument();
+  }
 
   async function load(): Promise<void> {
     const id = projectId.value;
@@ -68,7 +84,7 @@ export function usePreviewSession(projectId: Ref<string>): UsePreviewSessionRetu
           projectRevision: cached.projectRevision
         });
         fromCache.value = true;
-        noticeText.value = '已使用本机预览缓存';
+        applyTargetPage();
         return;
       }
 
@@ -119,6 +135,8 @@ export function usePreviewSession(projectId: Ref<string>): UsePreviewSessionRetu
         projectRevision: project.revision
       });
 
+      applyTargetPage();
+
       if (skippedFetches > 0) {
         noticeText.value = `${skippedFetches} 页拉取失败已跳过`;
       }
@@ -130,7 +148,7 @@ export function usePreviewSession(projectId: Ref<string>): UsePreviewSessionRetu
   }
 
   watch(
-    projectId,
+    [projectId, () => pageId?.value ?? ''],
     () => {
       load().catch(() => undefined);
     },
