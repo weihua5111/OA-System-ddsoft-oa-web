@@ -612,6 +612,27 @@ function coversMoving(
   return pair.band < m1 && pair.band + pair.bandSize > m0;
 }
 
+/** 待判通畅的一条夹缝：轴向区间 [from,to] × 交叉方向带 [start, start+size] */
+interface LiveProbe {
+  neighborId: string;
+  from: number;
+  to: number;
+  start: number;
+  size: number;
+}
+
+/** 夹缝里有没有别的静物挡住：只在候选挡路者里查，与查全表等价但快一个量级 */
+function blockersClear(blockers: LiveBlocker[], probe: LiveProbe): boolean {
+  const cross0 = probe.size > 0 ? probe.start : probe.start - 0.5;
+  const cross1 = probe.size > 0 ? probe.start + probe.size : probe.start + 0.5;
+  for (const box of blockers) {
+    if (box.id === probe.neighborId) continue;
+    if (!(box.start < probe.to && box.end > probe.from)) continue;
+    if (box.c0 < cross1 && box.c1 > cross0) return false;
+  }
+  return true;
+}
+
 /**
  * 活动对象这一轴上所有通畅邻缝：同行/同列可多个，对角夹缝空也算。
  * 不再只取最近一个——右边叠两个要对各自出线与数值。
@@ -623,16 +644,56 @@ function detectAxis(index: SpacingIndex, moving: NodeBox, axis: Axis): GapMark[]
 
   const span = spanOf(moving, axis);
   const marks: GapMark[] = [];
+  // 挡在夹缝里的只可能是交叉方向与活动对象有重叠的盒子。每个候选都全表扫一遍是
+  // O(n²)：500 节点随机布局实测单帧 12.7ms，拖帧直接爆预算。先收一次候选挡路者，
+  // 同行/同列分支只在这份里查；对角分支的夹缝可能落在活动对象交叉范围之外，仍查全表。
+  // 20260922-chenweihua
+  const blockers = buildBlockers(sorted, moving, axis);
+  const scan: LiveScan = { near: blockers.filter(blocker => blocker.overlaps), all: blockers };
   for (const box of sorted) {
     if (sameGroup(moving, box)) continue;
     const other = spanOf(box, axis);
     if (other.end <= span.start) {
-      tryPushLiveNeighbor(marks, sorted, moving, box, axis, other.end, span.start, true);
+      tryPushLiveNeighbor(marks, scan, moving, box, axis, other.end, span.start, true);
     } else if (other.start >= span.end) {
-      tryPushLiveNeighbor(marks, sorted, moving, box, axis, span.end, other.start, false);
+      tryPushLiveNeighbor(marks, scan, moving, box, axis, span.end, other.start, false);
     }
   }
   return marks;
+}
+
+/** 本帧挡路者：`near` 是与活动对象交叉重叠的那批，`all` 是全表（对角夹缝要用） */
+interface LiveScan {
+  near: LiveBlocker[];
+  all: LiveBlocker[];
+}
+
+/**
+ * 挡路者的预展开：轴向跨度与交叉方向两端只算一次，候选循环里不再重复解盒子。
+ * `overlaps` 记它是否与活动对象在交叉方向有重叠——同行/同列的夹缝带落在活动对象身上，
+ * 只有这类盒子挡得住；对角的夹缝可能落在活动对象之外，得查全表。
+ */
+interface LiveBlocker {
+  id: string;
+  start: number;
+  end: number;
+  c0: number;
+  c1: number;
+  overlaps: boolean;
+}
+
+function buildBlockers(sorted: NodeBox[], moving: NodeBox, axis: Axis): LiveBlocker[] {
+  // 外扩 1px：夹缝带宽度为 0（两端刚好贴齐）时会被撑成 ±0.5，挡路者可能只蹭到这条边
+  const m0 = (axis === 'x' ? moving.top : moving.left) - 1;
+  const m1 = (axis === 'x' ? moving.top + moving.height : moving.left + moving.width) + 1;
+  const out: LiveBlocker[] = [];
+  for (const box of sorted) {
+    const c0 = axis === 'x' ? box.top : box.left;
+    const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
+    const span = spanOf(box, axis);
+    out.push({ id: box.id, start: span.start, end: span.end, c0, c1, overlaps: c0 < m1 && c1 > m0 });
+  }
+  return out;
 }
 
 /**
@@ -641,7 +702,7 @@ function detectAxis(index: SpacingIndex, moving: NodeBox, axis: Axis): GapMark[]
  */
 function tryPushLiveNeighbor(
   out: GapMark[],
-  sorted: NodeBox[],
+  scan: LiveScan,
   moving: NodeBox,
   neighbor: NodeBox,
   axis: Axis,
@@ -653,7 +714,8 @@ function tryPushLiveNeighbor(
   if (gap < GAP_MIN_DISPLAY) return;
   const overlap = overlapOf(moving, neighbor, axis);
   if (overlap) {
-    if (!liveCorridorClear(sorted, neighbor, axis, from, to, overlap)) return;
+    const probe = { neighborId: neighbor.id, from, to, start: overlap.start, size: overlap.size };
+    if (!blockersClear(scan.near, probe)) return;
     if (neighborIsLeft) pushLive(out, axis, from, to, neighbor, moving);
     else pushLive(out, axis, from, to, moving, neighbor);
     return;
@@ -661,30 +723,10 @@ function tryPushLiveNeighbor(
   const band = crossBand(moving, neighbor, axis);
   if (!band || band.paint.size !== 0) return;
   if (band.clear.size > gap) return;
-  if (!liveCorridorClear(sorted, neighbor, axis, from, to, band.clear)) return;
+  // 对角的夹缝可能整段落在活动对象交叉范围之外，只能查全表（已预展开）
+  const probe = { neighborId: neighbor.id, from, to, start: band.clear.start, size: band.clear.size };
+  if (!blockersClear(scan.all, probe)) return;
   pushLiveBand(out, axis, from, to, neighbor, band.paint);
-}
-
-/** 夹缝矩形里有没有别的静物挡住（活动对象 id 为空，不进索引）。20260922-chenweihua */
-function liveCorridorClear(
-  sorted: NodeBox[],
-  neighbor: NodeBox,
-  axis: Axis,
-  from: number,
-  to: number,
-  band: { start: number; size: number }
-): boolean {
-  const cross0 = band.size > 0 ? band.start : band.start - 0.5;
-  const cross1 = band.size > 0 ? band.start + band.size : band.start + 0.5;
-  for (const box of sorted) {
-    if (box.id === neighbor.id) continue;
-    const span = spanOf(box, axis);
-    if (!(span.start < to && span.end > from)) continue;
-    const c0 = axis === 'x' ? box.top : box.left;
-    const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
-    if (c0 < cross1 && c1 > cross0) return false;
-  }
-  return true;
 }
 
 function sameGroup(a: NodeBox, b: NodeBox): boolean {
