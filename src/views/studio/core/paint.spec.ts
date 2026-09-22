@@ -277,6 +277,15 @@ describe('nodeVisualStyle', () => {
     const result = nodeVisualStyle({ ...base, style: {} });
     expect(Object.keys(result).sort()).toEqual(['background', 'borderRadius', 'opacity']);
   });
+
+  /**
+   * T7：soft-light / hard-light 经 mixBlendMode 原样透传。
+   * 面板扩到 16 种后，渲染端不得吞掉这两种 CSS 合法值。20260922-chenweihua
+   */
+  it('混合模式 soft-light / hard-light 写入 mixBlendMode', () => {
+    expect(nodeVisualStyle({ ...base, style: { blendMode: 'soft-light' } }).mixBlendMode).toBe('soft-light');
+    expect(nodeVisualStyle({ ...base, style: { blendMode: 'hard-light' } }).mixBlendMode).toBe('hard-light');
+  });
 });
 
 describe('backgroundLayers', () => {

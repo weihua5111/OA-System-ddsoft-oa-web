@@ -52,12 +52,18 @@ const FIT_OPTIONS: { value: ImageFill['fit']; label: string }[] = [
   { value: 'none', label: '原始尺寸' }
 ];
 
-/** 混合模式取 CSS 全量中常用的这一段，足够覆盖设计稿的绝大多数场景 */
+/**
+ * 混合模式 16 种（对齐文档 10 §6.7 / Figma）：在既有 14 种上补 soft-light / hard-light。
+ * 渲染端经 CSS.supports + nodeVisualStyle→mixBlendMode 透传已验证支持，面板只扩选项表。
+ * 20260922-chenweihua
+ */
 const BLEND_MODES: { value: string; label: string }[] = [
   { value: 'normal', label: '正常' },
   { value: 'multiply', label: '正片叠底' },
   { value: 'screen', label: '滤色' },
   { value: 'overlay', label: '叠加' },
+  { value: 'soft-light', label: '柔光' },
+  { value: 'hard-light', label: '强光' },
   { value: 'darken', label: '变暗' },
   { value: 'lighten', label: '变亮' },
   { value: 'color-dodge', label: '颜色减淡' },
