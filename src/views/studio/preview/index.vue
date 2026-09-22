@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * 站内只读预览 + 演示骨架（P1-T27-01）。
+ * 站内只读预览 + 演示骨架（P1-T27-01）；分享权限门禁（P1-T27-02）。
  *
  * 性能归属：L9 首屏（并行拉 + 快照缓存）；L0 翻页（仅 viewport）；L4 复用 Dom 裁剪。
  * 高并发：零写路径（无 autosave / 无协作写）；同 revision 内存快照复用。
  *
  * 20260922-chenweihua
- * 依赖：usePreviewSession、usePresentMode、CanvasDom readonly、route
+ * 依赖：usePreviewSession、usePresentMode、share/access、CanvasDom readonly、route
  * 被依赖：customRoutes studio_preview
  */
 
@@ -16,6 +16,9 @@ import { storeToRefs } from 'pinia';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
+import { collabConnected } from '../composables/useOnlineCollab';
+import { collabRole } from '../core/collab/bus';
+import { resolveShareAccess } from '../core/share/access';
 import { STUDIO_HOME_PATH, studioEditorPath } from '../route';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
@@ -30,6 +33,31 @@ const document = useDocumentStore();
 const viewport = useViewportStore();
 
 const projectId = computed(() => String(route.params.projectId ?? ''));
+const shareToken = computed(() => {
+  const q = route.query.share;
+  return typeof q === 'string' ? q : Array.isArray(q) ? String(q[0] ?? '') : '';
+});
+
+const shareAccess = computed(() =>
+  resolveShareAccess({
+    projectId: projectId.value,
+    token: shareToken.value,
+    onlineRole: collabRole.value,
+    onlineConnected: collabConnected.value
+  })
+);
+
+const allowEditor = computed(() => shareAccess.value.allowEditor);
+const roleBadge = computed(() => {
+  const role = shareAccess.value.role;
+  if (!shareToken.value || !role) return '';
+  if (role === 'viewer') return '仅查看';
+  if (role === 'commenter') return '可评论';
+  if (role === 'editor') return '可编辑';
+  if (role === 'owner') return '所有者';
+  return '';
+});
+
 const { loading, errorText, noticeText, docName, pageLabel, fromCache, reload } =
   usePreviewSession(projectId);
 const { presenting, slideLabel, slideCount, toggle: togglePresent } = usePresentMode();
@@ -44,8 +72,10 @@ function backHome() {
 }
 
 function openEditor() {
+  if (!allowEditor.value) return;
   const id = projectId.value;
   if (!id) return;
+  // 不把只读 share 带到编辑器，避免再被踢回
   router.push(studioEditorPath(id)).catch(() => undefined);
 }
 
@@ -72,6 +102,7 @@ watch(
       <h1 class="studio-preview__title">{{ docName }}</h1>
       <span class="studio-preview__meta">{{ pageLabel }}</span>
       <span v-if="fromCache" class="studio-preview__badge" title="本机快照缓存命中">缓存</span>
+      <span v-if="roleBadge" class="studio-preview__badge" title="分享权限">{{ roleBadge }}</span>
       <div class="studio-preview__spacer" />
       <button
         type="button"
@@ -84,7 +115,8 @@ watch(
       </button>
       <span v-if="presenting" class="studio-preview__meta">{{ slideLabel }}</span>
       <span v-if="presenting && slideCount === 0" class="studio-preview__meta">（请先在编辑器添加画框）</span>
-      <button type="button" class="studio-share-btn" @click="openEditor">打开编辑器</button>
+      <button v-if="allowEditor" type="button" class="studio-share-btn" @click="openEditor">打开编辑器</button>
+      <span v-else class="studio-preview__meta">只读预览</span>
     </header>
 
     <p v-if="noticeText" class="studio-preview__notice">{{ noticeText }}</p>

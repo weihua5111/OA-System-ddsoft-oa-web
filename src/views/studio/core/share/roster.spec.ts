@@ -11,8 +11,10 @@ describe('share/roster', () => {
     localStorage.clear();
   });
 
-  it('链接带项目 id 与 token', () => {
-    expect(shareLink('http://localhost:9527', 'p1', 'abc')).toBe('http://localhost:9527/studio/editor/p1?share=abc');
+  it('链接带项目 id 与 token，落点为只读预览', () => {
+    expect(shareLink('http://localhost:9527', 'p1', 'abc')).toBe(
+      'http://localhost:9527/studio/preview/p1?share=abc'
+    );
   });
 
   it('同一项目 token 稳定', () => {

@@ -4,7 +4,7 @@
  */
 
 import { nextId } from '../id';
-import { STUDIO_LS_PREFIX } from '../../route';
+import { STUDIO_LS_PREFIX, studioPreviewPath } from '../../route';
 
 const LS_SHARE = `${STUDIO_LS_PREFIX}share.v1`;
 
@@ -19,6 +19,8 @@ export const SHARE_ROLES: readonly { value: Exclude<ShareRole, 'owner'>; label: 
 interface ShareRecord {
   token: string;
   roles: Record<string, ShareRole>;
+  /** 分享链接默认权限（无成员 id 时）；缺省按 viewer 只读。20260922-chenweihua */
+  linkPermission?: Exclude<ShareRole, 'owner'>;
 }
 
 type ShareStore = Record<string, ShareRecord>;
@@ -44,7 +46,8 @@ function writeStore(store: ShareStore) {
 
 export function shareLink(origin: string, projectId: string, token: string): string {
   const base = origin.replace(/\/$/, '');
-  return `${base}/studio/editor/${encodeURIComponent(projectId)}?share=${encodeURIComponent(token)}`;
+  // 分享先进只读预览（P1-T27-02）；?share= 供权限裁决
+  return `${base}${studioPreviewPath(projectId)}?share=${encodeURIComponent(token)}`;
 }
 
 /** 同一项目重复打开得到同一个 token。 */
@@ -52,7 +55,7 @@ export function ensureShare(projectId: string): ShareRecord {
   const store = readStore();
   const existing = store[projectId];
   if (existing?.token) return existing;
-  const created: ShareRecord = { token: nextId('sh'), roles: {} };
+  const created: ShareRecord = { token: nextId('sh'), roles: {}, linkPermission: 'viewer' };
   store[projectId] = created;
   writeStore(store);
   return created;
@@ -66,8 +69,21 @@ export function memberRole(projectId: string, memberId: string, fallback: ShareR
 export function setMemberRole(projectId: string, memberId: string, role: ShareRole) {
   if (role === 'owner') return;
   const store = readStore();
-  const record = store[projectId] ?? { token: nextId('sh'), roles: {} };
+  const record = store[projectId] ?? { token: nextId('sh'), roles: {}, linkPermission: 'viewer' };
   record.roles[memberId] = role;
   store[projectId] = record;
   writeStore(store);
+}
+
+/** 设置分享链接默认权限（无成员身份时的兜底） */
+export function setLinkPermission(projectId: string, permission: Exclude<ShareRole, 'owner'>) {
+  const store = readStore();
+  const record = store[projectId] ?? { token: nextId('sh'), roles: {}, linkPermission: permission };
+  record.linkPermission = permission;
+  store[projectId] = record;
+  writeStore(store);
+}
+
+export function linkPermissionOf(projectId: string): Exclude<ShareRole, 'owner'> {
+  return ensureShare(projectId).linkPermission ?? 'viewer';
 }

@@ -15,7 +15,7 @@ import {
   requestCollabShare
 } from '../composables/useOnlineCollab';
 import { useFocusTrap } from '../composables/useFocusTrap';
-import { SHARE_ROLES, type ShareRole, ensureShare, memberRole, setMemberRole, shareLink } from '../core/share/roster';
+import { SHARE_ROLES, type ShareRole, ensureShare, linkPermissionOf, memberRole, setLinkPermission, setMemberRole, shareLink } from '../core/share/roster';
 import { usePrefsStore } from '../stores';
 
 const props = defineProps<{
@@ -53,6 +53,19 @@ const link = computed(() => {
   const token = collabShare.value?.token || ensureShare(props.projectId).token;
   return shareLink(origin, props.projectId, token);
 });
+
+const linkPermTick = ref(0);
+const linkPermission = computed(() => {
+  linkPermTick.value;
+  return linkPermissionOf(props.projectId);
+});
+
+function onLinkPermission(role: Exclude<ShareRole, 'owner'>) {
+  if (!props.projectId) return;
+  if (collabConnected.value) return;
+  setLinkPermission(props.projectId, role);
+  linkPermTick.value += 1;
+}
 
 const liveIds = computed(() => new Set(collabPeers.value.map(peer => peer.id)));
 
@@ -160,7 +173,9 @@ function onOverlayKeydown(event: KeyboardEvent) {
         </header>
         <p class="studio-share__sub">
           {{
-            collabConnected ? '打开链接的人按权限加入。只显示正在线上的人。' : '还没连上协作服务，链接只记在这台电脑。'
+            collabConnected
+              ? '打开链接先进入只读预览；可编辑者再进编辑器。只显示正在线上的人。'
+              : '还没连上协作服务，链接只记在这台电脑；默认打开只读预览。'
           }}
         </p>
 
@@ -171,6 +186,18 @@ function onOverlayKeydown(event: KeyboardEvent) {
           readonly
           @focus="($event.target as HTMLInputElement).select()"
         />
+
+        <label v-if="!collabConnected" class="studio-share__label">链接默认权限</label>
+        <select
+          v-if="!collabConnected"
+          class="studio-share__select studio-share__link-perm"
+          :value="linkPermission"
+          @change="onLinkPermission(($event.target as HTMLSelectElement).value as Exclude<ShareRole, 'owner'>)"
+        >
+          <option v-for="option in SHARE_ROLES" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
 
         <label class="studio-share__label">成员与权限</label>
         <ul class="studio-share__list">

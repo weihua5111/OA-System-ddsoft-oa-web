@@ -66,6 +66,9 @@ import {
 import type { ComponentGeometry } from '../stores';
 import type { ComponentType, NodeBox } from '../types/schema';
 import { STUDIO_HOME_PATH, studioPreviewPath } from '../route';
+import { collabRole } from '../core/collab/bus';
+import { collabConnected } from '../composables/useOnlineCollab';
+import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useDocumentSession } from '../composables/useDocumentSession';
@@ -174,6 +177,32 @@ const projectId = computed(() => {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 });
 const shareOpen = ref(false);
+
+/** 分享链路：viewer/commenter 不得停在编辑壳，踢回只读预览（P1-T27-02） */
+const shareTokenOnEditor = computed(() => {
+  const q = route.query.share;
+  return typeof q === 'string' ? q : Array.isArray(q) ? String(q[0] ?? '') : '';
+});
+
+watch(
+  [projectId, shareTokenOnEditor, collabConnected, collabRole],
+  () => {
+    const id = projectId.value;
+    const token = shareTokenOnEditor.value;
+    if (!id || !token) return;
+    const access = resolveShareAccess({
+      projectId: id,
+      token,
+      onlineRole: collabRole.value,
+      onlineConnected: collabConnected.value
+    });
+    if (!access.role || !isReadOnlyShareRole(access.role)) return;
+    router
+      .replace({ path: studioPreviewPath(id), query: { share: token } })
+      .catch(() => undefined);
+  },
+  { immediate: true }
+);
 
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
 const {
