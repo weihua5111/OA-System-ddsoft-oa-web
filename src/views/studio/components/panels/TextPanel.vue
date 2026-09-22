@@ -23,6 +23,7 @@ import {
   lineHeightToDisplay,
   type LineHeightUnit
 } from '../../core/text/lineHeight';
+import { DEFAULT_TEXT_FONT, missingFontFamilyHint, missingFontWeightHint } from '../../core/text/fontStack';
 import {
   TEXT_SIZING_OPTIONS,
   resolveTextSizing,
@@ -99,13 +100,11 @@ function onOverflow(event: Event) {
   patchStyle({ textOverflow: textOverflowForStore(raw) });
 }
 
-const weightHint = computed(() => {
-  const family = style.value.fontFamily ?? 'PingFang SC';
-  const weight = style.value.fontWeight ?? 400;
-  if (typeof document === 'undefined' || !globalThis.document?.fonts?.check) return '';
-  const ok = globalThis.document.fonts.check(`${weight} 16px "${family}"`);
-  return ok ? '' : '当前字体可能没有这个字重，浏览器会就近回退。';
-});
+const familyHint = computed(() => missingFontFamilyHint(style.value.fontFamily ?? DEFAULT_TEXT_FONT));
+
+const weightHint = computed(() =>
+  missingFontWeightHint(style.value.fontFamily ?? DEFAULT_TEXT_FONT, style.value.fontWeight ?? 400)
+);
 
 function boundToken(field: keyof TokenBinding): string {
   return first.value?.tokenBindings?.[field] ?? '';
@@ -224,7 +223,7 @@ const showContent = computed(() => {
       <div class="studio-prop__body">
         <select
           class="studio-select"
-          :value="style.fontFamily ?? 'PingFang SC'"
+          :value="style.fontFamily ?? DEFAULT_TEXT_FONT"
           @change="patchStyle({ fontFamily: ($event.target as HTMLSelectElement).value })"
         >
           <optgroup v-for="group in FONT_GROUPS" :key="group.label" :label="group.label">
@@ -238,6 +237,7 @@ const showContent = computed(() => {
         </select>
       </div>
     </div>
+    <p v-if="familyHint" class="studio-panel__hint">{{ familyHint }}</p>
     <div class="studio-prop">
       <span class="studio-prop__label">字号</span>
       <div class="studio-prop__body">

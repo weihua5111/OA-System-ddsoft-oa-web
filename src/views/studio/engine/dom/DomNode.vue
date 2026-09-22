@@ -160,6 +160,7 @@ import {
   imeReset
 } from '../../core/text/imeEdit';
 import { resolveTextOverflow, splitMiddleEllipsis } from '../../core/text/overflow';
+import { cssFontFamily, DEFAULT_TEXT_FONT } from '../../core/text/fontStack';
 import { wrapCached } from '../../core/text/wrapCached';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
@@ -883,7 +884,7 @@ function paraStyle(index: number): Record<string, string> | undefined {
 function textEditStyle(): Record<string, string> {
   const s = props.node.style ?? {};
   return {
-    fontFamily: s.fontFamily ?? 'Inter',
+    fontFamily: cssFontFamily(s.fontFamily ?? DEFAULT_TEXT_FONT),
     fontSize: `${s.fontSize ?? 14}px`,
     fontWeight: String(s.fontWeight ?? 400),
     fontStyle: s.fontStyle ?? 'normal',

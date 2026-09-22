@@ -286,6 +286,17 @@ describe('nodeVisualStyle', () => {
     expect(nodeVisualStyle({ ...base, style: { blendMode: 'soft-light' } }).mixBlendMode).toBe('soft-light');
     expect(nodeVisualStyle({ ...base, style: { blendMode: 'hard-light' } }).mixBlendMode).toBe('hard-light');
   });
+
+  /**
+   * P1-T26-10：主字体叠回退链，存盘字段仍是单名、CSS 出口带链。
+   * 20260922-chenweihua
+   */
+  it('fontFamily 输出含主字体与回退链', () => {
+    const result = nodeVisualStyle({ ...base, style: { fontFamily: 'Source Han Sans SC' } });
+    expect(result.fontFamily).toContain('Source Han Sans SC');
+    expect(result.fontFamily).toContain('PingFang SC');
+    expect(result.fontFamily).toContain('sans-serif');
+  });
 });
 
 describe('backgroundLayers', () => {

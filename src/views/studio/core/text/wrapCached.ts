@@ -7,6 +7,8 @@
  * 20260919-chenweihua
  */
 
+import { cssFontFamily, DEFAULT_TEXT_FONT } from './fontStack';
+
 export interface TextWrapStyle {
   fontFamily?: string;
   fontSize?: number;
@@ -43,7 +45,6 @@ interface FontMetrics {
   spaceWidth: number;
 }
 
-const DEFAULT_FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const DEFAULT_SIZE = 16;
 const DEFAULT_LINE = 1.2;
 /** 企业级：长会话防内存涨死；超出按插入序淘汰最旧 */
@@ -80,8 +81,9 @@ function fontCss(style: TextWrapStyle): { css: string; size: number; family: str
   const size = style.fontSize && style.fontSize > 0 ? style.fontSize : DEFAULT_SIZE;
   const weight = style.fontWeight ?? 400;
   const italic = style.fontStyle === 'italic' ? 'italic ' : '';
-  const family = style.fontFamily?.trim() || DEFAULT_FONT;
-  return { css: `${italic}${weight} ${size}px ${family}`, size, family };
+  const family = style.fontFamily?.trim() || DEFAULT_TEXT_FONT;
+  // 量测与渲染同一回退链，缺字时 hug 宽度与画面一致。20260922-chenweihua
+  return { css: `${italic}${weight} ${size}px ${cssFontFamily(family)}`, size, family };
 }
 
 function cacheKey(input: WrapCachedInput): string {

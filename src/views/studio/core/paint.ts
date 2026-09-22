@@ -18,6 +18,7 @@
  */
 
 import type { CanvasBackground, ComponentStyle, GradientStop, Paint, ShadowLayer, StrokeStyle } from '../types/paint';
+import { cssFontFamily } from './text/fontStack';
 
 /** 颜色解析结果，分量均为 0~255，a 为 0~1 */
 export interface Rgba {
@@ -316,7 +317,8 @@ export function nodeVisualStyle(node: NodeVisualInput): Record<string, string> {
 
   if (style.stroke && style.stroke.width > 0) Object.assign(result, strokeToBorder(style.stroke));
   if (style.color) result.color = style.color;
-  if (style.fontFamily) result.fontFamily = style.fontFamily;
+  // 主字体叠回退链，缺字不静默串台（P1-T26-10）。20260922-chenweihua
+  if (style.fontFamily) result.fontFamily = cssFontFamily(style.fontFamily);
   if (style.fontSize) result.fontSize = `${style.fontSize}px`;
   if (style.fontWeight) result.fontWeight = String(style.fontWeight);
   if (style.fontStyle) result.fontStyle = style.fontStyle;
