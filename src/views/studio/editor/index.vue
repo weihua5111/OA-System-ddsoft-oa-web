@@ -39,6 +39,7 @@ import NamingLintPanel from '../components/NamingLintPanel.vue';
 import TextOverflowLintPanel from '../components/TextOverflowLintPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
+import { useResponsiveLayout } from '../composables/useResponsiveLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
 import { useStudioDebug } from '../composables/useStudioDebug';
 import HelpMenu from '../components/HelpMenu.vue';
@@ -171,6 +172,8 @@ const {
   toggleLeftFloat,
   toggleRightFloat
 } = usePanelLayout();
+
+const { blocked: viewportBlocked, message: viewportBlockMessage } = useResponsiveLayout();
 
 /**
  * 路由参数可能是数组（同名参数重复时 vue-router 给数组）。
@@ -1127,10 +1130,20 @@ function toggleBrowserFullscreen() {
 </script>
 
 <template>
-  <div class="studio-app" :class="{ 'is-focus': focusMode }" :data-theme="resolvedTheme" :style="appStyle">
+  <div
+    class="studio-app"
+    :class="{ 'is-focus': focusMode, 'is-viewport-blocked': viewportBlocked }"
+    :data-theme="resolvedTheme"
+    :style="appStyle"
+  >
     <!-- 外壳边界：顶栏/面板崩溃时整壳降级，仍可重试，不白屏 -->
     <StudioErrorBoundary title="编辑器遇到问题">
+      <div v-if="viewportBlocked" class="studio-viewport-guard" role="alert">
+        <span class="i-lucide-monitor" />
+        <p>{{ viewportBlockMessage }}</p>
+      </div>
       <Toolbar
+        v-show="!viewportBlocked"
         :theme="theme"
         :doc-name="docName"
         :left-visible="!leftCollapsed"
@@ -1153,7 +1166,7 @@ function toggleBrowserFullscreen() {
         @preview="openPreview"
       />
 
-      <div class="studio-body">
+      <div v-show="!viewportBlocked" class="studio-body">
         <PanelLeft
           :active-tab="leftTab"
           :collapsed="leftCollapsed"
@@ -1223,7 +1236,7 @@ function toggleBrowserFullscreen() {
         />
       </div>
 
-      <footer class="studio-statusbar">
+      <footer v-show="!viewportBlocked" class="studio-statusbar">
         <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
         <span v-if="saving" class="studio-statusbar__slot">{{ localDraftMode ? '本地保存中…' : '保存中…' }}</span>
         <button
