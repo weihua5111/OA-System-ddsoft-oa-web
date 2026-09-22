@@ -39,6 +39,20 @@ export const COMMANDS: CommandDef[] = [
   { id: 'paste', title: '粘贴', group: 'edit', shortcutId: 'paste', keywords: ['paste'] },
   { id: 'paste-here', title: '粘贴到此处', group: 'edit', keywords: ['paste'] },
   { id: 'duplicate', title: '创建副本', group: 'edit', shortcutId: 'duplicate', keywords: ['duplicate'] },
+  {
+    id: 'copy-attributes',
+    title: '复制属性',
+    group: 'edit',
+    shortcutId: 'copy-attributes',
+    keywords: ['copy', 'style', '属性']
+  },
+  {
+    id: 'paste-attributes',
+    title: '粘贴属性',
+    group: 'edit',
+    shortcutId: 'paste-attributes',
+    keywords: ['paste', 'style', '属性']
+  },
   { id: 'group', title: '编组', group: 'edit', shortcutId: 'group' },
   { id: 'ungroup', title: '解组', group: 'edit', shortcutId: 'ungroup' },
   { id: 'create-component', title: '创建组件', group: 'edit', shortcutId: 'create-component', keywords: ['component'] },

@@ -142,6 +142,7 @@ function buildNodeItems(): ContextMenuItem[] {
   const canConvert = nodes.some(n => n.type !== 'vector' && canConvertToVector(n));
   const canRefit = nodes.some(n => n.type === 'vector');
   const clipEmpty = !clip.hasContent;
+  const styleEmpty = !clip.hasStyleContent;
   const pageNodes = document.orderedComponents;
   const componentRoot = resolveComponentRoot(pageNodes, ids);
   const canCreate =
@@ -333,6 +334,20 @@ function buildNodeItems(): ContextMenuItem[] {
       icon: 'i-lucide-clipboard-paste',
       chord: chordOf('paste'),
       disabled: clipEmpty
+    },
+    {
+      id: 'copy-attributes',
+      label: '复制属性',
+      icon: 'i-lucide-paintbrush',
+      chord: chordOf('copy-attributes'),
+      disabled: !hasSel
+    },
+    {
+      id: 'paste-attributes',
+      label: '粘贴属性',
+      icon: 'i-lucide-paint-bucket',
+      chord: chordOf('paste-attributes'),
+      disabled: !hasSel || styleEmpty
     },
     {
       id: 'duplicate',

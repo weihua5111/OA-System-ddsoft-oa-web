@@ -43,6 +43,14 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(fakeEvent({ code: 'KeyV', ctrlKey: true }), select)).toBe(false);
   });
 
+  it('Ctrl+Alt+C 命中复制属性，不误命中复制', () => {
+    const copy = shortcutById('copy')!;
+    const copyAttrs = shortcutById('copy-attributes')!;
+    const e = fakeEvent({ code: 'KeyC', ctrlKey: true, altKey: true });
+    expect(matchShortcut(e, copyAttrs)).toBe(true);
+    expect(matchShortcut(e, copy)).toBe(false);
+  });
+
   it('至少覆盖核心分组', () => {
     const groups = new Set(SHORTCUTS.map(s => s.group));
     expect(groups.has('edit')).toBe(true);

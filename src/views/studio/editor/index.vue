@@ -71,6 +71,7 @@ import {
   remapClipboardNodes,
   serializeSelection
 } from '../core/clipboard';
+import { extractAttributes } from '../core/styleClipboard';
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
@@ -228,6 +229,27 @@ function onCopySelected() {
   const payload = serializeSelection(selectedNodes.value);
   if (!payload) return;
   clipboard.setPayload(payload);
+}
+
+/**
+ * 复制选中首个节点的外观属性（不改选中、不进历史）。
+ * 20260922-chenweihua（P1-T13-02）
+ */
+function onCopyAttributes() {
+  const nodes = selectedNodes.value;
+  if (nodes.length === 0) return;
+  clipboard.setStylePayload(extractAttributes(nodes[0]));
+}
+
+/**
+ * 把属性剪贴板应用到当前选中；一次撤销。
+ * 20260922-chenweihua（P1-T13-02）
+ */
+function onPasteAttributes() {
+  const payload = clipboard.stylePayload;
+  const ids = selectedIds();
+  if (!payload || ids.length === 0) return;
+  document.pasteNodeAttributes(ids, payload);
 }
 
 /**
@@ -506,6 +528,12 @@ function runEditCommand(id: string): boolean {
       return true;
     case 'duplicate':
       onDuplicateSelected();
+      return true;
+    case 'copy-attributes':
+      onCopyAttributes();
+      return true;
+    case 'paste-attributes':
+      onPasteAttributes();
       return true;
     case 'group':
       document.groupSelected(selectedIds());

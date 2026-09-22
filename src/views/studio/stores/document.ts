@@ -71,6 +71,7 @@ import { buildComponentSet, parseVariantName, resolveVariantDef } from '../core/
 import { BUILTIN_COLLECTION_ID, builtinTokenCollection } from '../core/token/builtin';
 import { clearTokenCache } from '../core/token/resolve';
 import { resetSpacingIndexCache } from '../core/spacingCache';
+import type { AttributeClipboardPayload } from '../core/styleClipboard';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
@@ -1688,6 +1689,42 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 粘贴属性：整份 style 覆盖 + 顶层 opacity/radius；一次撤销。
+   * 不改几何、名称、内容。20260922-chenweihua（P1-T13-02）
+   */
+  function pasteNodeAttributes(ids: string[], payload: AttributeClipboardPayload) {
+    runUndoable('粘贴属性', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      const nextStyle = cloneValue(payload.style);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        node.style = cloneValue(nextStyle);
+        node.opacity = payload.opacity;
+        node.radius = payload.radius;
+        changed = true;
+      }
+      if (!changed) return false;
+      if (stylePatchNeedsLayoutReflow(nextStyle as Record<string, unknown>)) {
+        reflowFromIds(page.components, ids);
+      }
+      touchMainsContaining(ids);
+      markStruct();
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (!node) continue;
+        emitCollab('node.patch', page.id, {
+          id,
+          fields: { style: node.style, opacity: node.opacity, radius: node.radius }
+        });
+      }
+      return true;
+    });
+  }
+
+  /**
    * 批量设置节点类型专属属性（props 里的 text / placeholder / title 等）。
    *
    * 与 setNodeField 的区别：setNodeField 写 schema 顶层标量字段（radius/opacity/name），
@@ -2919,6 +2956,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setBackground,
     setNodeStyle,
     setNodeField,
+    pasteNodeAttributes,
     setNodeProps,
     setNodeCells,
     setNodeColWidths,

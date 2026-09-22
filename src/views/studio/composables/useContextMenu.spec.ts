@@ -91,6 +91,8 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(items.find(i => i.id === 'ungroup')?.disabled).toBe(true);
     expect(items.find(i => i.id === 'copy')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'group')?.disabled).toBe(true);
+    expect(items.find(i => i.id === 'copy-attributes')?.disabled).toBe(false);
+    expect(items.find(i => i.id === 'paste-attributes')?.disabled).toBe(true);
   });
 
   it('两节点：组合与对齐可用', () => {

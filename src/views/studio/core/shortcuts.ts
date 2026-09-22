@@ -106,6 +106,26 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: 'Ctrl+D'
   },
+  {
+    id: 'copy-attributes',
+    label: '复制属性',
+    group: 'edit',
+    codes: ['KeyC'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+C'
+  },
+  {
+    id: 'paste-attributes',
+    label: '粘贴属性',
+    group: 'edit',
+    codes: ['KeyV'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+V'
+  },
   { id: 'group', label: '编组', group: 'edit', codes: ['KeyG'], ctrlOrMeta: true, when: 'canvas', chord: 'Ctrl+G' },
   {
     id: 'ungroup',

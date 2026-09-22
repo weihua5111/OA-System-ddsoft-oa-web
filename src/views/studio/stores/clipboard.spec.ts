@@ -35,4 +35,20 @@ describe('stores/clipboard', () => {
     );
     expect(clip.takeDefaultPasteOffset()).toBe(PASTE_OFFSET);
   });
+
+  it('属性剪贴板与节点剪贴板互不覆盖', () => {
+    const clip = useClipboardStore();
+    clip.setStylePayload({
+      style: { fill: { type: 'solid', color: '#abc', opacity: 1 } },
+      opacity: 0.8,
+      radius: 4
+    });
+    expect(clip.hasStyleContent).toBe(true);
+    clip.setPayload({ nodes: [], bounds: { left: 0, top: 0, width: 1, height: 1 } }, { syncSystem: false });
+    expect(clip.hasStyleContent).toBe(true);
+    expect(clip.stylePayload?.radius).toBe(4);
+    clip.clear();
+    expect(clip.hasStyleContent).toBe(false);
+    expect(clip.hasContent).toBe(false);
+  });
 });
