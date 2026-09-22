@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * 站内只读预览 + 演示骨架（P1-T27-01）；分享权限门禁（P1-T27-02）。
+ * 站内只读预览 + 演示骨架（P1-T27-01）；分享权限（P1-T27-02）；原型点击运行时（P1-T27-04）。
  *
  * 性能归属：L9 首屏（并行拉 + 快照缓存）；L0 翻页（仅 viewport）；L4 复用 Dom 裁剪。
  * 高并发：零写路径（无 autosave / 无协作写）；同 revision 内存快照复用。
  *
  * 20260922-chenweihua
- * 依赖：usePreviewSession、usePresentMode、share/access、CanvasDom readonly、route
+ * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、share/access、CanvasDom readonly
  * 被依赖：customRoutes studio_preview
  */
 
@@ -19,6 +19,7 @@ import { usePresentMode } from '../composables/usePresentMode';
 import { collabConnected } from '../composables/useOnlineCollab';
 import { collabRole } from '../core/collab/bus';
 import { resolveShareAccess } from '../core/share/access';
+import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
 import { STUDIO_HOME_PATH, studioEditorPath } from '../route';
 import { previewBudgetDigest } from '../core/previewBudget';
 import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
@@ -63,6 +64,10 @@ const { loading, errorText, noticeText, docName, pageLabel, fromCache, reload } 
   usePreviewSession(projectId);
 const { presenting, slideLabel, slideCount, toggle: togglePresent } = usePresentMode();
 
+/** 非演示态启原型点击；演示态仍以 F5 幻灯片为准 */
+const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
+const { onNodeClick, canBack } = usePrototypeRuntime(prototypeOn);
+
 const canvasSize = computed(() => ({
   width: document.doc?.width ?? 1440,
   height: document.doc?.height ?? 900
@@ -78,6 +83,10 @@ function openEditor() {
   if (!id) return;
   // 不把只读 share 带到编辑器，避免再被踢回
   router.push(studioEditorPath(id)).catch(() => undefined);
+}
+
+function onPrototypeClick(nodeId: string | null) {
+  onNodeClick(nodeId).catch(() => undefined);
 }
 
 /** 首屏装入后适应整画布；演示中不抢 viewport */
@@ -120,6 +129,7 @@ watch(
       </button>
       <span v-if="presenting" class="studio-preview__meta">{{ slideLabel }}</span>
       <span v-if="presenting && slideCount === 0" class="studio-preview__meta">（请先在编辑器添加画框）</span>
+      <span v-if="!presenting && canBack" class="studio-preview__meta">可后退</span>
       <button v-if="allowEditor" type="button" class="studio-share-btn" @click="openEditor">打开编辑器</button>
       <span v-else class="studio-preview__meta">只读预览</span>
     </header>
@@ -132,11 +142,14 @@ watch(
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
-      <StudioCanvasDom v-else readonly />
+      <StudioCanvasDom v-else readonly @prototype-click="onPrototypeClick" />
     </main>
 
     <footer v-if="presenting" class="studio-preview__hint">
       ← → 翻页 · Esc / F5 退出 · 拖动画布平移
+    </footer>
+    <footer v-else class="studio-preview__hint">
+      点击带交互的节点跳转 · 拖动平移 · F5 画框演示
     </footer>
   </div>
 </template>

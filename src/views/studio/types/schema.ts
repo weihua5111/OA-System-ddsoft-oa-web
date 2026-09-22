@@ -16,6 +16,7 @@ import type { TokenBinding, TokenCollection } from './token';
 import type { AutoLayout, Constraints, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
+import type { StudioEvent } from './event';
 
 /** 子路径锚点的手柄方向，用于平滑锚点的切线联动。 */
 export interface PathAnchor {
@@ -121,6 +122,12 @@ export interface ComponentSchema {
   height: number;
   /** 旋转角度，顺时针为正，单位度 */
   rotate: number;
+
+  /**
+   * 原型事件（文档 34）；预览端运行时读取。缺省无交互。
+   * 20260922-chenweihua（P1-T27-04）
+   */
+  events?: StudioEvent[];
 
   // —— 结构 ——
   /** 图层名，默认取素材 label */
@@ -292,6 +299,10 @@ export interface StudioPage {
   background: CanvasBackground | null;
   /** 页面级参考线；缺省视为 [] */
   guides?: Guide[];
+  /**
+   * 页面级原型事件（如 pageLoad）。20260922-chenweihua（P1-T27-04）
+   */
+  events?: StudioEvent[];
 }
 
 /**
@@ -359,6 +370,10 @@ export interface PageContent {
   background: CanvasBackground | null;
   /** 缺省 []；旧数据无此字段 */
   guides?: Guide[];
+  /**
+   * 页面级原型事件（如 pageLoad）。20260922-chenweihua（P1-T27-04）
+   */
+  events?: StudioEvent[];
 }
 
 /** 供布局算法使用的节点尺寸快照，避免算法层依赖完整节点对象。 */

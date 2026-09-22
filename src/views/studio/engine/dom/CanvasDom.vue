@@ -119,6 +119,11 @@ const props = defineProps<{
   readonly?: boolean;
 }>();
 
+const emit = defineEmits<{
+  /** 预览原型：短按命中节点（未拖动画布） */
+  prototypeClick: [nodeId: string | null];
+}>();
+
 const document = useDocumentStore();
 const viewport = useViewportStore();
 const selection = useSelectionStore();
@@ -1097,6 +1102,15 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   const current: Rect = { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
   const side = inferResizeSide(resizeStart, current);
   if (!side) return;
+  // 吸附前比例：equalProportion 或 Shift 临时等比时已贴近起手比。20260922-chenweihua
+  const startRatio =
+    resizeStart.width > 0 && resizeStart.height > 0 ? resizeStart.width / resizeStart.height : 0;
+  const preRatio = current.height > 0 ? current.width / current.height : NaN;
+  const ratioTol = Math.max(1e-6, Math.abs(startRatio) * 0.02);
+  const keepAspect =
+    Boolean(node.aspectLock) ||
+    (startRatio > 0 && Number.isFinite(preRatio) && Math.abs(preRatio - startRatio) <= ratioTol);
+
   const decision = snap.resize(side, current);
   payload.left += decision.dLeft;
   payload.top += decision.dTop;
@@ -1108,18 +1122,18 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   payload.top = q.top;
   payload.width = q.width;
   payload.height = q.height;
-  // 吸附/取整可能打破 es-drager 的等比；锁定态按起手比再拉回。20260922-chenweihua
-  if (node.aspectLock && resizeStart.width > 0 && resizeStart.height > 0) {
+  // 吸附/取整可能打破等比；锁定或 Shift 临时等比时按起手比拉回
+  if (keepAspect && startRatio > 0) {
     const locked = applyAspectLockAfterResize(
       { left: payload.left, top: payload.top, width: payload.width, height: payload.height },
       resizeStart,
       side,
-      resizeStart.width / resizeStart.height
+      startRatio
     );
-    payload.left = Math.round(locked.left);
-    payload.top = Math.round(locked.top);
-    payload.width = Math.max(8, Math.round(locked.width));
-    payload.height = Math.max(8, Math.round(locked.height));
+    payload.left = locked.left;
+    payload.top = locked.top;
+    payload.width = locked.width;
+    payload.height = locked.height;
   }
 }
 
@@ -1515,6 +1529,48 @@ function beginCanvasPan(clientX: number, clientY: number) {
   window.addEventListener('pointerup', onPanEnd);
 }
 
+/** 预览：区分短按点击与拖平移（屏幕像素阈值） */
+const READONLY_CLICK_SLOP = 5;
+let readonlyGesture: { x: number; y: number; moved: boolean } | null = null;
+
+function beginReadonlyPointer(event: PointerEvent) {
+  readonlyGesture = { x: event.clientX, y: event.clientY, moved: false };
+  window.addEventListener('pointermove', onReadonlyMove);
+  window.addEventListener('pointerup', onReadonlyUp);
+}
+
+function onReadonlyMove(event: PointerEvent) {
+  const g = readonlyGesture;
+  if (!g) return;
+  const dx = event.clientX - g.x;
+  const dy = event.clientY - g.y;
+  if (!g.moved && dx * dx + dy * dy >= READONLY_CLICK_SLOP * READONLY_CLICK_SLOP) {
+    g.moved = true;
+    window.removeEventListener('pointermove', onReadonlyMove);
+    window.removeEventListener('pointerup', onReadonlyUp);
+    readonlyGesture = null;
+    beginCanvasPan(g.x, g.y);
+    onPanMove(event);
+  }
+}
+
+function onReadonlyUp(event: PointerEvent) {
+  window.removeEventListener('pointermove', onReadonlyMove);
+  window.removeEventListener('pointerup', onReadonlyUp);
+  const g = readonlyGesture;
+  readonlyGesture = null;
+  if (!g || g.moved) return;
+  const el = viewportEl.value;
+  if (!el) {
+    emit('prototypeClick', null);
+    return;
+  }
+  const rect = el.getBoundingClientRect();
+  const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+  const hit = hitNodeAt(world, true);
+  emit('prototypeClick', hit?.id ?? null);
+}
+
 /**
  * 空格键临时平移（Figma 行为：按住空格光标变抓手，左键拖动画布）。
  * keydown 挂在 window 上，不依赖画布焦点；检测到输入类元素聚焦时让位，
@@ -1829,11 +1885,16 @@ function handleViewportMove(event: PointerEvent) {
 }
 
 function onPointerDown(event: PointerEvent) {
-  // 预览只读：左/中键一律平移，零选中零绘制（L0；红线 R2）
+  // 预览只读：短按 = 原型点击；拖过阈值 = 平移（P1-T27-04）
   if (props.readonly) {
-    if (event.button === 0 || event.button === 1) {
+    if (event.button === 1) {
       event.preventDefault();
       beginCanvasPan(event.clientX, event.clientY);
+      return;
+    }
+    if (event.button === 0) {
+      event.preventDefault();
+      beginReadonlyPointer(event);
     }
     return;
   }
