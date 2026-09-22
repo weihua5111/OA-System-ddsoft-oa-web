@@ -22,6 +22,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
+import {
+  enterLocalDraftMode,
+  isLocalDraftMode,
+  isRetriableBackendError,
+  LOCAL_DRAFT_BANNER,
+  studioStorageMode
+} from './core/localDraftMode';
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
@@ -69,12 +76,14 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE))
 const isEmpty = computed(() => !loading.value && !errorText.value && records.value.length === 0);
 /** 是否处于筛选态，用于区分「一个项目都没有」与「筛选后为空」两种空列表文案 */
 const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
+/** 本地草稿模式横幅（P1-T27-08） */
+const localDraftMode = computed(() => studioStorageMode.value === 'local');
 
 // ============================================================
 // 数据
 // ============================================================
 
-async function load() {
+async function load(options?: { allowLocalFallback?: boolean }) {
   loading.value = true;
   errorText.value = '';
   try {
@@ -103,9 +112,15 @@ async function load() {
     // 删掉本页最后一条后页码可能越界，回退一页重查，避免停在空白页
     if (records.value.length === 0 && pageNum.value > 1) {
       pageNum.value -= 1;
-      await load();
+      await load({ allowLocalFallback: false });
     }
   } catch (error) {
+    if (options?.allowLocalFallback !== false && !isLocalDraftMode() && isRetriableBackendError(error)) {
+      enterLocalDraftMode();
+      loading.value = false;
+      await load({ allowLocalFallback: false });
+      return;
+    }
     records.value = [];
     total.value = 0;
     pageCountByProject.value = {};
@@ -165,6 +180,18 @@ async function submitCreate() {
     // 直接进入编辑器：新建之后必然要继续编辑，让用户再点一次卡片是多余的一步
     router.push(studioEditorPath(newId));
   } catch (error) {
+    if (!isLocalDraftMode() && isRetriableBackendError(error)) {
+      enterLocalDraftMode();
+      try {
+        const newId = await studioRepository.createProject({ projectName: name, projectType: 'design' });
+        creating.value = false;
+        router.push(studioEditorPath(newId));
+        return;
+      } catch (localError) {
+        errorText.value = toMessage(localError, '新建项目失败');
+        return;
+      }
+    }
     errorText.value = toMessage(error, '新建项目失败');
   } finally {
     submitting.value = false;
@@ -262,6 +289,11 @@ onBeforeUnmount(() => {
       </button>
       <button class="studio-text-btn" type="button" @click="cancelCreate">取消</button>
     </form>
+
+    <p v-if="localDraftMode" class="studio-home__local-draft" role="status">
+      <span class="i-lucide-hard-drive" />
+      {{ LOCAL_DRAFT_BANNER }}
+    </p>
 
     <p v-if="errorText" class="studio-home__error">
       <span class="i-lucide-triangle-alert" />

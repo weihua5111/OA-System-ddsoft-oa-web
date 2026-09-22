@@ -5,11 +5,16 @@
  *
  * 20260920-chenweihua:
  * 默认 **HTTP**（文档 32 协作上线：没有服务器就没有房间）。
- * 本地实现仍导出 `localStudioRepository`，仅作对照或临时回退。
+ * 20260923-chenweihua（P1-T27-08）：
+ * `studioRepository` 为按模式转发的代理——进入本地草稿后读写落到 localStorage。
  */
 
+import { getStudioStorageMode } from '../core/localDraftMode';
+import type { StudioRepository } from './types';
+import { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
+import { localStudioRepository } from './local/localStudioRepository';
+
 export * from './types';
-export { studioRepository } from './remote/httpStudioRepository';
 export { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
 export { localStudioRepository } from './local/localStudioRepository';
 export { studioComponentHttp, studioTokenHttp } from './remote/studioLibraryHttp';
@@ -20,3 +25,20 @@ export type {
   StudioTokenCollectionRecord
 } from './remote/studioLibraryHttp';
 export type { StudioAssetRecord } from './remote/studioCollabHttp';
+
+/** 当前生效仓储（测试可直接取） */
+export function getStudioRepository(): StudioRepository {
+  return getStudioStorageMode() === 'local' ? localStudioRepository : httpStudioRepository;
+}
+
+/**
+ * 对外默认仓储：方法转发到 getStudioRepository()。
+ * 进入本地草稿后无需改各调用方 import。
+ */
+export const studioRepository: StudioRepository = new Proxy({} as StudioRepository, {
+  get(_target, prop, _receiver) {
+    const repo = getStudioRepository();
+    const value = Reflect.get(repo, prop, repo);
+    return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(repo) : value;
+  }
+});

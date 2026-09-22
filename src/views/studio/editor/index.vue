@@ -73,6 +73,7 @@ import { collabConnected } from '../composables/useOnlineCollab';
 import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
+import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useHistoryActions } from '../composables/useHistoryActions';
 import { useShortcuts } from '../composables/useShortcuts';
@@ -218,12 +219,22 @@ const {
   pageLabel,
   renameProject,
   retrySave,
-  reload
+  reload,
+  localDraftMode
 } = useDocumentSession(projectId);
 const { saving, lastSavedAt } = autosave;
 
 function dismissNotice() {
   noticeText.value = '';
+}
+
+/** 本地草稿无服务端分享（P1-T27-08） */
+function onShare() {
+  if (localDraftMode.value) {
+    noticeText.value = '本地草稿模式不支持分享，请恢复在线后使用';
+    return;
+  }
+  shareOpen.value = true;
 }
 
 const historyActions = useHistoryActions();
@@ -1138,7 +1149,7 @@ function toggleBrowserFullscreen() {
         @toggle-naming-lint="ui.toggleNamingLint()"
         @toggle-text-overflow-lint="ui.toggleTextOverflowLint()"
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
-        @share="shareOpen = true"
+        @share="onShare"
         @preview="openPreview"
       />
 
@@ -1170,6 +1181,10 @@ function toggleBrowserFullscreen() {
 
           <!-- 画布边界：画布崩了顶栏/左右栏仍可用 -->
           <template v-else>
+            <p v-if="localDraftMode" class="studio-canvas__notice is-local-draft" role="status">
+              <span class="i-lucide-hard-drive" />
+              {{ LOCAL_DRAFT_BANNER }}
+            </p>
             <p v-if="noticeText" class="studio-canvas__notice" role="status">
               <span class="i-lucide-info" />
               {{ noticeText }}
@@ -1210,7 +1225,7 @@ function toggleBrowserFullscreen() {
 
       <footer class="studio-statusbar">
         <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
-        <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
+        <span v-if="saving" class="studio-statusbar__slot">{{ localDraftMode ? '本地保存中…' : '保存中…' }}</span>
         <button
           v-else-if="saveErrorText"
           type="button"
@@ -1220,7 +1235,9 @@ function toggleBrowserFullscreen() {
         >
           保存失败 · 点击重试
         </button>
-        <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">已保存</span>
+        <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">
+          {{ localDraftMode ? '本地已保存' : '已保存' }}
+        </span>
         <span class="studio-statusbar__spacer" />
         <HelpMenu />
         <StatusCanvasSize />

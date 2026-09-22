@@ -14,6 +14,8 @@
  *   3. 20260918-chenweihua（T21-03）：保存失败不得占用 loadError（否则会卸掉画布）；
  *      写 localStorage 草稿；底栏展示 保存中/已保存/失败可重试。
  *   4. 20260918-chenweihua（T21-04）：单页拉取失败跳过；坏 content 自愈并 notice。
+ *   5. 20260923-chenweihua（P1-T27-08）：HTTP 可重试失败时 enterLocalDraftMode 再载；
+ *      本地模式横幅由外壳订 studioStorageMode，不塞进可关闭 notice。
  */
 
 import { computed, onScopeDispose, ref, watch } from 'vue';
@@ -21,6 +23,12 @@ import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { toMessage } from '../core/message';
 import { clearSaveDraft, readSaveDraft, writeSaveDraft } from '../core/saveDraft';
+import {
+  enterLocalDraftMode,
+  isLocalDraftMode,
+  isRetriableBackendError,
+  studioStorageMode
+} from '../core/localDraftMode';
 import { studioRepository } from '../repository';
 import type { StudioPageRecord } from '../repository/types';
 import { useDocumentStore } from '../stores';
@@ -58,6 +66,8 @@ export interface UseDocumentSessionReturn {
   retrySave: () => Promise<void>;
   /** 重新加载（失败重试用） */
   reload: () => void;
+  /** 是否处于本地草稿模式（P1-T27-08） */
+  localDraftMode: Ref<boolean>;
 }
 
 /**
@@ -166,12 +176,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     return true;
   }
 
-  async function load(): Promise<void> {
+  async function load(options?: { allowLocalFallback?: boolean }): Promise<void> {
     const id = projectId.value;
     if (!id) {
       errorText.value = '地址里缺少项目 id，无法加载项目';
       return;
     }
+
+    const allowLocalFallback = options?.allowLocalFallback !== false;
 
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
@@ -234,6 +246,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         .join('。');
       noticeText.value = notices;
     } catch (error) {
+      // 可重试故障 → 切本地仓储再载一次（P1-T27-08）
+      if (allowLocalFallback && !isLocalDraftMode() && isRetriableBackendError(error)) {
+        enterLocalDraftMode();
+        loading.value = false;
+        await load({ allowLocalFallback: false });
+        return;
+      }
       errorText.value = toMessage(error, '加载项目失败');
     } finally {
       loading.value = false;
@@ -422,6 +441,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     canvasLabel,
     renameProject,
     retrySave,
-    reload: load
+    reload: load,
+    localDraftMode: computed(() => studioStorageMode.value === 'local')
   };
 }

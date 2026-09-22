@@ -2682,6 +2682,18 @@ textarea.studio-input,
   color: var(--st-accent);
 }
 
+/* 本地草稿模式横幅：不可关，与自愈 notice 并列。20260923-chenweihua（P1-T27-08） */
+.studio-canvas__notice.is-local-draft {
+  color: var(--st-text);
+  background: color-mix(in srgb, #d97706 12%, var(--st-bg));
+  border-bottom-color: color-mix(in srgb, #d97706 35%, var(--st-border));
+}
+
+.studio-canvas__notice.is-local-draft .i-lucide-hard-drive {
+  flex: none;
+  color: #d97706;
+}
+
 .studio-statusbar__save-fail {
   color: var(--st-danger);
   cursor: pointer;
@@ -3313,6 +3325,25 @@ textarea.studio-input,
   color: var(--st-danger);
   border-bottom: 1px solid var(--st-border);
   background: var(--st-bg);
+}
+
+/* 首页本地草稿横幅（P1-T27-08）；20260923-chenweihua */
+.studio-home__local-draft {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 16px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background: color-mix(in srgb, #d97706 12%, var(--st-bg));
+  border-bottom: 1px solid color-mix(in srgb, #d97706 35%, var(--st-border));
+}
+
+.studio-home__local-draft .i-lucide-hard-drive {
+  flex: none;
+  color: #d97706;
 }
 
 .studio-home__list {
