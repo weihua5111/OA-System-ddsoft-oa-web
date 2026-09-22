@@ -2,8 +2,9 @@
 /**
  * 20260918-chenweihua
  * 结构导航器 · 图层 Tab（文档 17 N2 / M7）：扁平缩进树、选中联动、显隐锁定、重命名、拖拽、+Frame。
+ * 20260922 P1-T26-11：全类型图标 + 轻量缩略图 + F2 重命名 + 多选批量显隐/锁定。
  *
- * 依赖：useLayerActions、vuedraggable（Sortable；项目已统一，文档原写 vue-draggable-plus）
+ * 依赖：useLayerActions、vuedraggable、layerIcons/layerThumb
  * 被依赖：StructureNavigator
  * 约束：三拖拽引擎 DOM 隔离——本树只用 vuedraggable，不碰 es-drager / pragmatic。
  */
@@ -12,6 +13,8 @@ import { computed, nextTick, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useLayerActions } from '../../composables/useLayerActions';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
+import { layerTypeIcon } from '../../core/layerIcons';
+import { layerThumbOf, type LayerThumb } from '../../core/layerThumb';
 import { useDocumentStore } from '../../stores';
 import type { ComponentType } from '../../types';
 
@@ -47,6 +50,8 @@ const editingId = ref<string | null>(null);
 const editName = ref('');
 const editInput = ref<HTMLInputElement | null>(null);
 const searchOpen = ref(false);
+const treeRoot = ref<HTMLElement | null>(null);
+
 /** 拖拽中的列表副本；结束时写回 store */
 const dragList = ref<
   {
@@ -58,21 +63,12 @@ const dragList = ref<
     locked: boolean;
     inheritHidden: boolean;
     inheritLocked: boolean;
+    thumb: LayerThumb;
   }[]
 >([]);
 
 /** 超过阈值启用浏览器级渲染跳过（content-visibility），见文件头 L6 说明。 */
 const listVirtualized = computed(() => dragList.value.length > VIRTUALIZE_THRESHOLD);
-
-const TYPE_ICON: Partial<Record<ComponentType, string>> = {
-  frame: 'i-lucide-frame',
-  group: 'i-lucide-group',
-  scroll: 'i-lucide-box',
-  text: 'i-lucide-type',
-  rect: 'i-lucide-square',
-  image: 'i-lucide-image',
-  sticky: 'i-lucide-sticky-note'
-};
 
 function syncDragList() {
   void document.version;
@@ -87,7 +83,8 @@ function syncDragList() {
       hidden: row.node.hidden,
       locked: row.node.locked,
       inheritHidden: st.effectiveHidden && !row.node.hidden,
-      inheritLocked: st.selectBlocked
+      inheritLocked: st.selectBlocked,
+      thumb: layerThumbOf(row.node)
     };
   });
 }
@@ -103,10 +100,6 @@ watch(
   }
 );
 
-function iconFor(type: ComponentType): string {
-  return TYPE_ICON[type] ?? 'i-lucide-box';
-}
-
 function onRowClick(id: string, event: MouseEvent) {
   selectRow(id, event.shiftKey || event.metaKey || event.ctrlKey);
 }
@@ -116,6 +109,7 @@ function startRename(id: string, name: string) {
   editName.value = name;
   nextTick(() => {
     editInput.value?.focus();
+    editInput.value?.select();
   });
 }
 
@@ -124,6 +118,27 @@ function commitRename() {
   if (!id) return;
   editingId.value = null;
   renameLayer(id, editName.value);
+}
+
+/**
+ * 重命名选中末项。供 F2 全局快捷键（StructureNavigator 消费 layerRenameIntent）与树焦点键共用。
+ * 20260922-chenweihua
+ */
+function startRenameSelected(): boolean {
+  if (editingId.value) return false;
+  const ids = [...selectedSet.value];
+  const id = ids[ids.length - 1];
+  if (!id) return false;
+  const row = dragList.value.find(item => item.id === id);
+  if (!row) return false;
+  startRename(id, row.name);
+  return true;
+}
+
+/** 树获得焦点时 F2 仍可用（不依赖全局分发是否先命中）。20260922-chenweihua */
+function onTreeKeydown(event: KeyboardEvent) {
+  if (event.key !== 'F2' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (startRenameSelected()) event.preventDefault();
 }
 
 function onDragEnd(event: { oldIndex: number | null; newIndex: number | null; originalEvent?: DragEvent }) {
@@ -153,11 +168,16 @@ function toggleSearch() {
   if (!searchOpen.value) search.value = '';
 }
 
-defineExpose({ onCreate, toggleSearch });
+defineExpose({ onCreate, toggleSearch, startRenameSelected });
 </script>
 
 <template>
-  <div class="studio-nav__sub studio-layer-tree">
+  <div
+    ref="treeRoot"
+    class="studio-nav__sub studio-layer-tree"
+    tabindex="0"
+    @keydown="onTreeKeydown"
+  >
     <div v-if="searchOpen" class="studio-nav__search">
       <input
         v-model="search"
@@ -190,7 +210,32 @@ defineExpose({ onCreate, toggleSearch });
           @click="onRowClick(element.id, $event)"
           @dblclick.stop="startRename(element.id, element.name)"
         >
-          <span :class="iconFor(element.type)" class="studio-nav__row-icon" />
+          <span
+            class="studio-layer-tree__thumb"
+            :class="`is-${element.thumb.kind}`"
+            :title="element.type"
+            aria-hidden="true"
+          >
+            <img
+              v-if="element.thumb.kind === 'image'"
+              class="studio-layer-tree__thumb-img"
+              :src="element.thumb.url"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+            <span
+              v-else-if="element.thumb.kind === 'fill'"
+              class="studio-layer-tree__thumb-swatch"
+              :style="{ background: element.thumb.color }"
+            />
+            <span
+              v-else-if="element.thumb.kind === 'text'"
+              class="studio-layer-tree__thumb-letter"
+              :style="{ color: element.thumb.color }"
+            >{{ element.thumb.letter }}</span>
+            <span v-else :class="layerTypeIcon(element.type)" class="studio-layer-tree__thumb-icon" />
+          </span>
           <input
             v-if="editingId === element.id"
             ref="editInput"

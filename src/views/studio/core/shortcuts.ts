@@ -187,6 +187,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: 'Ctrl+Shift+H'
   },
+  {
+    id: 'rename-layer',
+    label: '重命名图层',
+    group: 'edit',
+    codes: ['F2'],
+    bare: true,
+    when: 'global',
+    chord: 'F2'
+  },
 
   // —— 视图 ——
   {

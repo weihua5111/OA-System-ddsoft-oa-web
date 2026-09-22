@@ -12,8 +12,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useCanvasActions } from '../../composables/useCanvasActions';
 import { useFolderActions } from '../../composables/useFolderActions';
-import { structureSubTabIntent } from '../../core/structureNavIntent';
-import { useDocumentStore } from '../../stores';
+import { structureSubTabIntent, layerRenameIntent } from '../../core/structureNavIntent';
+import { useDocumentStore, useUiStore } from '../../stores';
 import type { StudioCanvas, StudioFolder } from '../../types';
 import CanvasRecycleBin from './CanvasRecycleBin.vue';
 import LayerTree from './LayerTree.vue';
@@ -24,6 +24,7 @@ defineOptions({ name: 'StudioStructureNavigator' });
 type SubTab = 'pages' | 'layers';
 
 const documentStore = useDocumentStore();
+const ui = useUiStore();
 
 const {
   canvases,
@@ -55,7 +56,11 @@ const editName = ref('');
 const editInput = ref<HTMLInputElement | null>(null);
 const subTab = ref<SubTab>('pages');
 const pageNavRef = ref<{ onCreate: () => void; toggleSearch: () => void; creating: boolean } | null>(null);
-const layerTreeRef = ref<{ onCreate: () => void; toggleSearch: () => void } | null>(null);
+const layerTreeRef = ref<{
+  onCreate: () => void;
+  toggleSearch: () => void;
+  startRenameSelected: () => boolean;
+} | null>(null);
 
 const canvasSearchOpen = ref(false);
 const canvasSearch = ref('');
@@ -284,6 +289,24 @@ watch(
     if (!intent) return;
     subTab.value = intent;
     structureSubTabIntent.value = null;
+  },
+  { immediate: true }
+);
+
+/**
+ * F2 全局意图：切图层 Tab 并内联重命名选中末项。
+ * 可能先于左栏切到 structure 发出，故同时盯 leftTab；挂载后双 nextTick 等 ref。
+ * 20260922-chenweihua
+ */
+watch(
+  [layerRenameIntent, () => ui.leftTab],
+  async ([active, tab]) => {
+    if (!active || tab !== 'structure') return;
+    subTab.value = 'layers';
+    layerRenameIntent.value = false;
+    await nextTick();
+    await nextTick();
+    layerTreeRef.value?.startRenameSelected?.();
   },
   { immediate: true }
 );

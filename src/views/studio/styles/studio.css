@@ -3937,6 +3937,11 @@ textarea.studio-input,
   box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
+/* P1-T26-12：画板预设下拉占满属性行右侧 */
+.studio-frame-preset__select {
+  width: 100%;
+}
+
 .studio-input::placeholder,
 .studio-text-content::placeholder {
   color: var(--st-text-3);
@@ -4764,6 +4769,44 @@ textarea.studio-input,
 
 .studio-layer-tree__row {
   cursor: grab;
+}
+
+.studio-layer-tree__thumb {
+  flex: 0 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  border-radius: 3px;
+  border: 1px solid var(--st-border, rgb(0 0 0 / 12%));
+  overflow: hidden;
+  background: var(--st-fill-2, #f3f4f6);
+}
+
+.studio-layer-tree__thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.studio-layer-tree__thumb-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-layer-tree__thumb-letter {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.studio-layer-tree__thumb-icon {
+  font-size: 11px;
+  opacity: 0.7;
 }
 
 .studio-layer-tree__row.is-inherit-hidden .studio-nav__row-name,

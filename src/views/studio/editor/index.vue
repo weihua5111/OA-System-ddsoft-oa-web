@@ -38,6 +38,7 @@ import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
 import { requestTableEdit } from '../core/table/intent';
 import { requestTextEdit } from '../core/text/intent';
+import { requestLayerRename } from '../core/structureNavIntent';
 import { planEnter } from '../core/selectionDepth';
 import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
 import { focusComment } from '../core/comment/focus';
@@ -594,6 +595,13 @@ function runEditCommand(id: string): boolean {
     case 'hide':
       document.setHidden(selectedIds(), !allHidden.value);
       return true;
+    case 'rename-layer': {
+      if (selectedIds().length === 0) return false;
+      ui.setLeftTab('structure');
+      if (ui.leftCollapsed) ui.toggleLeftCollapse();
+      requestLayerRename();
+      return true;
+    }
     case 'guide-delete': {
       const gid = contextMenu.guideId.value;
       if (gid) guidesStore.removeById(gid);
@@ -838,6 +846,7 @@ useShortcuts({
     ungroup: onShortcut,
     lock: onShortcut,
     hide: onShortcut,
+    'rename-layer': onShortcut,
     'toggle-ruler': onShortcut,
     'toggle-guides': onShortcut,
     'command-palette': onShortcut,
