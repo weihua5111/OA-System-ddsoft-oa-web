@@ -24,6 +24,8 @@ export function createCanvas(
     sortOrder?: number;
     pages?: StudioPage[];
     id?: string;
+    /** 非画布区域底色（本画布兜底）。20260923-chenweihua */
+    workspaceBackground?: string;
   }
 ): StudioCanvas {
   return {
@@ -35,7 +37,8 @@ export function createCanvas(
     height: size.height,
     background: extras?.background === undefined ? null : extras.background,
     deletedAt: null,
-    pages: extras?.pages ?? []
+    pages: extras?.pages ?? [],
+    ...(extras?.workspaceBackground ? { workspaceBackground: extras.workspaceBackground } : {})
   };
 }
 

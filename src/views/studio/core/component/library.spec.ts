@@ -1,5 +1,5 @@
 /**
- * libraryJson 读写单测（含 workspaceBackground）。20260923-chenweihua
+ * libraryJson 读写单测（含 workspaceBackground / canvas map）。20260923-chenweihua
  */
 
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,21 @@ describe('component/library', () => {
     });
     expect(JSON.parse(json).workspaceBackground).toBe('#1a1a1a');
     expect(parseLibrary(json).workspaceBackground).toBe('#1a1a1a');
-    expect(
-      serializeLibrary({ defs: [], sets: [], tokens: [] })
-    ).not.toContain('workspaceBackground');
+    expect(serializeLibrary({ defs: [], sets: [], tokens: [] })).not.toContain('workspaceBackground');
+  });
+
+  it('canvasWorkspaceBackground 往返；空表不落库', () => {
+    const json = serializeLibrary({
+      defs: [],
+      sets: [],
+      tokens: [],
+      canvasWorkspaceBackground: { cv_1: '#222222' }
+    });
+    expect(JSON.parse(json).canvasWorkspaceBackground).toEqual({ cv_1: '#222222' });
+    expect(parseLibrary(json).canvasWorkspaceBackground).toEqual({ cv_1: '#222222' });
+    expect(serializeLibrary({ defs: [], sets: [], tokens: [], canvasWorkspaceBackground: {} })).not.toContain(
+      'canvasWorkspaceBackground'
+    );
   });
 
   it('脏 JSON 回空库', () => {

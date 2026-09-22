@@ -126,15 +126,22 @@ const canvas2dRef = ref<InstanceType<typeof StudioCanvas2D> | null>(null);
 /** 白板项目走 Canvas2D；设计/原型仍走 DOM。20260923-chenweihua（P1-T28-01） */
 const useCanvas2d = computed(() => document.doc?.mode === 'whiteboard');
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen, textOverflowLintOpen, eventDebugOpen } =
-  storeToRefs(ui);
+const {
+  leftTab,
+  leftCollapsed,
+  rightCollapsed,
+  focusMode,
+  perfPanelOpen,
+  namingLintOpen,
+  textOverflowLintOpen,
+  eventDebugOpen
+} = storeToRefs(ui);
 
 const { enabled: studioDebug } = useStudioDebug();
 
 /** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
 const canvasWorldEl = computed(
-  () =>
-    (useCanvas2d.value ? canvas2dRef.value : canvasDomRef.value)?.getWorldEl?.() ?? null
+  () => (useCanvas2d.value ? canvas2dRef.value : canvasDomRef.value)?.getWorldEl?.() ?? null
 );
 
 const { snapshot: perfSnapshot, markRender } = usePerfPanel({
@@ -181,10 +188,10 @@ const {
   toggleRightFloat
 } = usePanelLayout();
 
-/** 非画布区域底色 → CSS 变量，编辑器 / 预览共用。20260923-chenweihua */
+/** 非画布区域底色 → CSS 变量（页→画布→项目）。20260923-chenweihua */
 const workspaceStyle = computed(() => {
   void document.version;
-  const color = document.doc?.workspaceBackground;
+  const color = document.effectiveWorkspaceBackground;
   return color ? ({ '--studio-workspace-bg': color } as Record<string, string>) : {};
 });
 
@@ -221,9 +228,7 @@ watch(
       onlineConnected: collabConnected.value
     });
     if (!access.role || !isReadOnlyShareRole(access.role)) return;
-    router
-      .replace({ path: studioPreviewPath(id), query: { share: token } })
-      .catch(() => undefined);
+    router.replace({ path: studioPreviewPath(id), query: { share: token } }).catch(() => undefined);
   },
   { immediate: true }
 );

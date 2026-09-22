@@ -7,10 +7,11 @@
  */
 
 import type { ComponentSchema } from '../../types/schema';
-import type { EventTrigger, EventTransition, StudioEvent, VariableDef } from '../../types/event';
+import type { EventTransition, EventTrigger, StudioEvent, VariableDef } from '../../types/event';
 import type { BuiltinSnapshot } from './builtin';
 import { emptyBuiltinSnapshot } from './builtin';
-import { runActions, type ActionHooks, type NodeRuntimeOverride } from './actions';
+import type { EventBus } from './bus';
+import { type ActionHooks, type NodeRuntimeOverride, runActions } from './actions';
 
 const HISTORY_CAP = 50;
 const OVERLAY_CAP = 5;
@@ -47,10 +48,7 @@ export interface EventRuntimeState {
 /** @deprecated 用 EventRuntimeState；保留字段子集兼容 usePrototypeRuntime */
 export type PrototypeRuntimeState = EventRuntimeState;
 
-export function createEventRuntime(
-  initialPageId: string,
-  variableDefs?: readonly VariableDef[]
-): EventRuntimeState {
+export function createEventRuntime(initialPageId: string, variableDefs?: readonly VariableDef[]): EventRuntimeState {
   const variables = new Map<string, string | number | boolean>();
   if (variableDefs) {
     for (const v of variableDefs) {
@@ -76,11 +74,7 @@ export function createPrototypeRuntime(initialPageId: string): EventRuntimeState
   return createEventRuntime(initialPageId);
 }
 
-export function runtimeNavigate(
-  state: EventRuntimeState,
-  pageId: string,
-  scroll?: number
-): void {
+export function runtimeNavigate(state: EventRuntimeState, pageId: string, scroll?: number): void {
   if (!pageId || pageId === state.currentPageId) return;
   state.history.push({ pageId: state.currentPageId, scroll });
   if (state.history.length > HISTORY_CAP) state.history.shift();
@@ -100,11 +94,7 @@ export function runtimeBack(state: EventRuntimeState): boolean {
 }
 
 /** 浮层入栈；超 5 层返回 false */
-export function runtimeOpenOverlay(
-  state: EventRuntimeState,
-  nodeId: string,
-  transition?: EventTransition
-): boolean {
+export function runtimeOpenOverlay(state: EventRuntimeState, nodeId: string, transition?: EventTransition): boolean {
   if (!nodeId || state.overlays.length >= OVERLAY_CAP) return false;
   state.overlays.push({ nodeId, transition });
   return true;
@@ -188,21 +178,27 @@ export async function dispatchNodeTrigger(
   trigger: EventTrigger,
   hooks: ActionHooks,
   state?: EventRuntimeState,
-  options?: { lowcode?: boolean; triggerParam?: number | string }
+  options?: { lowcode?: boolean; triggerParam?: number | string; bus?: EventBus }
 ): Promise<boolean> {
   const events = eventsForTrigger(node, trigger, options?.triggerParam);
   if (!events.length) return false;
   if (state) state.seq += 1;
   const actions = events.flatMap(e => e.actions);
-  await runActions(actions, hooks, state
-    ? {
-        runtime: state,
-        evalContext: { variables: state.variables, builtins: state.builtins },
-        lowcode: options?.lowcode === true
-      }
-    : options?.lowcode
-      ? { lowcode: true }
-      : undefined);
+  await runActions(
+    actions,
+    hooks,
+    state
+      ? {
+          runtime: state,
+          evalContext: { variables: state.variables, builtins: state.builtins },
+          bus: options?.bus,
+          lowcode: options?.lowcode === true
+        }
+      : {
+          bus: options?.bus,
+          ...(options?.lowcode ? { lowcode: true } : {})
+        }
+  );
   return true;
 }
 

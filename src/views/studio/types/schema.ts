@@ -276,12 +276,7 @@ export interface Guide {
 export type PreviewContentMode = 'page' | 'canvas';
 
 /** 预览布局：全屏 | 居中 | 指定高宽。fixedWidth/fixedHeight 仅兼容旧落库。20260923-chenweihua */
-export type PreviewLayoutMode =
-  | 'fullscreen'
-  | 'centered'
-  | 'fixedSize'
-  | 'fixedWidth'
-  | 'fixedHeight';
+export type PreviewLayoutMode = 'fullscreen' | 'centered' | 'fixedSize' | 'fixedWidth' | 'fixedHeight';
 
 export type PreviewLengthUnit = 'px' | '%';
 
@@ -318,6 +313,11 @@ export interface StudioCanvas {
   height: number;
   /** null = 继承项目背景 */
   background: CanvasBackground | null;
+  /**
+   * 非画布区域底色（本画布下各页兜底）。CSS 颜色；缺省继承项目。
+   * 落库进 libraryJson.canvasWorkspaceBackground。20260923-chenweihua
+   */
+  workspaceBackground?: string;
   /** 非 null = 已进回收站 */
   deletedAt: number | null;
   pages: StudioPage[];
@@ -363,6 +363,11 @@ export interface StudioPage {
    * 20260923-chenweihua
    */
   preview?: PagePreviewSettings;
+  /**
+   * 非画布区域底色（仅本页）。CSS 颜色；缺省继承画布再项目。
+   * 落库进 PageContent。20260923-chenweihua
+   */
+  workspaceBackground?: string;
 }
 
 /**
@@ -383,8 +388,8 @@ export interface StudioDocument {
   height: number;
   background: CanvasBackground;
   /**
-   * 非画布区域底色（编辑器视口 chrome / 预览舞台 letterbox）。
-   * CSS 颜色；缺省用主题。随 libraryJson 落库。20260923-chenweihua
+   * 非画布区域底色（项目级兜底：编辑器视口 chrome / 预览 letterbox）。
+   * CSS 颜色；缺省用主题。页 → 画布 → 本字段。随 libraryJson 落库。20260923-chenweihua
    */
   workspaceBackground?: string;
   /** 本项目下全部画布；页面挂在各画布下 */
@@ -452,7 +457,16 @@ export interface PageContent {
    * 页级预览排版。缺省按 resolve 默认，有才落库。20260923-chenweihua
    */
   preview?: PagePreviewSettings;
+  /**
+   * 非画布区域底色（仅本页）。有才落库。20260923-chenweihua
+   */
+  workspaceBackground?: string;
 }
+
+/**
+ * 非画布区域底色写入范围。默认 page（仅本页面）。20260923-chenweihua
+ */
+export type WorkspaceBackgroundScope = 'page' | 'canvas' | 'project';
 export interface NodeBox extends Rect {
   id: string;
   /** 编组 id。同组相邻缝不参与等间距。20260921-chenweihua */

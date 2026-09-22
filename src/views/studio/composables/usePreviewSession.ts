@@ -32,6 +32,8 @@ import {
   useViewportStore
 } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
+import { createEventPersistSession } from '../core/event/persistBridge';
+import { isLocalDraftMode } from '../core/localDraftMode';
 import { useContextMenu } from './useContextMenu';
 import { createHealStats, toDocument } from './documentMapper';
 
@@ -46,10 +48,7 @@ export interface UsePreviewSessionReturn {
   reload: () => void;
 }
 
-export function usePreviewSession(
-  projectId: Ref<string>,
-  pageId?: Ref<string>
-): UsePreviewSessionReturn {
+export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>): UsePreviewSessionReturn {
   const documentStore = useDocumentStore();
   const viewport = useViewportStore();
   const loading = ref(false);
@@ -80,6 +79,21 @@ export function usePreviewSession(
       if (doc.currentPageId !== target) documentStore.setCurrentPage(target);
     }
     viewport.hydrateFromDocument();
+  }
+
+  /**
+   * 预览也必须拉独立表：编辑器 omit 后 content 无 events，不 hydrate 则交互空跑。
+   * 失败降级 content 内嵌；本地草稿跳过。20260923-chenweihua
+   */
+  async function hydrateRuntimeEvents(): Promise<void> {
+    if (isLocalDraftMode() || !documentStore.doc) return;
+    try {
+      const eventPersist = createEventPersistSession();
+      const migrated = await eventPersist.hydrateDocument(documentStore.doc);
+      if (migrated) documentStore.markStruct();
+    } catch (hydrateError) {
+      console.warn('[studio-preview] 事件/变量独立表hydrate失败', hydrateError);
+    }
   }
 
   async function load(): Promise<void> {
@@ -115,6 +129,17 @@ export function usePreviewSession(
           projectRevision: cached.projectRevision
         });
         fromCache.value = true;
+        // 缓存可能是 omit 后的壳：仍 hydrate，再写回缓存供同机多标签。20260923-chenweihua
+        await hydrateRuntimeEvents();
+        if (seq !== loadSeq) return;
+        if (documentStore.doc) {
+          putPreviewSnapshot(id, {
+            document: documentStore.doc,
+            pageRevisions: cached.pageRevisions,
+            canvasRevisions: cached.canvasRevisions,
+            projectRevision: cached.projectRevision
+          });
+        }
         applyTargetPage();
         return;
       }
@@ -164,8 +189,11 @@ export function usePreviewSession(
         projectRevision: project.revision
       });
 
+      await hydrateRuntimeEvents();
+      if (seq !== loadSeq) return;
+
       putPreviewSnapshot(id, {
-        document,
+        document: documentStore.doc ?? document,
         pageRevisions,
         canvasRevisions,
         projectRevision: project.revision

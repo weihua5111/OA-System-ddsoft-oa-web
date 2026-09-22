@@ -60,7 +60,7 @@ import {
   clearExpandCache,
   materializeDetach
 } from '../core/component/expand';
-import { serializeLibrary } from '../core/component/library';
+import { normalizeWorkspaceColor, serializeLibrary } from '../core/component/library';
 import { collectSubtree, findDefByMain, pathFromRoot } from '../core/component/model';
 import {
   buildInstanceShell,
@@ -90,12 +90,32 @@ import type {
   StudioPage,
   SubPath,
   VariableDef,
-  VectorNode
+  VectorNode,
+  WorkspaceBackgroundScope
 } from '../types';
 import { normalizePagePreview } from '../core/previewSettings';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
 import type { TokenBinding, TokenCollection } from '../types/token';
 import { useHistoryStore } from './history';
+
+/** 从画布树收成 libraryJson 用的 canvasId→色 map；空则 undefined。20260923-chenweihua */
+function collectCanvasWorkspaceBackground(canvases: StudioCanvas[] | undefined): Record<string, string> | undefined {
+  if (!canvases?.length) return undefined;
+  const map: Record<string, string> = {};
+  for (const canvas of canvases) {
+    if (canvas.workspaceBackground) map[canvas.id] = canvas.workspaceBackground;
+  }
+  return Object.keys(map).length ? map : undefined;
+}
+
+/** 把 library 快照里的画布底色写回各 canvas（undo / 协作还原）。20260923-chenweihua */
+function applyCanvasWorkspaceBackgroundMap(canvases: StudioCanvas[], map: Record<string, string> | undefined) {
+  for (const canvas of canvases) {
+    const next = map?.[canvas.id];
+    if (next) canvas.workspaceBackground = next;
+    else delete canvas.workspaceBackground;
+  }
+}
 
 /** 编辑器当前变量模式（不落文档；文档 07 §4.3） */
 const TOKEN_MODE_KEY = 'studio.variableMode';
@@ -237,6 +257,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return value.background ?? { type: 'none' };
   });
 
+  /**
+   * 非画布区域底色：页 → 画布 → 项目；皆无则 undefined（主题默认）。
+   * 直接读 doc + version，避免 shallowRef 下芯片不刷新。20260923-chenweihua
+   */
+  const effectiveWorkspaceBackground = computed<string | undefined>(() => {
+    void version.value;
+    const value = doc.value;
+    if (!value) return undefined;
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    if (page?.workspaceBackground) return page.workspaceBackground;
+    const canvas = findCanvas(value, value.currentCanvasId);
+    if (canvas?.workspaceBackground) return canvas.workspaceBackground;
+    return value.workspaceBackground;
+  });
+
   /** 活跃画布列表（结构导航器用） */
   const canvasList = computed(() => {
     const value = doc.value;
@@ -306,24 +341,28 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   function librarySnapshot(value: StudioDocument): ComponentLibrary {
+    const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
     return {
       defs: cloneValue(value.componentDefs ?? []),
       sets: cloneValue(value.componentSets ?? []),
       tokens: cloneValue(value.tokenCollections ?? []),
       ...(value.variables?.length ? { variables: cloneValue(value.variables) } : {}),
-      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {})
+      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
+      ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {})
     };
   }
 
   function exportLibraryJson(): string {
     const value = doc.value;
     if (!value) return serializeLibrary({ defs: [], sets: [], tokens: [] });
+    const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
     return serializeLibrary({
       defs: value.componentDefs ?? [],
       sets: value.componentSets ?? [],
       tokens: value.tokenCollections ?? [],
       ...(value.variables?.length ? { variables: value.variables } : {}),
-      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {})
+      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
+      ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {})
     });
   }
 
@@ -494,6 +533,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       else delete value.variables;
       if (library.workspaceBackground) value.workspaceBackground = library.workspaceBackground;
       else delete value.workspaceBackground;
+      applyCanvasWorkspaceBackgroundMap(value.canvases ?? [], library.canvasWorkspaceBackground);
       markLibraryDirty();
       clearExpandCache();
     }
@@ -3085,27 +3125,91 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   /**
    * 非画布区域底色（编辑器工作区 / 预览 letterbox）。
-   * 空串 / null 删字段，回落主题色。随 libraryJson 落库。20260923-chenweihua
+   * scope：page 仅本页 / canvas 同画布 / project 同项目；默认 page。
+   * 写画布/项目时清掉更下层覆盖，否则切页仍被页级色挡住。20260923-chenweihua
    */
-  function setWorkspaceBackground(color: string | null, label = '非画布区域背景') {
+  function setWorkspaceBackground(
+    color: string | null,
+    scope: WorkspaceBackgroundScope = 'page',
+    label = '非画布区域背景'
+  ) {
     const value = doc.value;
     if (!value) return;
-    const libraryBefore = librarySnapshot(value);
+    const next = normalizeWorkspaceColor(color) ?? undefined;
+    const needsLibrary = scope === 'canvas' || scope === 'project';
+    const libraryBefore = needsLibrary ? librarySnapshot(value) : undefined;
     runUndoable(
       label,
       () => {
         const current = doc.value;
         if (!current) return false;
-        const next = typeof color === 'string' && color.trim() ? color.trim() : undefined;
-        const prev = current.workspaceBackground;
-        if (prev === next) return false;
-        if (!next) delete current.workspaceBackground;
-        else current.workspaceBackground = next;
-        markLibraryDirty();
+        let changed = false;
+
+        if (scope === 'project') {
+          if (current.workspaceBackground !== next) {
+            if (!next) delete current.workspaceBackground;
+            else current.workspaceBackground = next;
+            changed = true;
+          }
+          // 写入实色时清掉下层，切页才能统一；清除项目色不碰下层。20260923-chenweihua
+          if (next) {
+            for (const canvas of current.canvases ?? []) {
+              if (canvas.workspaceBackground) {
+                delete canvas.workspaceBackground;
+                changed = true;
+              }
+              for (const page of canvas.pages) {
+                if (page.workspaceBackground) {
+                  delete page.workspaceBackground;
+                  changed = true;
+                }
+              }
+            }
+            for (const page of current.pages) {
+              if (page.workspaceBackground) {
+                delete page.workspaceBackground;
+                changed = true;
+              }
+            }
+          }
+          if (!changed) return false;
+          markLibraryDirty();
+          markStruct();
+          return true;
+        }
+
+        if (scope === 'canvas') {
+          const canvas = findCanvas(current, current.currentCanvasId);
+          if (!canvas) return false;
+          if (canvas.workspaceBackground !== next) {
+            if (!next) delete canvas.workspaceBackground;
+            else canvas.workspaceBackground = next;
+            changed = true;
+          }
+          if (next) {
+            for (const page of canvas.pages) {
+              if (page.workspaceBackground) {
+                delete page.workspaceBackground;
+                changed = true;
+              }
+            }
+          }
+          if (!changed) return false;
+          markLibraryDirty();
+          markStruct();
+          return true;
+        }
+
+        const page = current.pages.find(item => item.id === current.currentPageId);
+        if (!page) return false;
+        if (page.workspaceBackground === next) return false;
+        if (!next) delete page.workspaceBackground;
+        else page.workspaceBackground = next;
         markStruct();
+        emitCollab('page.patch', page.id, { fields: { workspaceBackground: page.workspaceBackground } });
         return true;
       },
-      { libraryBefore, merge: false }
+      needsLibrary ? { libraryBefore, merge: false } : { merge: false }
     );
   }
 
@@ -3180,6 +3284,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     displayComponents,
     componentById,
     effectiveBackground,
+    effectiveWorkspaceBackground,
     load,
     reset,
     markStruct,

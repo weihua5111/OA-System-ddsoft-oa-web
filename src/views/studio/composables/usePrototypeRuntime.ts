@@ -7,19 +7,19 @@
 
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
-import { runActions, type ActionHooks } from '../core/event/actions';
+import { type ActionHooks, runActions } from '../core/event/actions';
 import { createEventBus } from '../core/event/bus';
 import { actionTypeList, pushEventLog, snapshotVariables } from '../core/event/debugLog';
-import { buildEventIndex, type EventIndex } from '../core/event/eventIndex';
+import { type EventIndex, buildEventIndex } from '../core/event/eventIndex';
 import type { PrototypeOverrideBridge } from '../core/event/prototypeContext';
 import {
+  type EventRuntimeState,
   createEventRuntime,
   dispatchNodeTrigger,
   eventsForTrigger,
   pageEventsForTrigger,
   runtimeBack,
-  runtimeNavigate,
-  type EventRuntimeState
+  runtimeNavigate
 } from '../core/event/runtime';
 import type { EventAction, EventTrigger, VariableDef } from '../types/event';
 import { useDocumentStore } from '../stores/document';
@@ -66,6 +66,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     return {
       runtime: state.value,
       evalContext: { variables: state.value.variables, builtins: state.value.builtins },
+      bus,
       lowcode: ui.lowcodeEnabled
     };
   }
@@ -95,12 +96,46 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
+  /**
+   * 把各节点 custom 触发器挂到总线：raiseEvent(name) → 同步跑监听方动作。
+   * triggerParam 即事件名。20260923-chenweihua（审计 P0-3 / F11）
+   */
+  function registerCustomListeners(): void {
+    for (const node of document.orderedComponents) {
+      const customs = (node.events ?? []).filter(
+        e => e.trigger === 'custom' && e.enabled !== false && e.triggerParam != null && String(e.triggerParam).trim()
+      );
+      if (!customs.length) continue;
+      const byName = new Map<string, typeof customs>();
+      for (const ev of customs) {
+        const name = String(ev.triggerParam).trim();
+        const list = byName.get(name) ?? [];
+        list.push(ev);
+        byName.set(name, list);
+      }
+      for (const [name, evs] of byName) {
+        const nodeId = node.id;
+        bus.on(name, () => {
+          void (async () => {
+            const live = document.getComponentsByIds([nodeId])[0];
+            if (!live) return;
+            state.value.seq += 1;
+            const actions = evs.flatMap(e => e.actions);
+            await runActions(actions, hooks, runOpts());
+            logDispatch('node', 'custom', actions, nodeId);
+          })();
+        });
+      }
+    }
+  }
+
   async function bootPage(pageId: string): Promise<void> {
     bus.clear();
     clearHoverTimer();
     hoverNodeId = null;
     state.value = createEventRuntime(pageId, collectVariableDefs());
     eventIndex.value = buildEventIndex(document.orderedComponents);
+    registerCustomListeners();
     const page = document.currentPage;
     const phases: EventTrigger[] = ['pageLoad', 'pageReady', 'pageShow'];
     for (const phase of phases) {
@@ -128,20 +163,23 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     { immediate: true }
   );
 
-  async function fireTrigger(
-    nodeId: string,
-    trigger: EventTrigger,
-    triggerParam?: number | string
-  ): Promise<boolean> {
+  async function fireTrigger(nodeId: string, trigger: EventTrigger, triggerParam?: number | string): Promise<boolean> {
     const node = document.getComponentsByIds([nodeId])[0];
     if (!node) return false;
     const evs = eventsForTrigger(node, trigger, triggerParam);
     if (!evs.length) return false;
     const ok = await dispatchNodeTrigger(node, trigger, hooks, state.value, {
       lowcode: ui.lowcodeEnabled,
-      triggerParam
+      triggerParam,
+      bus
     });
-    if (ok) logDispatch('node', trigger, evs.flatMap(e => e.actions), node.id);
+    if (ok)
+      logDispatch(
+        'node',
+        trigger,
+        evs.flatMap(e => e.actions),
+        node.id
+      );
     return ok;
   }
 
@@ -185,10 +223,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     const hoverEvs = eventsForTrigger(node, 'hover');
     if (!hoverEvs.length) return;
     const delayRaw = hoverEvs[0]?.triggerParam;
-    const delay =
-      typeof delayRaw === 'number' && Number.isFinite(delayRaw)
-        ? Math.max(0, delayRaw)
-        : HOVER_DEFAULT_MS;
+    const delay = typeof delayRaw === 'number' && Number.isFinite(delayRaw) ? Math.max(0, delayRaw) : HOVER_DEFAULT_MS;
     const scheduledId = nodeId;
     hoverTimer = window.setTimeout(() => {
       hoverTimer = null;
@@ -222,9 +257,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       for (const [nodeId, events] of eventIndex.value) {
         const matched = events.filter(
           e =>
-            e.trigger === trigger &&
-            e.enabled !== false &&
-            (e.triggerParam === code || String(e.triggerParam) === code)
+            e.trigger === trigger && e.enabled !== false && (e.triggerParam === code || String(e.triggerParam) === code)
         );
         if (!matched.length) continue;
         await fireTrigger(nodeId, trigger, code);

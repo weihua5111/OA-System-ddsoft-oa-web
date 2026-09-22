@@ -76,7 +76,7 @@ function isUsableNode(value: unknown): boolean {
 /**
  * 页面内容反序列化（带自愈统计）。
  * content 是我们自己生成的 JSON，但落库后可能被截断或手工改过。
- * events/variables/preview：有则保留，无则不写字段（旧文档读默认、不回写）。20260923-chenweihua
+ * events/variables/preview/workspaceBackground：有则保留，无则不写字段（旧文档读默认、不回写）。20260923-chenweihua
  */
 export function parsePageContent(raw: string | null | undefined): PageContentParseResult {
   if (!raw) {
@@ -102,6 +102,9 @@ export function parsePageContent(raw: string | null | undefined): PageContentPar
     if (Array.isArray(parsed.variables)) content.variables = parsed.variables;
     const preview = normalizePagePreview(parsed.preview);
     if (preview) content.preview = preview;
+    if (typeof parsed.workspaceBackground === 'string' && parsed.workspaceBackground.trim()) {
+      content.workspaceBackground = parsed.workspaceBackground.trim();
+    }
     return {
       content,
       corrupt: false,
@@ -250,6 +253,7 @@ export function toDocument(
     if (content.events) page.events = content.events;
     if (content.variables) page.variables = content.variables;
     if (content.preview) page.preview = content.preview;
+    if (content.workspaceBackground) page.workspaceBackground = content.workspaceBackground;
     return page;
   });
 
@@ -266,6 +270,14 @@ export function toDocument(
     }));
 
   const library = parseLibrary(project.libraryJson);
+  // 画布级非画布底色：从 libraryJson map 灌回各 canvas。20260923-chenweihua
+  const canvasBgMap = library.canvasWorkspaceBackground;
+  if (canvasBgMap) {
+    for (const canvas of canvases) {
+      const color = canvasBgMap[canvas.id];
+      if (color) canvas.workspaceBackground = color;
+    }
+  }
 
   const doc: StudioDocument = {
     id: project.id,
@@ -306,10 +318,7 @@ export function toDocument(
  * 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读。
  * @param options.omitRuntimeEvents 独立表已接管时省略 events/variables，避免双写。20260923-chenweihua
  */
-export function serializePage(
-  page: StudioPage,
-  options?: { omitRuntimeEvents?: boolean }
-): string {
+export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): string {
   const content: PageContent = {
     nodes: page.components,
     comments: page.comments,
@@ -326,6 +335,7 @@ export function serializePage(
     content.nodes = stripNodeEvents(page.components);
   }
   if (page.preview) content.preview = page.preview;
+  if (page.workspaceBackground) content.workspaceBackground = page.workspaceBackground;
   const json = JSON.stringify(content);
   if (json.length > MAX_CONTENT_CHARS) {
     // 后端 StudioPageApplicationService 是同一上限；长度口径一致（都按 UTF-16 码元计）
@@ -336,7 +346,7 @@ export function serializePage(
 
 function hasNodeEvents(node: ComponentSchema): boolean {
   if (node.events?.length) return true;
-  return !!node.children?.some(hasNodeEvents);
+  return Boolean(node.children?.some(hasNodeEvents));
 }
 
 /** 深拷贝节点树并去掉 events，不改内存里的活对象 */

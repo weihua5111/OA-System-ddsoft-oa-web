@@ -17,8 +17,9 @@
  *      每次切换都重置成默认值会让用户反复重配。
  */
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { CanvasBackground, GradientStop } from '../../types/paint';
+import type { WorkspaceBackgroundScope } from '../../types/schema';
 import { useDocumentStore, usePrefsStore } from '../../stores';
 import GradientEditor from '../commons/GradientEditor.vue';
 import ColorPicker from '../commons/ColorPicker.vue';
@@ -27,6 +28,15 @@ defineOptions({ name: 'StudioBackgroundPanel' });
 
 const document = useDocumentStore();
 const prefs = usePrefsStore();
+
+/** 非画布底色写入范围；默认仅本页面。20260923-chenweihua */
+const workspaceScope = ref<WorkspaceBackgroundScope>('page');
+
+const WORKSPACE_SCOPE_OPTIONS: { value: WorkspaceBackgroundScope; label: string }[] = [
+  { value: 'page', label: '仅本页面' },
+  { value: 'canvas', label: '同画布' },
+  { value: 'project', label: '同项目' }
+];
 
 type BackgroundType = CanvasBackground['type'];
 type GridBackground = Extract<CanvasBackground, { type: 'grid' }>;
@@ -54,18 +64,40 @@ const pageOverride = computed(() => document.currentPage?.background ?? null);
 const current = computed<CanvasBackground>(() => document.effectiveBackground);
 const currentType = computed<BackgroundType>(() => current.value.type);
 
-/** 非画布区域底色；读 version 保证 shallowRef 下芯片/取色器刷新。20260923-chenweihua */
+/** 当前生效色（页→画布→项目）；取色器展示用。20260923-chenweihua */
 const workspaceBg = computed(() => {
   void document.version;
-  return document.doc?.workspaceBackground ?? '#e8e8e8';
+  return document.effectiveWorkspaceBackground ?? '#e8e8e8';
 });
-const hasWorkspaceBg = computed(() => {
+
+/** 当前写入范围内是否已有自定义色（「恢复默认」可点）。20260923-chenweihua */
+const hasWorkspaceBgAtScope = computed(() => {
   void document.version;
-  return Boolean(document.doc?.workspaceBackground);
+  const value = document.doc;
+  if (!value) return false;
+  if (workspaceScope.value === 'project') return Boolean(value.workspaceBackground);
+  if (workspaceScope.value === 'canvas') {
+    return Boolean(document.currentCanvas?.workspaceBackground);
+  }
+  return Boolean(document.currentPage?.workspaceBackground);
 });
 
 function onWorkspaceBg(color: string) {
-  document.setWorkspaceBackground(color);
+  document.setWorkspaceBackground(color, workspaceScope.value);
+}
+
+function clearWorkspaceBg() {
+  document.setWorkspaceBackground(null, workspaceScope.value);
+}
+
+/**
+ * 切换生效范围：立即把当前生效色提升到该层（与「画板背景作用域」点击即写入一致）。
+ * 否则只改写入目标时，取色器同色会被短路，同画布/同项目永远写不进去。20260923-chenweihua
+ */
+function setWorkspaceScope(scope: WorkspaceBackgroundScope) {
+  workspaceScope.value = scope;
+  const color = document.effectiveWorkspaceBackground;
+  if (color) document.setWorkspaceBackground(color, scope);
 }
 
 /** 新建渐变时的默认色标。用画布底衬到强调色的过渡，比纯黑白更容易看出方向 */
@@ -236,7 +268,9 @@ function toggleSnapToGrid() {
         恢复继承
       </button>
     </div>
-    <p class="studio-panel__hint">「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。</p>
+    <p class="studio-panel__hint">
+      「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。
+    </p>
 
     <h4 class="studio-group__title">画板背景类型</h4>
     <div class="studio-bg-types">
@@ -368,19 +402,29 @@ function toggleSnapToGrid() {
     <h4 class="studio-group__title">非画布区域</h4>
     <p class="studio-panel__hint">
       编辑器画板外的工作区底色，以及预览时画板外的 letterbox 区域（与上方「画板背景」无关）。
+      点选生效范围会把当前底色提升到该层；同画布/同项目会清掉更下层的覆盖，切页才能一致。
     </p>
-    <ColorPicker
-      label="底色"
-      :model-value="workspaceBg"
-      @update:model-value="onWorkspaceBg"
-    />
+    <div class="studio-btn-row studio-chip-row--wrap">
+      <button
+        v-for="item in WORKSPACE_SCOPE_OPTIONS"
+        :key="item.value"
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': workspaceScope === item.value }]"
+        :title="`生效范围：${item.label}（点击即把当前底色提升到该范围）`"
+        @click="setWorkspaceScope(item.value)"
+      >
+        {{ item.label }}
+      </button>
+    </div>
+    <ColorPicker label="底色" :model-value="workspaceBg" @update:model-value="onWorkspaceBg" />
     <div class="studio-btn-row">
       <button
         type="button"
         class="studio-chip"
-        title="清除自定义色，回落主题默认"
-        :disabled="!hasWorkspaceBg"
-        @click="document.setWorkspaceBackground(null)"
+        title="清除当前生效范围内的自定义色，回落上层或主题默认"
+        :disabled="!hasWorkspaceBgAtScope"
+        @click="clearWorkspaceBg"
       >
         恢复默认
       </button>

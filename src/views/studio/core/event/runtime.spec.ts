@@ -118,9 +118,7 @@ describe('event/runtime', () => {
   });
 
   it('setVariable + conditional + showHide', async () => {
-    const rt = createEventRuntime('p1', [
-      { id: 'v1', name: 'score', type: 'number', scope: 'page', defaultValue: 80 }
-    ]);
+    const rt = createEventRuntime('p1', [{ id: 'v1', name: 'score', type: 'number', scope: 'page', defaultValue: 80 }]);
     await runActions(
       [
         {
@@ -187,6 +185,35 @@ describe('event/runtime', () => {
       { runtime: rt, bus }
     );
     expect(seen).toEqual([{ n: 1 }]);
+  });
+
+  it('dispatchNodeTrigger 透传 bus 使 raiseEvent 生效', async () => {
+    const bus = createEventBus();
+    const seen: unknown[] = [];
+    bus.on('cart-add', p => seen.push(p));
+    const rt = createEventRuntime('p1');
+    const btn = node({
+      id: 'raiser',
+      events: [
+        {
+          id: 'e-raise',
+          trigger: 'click',
+          actions: [{ type: 'raiseEvent', eventName: 'cart-add', eventParams: { sku: 1 } }]
+        }
+      ]
+    });
+    await dispatchNodeTrigger(
+      btn,
+      'click',
+      {
+        navigate: () => undefined,
+        back: () => undefined,
+        openUrl: () => undefined
+      },
+      rt,
+      { bus }
+    );
+    expect(seen).toEqual([{ sku: 1 }]);
   });
 
   it('dispatchNodeTrigger hoverEnter', async () => {

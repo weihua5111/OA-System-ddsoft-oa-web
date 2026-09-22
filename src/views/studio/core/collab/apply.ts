@@ -125,6 +125,12 @@ export function applyCollabOp(pages: StudioPage[], op: CollabOp): ApplyOutcome {
       sealComponentCells(page.components);
     }
     if (Array.isArray(fields.comments)) page.comments = fields.comments as CommentPin[];
+    // 非画布底色：有键则写入/清除（与 setWorkspaceBackground page 对齐）。20260923-chenweihua
+    if ('workspaceBackground' in fields) {
+      const color = fields.workspaceBackground;
+      if (typeof color === 'string' && color.trim()) page.workspaceBackground = color.trim();
+      else delete page.workspaceBackground;
+    }
     return { type: 'mutated' };
   }
   if (op.kind === 'node.delete') {

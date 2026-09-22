@@ -70,10 +70,14 @@ export interface ComponentLibrary {
    */
   variables?: VariableDef[];
   /**
-   * 非画布区域（编辑器工作区 / 预览 letterbox）底色，CSS 颜色字符串。
+   * 非画布区域（编辑器工作区 / 预览 letterbox）项目级底色，CSS 颜色字符串。
    * 缺省不写字段，前端用主题 --st-bg-canvas。20260923-chenweihua
    */
   workspaceBackground?: string;
+  /**
+   * 画布级非画布区域底色：canvasId → CSS 颜色。有才写。20260923-chenweihua
+   */
+  canvasWorkspaceBackground?: Record<string, string>;
 }
 
 export function emptyComponentLibrary(): ComponentLibrary {

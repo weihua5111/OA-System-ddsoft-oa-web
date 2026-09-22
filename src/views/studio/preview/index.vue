@@ -47,8 +47,7 @@ const { presenting } = usePresentMode();
 
 /** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键） */
 const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
-const { onNodeClick, onNodeHover, onNodeLongPress, overrideBridge } =
-  usePrototypeRuntime(prototypeOn);
+const { onNodeClick, onNodeHover, onNodeLongPress, overrideBridge } = usePrototypeRuntime(prototypeOn);
 
 provide(PROTOTYPE_OVERRIDE_KEY, overrideBridge);
 
@@ -85,10 +84,10 @@ const canvasAspect = computed(() => {
 
 const frameStyle = computed(() => previewFrameStyle(previewSettings.value, canvasAspect.value));
 
-/** 非画布区域（letterbox）底色。20260923-chenweihua */
+/** 非画布区域（letterbox）底色：页→画布→项目。20260923-chenweihua */
 const workspaceStyle = computed(() => {
   void docStore.version;
-  const color = docStore.doc?.workspaceBackground;
+  const color = docStore.effectiveWorkspaceBackground;
   return color ? ({ '--studio-workspace-bg': color } as Record<string, string>) : {};
 });
 
@@ -170,12 +169,7 @@ onBeforeUnmount(() => {
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
-      <div
-        v-else
-        ref="frameEl"
-        class="studio-preview-app__frame"
-        :style="frameStyle"
-      >
+      <div v-else ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
         <StudioCanvasDom
           readonly
           @prototype-click="onPrototypeClick"

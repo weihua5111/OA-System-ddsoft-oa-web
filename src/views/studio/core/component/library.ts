@@ -25,6 +25,26 @@ function isVariable(value: unknown): value is VariableDef {
   );
 }
 
+/** 非空 CSS 色串；空 / 非串 → undefined。20260923-chenweihua */
+export function normalizeWorkspaceColor(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const next = raw.trim();
+  return next || undefined;
+}
+
+/**
+ * canvasId → 颜色；脏键跳过。空表 → undefined。20260923-chenweihua
+ */
+export function parseCanvasWorkspaceBackground(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [id, color] of Object.entries(raw as Record<string, unknown>)) {
+    const next = normalizeWorkspaceColor(color);
+    if (id && next) out[id] = next;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** 坏 JSON / 缺字段回空库，不让整项目白屏 */
 export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
   if (!raw) return emptyComponentLibrary();
@@ -35,21 +55,21 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
       tokens?: unknown;
       variables?: unknown;
       workspaceBackground?: unknown;
+      canvasWorkspaceBackground?: unknown;
     };
     const defs = Array.isArray(parsed.defs) ? parsed.defs.filter(isDef) : [];
     const sets = Array.isArray(parsed.sets) ? (parsed.sets as ComponentSetDef[]) : [];
     const tokens = Array.isArray(parsed.tokens) ? (parsed.tokens as TokenCollection[]) : [];
     const variables = Array.isArray(parsed.variables) ? parsed.variables.filter(isVariable) : [];
-    const workspaceBackground =
-      typeof parsed.workspaceBackground === 'string' && parsed.workspaceBackground.trim()
-        ? parsed.workspaceBackground.trim()
-        : undefined;
+    const workspaceBackground = normalizeWorkspaceColor(parsed.workspaceBackground);
+    const canvasWorkspaceBackground = parseCanvasWorkspaceBackground(parsed.canvasWorkspaceBackground);
     return {
       defs,
       sets,
       tokens,
       variables,
-      ...(workspaceBackground ? { workspaceBackground } : {})
+      ...(workspaceBackground ? { workspaceBackground } : {}),
+      ...(canvasWorkspaceBackground ? { canvasWorkspaceBackground } : {})
     };
   } catch {
     return emptyComponentLibrary();
@@ -62,8 +82,11 @@ export function serializeLibrary(library: ComponentLibrary): string {
     sets: library.sets,
     tokens: library.tokens ?? []
   };
-  // 有才写：旧项目首次保存不补空 variables / workspaceBackground
+  // 有才写：旧项目首次保存不补空 variables / workspaceBackground / canvas map
   if (library.variables?.length) payload.variables = library.variables;
   if (library.workspaceBackground) payload.workspaceBackground = library.workspaceBackground;
+  if (library.canvasWorkspaceBackground && Object.keys(library.canvasWorkspaceBackground).length) {
+    payload.canvasWorkspaceBackground = library.canvasWorkspaceBackground;
+  }
   return JSON.stringify(payload);
 }

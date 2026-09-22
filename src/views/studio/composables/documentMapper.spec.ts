@@ -137,6 +137,13 @@ describe('toPageContent', () => {
     expect(content.nodes).toEqual([]);
     expect(content.view).toEqual({ x: 0, y: 0, zoom: 1 });
   });
+
+  it('workspaceBackground 有则保留，空串不挂字段', () => {
+    const withColor = toPageContent(JSON.stringify({ nodes: [], workspaceBackground: ' #abcabc ' }));
+    expect(withColor.workspaceBackground).toBe('#abcabc');
+    const empty = toPageContent(JSON.stringify({ nodes: [], workspaceBackground: '  ' }));
+    expect(empty.workspaceBackground).toBeUndefined();
+  });
 });
 
 describe('toDocument', () => {
@@ -158,6 +165,48 @@ describe('toDocument', () => {
     expect(doc.canvases).toHaveLength(1);
     expect(doc.currentCanvasId).toBe(doc.canvases[0].id);
     expect(doc.pages[0].canvasId).toBe(doc.canvases[0].id);
+  });
+
+  it('libraryJson 灌回项目级与画布级非画布底色', () => {
+    const page = makePageRecord({
+      id: 'pg1',
+      canvasId: 'cv1',
+      content: JSON.stringify({ nodes: [], workspaceBackground: '#page' })
+    });
+    const canvases = [
+      {
+        id: 'cv1',
+        projectId: 'p1',
+        canvasName: '画布',
+        sortOrder: 0,
+        folderId: null,
+        width: 1280,
+        height: 720,
+        background: null,
+        deletedAt: null,
+        revision: 1,
+        createBy: '1',
+        createTime: '2026-09-18T10:00:00Z',
+        updateBy: '1',
+        updateTime: '2026-09-18T10:00:00Z'
+      }
+    ];
+    const doc = toDocument(
+      makeProject({
+        libraryJson: JSON.stringify({
+          defs: [],
+          sets: [],
+          tokens: [],
+          workspaceBackground: '#project',
+          canvasWorkspaceBackground: { cv1: '#canvas' }
+        })
+      }),
+      [page],
+      canvases
+    );
+    expect(doc.workspaceBackground).toBe('#project');
+    expect(doc.canvases[0].workspaceBackground).toBe('#canvas');
+    expect(doc.pages[0].workspaceBackground).toBe('#page');
   });
 
   it('传入画布记录时按 canvasId 挂页，不另造本地 id', () => {
@@ -311,6 +360,22 @@ describe('serializePage', () => {
     expect(parsed).not.toHaveProperty('variables');
   });
 
+  it('workspaceBackground 有才落库', () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      canvasId: 'cv1',
+      name: '页面 1',
+      components: [],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      background: null,
+      workspaceBackground: '#112233'
+    };
+    expect(JSON.parse(serializePage(page)).workspaceBackground).toBe('#112233');
+    delete page.workspaceBackground;
+    expect(JSON.parse(serializePage(page))).not.toHaveProperty('workspaceBackground');
+  });
+
   it('omitRuntimeEvents 时去掉页级与节点 events/variables（E10 独立表）', () => {
     const page: StudioPage = {
       id: 'pg1',
@@ -372,10 +437,7 @@ describe('serializePage', () => {
     expect(content.events).toEqual(events);
     expect(content.variables).toEqual(variables);
 
-    const doc = toDocument(
-      makeProject(),
-      [makePageRecord({ content: json, canvasId: 'cv1' })]
-    );
+    const doc = toDocument(makeProject(), [makePageRecord({ content: json, canvasId: 'cv1' })]);
     expect(doc.pages[0].events).toEqual(events);
     expect(doc.pages[0].variables).toEqual(variables);
   });

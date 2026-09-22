@@ -477,6 +477,64 @@ describe('stores/document', () => {
     });
   });
 
+  describe('非画布区域底色（三级生效）', () => {
+    it('默认仅本页；同画布/同项目另页可继承，页覆盖优先', () => {
+      const store = useDocumentStore();
+      const first = createPage('页面 1');
+      const second = createPage('页面 2');
+      store.load({ document: makeDocument([first, second], first.id) });
+      const canvasId = store.doc!.currentCanvasId;
+
+      store.setWorkspaceBackground('#111111', 'page');
+      expect(store.effectiveWorkspaceBackground).toBe('#111111');
+      expect(store.doc?.pages.find(p => p.id === first.id)?.workspaceBackground).toBe('#111111');
+      expect(store.doc?.workspaceBackground).toBeUndefined();
+
+      store.setCurrentPage(second.id);
+      expect(store.effectiveWorkspaceBackground).toBeUndefined();
+
+      store.setWorkspaceBackground('#222222', 'canvas');
+      expect(store.effectiveWorkspaceBackground).toBe('#222222');
+      expect(store.doc?.canvases.find(c => c.id === canvasId)?.workspaceBackground).toBe('#222222');
+
+      store.setCurrentPage(first.id);
+      // 写同画布会清掉页级覆盖，本页也走画布色
+      expect(store.effectiveWorkspaceBackground).toBe('#222222');
+      expect(store.doc?.pages.find(p => p.id === first.id)?.workspaceBackground).toBeUndefined();
+
+      store.setWorkspaceBackground('#333333', 'project');
+      expect(store.doc?.canvases.find(c => c.id === canvasId)?.workspaceBackground).toBeUndefined();
+      store.setCurrentPage(second.id);
+      expect(store.effectiveWorkspaceBackground).toBe('#333333');
+      expect(JSON.parse(store.exportLibraryJson()).workspaceBackground).toBe('#333333');
+    });
+
+    it('页级色提升到同画布后，同画布其他页立刻生效', () => {
+      const store = useDocumentStore();
+      const first = createPage('页面 1');
+      const second = createPage('页面 2');
+      store.load({ document: makeDocument([first, second], first.id) });
+
+      store.setWorkspaceBackground('#aa0000', 'page');
+      store.setWorkspaceBackground('#aa0000', 'canvas');
+      expect(store.doc?.pages.find(p => p.id === first.id)?.workspaceBackground).toBeUndefined();
+
+      store.setCurrentPage(second.id);
+      expect(store.effectiveWorkspaceBackground).toBe('#aa0000');
+    });
+
+    it('canvas 级写入进 libraryJson map', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      const canvasId = store.doc!.currentCanvasId;
+      store.setWorkspaceBackground('#abcdef', 'canvas');
+      const lib = JSON.parse(store.exportLibraryJson());
+      expect(lib.canvasWorkspaceBackground[canvasId]).toBe('#abcdef');
+      expect(lib.workspaceBackground).toBeUndefined();
+    });
+  });
+
   describe('外观写入（M6）', () => {
     /** 装配一个含单节点的文档，返回该节点便于断言 */
     function withNode(store: ReturnType<typeof useDocumentStore>, node: ComponentSchema) {
