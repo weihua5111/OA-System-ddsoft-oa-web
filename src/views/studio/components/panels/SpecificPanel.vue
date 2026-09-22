@@ -189,8 +189,10 @@ import type {
   TagMode,
   TagSize
 } from '../../core/specific/read';
-import { ICON_CATALOG, findIcon } from '../../core/specific/icons';
+import { findIcon } from '../../core/specific/icons';
+import type { IconItem } from '../../core/specific/icons';
 import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
+import IconPicker from './IconPicker.vue';
 
 defineOptions({ name: 'StudioSpecificPanel' });
 
@@ -1583,6 +1585,11 @@ function setIconId(value: string) {
   write({ icon: value, label: item?.label ?? readIconLabel(propOf(first.value, 'label'), value) });
 }
 
+function onIconPick(item: IconItem | null) {
+  if (!item) return;
+  setIconId(item.id);
+}
+
 function onIconLabel(event: Event) {
   write({ label: readIconLabel((event.target as HTMLInputElement).value, iconId.value) });
 }
@@ -1642,6 +1649,10 @@ function setButtonIconPlacement(value: ButtonIconPlacement) {
 
 function setButtonIcon(value: string) {
   write({ icon: value === 'none' || !value ? '' : value });
+}
+
+function onButtonIconPick(item: IconItem | null) {
+  setButtonIcon(item ? item.id : 'none');
 }
 
 function setButtonDisabled(value: boolean) {
@@ -4010,14 +4021,11 @@ function onCardActionText(index: number, event: Event) {
       <div class="studio-prop">
         <span class="studio-prop__label">图标</span>
         <div class="studio-prop__body">
-          <select
-            class="studio-input"
-            :value="iconIdMixed ? '' : iconId"
-            @change="setIconId(($event.target as HTMLSelectElement).value)"
-          >
-            <option v-if="iconIdMixed" value="" disabled>混合</option>
-            <option v-for="item in ICON_CATALOG" :key="item.id" :value="item.id">{{ item.label }}</option>
-          </select>
+          <IconPicker
+            :model-value="iconIdMixed ? '' : iconId"
+            :mixed="iconIdMixed"
+            @pick="onIconPick"
+          />
         </div>
       </div>
       <div class="studio-prop">
@@ -4219,15 +4227,12 @@ function onCardActionText(index: number, event: Event) {
       <div class="studio-prop">
         <span class="studio-prop__label">图标</span>
         <div class="studio-prop__body">
-          <select
-            class="studio-input"
-            :value="buttonIconMixed ? '' : buttonIcon || 'none'"
-            @change="setButtonIcon(($event.target as HTMLSelectElement).value)"
-          >
-            <option v-if="buttonIconMixed" value="" disabled>混合</option>
-            <option value="none">无</option>
-            <option v-for="item in ICON_CATALOG" :key="item.id" :value="item.id">{{ item.label }}</option>
-          </select>
+          <IconPicker
+            :model-value="buttonIconMixed ? '' : buttonIcon || 'none'"
+            :mixed="buttonIconMixed"
+            allow-none
+            @pick="onButtonIconPick"
+          />
         </div>
       </div>
       <div v-if="buttonIcon" class="studio-prop">

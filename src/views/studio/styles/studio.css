@@ -3942,6 +3942,137 @@ textarea.studio-input,
   width: 100%;
 }
 
+/* P1-T26-14：图标库选择器（搜索 + 分类 + 网格） */
+.studio-icon-picker {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.studio-icon-picker__trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--studio-radius-md);
+  background: var(--st-bg);
+  color: var(--st-text);
+  font: inherit;
+  font-size: var(--st-font-size-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.studio-icon-picker__trigger:hover {
+  border-color: var(--st-border-strong);
+}
+
+.studio-icon-picker__preview {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.studio-icon-picker__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-icon-picker__caret {
+  flex: 0 0 auto;
+  font-size: 12px;
+  opacity: 0.55;
+  transition: transform 0.12s ease;
+}
+
+.studio-icon-picker__caret.is-open {
+  transform: rotate(180deg);
+}
+
+.studio-icon-picker__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  padding: 8px;
+  border: 1px solid var(--st-border);
+  border-radius: 8px;
+  background: var(--st-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.studio-icon-picker__search {
+  flex: 0 0 auto;
+}
+
+.studio-icon-picker__cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 64px;
+  overflow: auto;
+}
+
+.studio-icon-picker__none-row,
+.studio-icon-picker__count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+}
+
+.studio-icon-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  content-visibility: auto;
+  contain-intrinsic-size: 200px;
+}
+
+.studio-icon-picker__cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--st-text);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 36px;
+}
+
+.studio-icon-picker__cell:hover {
+  background: var(--st-fill-2, rgb(0 0 0 / 4%));
+}
+
+.studio-icon-picker__cell.is-active {
+  border-color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
+.studio-icon-picker__glyph {
+  font-size: 16px;
+}
+
 .studio-input::placeholder,
 .studio-text-content::placeholder {
   color: var(--st-text-3);

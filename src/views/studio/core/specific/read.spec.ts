@@ -493,7 +493,7 @@ describe('geom', () => {
   });
 
   it('§10 B4：徽章色档偏移/标签尺寸描边/图标清单/连线标签', () => {
-    expect(ICON_CATALOG.length).toBeGreaterThanOrEqual(48);
+    expect(ICON_CATALOG.length).toBeGreaterThanOrEqual(500);
     expect(findIcon('bell')?.className).toBe('i-lucide-bell');
     expect(findIcon('briefcase')?.label).toBe('公文包');
     expect(readIconStrokeWidth(1)).toBe(1);
