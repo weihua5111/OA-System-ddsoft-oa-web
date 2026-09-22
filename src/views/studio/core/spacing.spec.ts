@@ -233,7 +233,7 @@ describe('core/spacing detectSpacing', () => {
     ]);
     const idle = resolveMoveSpacing({ index, box: rect([320, 0, 100, 40]), threshold: 6 });
     expect(idle.dx).toBe(0);
-    // 同行到 b 的缝是 20；对角到 c/d 也会出线，不能用 find 第一条
+    // 同行到 b 的缝是 20（对角邻居不再出活动缝）
     expect(idle.gaps.some(mark => mark.related && mark.axis === 'x' && mark.gap === 20)).toBe(true);
 
     const pulled = resolveMoveSpacing({ index, box: rect([398, 0, 100, 40]), threshold: 6 });
@@ -462,22 +462,43 @@ describe('core/spacing detectSpacing', () => {
     expect(marks.find(mark => mark.gap === 40)?.equal).toBeUndefined();
   });
 
-  it('右侧上下叠两个都标到各自的水平缝', () => {
-    const index = buildSpacingIndex([box('up', [300, 0, 100, 80]), box('down', [300, 120, 100, 80])]);
-    // 活动对象高度盖住上下两个，右缝都通畅，必须各出一条
+  it('右侧两层重叠邻居只标更近的一条', () => {
+    const index = buildSpacingIndex([
+      box('near', [200, 40, 100, 80]),
+      box('far', [400, 40, 100, 80]),
+      box('alsoNear', [200, 100, 100, 40])
+    ]);
+    // near 与 alsoNear 缝宽同为 100；只出一条（同距侧只取最近，同宽任取其一）
     const marks = detectSpacing({ index, box: rect([0, 40, 100, 120]) });
     const right = marks.filter(mark => mark.related && mark.axis === 'x' && mark.from === 100);
-    expect(right).toHaveLength(2);
-    expect(right.every(mark => mark.gap === 200)).toBe(true);
+    expect(right).toHaveLength(1);
+    expect(right[0].gap).toBe(100);
+    expect(right[0].to).toBe(200);
   });
 
-  it('右侧错开的对角邻居也各标一条水平缝', () => {
+  it('上下左右各最近且必须轴重叠', () => {
+    const index = buildSpacingIndex([
+      box('L', [0, 100, 40, 40]),
+      box('R', [200, 100, 40, 40]),
+      box('T', [100, 0, 40, 40]),
+      box('B', [100, 200, 40, 40]),
+      box('diag', [200, 0, 40, 40])
+    ]);
+    const marks = detectSpacing({ index, box: rect([100, 100, 40, 40]) });
+    const related = marks.filter(mark => mark.related);
+    expect(related).toHaveLength(4);
+    expect(related.some(mark => mark.axis === 'x' && mark.gap === 60 && mark.to === 100)).toBe(true);
+    expect(related.some(mark => mark.axis === 'x' && mark.gap === 60 && mark.from === 140)).toBe(true);
+    expect(related.some(mark => mark.axis === 'y' && mark.gap === 60 && mark.to === 100)).toBe(true);
+    expect(related.some(mark => mark.axis === 'y' && mark.gap === 60 && mark.from === 140)).toBe(true);
+  });
+
+  it('右侧错开无垂直重叠的对角邻居不标水平缝', () => {
     const index = buildSpacingIndex([box('up', [300, 0, 100, 60]), box('down', [300, 200, 100, 60])]);
-    // 活动对象与两者都不重叠，但对角夹缝空，1 对 2、1 对 3 都要有线
+    // 活动对象与两者都不重叠 → 不出线
     const marks = detectSpacing({ index, box: rect([0, 80, 100, 60]) });
     const right = marks.filter(mark => mark.related && mark.axis === 'x' && mark.from === 100);
-    expect(right).toHaveLength(2);
-    expect(right.every(mark => mark.gap === 200)).toBe(true);
+    expect(right).toHaveLength(0);
   });
 });
 

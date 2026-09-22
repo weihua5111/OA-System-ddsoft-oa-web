@@ -73,6 +73,7 @@ import { instanceIdFromVirtual, isVirtualInstanceChildId } from '../../core/comp
 import { isAutoLayoutActive } from '../../types/layout';
 import type { AutoLayout } from '../../types/layout';
 import type { DragMember } from '../../stores/transient';
+import { planAltDragDuplicates } from '../../core/altDragDuplicate';
 import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
 import { collabPeers, publishCursor } from '../../composables/useCollabSync';
@@ -261,7 +262,14 @@ const batchDrag = useBatchDrag({
     if (node && isFlowChildOfAutoLayout(node)) return;
     document.bringToFront(id);
   },
-  tryAlternateCommit: ({ node, members, payload }) => tryCommitLayoutGesture(node, members, payload)
+  tryAlternateCommit: ({ node, members, payload }) => {
+    // 自动布局流内 Alt = 拖出；自由节点 Alt = 拖动复制（P1-T26-01）。20260922-chenweihua
+    if (reorderSession && reorderSession.draggingIds.includes(node.id)) {
+      return tryCommitLayoutGesture(node, members, payload);
+    }
+    if (snapSuppress && tryCommitAltDuplicate(node, members, payload)) return true;
+    return tryCommitLayoutGesture(node, members, payload);
+  }
 });
 
 /** 换位会话缓存：起手建一次，拖帧只算插槽，禁止每帧全页扫描 */
@@ -434,6 +442,42 @@ function hitDropCandidate(pointer: { x: number; y: number }): string | null {
     }
   }
   return bestId;
+}
+
+/**
+ * 自由节点 Alt 松手：原位保留，终位落副本并选中副本（P1-T26-01）。
+ * 20260922-chenweihua
+ */
+function tryCommitAltDuplicate(node: ComponentSchema, members: DragMember[], payload: DragPayload): boolean {
+  const start = transient.primaryStart;
+  if (!start) return false;
+  const dx = payload.left - start.left;
+  const dy = payload.top - start.top;
+  const sources: ComponentSchema[] = [];
+  for (const member of members) {
+    const item = document.orderedComponents.find(n => n.id === member.id);
+    if (!item || item.locked) continue;
+    sources.push(item);
+  }
+  const clones = planAltDragDuplicates(
+    sources,
+    members,
+    node.id,
+    {
+      left: payload.left,
+      top: payload.top,
+      width: payload.width,
+      height: payload.height,
+      angle: payload.angle
+    },
+    dx,
+    dy
+  );
+  if (!clones || clones.length === 0) return false;
+  dropCandidates = null;
+  document.addComponents(clones, '拖动复制');
+  selection.set(clones.map(item => item.id));
+  return true;
 }
 
 /**
@@ -711,6 +755,12 @@ const measure = useMeasureHover({
     zOrder: hitZOrder
   }),
   getSelectedIds: () => [...selection.selectedIds],
+  getPageRect: () => ({
+    left: 0,
+    top: 0,
+    width: canvasSize.value.width,
+    height: canvasSize.value.height
+  }),
   isBusy: () => transient.isDragging || guidesStore.transient !== null || drawing !== null,
   onInvalidate: () => overlayRef.value?.requestDraw()
 });

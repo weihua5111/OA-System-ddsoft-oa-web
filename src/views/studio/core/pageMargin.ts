@@ -11,7 +11,7 @@ import type { GapMark, Rect } from '../types/geometry';
 
 /**
  * 选中/移动时是否计算并显示组件到画布四边距。
- * 总开关，默认关；以后要开改这里一处即可。20260922-chenweihua
+ * 总开关，默认关；Alt 悬停量测另走 measure。20260922-chenweihua
  */
 export const SHOW_PAGE_MARGINS = false;
 

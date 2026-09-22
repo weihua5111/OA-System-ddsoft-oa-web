@@ -5,7 +5,8 @@
  * 依赖：types/geometry.ts、types/schema.ts（NodeBox）、core/constants.ts
  * 被依赖：core/snap.ts、composables/useSnapEngine.ts
  * 约束：
- *   1. 每条缝量相邻：同一行/列（含边贴齐），或对角且夹缝里没有别的对象。隔着别人的不穿过去量。
+ *   1. 活动缝只量同行/同列（交叉方向有重叠，含边贴齐）且左右/上下各取最近一个。对角不画。
+ *      隔着别人的不穿过去量。索引建库仍可含对角，供同距配色参考。
  *   2. 同宽按取整后的缝宽计，横竖放在一起：出现至少两次就上同一个颜色，不限位置、不限方向。
  *      起手分桶，帧内不再两两扫描。隔着别人的缝仍然不穿过去量。
  *   3. 拖动时，活动缝靠近某个同宽（阈值内）就贴到那个整数缝宽。参考线已经吸住的轴不再改。
@@ -818,9 +819,8 @@ function blockersClear(blockers: LiveBlocker[], probe: LiveProbe): boolean {
 }
 
 /**
- * 活动对象这一轴上所有通畅邻缝：同行/同列可多个，对角夹缝空也算。
- * 不再只取最近一个——右边叠两个要对各自出线与数值。
- * 20260922-chenweihua
+ * 活动对象这一轴上的通畅邻缝：左右（或上下）各只取最近一个，且必须交叉方向有重叠。
+ * 对角、无交合的不画。20260922-chenweihua
  */
 /** 一次查询的输入：活动对象 + 要排除的 id。绑在一起传，省得函数参数超限 */
 interface LiveQuery {
@@ -835,35 +835,47 @@ function detectAxis(index: SpacingIndex, axis: Axis, query: LiveQuery): GapMark[
   const { moving } = query;
   const span = spanOf(moving, axis);
   const marks: GapMark[] = [];
-  // 挡在夹缝里的只可能是交叉方向与活动对象有重叠的盒子。每个候选都全表扫一遍是
-  // O(n²)：500 节点随机布局实测单帧 12.7ms，拖帧直接爆预算。先收一次候选挡路者，
-  // 同行/同列分支只在这份里查；对角分支的夹缝可能落在活动对象交叉范围之外，仍查全表。
-  // 20260922-chenweihua
-  const blockers = buildBlockers(sorted, axis, query);
-  const scan: LiveScan = { near: blockers.filter(blocker => blocker.overlaps), all: blockers };
+  // 只建交叉重叠挡路者：对角已不画，不必再扫全表。20260922-chenweihua
+  const blockers = buildNearBlockers(sorted, axis, query);
+  let nearBefore: { gap: number; box: NodeBox; from: number; to: number } | null = null;
+  let nearAfter: { gap: number; box: NodeBox; from: number; to: number } | null = null;
+
   for (const box of sorted) {
     // 索引是全量建的：选中/被拖的自己不能当邻居，也不能挡自己的缝
     if (sameGroup(moving, box) || (query.exclude !== null && query.exclude.has(box.id))) continue;
+    const overlap = overlapOf(moving, box, axis);
+    if (!overlap) continue;
     const other = spanOf(box, axis);
     if (other.end <= span.start) {
-      tryPushLiveNeighbor(marks, scan, moving, box, axis, other.end, span.start, true);
+      const from = other.end;
+      const to = span.start;
+      const gap = to - from;
+      // 已有更近通畅邻居则不必再查遮挡。20260922-chenweihua
+      if (gap < GAP_MIN_DISPLAY || (nearBefore !== null && gap >= nearBefore.gap)) continue;
+      if (!blockersClear(blockers, { neighborId: box.id, from, to, start: overlap.start, size: overlap.size })) {
+        continue;
+      }
+      nearBefore = { gap, box, from, to };
     } else if (other.start >= span.end) {
-      tryPushLiveNeighbor(marks, scan, moving, box, axis, span.end, other.start, false);
+      const from = span.end;
+      const to = other.start;
+      const gap = to - from;
+      if (gap < GAP_MIN_DISPLAY || (nearAfter !== null && gap >= nearAfter.gap)) continue;
+      if (!blockersClear(blockers, { neighborId: box.id, from, to, start: overlap.start, size: overlap.size })) {
+        continue;
+      }
+      nearAfter = { gap, box, from, to };
     }
   }
+
+  if (nearBefore) pushLive(marks, axis, nearBefore.from, nearBefore.to, nearBefore.box, moving);
+  if (nearAfter) pushLive(marks, axis, nearAfter.from, nearAfter.to, moving, nearAfter.box);
   return marks;
 }
 
-/** 本帧挡路者：`near` 是与活动对象交叉重叠的那批，`all` 是全表（对角夹缝要用） */
-interface LiveScan {
-  near: LiveBlocker[];
-  all: LiveBlocker[];
-}
-
 /**
- * 挡路者的预展开：轴向跨度与交叉方向两端只算一次，候选循环里不再重复解盒子。
- * `overlaps` 记它是否与活动对象在交叉方向有重叠——同行/同列的夹缝带落在活动对象身上，
- * 只有这类盒子挡得住；对角的夹缝可能落在活动对象之外，得查全表。
+ * 仅收集与活动对象交叉方向重叠的挡路者（活动缝只走同行/同列）。
+ * 20260922-chenweihua
  */
 interface LiveBlocker {
   id: string;
@@ -871,56 +883,23 @@ interface LiveBlocker {
   end: number;
   c0: number;
   c1: number;
-  overlaps: boolean;
 }
 
-function buildBlockers(sorted: NodeBox[], axis: Axis, query: LiveQuery): LiveBlocker[] {
+function buildNearBlockers(sorted: NodeBox[], axis: Axis, query: LiveQuery): LiveBlocker[] {
   const { moving, exclude } = query;
   // 外扩 1px：夹缝带宽度为 0（两端刚好贴齐）时会被撑成 ±0.5，挡路者可能只蹭到这条边
   const m0 = (axis === 'x' ? moving.top : moving.left) - 1;
   const m1 = (axis === 'x' ? moving.top + moving.height : moving.left + moving.width) + 1;
   const out: LiveBlocker[] = [];
   for (const box of sorted) {
+    if (exclude !== null && exclude.has(box.id)) continue;
     const c0 = axis === 'x' ? box.top : box.left;
     const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
+    if (!(c0 < m1 && c1 > m0)) continue;
     const span = spanOf(box, axis);
-    const drop = exclude !== null && exclude.has(box.id);
-    if (!drop) out.push({ id: box.id, start: span.start, end: span.end, c0, c1, overlaps: c0 < m1 && c1 > m0 });
+    out.push({ id: box.id, start: span.start, end: span.end, c0, c1 });
   }
   return out;
-}
-
-/**
- * 通畅则写入一条活动缝。neighborIsLeft：邻居在活动对象起点一侧。
- * 20260922-chenweihua
- */
-function tryPushLiveNeighbor(
-  out: GapMark[],
-  scan: LiveScan,
-  moving: NodeBox,
-  neighbor: NodeBox,
-  axis: Axis,
-  from: number,
-  to: number,
-  neighborIsLeft: boolean
-): void {
-  const gap = to - from;
-  if (gap < GAP_MIN_DISPLAY) return;
-  const overlap = overlapOf(moving, neighbor, axis);
-  if (overlap) {
-    const probe = { neighborId: neighbor.id, from, to, start: overlap.start, size: overlap.size };
-    if (!blockersClear(scan.near, probe)) return;
-    if (neighborIsLeft) pushLive(out, axis, from, to, neighbor, moving);
-    else pushLive(out, axis, from, to, moving, neighbor);
-    return;
-  }
-  const band = crossBand(moving, neighbor, axis);
-  if (!band || band.paint.size !== 0) return;
-  if (band.clear.size > gap) return;
-  // 对角的夹缝可能整段落在活动对象交叉范围之外，只能查全表（已预展开）
-  const probe = { neighborId: neighbor.id, from, to, start: band.clear.start, size: band.clear.size };
-  if (!blockersClear(scan.all, probe)) return;
-  pushLiveBand(out, axis, from, to, neighbor, band.paint);
 }
 
 function sameGroup(a: NodeBox, b: NodeBox): boolean {
@@ -930,10 +909,10 @@ function sameGroup(a: NodeBox, b: NodeBox): boolean {
 function pushLive(out: GapMark[], axis: Axis, from: number, to: number, a: NodeBox, b: NodeBox): void {
   const band = overlapOf(a, b, axis);
   if (!band) return;
-  pushLiveBand(out, axis, from, to, a.id ? a : b, band);
+  pushLiveBand(out, axis, from, to, a, band);
 }
 
-/** 用已算好的交叉带写活动缝（同行重叠或对角中线）。20260922-chenweihua */
+/** 用已算好的交叉带写活动缝（仅同行/同列重叠）。20260922-chenweihua */
 function pushLiveBand(
   out: GapMark[],
   axis: Axis,

@@ -1,6 +1,7 @@
 /**
- * computeMeasure 单测：尺寸、原点偏移、两框间距、同框不重复。
+ * computeMeasure 单测：尺寸、原点、两框间距、Alt 画布四边距。
  * 20260918-chenweihua
+ * 20260922-chenweihua Alt 四边距。
  */
 
 import { describe, expect, it } from 'vitest';
@@ -10,13 +11,14 @@ import { computeMeasure } from './measure';
 const A: Rect = { left: 0, top: 0, width: 100, height: 80 };
 const B: Rect = { left: 150, top: 0, width: 50, height: 80 };
 const C: Rect = { left: 0, top: 120, width: 100, height: 40 };
+const PAGE: Rect = { left: 0, top: 0, width: 1000, height: 800 };
 
 describe('core/measure', () => {
-  it('无 target 返回空', () => {
-    expect(computeMeasure({ reference: A, target: null })).toEqual([]);
+  it('无 target 且无选区返回空', () => {
+    expect(computeMeasure({ reference: null, target: null })).toEqual([]);
   });
 
-  it('无选区：尺寸 + 到原点', () => {
+  it('无选区：尺寸 + 到原点（无 page 兜底）', () => {
     const box: Rect = { left: 40, top: 30, width: 20, height: 10 };
     const marks = computeMeasure({ reference: null, target: box });
     expect(marks.every(m => m.dashed === true)).toBe(true);
@@ -25,6 +27,22 @@ describe('core/measure', () => {
     expect(gaps).toContainEqual({ axis: 'y', gap: 10 });
     expect(gaps).toContainEqual({ axis: 'x', gap: 40 });
     expect(gaps).toContainEqual({ axis: 'y', gap: 30 });
+  });
+
+  it('有选区空悬停 + page：只画选区到画布四边', () => {
+    const marks = computeMeasure({
+      reference: { left: 100, top: 50, width: 80, height: 60 },
+      target: null,
+      page: PAGE
+    });
+    expect(marks).toHaveLength(4);
+    expect(marks.every(m => m.kind === 'page' && m.dashed)).toBe(true);
+  });
+
+  it('无选区 + page：尺寸 + 画布四边距', () => {
+    const box: Rect = { left: 40, top: 30, width: 20, height: 10 };
+    const marks = computeMeasure({ reference: null, target: box, page: PAGE });
+    expect(marks.filter(m => m.kind === 'page')).toHaveLength(4);
   });
 
   it('水平间距：A 在 B 左侧', () => {
@@ -41,10 +59,10 @@ describe('core/measure', () => {
     expect(yGap!.gap).toBe(40);
   });
 
-  it('同框只出尺寸、不出间距', () => {
-    const marks = computeMeasure({ reference: A, target: { ...A } });
-    expect(marks).toHaveLength(2);
-    expect(marks.map(m => m.gap).sort((a, b) => a - b)).toEqual([80, 100]);
+  it('同框：尺寸 + 四边距', () => {
+    const marks = computeMeasure({ reference: A, target: { ...A }, page: PAGE });
+    expect(marks.filter(m => m.kind !== 'page')).toHaveLength(2);
+    expect(marks.filter(m => m.kind === 'page')).toHaveLength(4);
   });
 
   it('数值与世界坐标一致（缩放无关——内核只吃世界坐标）', () => {

@@ -5,8 +5,9 @@
  * 被依赖：engine/dom/CanvasDom.vue
  * 约束：
  *   1. 结果放普通对象，不进响应式 —— 与 useSnapEngine 同一条铁律（文档 09 §4-P1）。
- *   2. 拖拽 / 参考线拖动 / 输入态时不量测（文档 16 §3.2）。
+ *   2. 拖拽 / 参考线拖动 / 输入态时不量测（文档 16 §3.2）；Alt 拖动四边距改由 snap 帧画。
  *   3. 松 Alt 立即 clear，禁止残影。
+ *   4. 按住 Alt 时画选区/悬停对象到画布四边距。20260922-chenweihua
  *
  * 20260918-chenweihua
  */
@@ -40,6 +41,8 @@ export interface UseMeasureHoverOptions {
     zOrder: Map<string, number>;
   } | null;
   getSelectedIds: () => string[];
+  /** 画布世界矩形，供 Alt 四边距。20260922-chenweihua */
+  getPageRect: () => Rect;
   isBusy: () => boolean;
   onInvalidate: () => void;
 }
@@ -105,24 +108,44 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
   }
 
   function refresh() {
-    if (!altDown || !pointerWorld || options.isBusy() || isTypingTarget(document.activeElement)) {
+    if (!altDown || options.isBusy() || isTypingTarget(document.activeElement)) {
       clear();
       return;
     }
+    const page = options.getPageRect();
+    const reference = referenceRect();
+
+    // 刚按下 Alt、指针尚未移动：有选区就画四边距。20260922-chenweihua
+    if (!pointerWorld) {
+      const next = computeMeasure({ reference, target: null, page });
+      if (next.length === 0) {
+        clear();
+        return;
+      }
+      frame.gaps = next;
+      options.onInvalidate();
+      return;
+    }
+
     const hit = hitTopmost(pointerWorld);
     if (!hit) {
-      clear();
+      const next = computeMeasure({ reference, target: null, page });
+      if (next.length === 0) {
+        clear();
+        return;
+      }
+      frame.gaps = next;
+      options.onInvalidate();
       return;
     }
+
     const selected = new Set(options.getSelectedIds());
-    // 悬停在已选对象上且仅此一个选中：用尺寸即可；多选时仍量「选区并集→该对象」
     const target = boxRect(hit);
-    let reference = referenceRect();
-    if (reference && selected.has(hit.id) && selected.size === 1) {
-      reference = target;
+    let ref = reference;
+    if (ref && selected.has(hit.id) && selected.size === 1) {
+      ref = target;
     }
-    const next = computeMeasure({ reference, target });
-    frame.gaps = next;
+    frame.gaps = computeMeasure({ reference: ref, target, page });
     options.onInvalidate();
   }
 

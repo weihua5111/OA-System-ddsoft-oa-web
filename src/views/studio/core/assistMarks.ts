@@ -4,7 +4,7 @@
  *
  * 依赖：core/spacing.ts、core/pageMargin.ts、core/sizeMatch.ts
  * 被依赖：CanvasDom、useSnapEngine、editor nudge
- * 约束：纯函数；画布四边距只看 pageMargin.SHOW_PAGE_MARGINS 一处总开关。
+ * 约束：纯函数；画布四边距看 SHOW_PAGE_MARGINS（默认关）。
  */
 
 import type { GapMark, Rect } from '../types/geometry';
@@ -35,6 +35,8 @@ export function composeAssistMarks(options: {
   page: Rect;
   /** 世界单位：通常 SIZE_MATCH_THRESHOLD_SCREEN / zoom */
   sizeThreshold: number;
+  /** 覆盖总开关；缺省跟 SHOW_PAGE_MARGINS。20260922-chenweihua */
+  showPageMargins?: boolean;
 }): GapMark[] {
   const gaps = options.index
     ? detectSelectionSpacing({
@@ -44,7 +46,8 @@ export function composeAssistMarks(options: {
         excludeIds: options.excludeIds
       })
     : [];
-  const margins = SHOW_PAGE_MARGINS ? pageMarginMarks(options.box, options.page) : [];
+  const wantMargins = options.showPageMargins ?? SHOW_PAGE_MARGINS;
+  const margins = wantMargins ? pageMarginMarks(options.box, options.page) : [];
   const sizes = detectSizeMatch({
     box: options.box,
     pool: options.pool,
