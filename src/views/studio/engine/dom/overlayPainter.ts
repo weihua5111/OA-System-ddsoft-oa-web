@@ -67,6 +67,12 @@ const EQUAL_GAP_COLORS = [
  * 20260921-chenweihua
  */
 const ACTIVE_GAP_COLORS = ['#2196F3', '#4CAF50', '#FF9800', '#9C27B0', '#00BCD4', '#E91E63', '#795548', '#607D8B'];
+/** 画布四边距：粉红，与邻距主色区分。20260922-chenweihua */
+const PAGE_MARGIN_COLOR = '#E91E63';
+const PAGE_MARGIN_BG = 'rgba(233, 30, 99, 0.12)';
+/** 近乎等高/等宽：精确粉、近似橙。20260922-chenweihua */
+const SIZE_EXACT_COLOR = '#FF1493';
+const SIZE_NEAR_COLOR = '#FF9800';
 /** 数值标签的字号。量测虚线用这个；拖动间距用加粗 */
 const LABEL_FONT = 10;
 /** 网格线的屏幕间距下限。比这更密等于糊上一层灰，反而看不清内容 */
@@ -242,7 +248,8 @@ export function drawGaps(target: PaintTarget, gaps: GapMark[]): void {
   staticScratch.length = 0;
   liveScratch.length = 0;
   for (const mark of gaps) {
-    if (mark.related || mark.dashed) liveScratch.push(mark);
+    // size/page 都不走离屏静态层：前者是跟手的角标，后者随选区变
+    if (mark.kind === 'size' || mark.kind === 'page' || mark.related || mark.dashed) liveScratch.push(mark);
     else staticScratch.push(mark);
   }
 
@@ -264,9 +271,12 @@ function paintGapList(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const mark of marks) {
-    if (!gapInView(mark, visible)) continue;
-    if (mark.dashed) drawMeasureGap(target, mark, palette.pageGuide);
-    else drawMoveGap(target, mark);
+    // size 是贴着兄弟画的小角标，锚点不在缝上，不能按缝的可见性筛掉
+    if (gapInView(mark, visible) || mark.kind === 'size') {
+      if (mark.dashed) drawMeasureGap(target, mark, palette.pageGuide);
+      else if (mark.kind === 'size') drawSizeMark(target, mark);
+      else drawMoveGap(target, mark);
+    }
   }
 }
 
@@ -338,8 +348,9 @@ function moveLabelBox(ctx: CanvasRenderingContext2D, text: string): number {
   return width;
 }
 
-/** 拖动间距：同距走距离色，否则走对面组件的颜色 */
+/** 拖动间距：同距走距离色，否则走对面组件的颜色；四边距固定粉。20260922-chenweihua */
 function moveGapInk(mark: GapMark): { color: string; fill: string | null } {
+  if (mark.kind === 'page') return { color: PAGE_MARGIN_COLOR, fill: PAGE_MARGIN_BG };
   if (mark.equal != null) {
     const pair = EQUAL_GAP_COLORS[Math.abs(mark.equal) % EQUAL_GAP_COLORS.length];
     return { color: pair.color, fill: pair.bg };
@@ -390,7 +401,7 @@ function drawMoveGap(target: PaintTarget, mark: GapMark): void {
   const len = Math.hypot(dx, dy) || 1;
   const labelX = (head.x + tail.x) / 2 + (-dy / len) * 16;
   const labelY = (head.y + tail.y) / 2 + (dx / len) * 16;
-  const text = `${Math.round(mark.gap)}px`;
+  const text = mark.label ?? `${Math.round(mark.gap)}px`;
   ctx.font = 'bold 12px system-ui, sans-serif';
   const textWidth = moveLabelBox(ctx, text);
   const pad = 6;
@@ -399,11 +410,39 @@ function drawMoveGap(target: PaintTarget, mark: GapMark): void {
   const top = labelY - height / 2;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
   ctx.fillRect(left, top, textWidth + pad * 2, height);
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.strokeStyle = mark.kind === 'page' ? PAGE_MARGIN_COLOR : 'rgba(0, 0, 0, 0.18)';
   ctx.lineWidth = 1;
   ctx.strokeRect(left, top, textWidth + pad * 2, height);
   ctx.fillStyle = ink.color;
   ctx.fillText(text, labelX, labelY);
+}
+
+/** 近乎等高/等宽：只画文案角标，不画长缝。20260922-chenweihua */
+function drawSizeMark(target: PaintTarget, mark: GapMark): void {
+  const { ctx, view } = target;
+  const exact = (mark.tone ?? 0) === 0;
+  const color = exact ? SIZE_EXACT_COLOR : SIZE_NEAR_COLOR;
+  const at =
+    mark.axis === 'x'
+      ? worldToLocal({ x: mark.from - 8 / (view.zoom || 1), y: mark.cross }, view)
+      : worldToLocal({ x: mark.cross, y: mark.from - 12 / (view.zoom || 1) }, view);
+  const text = mark.label ?? `${Math.round(mark.gap)}px`;
+  ctx.font = exact ? 'bold 14px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const textWidth = ctx.measureText(text).width;
+  const pad = 5;
+  const height = 18;
+  const left = at.x - textWidth / 2 - pad;
+  const top = at.y - height / 2;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.fillRect(left, top, textWidth + pad * 2, height);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = exact ? 1.5 : 1;
+  ctx.setLineDash([]);
+  ctx.strokeRect(left, top, textWidth + pad * 2, height);
+  ctx.fillStyle = color;
+  ctx.fillText(text, at.x, at.y);
 }
 
 /** 悬停量测：虚线 + 两端短线，不参与拖动配色 */

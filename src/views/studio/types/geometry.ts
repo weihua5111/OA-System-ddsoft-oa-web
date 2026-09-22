@@ -107,4 +107,11 @@ export interface GapMark {
    * 20260918-chenweihua
    */
   dashed?: boolean;
+  /**
+   * 标记种类。缺省按邻距/同距画；page=画布四边距；size=近乎等高/等宽文案。
+   * 20260922-chenweihua
+   */
+  kind?: 'gap' | 'page' | 'size';
+  /** size 类专用文案；缺省仍用 `${gap}px` */
+  label?: string;
 }

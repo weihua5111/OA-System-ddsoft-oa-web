@@ -61,7 +61,8 @@ import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
-import { buildSpacingIndex, detectSpacing } from '../core/spacing';
+import { buildSpacingIndex } from '../core/spacing';
+import { composeAssistMarks } from '../core/assistMarks';
 import {
   PASTE_OFFSET,
   offsetNodes,
@@ -73,7 +74,7 @@ import {
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
-import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
+import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import type { Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
 import '../styles/studio.css';
@@ -441,12 +442,22 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
       height: entry.geometry.height
     }))
   );
+  // 与选中态同一套辅助显示：邻距+同距之外，还要落下画布四边距与近乎等高宽，
+  // 否则方向键移完比鼠标拖动少两块信息（design 对照的 P1/P2）。20260922-chenweihua
   const gaps =
     spacingIndex && committedBox
-      ? detectSpacing({
+      ? composeAssistMarks({
           index: spacingIndex,
           box: committedBox,
-          groupId: sharedNudgeGroup(nodes)
+          pool: spacingPool,
+          groupId: sharedNudgeGroup(nodes),
+          page: {
+            left: 0,
+            top: 0,
+            width: document.doc?.width ?? DEFAULT_CANVAS_WIDTH,
+            height: document.doc?.height ?? DEFAULT_CANVAS_HEIGHT
+          },
+          sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / (viewport.view.zoom || 1)
         })
       : [];
   canvasDomRef.value?.paintNudgeMarks(result.lines, gaps);

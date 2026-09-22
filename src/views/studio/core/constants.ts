@@ -41,6 +41,8 @@ export const ZOOM_PERCENT_WHEEL_STEP_FAST = 10;
  * 因此阈值必须随 zoom 换算，换算后统一为 6 / zoom（世界坐标）。
  */
 export const SNAP_THRESHOLD_SCREEN = 6;
+/** 近乎等高/等宽：屏幕像素阈值，再除以 zoom 换世界单位。20260922-chenweihua */
+export const SIZE_MATCH_THRESHOLD_SCREEN = 3;
 /** 网格吸附阈值（屏幕像素）。网格与参考线互斥，见 core/snap.ts */
 export const GRID_SNAP_THRESHOLD_SCREEN = 4;
 /** 网格默认间距（世界坐标），用户可在偏好中改 */

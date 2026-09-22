@@ -28,6 +28,9 @@ function rect(area: [number, number, number, number]): Rect {
 
 const VIEW: ViewState = { x: 0, y: 0, zoom: 1 };
 
+/** 四边距用：足够大，免得掺进 100px 量级的判定 */
+const PAGE: Rect = { left: 0, top: 0, width: 2000, height: 1600 };
+
 function makeOptions(overrides: Partial<Parameters<typeof resolveSnap>[0]> = {}) {
   const nodes = [box('a', [100, 100, 100, 100])];
   return {
@@ -312,6 +315,7 @@ describe('拖边与拖角的间距显示', () => {
     const engine = useSnapEngine({
       getView: () => VIEW,
       getPrefs: () => ({ guideEnabled: true, gridEnabled: false, gridSize: 8 }),
+      getPageRect: () => PAGE,
       onInvalidate: () => undefined
     });
     engine.begin({
@@ -338,5 +342,47 @@ describe('拖边与拖角的间距显示', () => {
     );
     engine.resize('top', { left: 0, top: 0, width: 100, height: 100 });
     expect(engine.frame.gaps.some(gap => gap.related)).toBe(true);
+  });
+
+  it('拖动帧同时给出画布四边距与近乎等高宽', () => {
+    const engine = useSnapEngine({
+      getView: () => VIEW,
+      getPrefs: () => ({ guideEnabled: true, gridEnabled: false, gridSize: 8 }),
+      getPageRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+      onInvalidate: () => undefined
+    });
+    engine.begin({
+      ids: ['self'],
+      boxes: [{ id: 'self', left: 100, top: 50, width: 100, height: 100 }],
+      pool: [],
+      spacingPool: [box('a', [300, 50, 100, 100])],
+      viewSize: { width: 800, height: 600 }
+    });
+    engine.resize('right', { left: 100, top: 50, width: 100, height: 100 });
+
+    const gaps = engine.frame.gaps;
+    expect(gaps.some(gap => gap.kind === 'page' && gap.axis === 'x' && gap.gap === 100)).toBe(true);
+    expect(gaps.some(gap => gap.kind === 'page' && gap.axis === 'y' && gap.gap === 50)).toBe(true);
+    expect(gaps.some(gap => gap.kind === 'size' && gap.label === '宽度: 100px')).toBe(true);
+    expect(gaps.some(gap => gap.kind === 'size' && gap.label === '高度: 100px')).toBe(true);
+  });
+
+  it('网格模式下不画四边距与等高宽', () => {
+    const engine = useSnapEngine({
+      getView: () => VIEW,
+      getPrefs: () => ({ guideEnabled: false, gridEnabled: true, gridSize: 8 }),
+      getPageRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+      onInvalidate: () => undefined
+    });
+    engine.begin({
+      ids: ['self'],
+      boxes: [{ id: 'self', left: 100, top: 50, width: 100, height: 100 }],
+      pool: [],
+      spacingPool: [box('a', [300, 50, 100, 100])],
+      viewSize: { width: 800, height: 600 }
+    });
+    engine.resize('right', { left: 100, top: 50, width: 100, height: 100 });
+
+    expect(engine.frame.gaps.some(gap => gap.kind === 'page' || gap.kind === 'size')).toBe(false);
   });
 });

@@ -11,6 +11,7 @@
  *   2. 索引在 `begin` 建一次，`end` 置空。拖拽期间对象集合不变，
  *      每帧重建索引等于把 O(n) 摊到每一帧（文档 09 §4-P3）。
  *   3. 本文件不知道 DOM 的存在：谁要重画由 `onInvalidate` 回调告诉。
+ *   4. 拖动帧在邻距结果上叠加画布四边距与近乎等高宽（只显示）。20260922-chenweihua
  */
 
 import { buildAlignIndex } from '../core/align';
@@ -18,6 +19,9 @@ import { buildSpacingIndex, detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import type { SpacingIndex } from '../core/spacing';
+import { pageMarginMarks } from '../core/pageMargin';
+import { detectSizeMatch } from '../core/sizeMatch';
+import { SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import { guidesToAlignCandidates } from '../core/guides';
 import { unionRects } from '../core/geometry';
 import type { GapMark, GuideLine, Rect, Size } from '../types/geometry';
@@ -58,6 +62,8 @@ export interface SnapFrame {
 export interface UseSnapEngineOptions {
   getView: () => ViewState;
   getPrefs: () => SnapPrefs;
+  /** 画布世界矩形（四边距用）。20260922-chenweihua */
+  getPageRect: () => Rect;
   /** 内容变化后请求覆盖层重绘 */
   onInvalidate: () => void;
 }
@@ -84,12 +90,15 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   let startBox: Rect | null = null;
   /** 本次拖动若同属一个编组，间距不标到组内兄弟 */
   let spacingGroupId: string | null = null;
+  /** 等高宽扫描池（起手冻结） */
+  let sizePool: NodeBox[] = [];
 
   function begin(next: SnapSession) {
     const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
     const bounds = unionRects(members);
     startBox = bounds;
     spacingGroupId = sharedGroup(next.boxes);
+    sizePool = next.spacingPool ?? next.pool;
     const elementIndex = buildAlignIndex({
       nodes: next.pool,
       draggingIds: next.ids,
@@ -100,12 +109,26 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
     alignIndex = [...guideIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
-    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(next.spacingPool ?? next.pool);
+    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(sizePool);
   }
 
   function clear() {
     frame.lines = [];
     frame.gaps = [];
+  }
+
+  /** 邻距结果上挂四边距与等高宽。20260922-chenweihua */
+  function withAssist(gaps: GapMark[], box: Rect, allow: boolean): GapMark[] {
+    if (!allow) return gaps;
+    const zoom = options.getView().zoom || 1;
+    const margins = pageMarginMarks(box, options.getPageRect());
+    const sizes = detectSizeMatch({
+      box,
+      pool: sizePool,
+      threshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
+    });
+    if (margins.length === 0 && sizes.length === 0) return gaps;
+    return gaps.concat(margins, sizes);
   }
 
   function move(delta: { dx: number; dy: number }) {
@@ -127,8 +150,14 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       gridEnabled: prefs.gridEnabled,
       gridSize: prefs.gridSize
     });
+    const finalBox: Rect = {
+      left: rawBox.left + decision.dx,
+      top: rawBox.top + decision.dy,
+      width: rawBox.width,
+      height: rawBox.height
+    };
     frame.lines = decision.lines;
-    frame.gaps = decision.gaps;
+    frame.gaps = withAssist(decision.gaps, finalBox, Boolean(spacingIndex) && prefs.guideEnabled && !prefs.gridEnabled);
     options.onInvalidate();
     return { dx: decision.dx, dy: decision.dy };
   }
@@ -152,10 +181,11 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       width: box.width + decision.dWidth,
       height: box.height + decision.dHeight
     };
-    frame.gaps =
+    const base =
       spacingIndex && prefs.guideEnabled && !prefs.gridEnabled
         ? detectSpacing({ index: spacingIndex, box: next, groupId: spacingGroupId })
         : [];
+    frame.gaps = withAssist(base, next, Boolean(spacingIndex) && prefs.guideEnabled && !prefs.gridEnabled);
     options.onInvalidate();
     return decision;
   }
@@ -165,6 +195,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     spacingIndex = null;
     spacingGroupId = null;
     startBox = null;
+    sizePool = [];
     clear();
     options.onInvalidate();
   }

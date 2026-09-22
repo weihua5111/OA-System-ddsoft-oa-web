@@ -42,7 +42,7 @@ import { useMarquee } from '../../composables/useMarquee';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import { quantizeBoxForDom, quantizeResizeForDom } from '../../core/geometry';
+import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
   GUIDE_HIT_SCREEN,
@@ -51,8 +51,9 @@ import {
   snapGuidePosition
 } from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
-import { buildSpacingIndex, listEqualGaps } from '../../core/spacing';
-import { SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
+import { buildSpacingIndex } from '../../core/spacing';
+import { composeAssistMarks } from '../../core/assistMarks';
+import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
 import type { HitNodeBox, SpatialIndex } from '../../core/spatial';
@@ -92,6 +93,9 @@ import {
 import type { OverlayPalette, PaintTarget } from './overlayPainter';
 import DomNode from './DomNode.vue';
 import CanvasBackground from './CanvasBackground.vue';
+// 模板里的组件由插件自动导入，但脚本里取组件类型必须显式 import，
+// 否则 `typeof OverlayCanvas` 在 vue-tsc 下是未定义符号
+import OverlayCanvas from './OverlayCanvas.vue';
 
 defineOptions({ name: 'StudioCanvasDom' });
 
@@ -558,6 +562,12 @@ const snap = useSnapEngine({
     gridEnabled: prefs.prefs.snapToGrid && !snapSuppress,
     gridSize: prefs.prefs.gridSize
   }),
+  getPageRect: () => ({
+    left: 0,
+    top: 0,
+    width: canvasSize.value.width,
+    height: canvasSize.value.height
+  }),
   // 标线和间距画在单独的一层，不重画网格。页面参考线高亮只在命中集合变化时重画。20260921-chenweihua
   onInvalidate: () => {
     requestSnapDraw();
@@ -725,9 +735,9 @@ function spacingPool(own: Set<string>): NodeBox[] {
 }
 
 /**
- * 选中且不在拖/缩时，画出画布上所有同宽相邻缝。
+ * 选中且不在拖/缩时：邻距 + 同距 + 画布四边距 + 近乎等高宽。
  * 网格吸附与参考线互斥，开网格时不画。改选区或文档结构时重算一次，不进拖动帧。
- * 20260921-chenweihua
+ * 20260922-chenweihua
  */
 function refreshSelectionGaps() {
   if (snapSession || prefs.prefs.snapToGrid || selection.selectedIds.length === 0) {
@@ -736,10 +746,55 @@ function refreshSelectionGaps() {
     clearStaticGapCache();
     return;
   }
-  // 微移会话中只更新选中同距缓存，不动对齐线；松开选区后再画这份。20260922-chenweihua
+  // 微移会话中只更新选中辅助缓存，不动对齐线；松开选区后再画这份。20260922-chenweihua
   if (!nudgeSession) snap.frame.lines = [];
-  selectionGaps = listEqualGaps(buildSpacingIndex(spacingPool(new Set())));
+  const own = new Set(selection.selectedIds);
+  const selected: { left: number; top: number; width: number; height: number; groupId?: string | null }[] = [];
+  for (const node of document.orderedComponents) {
+    if (own.has(node.id) && !node.hidden) {
+      selected.push({
+        left: node.left,
+        top: node.top,
+        width: node.width,
+        height: node.height,
+        groupId: node.groupId
+      });
+    }
+  }
+  const box = unionRects(selected);
+  if (!box) {
+    selectionGaps = [];
+    if (!nudgeSession) clearStaticGapCache();
+    return;
+  }
+  const pool = spacingPool(own);
+  const page = {
+    left: 0,
+    top: 0,
+    width: canvasSize.value.width,
+    height: canvasSize.value.height
+  };
+  const zoom = viewport.peek().zoom || 1;
+  selectionGaps = composeAssistMarks({
+    index: buildSpacingIndex(pool),
+    box,
+    pool,
+    groupId: sharedSelectionGroup(selected),
+    page,
+    sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
+  });
   if (!nudgeSession) clearStaticGapCache();
+}
+
+/** 选区成员同属一个编组才记下，与拖动间距一致。20260922-chenweihua */
+function sharedSelectionGroup(nodes: { groupId?: string | null }[]): string | null {
+  let found: string | null | undefined;
+  for (const node of nodes) {
+    const next = node.groupId || null;
+    if (found === undefined) found = next;
+    else if (found !== next) return null;
+  }
+  return found ?? null;
 }
 
 /** 结束键盘微移标记会话，回到选中同距。20260922-chenweihua */
