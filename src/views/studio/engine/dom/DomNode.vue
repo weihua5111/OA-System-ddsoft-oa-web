@@ -159,7 +159,7 @@ import {
   imeRequestCommit,
   imeReset
 } from '../../core/text/imeEdit';
-import { resolveTextOverflow } from '../../core/text/overflow';
+import { resolveTextOverflow, splitMiddleEllipsis } from '../../core/text/overflow';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
@@ -820,9 +820,7 @@ function paraBlocks(): string[] {
 }
 
 function textHalves(): { start: string; end: string } {
-  const text = textContent();
-  const mid = Math.ceil(text.length / 2);
-  return { start: text.slice(0, mid), end: text.slice(mid) };
+  return splitMiddleEllipsis(textContent());
 }
 
 function paraStyle(index: number): Record<string, string> | undefined {

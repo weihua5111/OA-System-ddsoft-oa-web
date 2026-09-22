@@ -11,6 +11,12 @@
 import { computed, ref } from 'vue';
 import ColorPicker from '../commons/ColorPicker.vue';
 import { isShapePathType } from '../../core/shapePath';
+import {
+  TEXT_OVERFLOW_OPTIONS,
+  resolveTextOverflow,
+  textOverflowForStore,
+  type TextOverflowMode
+} from '../../core/text/overflow';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { ComponentStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
@@ -74,6 +80,14 @@ const lineShown = computed(() => {
   const size = style.value.fontSize ?? 14;
   return Math.round(ratio * size * 10) / 10;
 });
+
+/** 回显归一后的溢出模式（旧 clip → wrap） */
+const overflowMode = computed(() => resolveTextOverflow(style.value.textOverflow));
+
+function onOverflow(event: Event) {
+  const raw = (event.target as HTMLSelectElement).value as TextOverflowMode;
+  patchStyle({ textOverflow: textOverflowForStore(raw) });
+}
 
 const weightHint = computed(() => {
   const family = style.value.fontFamily ?? 'PingFang SC';
@@ -312,18 +326,10 @@ const showContent = computed(() => {
       </div>
     </div>
     <div class="studio-prop">
-      <span class="studio-prop__label">省略</span>
+      <span class="studio-prop__label">溢出</span>
       <div class="studio-prop__body">
-        <select
-          class="studio-select"
-          :value="style.textOverflow ?? 'ellipsis'"
-          @change="
-            patchStyle({ textOverflow: ($event.target as HTMLSelectElement).value as ComponentStyle['textOverflow'] })
-          "
-        >
-          <option value="clip">不省略</option>
-          <option value="ellipsis">结尾省略</option>
-          <option value="middle">中间省略</option>
+        <select class="studio-select" :value="overflowMode" @change="onOverflow">
+          <option v-for="opt in TEXT_OVERFLOW_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
       </div>
     </div>

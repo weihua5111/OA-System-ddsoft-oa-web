@@ -3191,12 +3191,41 @@ textarea.studio-input,
   white-space: nowrap;
 }
 
+/*
+ * P1-T26-07 五态（文档 11 §7.3 4.23）：
+ * wrap=盒内换行裁底；cut=单行硬裁无省略号；visible=画出节点盒；
+ * ellipsis=默认结尾省略；middle=双 span。旧 is-clip 与 wrap 同效。
+ * visible 须关掉节点 paint containment，否则合成层仍裁切。20260922-chenweihua
+ */
+.studio-node.is-text-overflow-visible {
+  contain: layout style;
+  overflow: visible;
+}
+
+.studio-node.is-text-overflow-visible .studio-node__body {
+  overflow: visible;
+}
+
+.studio-node__text.is-wrap,
 .studio-node__text.is-clip,
 .studio-node__text.is-justify {
   width: 100%;
+  overflow: hidden;
   white-space: pre-wrap;
   text-overflow: clip;
   word-break: break-word;
+}
+
+.studio-node__text.is-cut {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.studio-node__text.is-visible {
+  overflow: visible;
+  white-space: nowrap;
+  text-overflow: clip;
 }
 
 .studio-node__text.is-ellipsis-middle {
