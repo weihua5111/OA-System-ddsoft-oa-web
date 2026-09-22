@@ -4529,6 +4529,30 @@ textarea.studio-input,
   min-width: 120px;
 }
 
+/* Teleport 浮层：fixed + 右对齐触发按钮，不被面板 overflow 裁切。20260922-chenweihua */
+.studio-nav__menu--portal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 13000;
+  min-width: 140px;
+  max-height: min(280px, calc(100vh - 16px));
+  overflow: auto;
+  transform: translateX(-100%);
+}
+
+.studio-nav__menu--portal.is-up {
+  transform: translate(-100%, -100%);
+}
+
+.studio-nav__menu-empty {
+  margin: 0;
+  padding: 8px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+  text-align: center;
+}
+
 .studio-nav__row {
   display: flex;
   align-items: center;
@@ -4536,6 +4560,15 @@ textarea.studio-input,
   height: 28px;
   padding: 0 8px 0 10px;
   cursor: pointer;
+}
+
+/* L6 图层大列表：浏览器级渲染跳过（文档 09 §5.5，>300 行启用，LayerTree.vue 加 class）。
+   行高固定 28px，contain-intrinsic-size 与之对齐——跳过渲染的行高度不塌陷。
+   content-visibility 只跳过 layout/paint，DOM 与几何包围盒完整，Sortable
+   拖拽的 ghost 插入判定不受影响。20260922-chenweihua */
+.studio-layer-tree__list.is-virtualized .studio-nav__row {
+  content-visibility: auto;
+  contain-intrinsic-size: 28px;
 }
 
 .studio-nav__row:hover {
@@ -4561,11 +4594,9 @@ textarea.studio-input,
   white-space: nowrap;
 }
 
-/* 画布页数：name(n)，不参与省略。20260922-chenweihua */
+/* 名称旁计数：跟文字一起，不顶到行尾；0 不渲染。20260922-chenweihua */
 .studio-nav__row-count {
-  flex: none;
-  margin-right: 2px;
-  font-size: var(--st-font-size-xs);
+  font-size: inherit;
   color: var(--st-text-3);
 }
 

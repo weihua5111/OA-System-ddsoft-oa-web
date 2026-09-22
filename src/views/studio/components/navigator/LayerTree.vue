@@ -8,7 +8,7 @@
  * 约束：三拖拽引擎 DOM 隔离——本树只用 vuedraggable，不碰 es-drager / pragmatic。
  */
 
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useLayerActions } from '../../composables/useLayerActions';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
@@ -16,6 +16,17 @@ import { useDocumentStore } from '../../stores';
 import type { ComponentType } from '../../types';
 
 defineOptions({ name: 'StudioLayerTree' });
+
+/**
+ * L6 虚拟化阈值（文档 09 §5.5：图层树 300 节点以上启用虚拟滚动）。
+ * 实现为浏览器级渲染跳过（content-visibility），而非窗口切片：
+ * 本树使用 vuedraggable(4.x/SortableJS) 承担排序/嵌套拖拽（文档 17 三拖拽引擎
+ * 隔离红线），拖拽过程中 Sortable 依赖整表 DOM 与行几何做 ghost 插入判定，
+ * 窗口切片会在拖起时增删 DOM，使 oldIndex/newIndex 与落点判定失效。因此保持
+ * DOM 完整，改用 content-visibility 让浏览器只对可视行做 layout/paint ——
+ * 滚动帧率与拖拽语义两者兼得。20260922-chenweihua
+ */
+const VIRTUALIZE_THRESHOLD = 300;
 
 const {
   filteredRows,
@@ -49,6 +60,9 @@ const dragList = ref<
     inheritLocked: boolean;
   }[]
 >([]);
+
+/** 超过阈值启用浏览器级渲染跳过（content-visibility），见文件头 L6 说明。 */
+const listVirtualized = computed(() => dragList.value.length > VIRTUALIZE_THRESHOLD);
 
 const TYPE_ICON: Partial<Record<ComponentType, string>> = {
   frame: 'i-lucide-frame',
@@ -157,6 +171,7 @@ defineExpose({ onCreate, toggleSearch });
       v-model="dragList"
       item-key="id"
       class="studio-nav__list studio-layer-tree__list"
+      :class="{ 'is-virtualized': listVirtualized }"
       ghost-class="studio-layer-tree__ghost"
       :animation="150"
       :disabled="Boolean(search.trim())"
