@@ -10,6 +10,7 @@
  *      起手分桶，帧内不再两两扫描。隔着别人的缝仍然不穿过去量。
  *   3. 拖动时，活动缝靠近某个同宽（阈值内）就贴到那个整数缝宽。参考线已经吸住的轴不再改。
  *   4. 连线、画笔不进这个索引（调用方过滤）。
+ *   5. 起手建索引：夹缝伸入表按需缓存、from-to 去重分桶、齐边可达用终点二分；语义不变。
  * 20260922-chenweihua
  */
 
@@ -89,7 +90,11 @@ function crossBand(
   return null;
 }
 
-/** 夹缝矩形里有没有别的盒子。先扫轴向上夹在中间的，再扫身子伸进夹缝的。 */
+/**
+ * 夹缝矩形里有没有别的盒子。
+ * 中间段按排序下标扫；身子伸进夹缝的按需算「越过左缘终点」表，避免起手 O(n²) 全预建。
+ * 20260922-chenweihua
+ */
 function corridorClear(
   sorted: NodeBox[],
   fromIndex: number,
@@ -97,7 +102,8 @@ function corridorClear(
   axis: Axis,
   from: number,
   to: number,
-  band: { start: number; size: number }
+  band: { start: number; size: number },
+  extenders: ExtenderCache
 ): boolean {
   const cross0 = band.size > 0 ? band.start : band.start - 0.5;
   const cross1 = band.size > 0 ? band.start + band.size : band.start + 0.5;
@@ -111,10 +117,67 @@ function corridorClear(
   for (let k = fromIndex + 1; k < toIndex; k += 1) {
     if (hits(sorted[k])) return false;
   }
-  for (let k = 0; k < fromIndex; k += 1) {
-    if (hits(sorted[k])) return false;
+  const earlier = extenders.forIndex(fromIndex);
+  for (let n = 0; n < earlier.length; n += 1) {
+    if (hits(sorted[earlier[n]])) return false;
   }
   return true;
+}
+
+/** 按需缓存：排在 i 前且轴向终点越过 i 终点的下标。20260922-chenweihua */
+interface ExtenderCache {
+  forIndex(i: number): number[];
+}
+
+function createExtenderCache(sorted: NodeBox[], axis: Axis): ExtenderCache {
+  const ends = new Float64Array(sorted.length);
+  for (let i = 0; i < sorted.length; i += 1) ends[i] = spanOf(sorted[i], axis).end;
+  const memo: (number[] | undefined)[] = Array.from({ length: sorted.length });
+  return {
+    forIndex(i: number) {
+      const hit = memo[i];
+      if (hit) return hit;
+      const leftEnd = ends[i];
+      const list: number[] = [];
+      for (let k = 0; k < i; k += 1) {
+        if (ends[k] > leftEnd) list.push(k);
+      }
+      memo[i] = list;
+      return list;
+    }
+  };
+}
+
+/** 按轴向终点排序，供对角去重二分找齐边邻居。20260922-chenweihua */
+interface EndEntry {
+  end: number;
+  index: number;
+}
+
+function buildEnds(sorted: NodeBox[], axis: Axis): EndEntry[] {
+  const ends: EndEntry[] = Array.from({ length: sorted.length });
+  for (let i = 0; i < sorted.length; i += 1) {
+    ends[i] = { end: spanOf(sorted[i], axis).end, index: i };
+  }
+  ends.sort((a, b) => a.end - b.end || a.index - b.index);
+  return ends;
+}
+
+/** 终点落在 from±0.5 的下标；命中回调返回 true 则提前结束。20260922-chenweihua */
+function eachEndingNear(ends: EndEntry[], from: number, visit: (index: number) => boolean): boolean {
+  const low = from - 0.5;
+  const high = from + 0.5;
+  let lo = 0;
+  let hi = ends.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ends[mid].end < low) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < ends.length && ends[i].end <= high; i += 1) {
+    if (visit(ends[i].index)) return true;
+  }
+  return false;
 }
 
 /**
@@ -122,39 +185,69 @@ function corridorClear(
  * 齐边对象必须真能量到同一个右侧（夹缝通畅），不能只因纵坐标碰到就判重复。
  * 20260922-chenweihua
  */
-function sameBandReachable(sorted: NodeBox[], left: NodeBox, right: NodeBox, axis: Axis): boolean {
+function sameBandReachable(
+  sorted: NodeBox[],
+  leftIndex: number,
+  rightIndex: number,
+  axis: Axis,
+  extenders: ExtenderCache
+): boolean {
+  if (rightIndex <= leftIndex) return false;
+  const left = sorted[leftIndex];
+  const right = sorted[rightIndex];
   const overlap = overlapOf(left, right, axis);
   if (!overlap) return false;
   const from = spanOf(left, axis).end;
   const to = spanOf(right, axis).start;
   if (to - from < GAP_MIN_DISPLAY) return false;
-  let leftIndex = -1;
-  let rightIndex = -1;
-  for (let i = 0; i < sorted.length; i += 1) {
-    if (sorted[i].id === left.id) leftIndex = i;
-    if (sorted[i].id === right.id) rightIndex = i;
-  }
-  if (leftIndex < 0 || rightIndex <= leftIndex) return false;
-  return corridorClear(sorted, leftIndex, rightIndex, axis, from, to, overlap);
+  return corridorClear(sorted, leftIndex, rightIndex, axis, from, to, overlap, extenders);
 }
 
-function cornerRedundant(sorted: NodeBox[], left: NodeBox, right: NodeBox, axis: Axis, from: number): boolean {
-  for (const box of sorted) {
-    if (box.id === left.id || box.id === right.id) continue;
-    if (Math.abs(spanOf(box, axis).end - from) > 0.5) continue;
-    if (sameBandReachable(sorted, box, right, axis)) return true;
-  }
-  return false;
+function cornerRedundant(
+  sorted: NodeBox[],
+  leftIndex: number,
+  rightIndex: number,
+  axis: Axis,
+  from: number,
+  ends: EndEntry[],
+  extenders: ExtenderCache
+): boolean {
+  return eachEndingNear(ends, from, index => {
+    if (index === leftIndex || index === rightIndex) return false;
+    return sameBandReachable(sorted, index, rightIndex, axis, extenders);
+  });
 }
 
-/** 同行是否已经记过同一条 from-to，对角不要再画悬空的一条。 */
-function hasGapSpan(byGap: Map<number, StaticPair[]>, from: number, to: number): boolean {
-  for (const pairs of byGap.values()) {
-    for (const pair of pairs) {
-      if (Math.abs(pair.from - from) <= 0.5 && Math.abs(pair.to - to) <= 0.5) return true;
+/**
+ * 已收录的 from-to 缝。对角去重用，按 from 取整分桶，避免扫全部分桶表。
+ * 20260922-chenweihua
+ */
+interface GapSpanIndex {
+  add(from: number, to: number): void;
+  has(from: number, to: number): boolean;
+}
+
+function createGapSpanIndex(): GapSpanIndex {
+  const byFrom = new Map<number, { from: number; to: number }[]>();
+  return {
+    add(from: number, to: number) {
+      const key = Math.round(from);
+      const bucket = byFrom.get(key);
+      if (bucket) bucket.push({ from, to });
+      else byFrom.set(key, [{ from, to }]);
+    },
+    has(from: number, to: number) {
+      const key = Math.round(from);
+      for (let k = key - 1; k <= key + 1; k += 1) {
+        const bucket = byFrom.get(k);
+        if (!bucket) continue;
+        for (const span of bucket) {
+          if (Math.abs(span.from - from) <= 0.5 && Math.abs(span.to - to) <= 0.5) return true;
+        }
+      }
+      return false;
     }
-  }
-  return false;
+  };
 }
 
 /**
@@ -210,11 +303,20 @@ export function listEqualGaps(index: SpacingIndex): GapMark[] {
 
 /** 先收同行/同列，再收对角；对角若与已有 from-to 相同或齐边已能量通则跳过。 */
 function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
-  collectBandPairs(sorted, axis, byGap);
-  collectCornerPairs(sorted, axis, byGap);
+  const spans = createGapSpanIndex();
+  const ends = buildEnds(sorted, axis);
+  const extenders = createExtenderCache(sorted, axis);
+  collectBandPairs(sorted, axis, byGap, spans, extenders);
+  collectCornerPairs(sorted, axis, byGap, spans, ends, extenders);
 }
 
-function collectBandPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+function collectBandPairs(
+  sorted: NodeBox[],
+  axis: Axis,
+  byGap: Map<number, StaticPair[]>,
+  spans: GapSpanIndex,
+  extenders: ExtenderCache
+): void {
   for (let i = 0; i < sorted.length; i += 1) {
     const left = sorted[i];
     const leftEnd = spanOf(left, axis).end;
@@ -230,13 +332,20 @@ function collectBandPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, Stat
       if (left.groupId && left.groupId === right.groupId) break;
       const gap = rightStart - leftEnd;
       if (gap < GAP_MIN_DISPLAY) continue;
-      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, overlap)) continue;
-      pushPair(byGap, axis, leftEnd, rightStart, gap, overlap);
+      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, overlap, extenders)) continue;
+      pushPair(byGap, spans, axis, leftEnd, rightStart, gap, overlap);
     }
   }
 }
 
-function collectCornerPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+function collectCornerPairs(
+  sorted: NodeBox[],
+  axis: Axis,
+  byGap: Map<number, StaticPair[]>,
+  spans: GapSpanIndex,
+  ends: EndEntry[],
+  extenders: ExtenderCache
+): void {
   for (let i = 0; i < sorted.length; i += 1) {
     const left = sorted[i];
     const leftEnd = spanOf(left, axis).end;
@@ -251,16 +360,18 @@ function collectCornerPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, St
       const gap = rightStart - leftEnd;
       if (gap < GAP_MIN_DISPLAY) continue;
       if (band.clear.size > gap) continue;
-      if (hasGapSpan(byGap, leftEnd, rightStart)) continue;
-      if (cornerRedundant(sorted, left, right, axis, leftEnd)) continue;
-      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, band.clear)) continue;
-      pushPair(byGap, axis, leftEnd, rightStart, gap, band.paint);
+      if (spans.has(leftEnd, rightStart)) continue;
+      // 先判夹缝通畅：挡住的对角不必再做齐边可达（更贵）。20260922-chenweihua
+      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, band.clear, extenders)) continue;
+      if (cornerRedundant(sorted, i, j, axis, leftEnd, ends, extenders)) continue;
+      pushPair(byGap, spans, axis, leftEnd, rightStart, gap, band.paint);
     }
   }
 }
 
 function pushPair(
   byGap: Map<number, StaticPair[]>,
+  spans: GapSpanIndex,
   axis: Axis,
   from: number,
   to: number,
@@ -280,6 +391,7 @@ function pushPair(
   const bucket = byGap.get(key);
   if (bucket) bucket.push(pair);
   else byGap.set(key, [pair]);
+  spans.add(from, to);
 }
 
 /**
