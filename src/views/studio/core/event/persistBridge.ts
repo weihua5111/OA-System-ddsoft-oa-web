@@ -147,7 +147,10 @@ export function remapEventIds(page: StudioPage, mapping: Map<string, string>): v
   walk(page.components);
 }
 
-export function remapVariableIds(vars: VariableDef[] | undefined, mapping: Map<string, string>): VariableDef[] | undefined {
+export function remapVariableIds(
+  vars: VariableDef[] | undefined,
+  mapping: Map<string, string>
+): VariableDef[] | undefined {
   if (!vars || mapping.size === 0) return vars;
   return vars.map(v => {
     const next = mapping.get(v.id);
@@ -173,12 +176,7 @@ export function createEventPersistSession() {
   const eventFingerprint = new Map<string, string>();
   const variableFingerprint = new Map<string, string>();
 
-  function eventFp(
-    scope: string,
-    nodeId: string,
-    ev: StudioEvent,
-    sortNo: number
-  ): string {
+  function eventFp(scope: string, nodeId: string, ev: StudioEvent, sortNo: number): string {
     return JSON.stringify({
       scope,
       nodeId,
@@ -206,13 +204,38 @@ export function createEventPersistSession() {
       ids.add(row.id);
       eventRevision.set(row.id, row.revision);
       const ev = recordToEvent(row);
-      eventFingerprint.set(
-        row.id,
-        eventFp(row.scope, row.nodeId || '', ev, row.sortNo)
-      );
+      eventFingerprint.set(row.id, eventFp(row.scope, row.nodeId || '', ev, row.sortNo));
     }
     persistedEventsByPage.set(pageId, ids);
     if (rows.length > 0) externalizedPages.add(pageId);
+  }
+
+  /**
+   * flush 后增量记记忆：用 PUT 返回行更新 revision/指纹，再按页面现有事件收齐 id 集。
+   * 避免保存后再 GET 一整页。20260923-chenweihua（审计 C2）
+   */
+  function rememberEventsAfterFlush(pageId: string, page: StudioPage, saved: StudioEventRecord[], deleteIds: string[]) {
+    for (const id of deleteIds) {
+      eventRevision.delete(id);
+      eventFingerprint.delete(id);
+    }
+    for (const row of saved) {
+      eventRevision.set(row.id, row.revision);
+      const ev = recordToEvent(row);
+      eventFingerprint.set(row.id, eventFp(row.scope, row.nodeId || '', ev, row.sortNo));
+    }
+    const { pageEvents, nodeEvents } = collectPageEvents(page);
+    const ids = new Set<string>();
+    for (const ev of pageEvents) {
+      if (isSnowflakeId(ev.id)) ids.add(ev.id);
+    }
+    for (const group of nodeEvents) {
+      for (const ev of group.events) {
+        if (isSnowflakeId(ev.id)) ids.add(ev.id);
+      }
+    }
+    persistedEventsByPage.set(pageId, ids);
+    externalizedPages.add(pageId);
   }
 
   function rememberVariables(scopeKey: string, rows: StudioVariableRecord[], isGlobal: boolean) {
@@ -220,10 +243,7 @@ export function createEventPersistSession() {
     for (const row of rows) {
       ids.add(row.id);
       variableRevision.set(row.id, row.revision);
-      variableFingerprint.set(
-        row.id,
-        variableFp(recordToVariable(row), row.sortNo)
-      );
+      variableFingerprint.set(row.id, variableFp(recordToVariable(row), row.sortNo));
     }
     if (isGlobal) {
       persistedGlobalVars = ids;
@@ -231,6 +251,37 @@ export function createEventPersistSession() {
     } else {
       persistedVarsByPage.set(scopeKey, ids);
       if (rows.length > 0) externalizedPages.add(scopeKey);
+    }
+  }
+
+  /** 变量 flush 后增量记忆，去掉多余 GET。20260923-chenweihua */
+  function rememberVariablesAfterFlush(
+    scopeKey: string,
+    vars: VariableDef[] | undefined,
+    scope: 'global' | 'page',
+    saved: StudioVariableRecord[],
+    deleteIds: string[],
+    isGlobal: boolean
+  ) {
+    for (const id of deleteIds) {
+      variableRevision.delete(id);
+      variableFingerprint.delete(id);
+    }
+    for (const row of saved) {
+      variableRevision.set(row.id, row.revision);
+      variableFingerprint.set(row.id, variableFp(recordToVariable(row), row.sortNo));
+    }
+    const list = (vars ?? []).filter(v => v.scope === scope);
+    const ids = new Set<string>();
+    list.forEach(v => {
+      if (isSnowflakeId(v.id)) ids.add(v.id);
+    });
+    if (isGlobal) {
+      persistedGlobalVars = ids;
+      globalExternalized = true;
+    } else {
+      persistedVarsByPage.set(scopeKey, ids);
+      externalizedPages.add(scopeKey);
     }
   }
 
@@ -262,7 +313,7 @@ export function createEventPersistSession() {
         actions: stringifyActions(ev.actions),
         sortNo,
         enabled: ev.enabled === false ? '0' : '1',
-        revision: snowflake ? eventRevision.get(ev.id) ?? 0 : undefined
+        revision: snowflake ? (eventRevision.get(ev.id) ?? 0) : undefined
       });
       sortNo += 1;
     };
@@ -305,7 +356,7 @@ export function createEventPersistSession() {
         value: stringifyDefaultValue(v.defaultValue),
         valueType: v.type,
         sortNo: index,
-        revision: snowflake ? variableRevision.get(v.id) ?? 0 : undefined
+        revision: snowflake ? (variableRevision.get(v.id) ?? 0) : undefined
       });
     });
     const deleteIds: string[] = [];
@@ -315,10 +366,7 @@ export function createEventPersistSession() {
     return { upserts, deleteIds };
   }
 
-  function applyUpsertResult(
-    rows: StudioEventRecord[],
-    page: StudioPage
-  ): void {
+  function applyUpsertResult(rows: StudioEventRecord[], page: StudioPage): void {
     const mapping = new Map<string, string>();
     for (const row of rows) {
       eventRevision.set(row.id, row.revision);
@@ -387,10 +435,9 @@ export function createEventPersistSession() {
             deleteIds: []
           });
           applyUpsertResult(saved, page);
-          // 迁出后以返回行重建，保证 revision 齐全
-          const fresh = await studioEventHttp.listByPage(page.id);
-          applyEventRecordsToPage(page, fresh);
-          rememberEvents(page.id, fresh);
+          // 迁出全是 insert：返回行即全集，无需再 GET。20260923-chenweihua
+          applyEventRecordsToPage(page, saved);
+          rememberEvents(page.id, saved);
           externalizedPages.add(page.id);
           migrated = true;
         } else {
@@ -442,9 +489,7 @@ export function createEventPersistSession() {
         deleteIds: eventBatch.deleteIds
       });
       applyUpsertResult(saved, page);
-      const fresh = await studioEventHttp.listByPage(page.id);
-      rememberEvents(page.id, fresh);
-      externalizedPages.add(page.id);
+      rememberEventsAfterFlush(page.id, page, saved, eventBatch.deleteIds);
     }
 
     const prevVars = persistedVarsByPage.get(page.id) ?? new Set<string>();
@@ -463,9 +508,7 @@ export function createEventPersistSession() {
           else delete page.variables;
         }
       });
-      const fresh = await studioVariableHttp.listByPage(page.id);
-      rememberVariables(page.id, fresh, false);
-      externalizedPages.add(page.id);
+      rememberVariablesAfterFlush(page.id, page.variables, 'page', saved, varBatch.deleteIds, false);
     }
   }
 
@@ -487,8 +530,7 @@ export function createEventPersistSession() {
         next = v;
       }
     });
-    const fresh = await studioVariableHttp.listGlobal(projectId);
-    rememberVariables(projectId, fresh, true);
+    rememberVariablesAfterFlush(projectId, next, 'global', saved, varBatch.deleteIds, true);
     return next?.length ? next : undefined;
   }
 

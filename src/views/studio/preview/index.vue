@@ -47,9 +47,13 @@ const { presenting } = usePresentMode();
 
 /** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键） */
 const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
-const { onNodeClick, onNodeHover, onNodeLongPress, overrideBridge } = usePrototypeRuntime(prototypeOn);
+const { onNodeClick, onNodeHover, onNodeLongPress, onNodeTrigger, closeTopOverlay, overrideBridge } =
+  usePrototypeRuntime(prototypeOn);
 
 provide(PROTOTYPE_OVERRIDE_KEY, overrideBridge);
+
+/** 浮层遮罩：有 openOverlay 栈时显示，点击关闭栈顶。20260923-chenweihua */
+const overlayDepth = computed(() => overrideBridge.value?.overlayDepth ?? 0);
 
 function onPrototypeClick(nodeId: string | null) {
   onNodeClick(nodeId).catch(() => undefined);
@@ -61,6 +65,18 @@ function onPrototypeHover(nodeId: string | null) {
 
 function onPrototypeLongPress(nodeId: string) {
   onNodeLongPress(nodeId).catch(() => undefined);
+}
+
+function onPrototypeDoubleClick(nodeId: string) {
+  onNodeTrigger(nodeId, 'doubleClick').catch(() => undefined);
+}
+
+function onPrototypeContextMenu(nodeId: string) {
+  onNodeTrigger(nodeId, 'contextMenu').catch(() => undefined);
+}
+
+function onPrototypeForm(nodeId: string, trigger: 'focus' | 'blur' | 'change' | 'input') {
+  onNodeTrigger(nodeId, trigger).catch(() => undefined);
 }
 
 watch(
@@ -175,6 +191,17 @@ onBeforeUnmount(() => {
           @prototype-click="onPrototypeClick"
           @prototype-hover="onPrototypeHover"
           @prototype-long-press="onPrototypeLongPress"
+          @prototype-double-click="onPrototypeDoubleClick"
+          @prototype-context-menu="onPrototypeContextMenu"
+          @prototype-form="onPrototypeForm"
+        />
+        <!-- 浮层遮罩：视觉压暗 + 点空白关栈顶。20260923-chenweihua -->
+        <button
+          v-if="overlayDepth > 0"
+          type="button"
+          class="studio-preview-overlay-mask"
+          aria-label="关闭浮层"
+          @click="closeTopOverlay"
         />
       </div>
     </main>
@@ -193,6 +220,19 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.studio-preview-app__frame {
+  position: relative;
+}
+.studio-preview-overlay-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 9000;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
 .studio-preview-event-debug-btn {
   position: fixed;
   right: 16px;

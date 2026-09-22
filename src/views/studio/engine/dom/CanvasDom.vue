@@ -59,11 +59,7 @@ import { composeAssistMarks } from '../../core/assistMarks';
 import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import type { HitNodeBox, SpatialDebugCell, SpatialIndex } from '../../core/spatial';
-import {
-  drawDebugCullRect,
-  drawDebugSnapCandidates,
-  drawDebugSpatialCells
-} from '../../core/debugPaint';
+import { drawDebugCullRect, drawDebugSnapCandidates, drawDebugSpatialCells } from '../../core/debugPaint';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
 import { getMaterial } from '../../materials';
 import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
@@ -110,8 +106,6 @@ import CanvasBackground from './CanvasBackground.vue';
 // 否则 `typeof OverlayCanvas` 在 vue-tsc 下是未定义符号
 import OverlayCanvas from './OverlayCanvas.vue';
 
-defineOptions({ name: 'StudioCanvasDom' });
-
 /** 调试模式：由外壳根据 ?debug=1 传入。关时零开销。20260922-chenweihua */
 /** 只读预览：禁投放/右键/选中变换；仍保留滚轮缩放与视口裁剪。20260922-chenweihua（P1-T27-01） */
 const props = defineProps<{
@@ -126,7 +120,15 @@ const emit = defineEmits<{
   prototypeHover: [nodeId: string | null];
   /** 预览原型：长按命中（默认 500ms，可被事件 triggerParam 覆盖） */
   prototypeLongPress: [nodeId: string];
+  /** 预览双击节点。20260923-chenweihua */
+  prototypeDoubleClick: [nodeId: string];
+  /** 预览右键节点。20260923-chenweihua */
+  prototypeContextMenu: [nodeId: string];
+  /** 预览表单 focus/blur/change/input。20260923-chenweihua */
+  prototypeForm: [nodeId: string, trigger: 'focus' | 'blur' | 'change' | 'input'];
 }>();
+
+defineOptions({ name: 'StudioCanvasDom' });
 
 const document = useDocumentStore();
 const viewport = useViewportStore();
@@ -820,8 +822,7 @@ const measure = useMeasureHover({
     width: canvasSize.value.width,
     height: canvasSize.value.height
   }),
-  isBusy: () =>
-    props.readonly || transient.isDragging || guidesStore.transient !== null || drawing !== null,
+  isBusy: () => props.readonly || transient.isDragging || guidesStore.transient !== null || drawing !== null,
   isEnabled: () => !props.readonly,
   onInvalidate: () => overlayRef.value?.requestDraw()
 });
@@ -1120,9 +1121,8 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   const side = inferResizeSide(resizeStart, current);
   if (!side) return;
   // 吸附前比例：equalProportion 或 Shift 临时等比时已贴近起手比。20260922-chenweihua
-  const startRatio =
-    resizeStart.width > 0 && resizeStart.height > 0 ? resizeStart.width / resizeStart.height : 0;
-  const preRatio = current.height > 0 ? current.width / current.height : NaN;
+  const startRatio = resizeStart.width > 0 && resizeStart.height > 0 ? resizeStart.width / resizeStart.height : 0;
+  const preRatio = current.height > 0 ? current.width / current.height : Number.NaN;
   const ratioTol = Math.max(1e-6, Math.abs(startRatio) * 0.02);
   const keepAspect =
     Boolean(node.aspectLock) ||
@@ -1690,15 +1690,55 @@ function onReadonlyPointerLeave() {
   emit('prototypeHover', null);
 }
 
+/** 从表单事件目标向上找 data-node-id。20260923-chenweihua */
+function nodeIdFromEventTarget(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null;
+  const el = target.closest('[data-node-id]');
+  if (!(el instanceof HTMLElement)) return null;
+  return el.dataset.nodeId ?? null;
+}
+
+function onReadonlyFocusIn(event: FocusEvent) {
+  if (!props.readonly) return;
+  const id = nodeIdFromEventTarget(event.target);
+  if (id) emit('prototypeForm', id, 'focus');
+}
+
+function onReadonlyFocusOut(event: FocusEvent) {
+  if (!props.readonly) return;
+  const id = nodeIdFromEventTarget(event.target);
+  if (id) emit('prototypeForm', id, 'blur');
+}
+
+function onReadonlyChange(event: Event) {
+  if (!props.readonly) return;
+  const id = nodeIdFromEventTarget(event.target);
+  if (id) emit('prototypeForm', id, 'change');
+}
+
+function onReadonlyInput(event: Event) {
+  if (!props.readonly) return;
+  const id = nodeIdFromEventTarget(event.target);
+  if (id) emit('prototypeForm', id, 'input');
+}
+
 function bindReadonlyHover(on: boolean) {
   const el = viewportEl.value;
   if (!el) return;
   if (on) {
     el.addEventListener('pointermove', onReadonlyHoverMove);
     el.addEventListener('pointerleave', onReadonlyPointerLeave);
+    el.addEventListener('focusin', onReadonlyFocusIn);
+    el.addEventListener('focusout', onReadonlyFocusOut);
+    el.addEventListener('change', onReadonlyChange);
+    el.addEventListener('input', onReadonlyInput);
   } else {
     el.removeEventListener('pointermove', onReadonlyHoverMove);
     el.removeEventListener('pointerleave', onReadonlyPointerLeave);
+    el.removeEventListener('focusin', onReadonlyFocusIn);
+    el.removeEventListener('focusout', onReadonlyFocusOut);
+    el.removeEventListener('change', onReadonlyChange);
+    el.removeEventListener('input', onReadonlyInput);
     if (readonlyHoverRaf) {
       cancelAnimationFrame(readonlyHoverRaf);
       readonlyHoverRaf = 0;
@@ -1808,7 +1848,12 @@ function hitTopNodeForMenu(world: Point): ComponentSchema | null {
 function onContextMenu(event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation();
-  if (props.readonly) return;
+  // 预览：右键派发组件 contextMenu 事件。20260923-chenweihua
+  if (props.readonly) {
+    const id = hitReadonlyAt(event.clientX, event.clientY);
+    if (id) emit('prototypeContextMenu', id);
+    return;
+  }
   const el = viewportEl.value;
   if (!el) return;
   const rect = el.getBoundingClientRect();
@@ -2194,7 +2239,13 @@ function onPointerUp(event: PointerEvent) {
  * 仅选择/文本工具；点在节点上由 DomNode 自己处理。20260922-chenweihua
  */
 function onViewportDblClick(event: MouseEvent) {
-  if (props.readonly) return;
+  // 预览：双击命中节点 → doubleClick。20260923-chenweihua
+  if (props.readonly) {
+    event.preventDefault();
+    const id = hitReadonlyAt(event.clientX, event.clientY);
+    if (id) emit('prototypeDoubleClick', id);
+    return;
+  }
   if (event.button !== 0) return;
   if (tool.tool !== 'select' && tool.tool !== 'text') return;
   if (!isBackground(event.target)) return;

@@ -21,7 +21,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
-import { toMessage } from '../core/message';
+import { isStudioRevisionConflict, toMessage } from '../core/message';
 import { clearSaveDraft, readSaveDraft, writeSaveDraft } from '../core/saveDraft';
 import {
   enterLocalDraftMode,
@@ -37,12 +37,12 @@ import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { readViewSession, setViewportPersistHook } from '../core/viewSession';
 import { useViewportStore } from '../stores/viewport';
+import { createEventPersistSession } from '../core/event/persistBridge';
 import { createHealStats, parsePageContent, serializePage, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
 import { collabConnected, useOnlineCollab } from './useOnlineCollab';
-import { createEventPersistSession } from '../core/event/persistBridge';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
@@ -133,7 +133,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     });
     if (Object.keys(pages).length === 0) return;
     const wrote = writeSaveDraft({ projectId: doc.id, savedAt: Date.now(), pages });
-    const base = toMessage(reason, '保存失败，改动仍保留在内存中');
+    const base = isStudioRevisionConflict(reason)
+      ? toMessage(reason, '内容已被其他会话修改，请刷新后重试')
+      : toMessage(reason, '保存失败，改动仍保留在内存中');
     saveErrorText.value = wrote ? `${base}；已写入本地草稿` : base;
   }
 

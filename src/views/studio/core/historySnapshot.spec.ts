@@ -53,6 +53,16 @@ describe('core/historySnapshot', () => {
     expect(snap.guides[0].position).toBe(12);
   });
 
+  it('snapshotPageEdit 可带页面事件/变量', () => {
+    const events = [{ id: 'e1', trigger: 'pageLoad' as const, actions: [] }];
+    const variables = [{ id: 'v1', name: 'score', type: 'number' as const, scope: 'page' as const, defaultValue: 0 }];
+    const snap = snapshotPageEdit([], null, [], undefined, { events, variables });
+    events[0].id = 'mutated';
+    variables[0].name = 'x';
+    expect(snap.events?.[0].id).toBe('e1');
+    expect(snap.variables?.[0].name).toBe('score');
+  });
+
   it('canMergeEntries：同 label/page 且在窗口内才合并', () => {
     const base = buildHistoryEntry({
       label: '外观',

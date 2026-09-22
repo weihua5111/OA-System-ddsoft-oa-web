@@ -206,6 +206,25 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
+  /** 双击 / 右键 / 表单触发。20260923-chenweihua（审计 B3） */
+  async function onNodeTrigger(nodeId: string | null, trigger: EventTrigger): Promise<void> {
+    if (!enabled.value || busy.value || !nodeId) return;
+    if (!eventsForTrigger(document.getComponentsByIds([nodeId])[0], trigger).length) return;
+    busy.value = true;
+    try {
+      await fireTrigger(nodeId, trigger);
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /** 点击浮层遮罩：关闭栈顶浮层。20260923-chenweihua */
+  function closeTopOverlay(): void {
+    if (!state.value.overlays.length) return;
+    state.value.overlays.pop();
+    state.value.overrideTick += 1;
+  }
+
   /**
    * 悬停进出：leave 旧节点 → enter 新节点 → 延迟触发 hover。
    * 与 click 共用单监听器命中，不在节点上挂监听。20260923-chenweihua
@@ -286,18 +305,28 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       if (on) {
         window.addEventListener('keydown', onWindowKeyDown);
         window.addEventListener('keyup', onWindowKeyUp);
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
       } else {
         window.removeEventListener('keydown', onWindowKeyDown);
         window.removeEventListener('keyup', onWindowKeyUp);
+        window.removeEventListener('pointermove', onPointerMove);
       }
     },
     { immediate: true }
   );
 
+  /** 灌入 $mouseX/$mouseY（屏幕坐标，表达式可读）。20260923-chenweihua */
+  function onPointerMove(event: PointerEvent) {
+    if (!enabled.value) return;
+    state.value.builtins.mouseX = event.clientX;
+    state.value.builtins.mouseY = event.clientY;
+  }
+
   onScopeDispose(() => {
     clearHoverTimer();
     window.removeEventListener('keydown', onWindowKeyDown);
     window.removeEventListener('keyup', onWindowKeyUp);
+    window.removeEventListener('pointermove', onPointerMove);
   });
 
   const canBack = computed(() => state.value.history.length > 0);
@@ -307,7 +336,18 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     const rt = state.value;
     return {
       tick: rt.overrideTick,
-      get: (id: string) => rt.nodeOverrides.get(id)
+      overlayDepth: rt.overlays.length,
+      get: (id: string) => {
+        const base = rt.nodeOverrides.get(id);
+        const layer = rt.overlays.findIndex(o => o.nodeId === id);
+        if (layer < 0) return base;
+        // 浮层节点强制可见并抬升层级
+        return {
+          ...base,
+          hidden: false,
+          overlayLayer: layer + 1
+        };
+      }
     };
   });
 
@@ -317,6 +357,8 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     onNodeClick,
     onNodeHover,
     onNodeLongPress,
+    onNodeTrigger,
+    closeTopOverlay,
     hooks,
     bus,
     eventIndex: computed(() => eventIndex.value),

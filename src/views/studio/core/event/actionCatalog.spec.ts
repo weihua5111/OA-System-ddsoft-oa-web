@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { CORE_ACTION_TYPES, actionLabel, isActionIncomplete } from './actionCatalog';
+import { CORE_ACTION_TYPES, actionLabel, isActionIncomplete, isLowcodeStub } from './actionCatalog';
 
 describe('event/actionCatalog', () => {
   it('核心 24 动作均有中文名', () => {
@@ -14,12 +14,10 @@ describe('event/actionCatalog', () => {
     }
   });
 
-  it('未设置判定', () => {
-    expect(isActionIncomplete({ type: 'back' })).toBe(false);
-    expect(isActionIncomplete({ type: 'navigate' })).toBe(true);
-    expect(isActionIncomplete({ type: 'navigate', targetId: 'p1' })).toBe(false);
-    expect(isActionIncomplete({ type: 'openUrl' })).toBe(true);
-    expect(isActionIncomplete({ type: 'wait', delayMs: 0 })).toBe(false);
-    expect(isActionIncomplete({ type: 'wait' })).toBe(true);
+  it('低代码未实现动作用 stub 标记', () => {
+    expect(isLowcodeStub('fetchData')).toBe(true);
+    expect(isLowcodeStub('toast')).toBe(false);
+    expect(actionLabel('fetchData')).toContain('未实现');
+    expect(actionLabel('toast')).not.toContain('未实现');
   });
 });

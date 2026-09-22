@@ -28,6 +28,8 @@ export interface NodeRuntimeOverride {
   focused?: boolean;
   variant?: string;
   zOrder?: string;
+  /** 浮层栈序号（1-based）；有值则强制可见并抬升 z-index。20260923-chenweihua */
+  overlayLayer?: number;
 }
 
 /** 动作可写的运行时子集（与 EventRuntimeState 同形，避免循环 import） */
@@ -70,6 +72,22 @@ export interface ActionRunOptions {
 
 const OVERLAY_CAP = 5;
 
+/** 同一帧内多次 patch 合并为一次 overrideTick（§10.6 P5）。20260923-chenweihua */
+const pendingTickRuntimes = new Set<ActionRuntimeBag>();
+let overrideRaf = 0;
+
+function scheduleOverrideTick(runtime: ActionRuntimeBag): void {
+  pendingTickRuntimes.add(runtime);
+  if (overrideRaf) return;
+  overrideRaf = requestAnimationFrame(() => {
+    overrideRaf = 0;
+    for (const rt of pendingTickRuntimes) {
+      rt.overrideTick = (rt.overrideTick ?? 0) + 1;
+    }
+    pendingTickRuntimes.clear();
+  });
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => {
     window.setTimeout(resolve, Math.max(0, ms));
@@ -89,14 +107,10 @@ function requireTarget(action: EventAction, hooks: ActionHooks): string | null {
   return id;
 }
 
-function patchNode(
-  runtime: ActionRuntimeBag,
-  nodeId: string,
-  patch: Partial<NodeRuntimeOverride>
-): void {
+function patchNode(runtime: ActionRuntimeBag, nodeId: string, patch: Partial<NodeRuntimeOverride>): void {
   const prev = runtime.nodeOverrides.get(nodeId) ?? {};
   runtime.nodeOverrides.set(nodeId, { ...prev, ...patch });
-  runtime.overrideTick = (runtime.overrideTick ?? 0) + 1;
+  scheduleOverrideTick(runtime);
 }
 
 function interpolateText(template: string, runtime: ActionRuntimeBag): string {
@@ -189,9 +203,7 @@ export async function runActions(
 
     if (type === 'setVariable') {
       const key =
-        action.variable?.id?.trim() ||
-        (typeof action.params?.name === 'string' ? action.params.name.trim() : '') ||
-        '';
+        action.variable?.id?.trim() || (typeof action.params?.name === 'string' ? action.params.name.trim() : '') || '';
       if (!key) {
         warn(hooks, 'setVariable 缺少变量名，已跳过');
         continue;
@@ -225,6 +237,7 @@ export async function runActions(
         continue;
       }
       runtime.overlays.push({ nodeId: id, transition: action.transition });
+      scheduleOverrideTick(runtime);
       continue;
     }
     if (type === 'swapOverlay') {
@@ -238,10 +251,12 @@ export async function runActions(
           transition: action.transition
         };
       }
+      scheduleOverrideTick(runtime);
       continue;
     }
     if (type === 'closeOverlay') {
       runtime.overlays.pop();
+      scheduleOverrideTick(runtime);
       continue;
     }
 
@@ -334,7 +349,7 @@ export async function runActions(
     if (type === 'setOpacity') {
       const id = requireTarget(action, hooks);
       let opacity = readNumber(action.params, 'opacity');
-      if (opacity != null && opacity > 1) opacity = opacity / 100;
+      if (opacity != null && opacity > 1) opacity /= 100;
       if (id && opacity != null) {
         patchNode(runtime, id, { opacity: Math.min(1, Math.max(0, opacity)) });
       }
@@ -370,21 +385,26 @@ async function runLowcode(action: EventAction, hooks: ActionHooks): Promise<void
     }
     case 'openDrawer': {
       const id = action.targetId?.trim();
-      if (id) hooks.openDrawer?.(id);
+      if (id && hooks.openDrawer) hooks.openDrawer(id);
+      else warn(hooks, 'openDrawer 尚未接入预览壳，已跳过');
       break;
     }
     case 'fetchData':
-      await hooks.fetchData?.(action);
+      if (hooks.fetchData) await hooks.fetchData(action);
+      else warn(hooks, 'fetchData 尚未接入，已跳过');
       break;
     case 'submitForm':
-      await hooks.submitForm?.(action);
+      if (hooks.submitForm) await hooks.submitForm(action);
+      else warn(hooks, 'submitForm 尚未接入，已跳过');
       break;
     case 'validateForm':
-      await hooks.validateForm?.(action);
+      if (hooks.validateForm) await hooks.validateForm(action);
+      else warn(hooks, 'validateForm 尚未接入，已跳过');
       break;
     case 'refreshComponent': {
       const id = action.targetId?.trim();
-      if (id) hooks.refreshComponent?.(id);
+      if (id && hooks.refreshComponent) hooks.refreshComponent(id);
+      else warn(hooks, 'refreshComponent 尚未接入，已跳过');
       break;
     }
     default:

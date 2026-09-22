@@ -197,16 +197,6 @@ const props = defineProps<{
   readonly?: boolean;
 }>();
 
-/** 预览运行期覆写（showHide/opacity/text…）；编辑器无 provide → null */
-const protoOverrides = inject(PROTOTYPE_OVERRIDE_KEY, null);
-
-function runtimeOverride() {
-  if (!props.readonly || !protoOverrides?.value) return undefined;
-  // 读 tick 建立依赖，动作 patch 后重渲染
-  void protoOverrides.value.tick;
-  return protoOverrides.value.get(props.node.id);
-}
-
 const emit = defineEmits<{
   (
     e: 'transformEnd',
@@ -238,6 +228,21 @@ const emit = defineEmits<{
   (e: 'resizeEnd', node: ComponentSchema, payload: DragPayload): void;
   (e: 'enterPathEdit', id: string): void;
 }>();
+
+/** 预览运行期覆写（showHide/opacity/text…）；编辑器无 provide → null */
+const protoOverrides = inject(PROTOTYPE_OVERRIDE_KEY, null);
+
+function runtimeOverride() {
+  if (!props.readonly || !protoOverrides?.value) return undefined;
+  // 读 tick 建立依赖，动作 patch 后重渲染
+  void protoOverrides.value.tick;
+  return protoOverrides.value.get(props.node.id);
+}
+
+/** changeVariant 覆写优先于文档 props。20260923-chenweihua */
+function nodeVariantSource(): unknown {
+  return runtimeOverride()?.variant ?? props.node.props?.variant;
+}
 
 /** 把自己登记到 DOM 注册表：批量移动需要按 id 直接改其他成员的 style */
 const rootRef = ref<ComponentPublicInstance | null>(null);
@@ -405,7 +410,7 @@ function visualStyle(): Record<string, string> {
     }
   }
   if (props.node.type === 'badge') {
-    const variant = readBadgeVariant(props.node.props?.variant);
+    const variant = readBadgeVariant(nodeVariantSource());
     if (variant === 'dot' || (variant === 'count' && readBadgeCount(props.node.props?.count) <= 0)) {
       style.background = 'transparent';
       delete style.borderWidth;
@@ -468,7 +473,7 @@ function textContent(): string {
   const ovText = runtimeOverride()?.text;
   if (typeof ovText === 'string') return ovText;
   if (props.node.type === 'badge') {
-    const variant = readBadgeVariant(props.node.props?.variant);
+    const variant = readBadgeVariant(nodeVariantSource());
     if (variant === 'dot') return '';
     if (variant === 'count') {
       return badgeCountText(readBadgeCount(props.node.props?.count), readBadgeOverflow(props.node.props?.overflow));
@@ -526,13 +531,13 @@ function tagView(): {
 }
 
 function badgeIsDot(): boolean {
-  return props.node.type === 'badge' && readBadgeVariant(props.node.props?.variant) === 'dot';
+  return props.node.type === 'badge' && readBadgeVariant(nodeVariantSource()) === 'dot';
 }
 
 function badgeHidden(): boolean {
   return (
     props.node.type === 'badge' &&
-    readBadgeVariant(props.node.props?.variant) === 'count' &&
+    readBadgeVariant(nodeVariantSource()) === 'count' &&
     readBadgeCount(props.node.props?.count) <= 0
   );
 }
@@ -577,7 +582,7 @@ const cellInputRef = ref<HTMLInputElement | null>(null);
 /** 哪些类型允许双击输入文字：文本类组件 + 白板参数化形状（miro 的形状都带文字） */
 function canEditText(): boolean {
   if (props.dragBlocked || props.node.locked) return false;
-  if (props.node.type === 'badge' && readBadgeVariant(props.node.props?.variant) !== 'text') return false;
+  if (props.node.type === 'badge' && readBadgeVariant(nodeVariantSource()) !== 'text') return false;
   // 标签、多选项勾选类文案在专属面板改，不在画布双击
   if (props.node.type === 'tag') return false;
   if (isCheckControl() && readCheckOptions(props.node.props).length > 1) return false;
@@ -669,7 +674,8 @@ function tableColBorders(): number[] {
 }
 
 function onColResizeDown(border: number, event: PointerEvent) {
-  if (props.readonly || props.dragBlocked || props.node.locked || !props.selected || props.node.type !== 'table') return;
+  if (props.readonly || props.dragBlocked || props.node.locked || !props.selected || props.node.type !== 'table')
+    return;
   if (event.button !== 0) return;
   event.stopPropagation();
   event.preventDefault();
@@ -1750,7 +1756,7 @@ function tabsChrome(): {
       children: item.children ?? []
     })),
     active: readListActive(props.node.props?.active, tree.length),
-    variant: readTabsVariant(props.node.props?.variant),
+    variant: readTabsVariant(nodeVariantSource()),
     position: readTabsPosition(props.node.props?.tabPosition),
     size,
     centered: readTabsCentered(props.node.props?.centered),

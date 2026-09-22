@@ -7,7 +7,7 @@
  * 约束：无 Vue / store 依赖，便于单测；快照必须与源数据脱钩，避免后续就地改写污染历史。
  */
 
-import type { CanvasBackground, CommentPin, ComponentSchema, Guide } from '../types';
+import type { CanvasBackground, CommentPin, ComponentSchema, Guide, StudioEvent, VariableDef } from '../types';
 import type { ComponentLibrary } from '../types/component';
 import { HISTORY_MERGE_WINDOW_MS } from './constants';
 
@@ -19,6 +19,15 @@ export interface PageEditSnapshot {
   guides: Guide[];
   /** 评论钉。旧快照没有该字段时，撤销不改评论 */
   comments?: CommentPin[];
+  /**
+   * 页面事件。新快照必带（可空数组）；旧快照缺字段时撤销不碰。
+   * 20260923-chenweihua（审计 B1）
+   */
+  events?: StudioEvent[];
+  /**
+   * 页面运行期变量。同上。20260923-chenweihua
+   */
+  variables?: VariableDef[];
 }
 
 export interface HistoryEntryInput {
@@ -47,18 +56,27 @@ export function cloneValue<T>(value: T): T {
   }
 }
 
+/**
+ * @param pageRuntime 传入则写入 events/variables（编辑器 runUndoable 必传，保证页面事件可撤销）
+ */
 export function snapshotPageEdit(
   components: ComponentSchema[],
   background: CanvasBackground | null,
   guides: Guide[] = [],
-  comments?: CommentPin[]
+  comments?: CommentPin[],
+  pageRuntime?: { events?: StudioEvent[]; variables?: VariableDef[] }
 ): PageEditSnapshot {
-  return {
+  const snap: PageEditSnapshot = {
     components: cloneValue(components),
     background: background === null ? null : cloneValue(background),
     guides: cloneValue(guides),
     comments: comments === undefined ? undefined : cloneValue(comments)
   };
+  if (pageRuntime) {
+    snap.events = cloneValue(pageRuntime.events ?? []);
+    snap.variables = cloneValue(pageRuntime.variables ?? []);
+  }
+  return snap;
 }
 
 /** UTF-16 码元估算：与 JS 字符串 length 口径一致，够用做双预算裁剪 */

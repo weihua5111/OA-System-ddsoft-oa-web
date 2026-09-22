@@ -10,6 +10,8 @@ export interface PrototypeOverrideBridge {
   /** 覆写变更序号；DomNode 读它以触发重渲染 */
   tick: number;
   get(nodeId: string): NodeRuntimeOverride | undefined;
+  /** 当前浮层栈深度（>0 时预览画遮罩）。20260923-chenweihua */
+  overlayDepth: number;
 }
 
 export const PROTOTYPE_OVERRIDE_KEY: InjectionKey<

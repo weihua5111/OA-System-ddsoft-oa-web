@@ -7,16 +7,7 @@
 
 import type { EventAction, EventActionType } from '../../types/event';
 
-export type ActionGroupId =
-  | 'nav'
-  | 'overlay'
-  | 'state'
-  | 'content'
-  | 'data'
-  | 'flow'
-  | 'media'
-  | 'comm'
-  | 'lowcode';
+export type ActionGroupId = 'nav' | 'overlay' | 'state' | 'content' | 'data' | 'flow' | 'media' | 'comm' | 'lowcode';
 
 /** 核心 24 + 低代码 6；顺序即下拉默认序 */
 export const CORE_ACTION_TYPES: readonly EventActionType[] = [
@@ -54,6 +45,16 @@ export const LOWCODE_ACTION_TYPES: readonly EventActionType[] = [
   'openDrawer',
   'refreshComponent'
 ] as const;
+
+/**
+ * 低代码动作中「预览壳已接线」的子集；其余面板标「未实现」。
+ * toast 有 console 回落。20260923-chenweihua（审计 C6）
+ */
+export const LOWCODE_IMPLEMENTED: ReadonlySet<EventActionType> = new Set(['toast']);
+
+export function isLowcodeStub(type: EventActionType): boolean {
+  return (LOWCODE_ACTION_TYPES as readonly EventActionType[]).includes(type) && !LOWCODE_IMPLEMENTED.has(type);
+}
 
 export const ACTION_LABELS: Readonly<Record<EventActionType, string>> = {
   navigate: '跳转页面',
@@ -120,7 +121,8 @@ export const ACTION_GROUPS: ReadonlyArray<{
 ];
 
 export function actionLabel(t: EventActionType): string {
-  return ACTION_LABELS[t] ?? t;
+  const base = ACTION_LABELS[t] ?? t;
+  return isLowcodeStub(t) ? `${base}（未实现）` : base;
 }
 
 /**

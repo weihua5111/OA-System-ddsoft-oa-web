@@ -48,6 +48,20 @@ export function reverseCollabOps(from: PageEditSnapshot, to: PageEditSnapshot): 
     ops.push({ kind: 'page.patch', payload: { fields: { background: cloneValue(to.background) } } });
   }
 
+  // 页面事件 / 变量：旧快照缺字段时不发（与 comments 同约定）。20260923-chenweihua
+  if (from.events !== undefined && to.events !== undefined && !sameJson(from.events, to.events)) {
+    ops.push({
+      kind: 'page.patch',
+      payload: { fields: { events: to.events.length ? cloneValue(to.events) : undefined } }
+    });
+  }
+  if (from.variables !== undefined && to.variables !== undefined && !sameJson(from.variables, to.variables)) {
+    ops.push({
+      kind: 'page.patch',
+      payload: { fields: { variables: to.variables.length ? cloneValue(to.variables) : undefined } }
+    });
+  }
+
   // 旧快照无 comments 时不碰评论，与 history 约定一致
   if (from.comments !== undefined && to.comments !== undefined) {
     const fromPins = new Map((from.comments as CommentPin[]).map(pin => [pin.id, pin]));

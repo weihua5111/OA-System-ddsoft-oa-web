@@ -9,10 +9,12 @@
 
 import { computed } from 'vue';
 import { nextId } from '../../core/id';
-import { ACTION_GROUPS, actionLabel, isActionIncomplete } from '../../core/event/actionCatalog';
+import { ACTION_GROUPS, actionLabel, isActionIncomplete, isLowcodeStub } from '../../core/event/actionCatalog';
+import { cloneBranches, defaultConditionalBranches } from '../../core/event/conditionBranches';
 import { TRIGGER_GROUPS, allowedTriggers, capabilityOf, triggerIcon, triggerLabel } from '../../core/event/triggers';
 import { useDocumentStore, useSelectionStore, useUiStore } from '../../stores';
-import type { EventAction, EventActionType, EventTrigger, StudioEvent } from '../../types/event';
+import type { EventAction, EventActionType, EventConditionBranch, EventTrigger, StudioEvent } from '../../types/event';
+import ConditionBuilder from './ConditionBuilder.vue';
 
 defineOptions({ name: 'StudioEventPanel' });
 
@@ -110,9 +112,15 @@ function commit(events: StudioEvent[], label: string) {
 function cloneEvents(): StudioEvent[] {
   const v = view.value;
   if (v.mode !== 'page' && v.mode !== 'node') return [];
+  // conditions 必须深拷贝，否则改条件会污染当前文档引用。20260923-chenweihua
   return v.events.map(e => ({
     ...e,
-    actions: e.actions.map(a => ({ ...a, params: a.params ? { ...a.params } : undefined }))
+    actions: e.actions.map(a => ({
+      ...a,
+      params: a.params ? { ...a.params } : undefined,
+      variable: a.variable ? { ...a.variable } : undefined,
+      conditions: a.conditions ? cloneBranches(a.conditions) : undefined
+    }))
   }));
 }
 
@@ -169,10 +177,7 @@ function setActionType(eventIndex: number, actionIndex: number, type: EventActio
   if (type === 'showHide') act.mode = 'toggle';
   if (type === 'focus') act.mode = 'focus';
   if (type === 'conditional') {
-    act.conditions = [
-      { clauses: [{ expression: 'true' }], actions: [] },
-      { clauses: [], actions: [] }
-    ];
+    act.conditions = defaultConditionalBranches();
   }
   commit(next, '改动作');
 }
@@ -261,24 +266,12 @@ function onVarValue(eventIndex: number, actionIndex: number, event: Event) {
   patchAction(eventIndex, actionIndex, { variable: { id, value } }, '变量值');
 }
 
-function onCondExpr(eventIndex: number, actionIndex: number, event: Event) {
-  const expr = (event.target as HTMLInputElement).value;
+function onConditionsChange(eventIndex: number, actionIndex: number, branches: EventConditionBranch[], label: string) {
   const next = cloneEvents();
   const act = next[eventIndex]?.actions[actionIndex];
   if (!act) return;
-  const branches = act.conditions?.length
-    ? act.conditions.map(b => ({ ...b, clauses: b.clauses.map(c => ({ ...c })), actions: [...b.actions] }))
-    : [
-        { clauses: [{ expression: 'true' }], actions: [] as EventAction[] },
-        { clauses: [], actions: [] as EventAction[] }
-      ];
-  if (!branches[0]?.clauses[0]) {
-    branches[0] = { clauses: [{ expression: expr }], actions: branches[0]?.actions ?? [] };
-  } else {
-    branches[0].clauses[0].expression = expr;
-  }
   act.conditions = branches;
-  commit(next, '条件表达式');
+  commit(next, label);
 }
 
 function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
@@ -288,10 +281,6 @@ function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
   if (!act) return;
   act.params = { ...(act.params ?? {}), message };
   commit(next, '提示文案');
-}
-
-function condExprOf(action: EventAction): string {
-  return action.conditions?.[0]?.clauses?.[0]?.expression ?? '';
 }
 
 function onTriggerParam(eventIndex: number, event: Event) {
@@ -381,10 +370,19 @@ function onTriggerParam(eventIndex: number, event: Event) {
         <div class="studio-event-action__head">
           <select class="studio-select" :value="act.type" @change="onActionTypeChange(ei, ai, $event)">
             <optgroup v-for="g in actionGroups" :key="g.id" :label="g.label">
-              <option v-for="t in g.actions" :key="t" :value="t">{{ actionLabel(t) }}</option>
+              <option
+                v-for="t in g.actions"
+                :key="t"
+                :value="t"
+                :disabled="isLowcodeStub(t)"
+                :title="isLowcodeStub(t) ? '预览壳尚未接入该动作' : undefined"
+              >
+                {{ actionLabel(t) }}
+              </option>
             </optgroup>
           </select>
-          <span v-if="isActionIncomplete(act)" class="studio-event-unset" title="参数未设置完整">
+          <span v-if="isLowcodeStub(act.type)" class="studio-event-unset" title="预览壳尚未接入">未实现</span>
+          <span v-else-if="isActionIncomplete(act)" class="studio-event-unset" title="参数未设置完整">
             未设置
             <span class="i-lucide-info" />
           </span>
@@ -487,13 +485,15 @@ function onTriggerParam(eventIndex: number, event: Event) {
             @change="onVarValue(ei, ai, $event)"
           />
         </div>
-        <div v-else-if="act.type === 'conditional'" class="studio-event-action__params">
-          <input
-            class="studio-input"
-            type="text"
-            placeholder="条件表达式"
-            :value="condExprOf(act)"
-            @change="onCondExpr(ei, ai, $event)"
+        <div
+          v-else-if="act.type === 'conditional'"
+          class="studio-event-action__params studio-event-action__params--cond"
+        >
+          <ConditionBuilder
+            :branches="act.conditions?.length ? act.conditions : defaultConditionalBranches()"
+            :action-groups="actionGroups"
+            :pages="pages"
+            @change="(branches, label) => onConditionsChange(ei, ai, branches, label)"
           />
         </div>
         <div v-else-if="act.type === 'raiseEvent'" class="studio-event-action__params">
@@ -611,6 +611,10 @@ function onTriggerParam(eventIndex: number, event: Event) {
 .studio-event-action__params .studio-select {
   flex: 1;
   min-width: 80px;
+}
+.studio-event-action__params--cond {
+  flex-direction: column;
+  align-items: stretch;
 }
 .studio-event-unset {
   display: inline-flex;

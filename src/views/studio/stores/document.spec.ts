@@ -835,4 +835,37 @@ describe('stores/document', () => {
       expect(history.undoCount).toBeGreaterThan(undoBefore);
     });
   });
+
+  describe('页面事件/变量撤销', () => {
+    it('setPageVariables 后 undo 能还原', () => {
+      const store = useDocumentStore();
+      const history = useHistoryStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      expect(store.currentPage?.variables).toBeUndefined();
+      store.setPageVariables(
+        [{ id: 'v1', name: 'score', type: 'number', scope: 'page', defaultValue: 1 }],
+        '添加页面变量'
+      );
+      expect(store.currentPage?.variables).toHaveLength(1);
+      const entry = history.popPast();
+      expect(entry?.label).toBe('添加页面变量');
+      expect(entry?.before.variables).toEqual([]);
+      if (entry) store.applyPageEdit(entry.pageId, entry.before);
+      expect(store.currentPage?.variables).toBeUndefined();
+    });
+
+    it('setPageEvents 后 undo 能还原', () => {
+      const store = useDocumentStore();
+      const history = useHistoryStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.setPageEvents([{ id: 'e1', trigger: 'pageLoad', actions: [{ type: 'back' }] }], '添加页面事件');
+      expect(store.currentPage?.events).toHaveLength(1);
+      const entry = history.popPast();
+      expect(entry?.label).toBe('添加页面事件');
+      if (entry) store.applyPageEdit(entry.pageId, entry.before);
+      expect(store.currentPage?.events).toBeUndefined();
+    });
+  });
 });

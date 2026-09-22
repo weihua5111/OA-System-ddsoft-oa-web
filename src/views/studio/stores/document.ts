@@ -401,6 +401,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
   let pluginMute = 0;
   let pluginTx: { pageId: string; before: PageEditSnapshot; dirty: boolean } | null = null;
 
+  /** 页面编辑快照（含页面事件/变量，保证撤销可还原）。20260923-chenweihua */
+  function snapPage(page: StudioPage): PageEditSnapshot {
+    return snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? [], {
+      events: page.events ?? [],
+      variables: page.variables ?? []
+    });
+  }
+
   function sealPluginTx(): boolean {
     const held = pluginTx;
     pluginTx = null;
@@ -408,7 +416,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const value = doc.value;
     const page = value?.pages.find(item => item.id === held.pageId);
     if (!value || !page) return false;
-    const after = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []);
+    const after = snapPage(page);
     useHistoryStore().push({ label: '插件', pageId: held.pageId, before: held.before, after }, { merge: false });
     return true;
   }
@@ -420,7 +428,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (pluginTx) return;
     pluginTx = {
       pageId: page.id,
-      before: snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []),
+      before: snapPage(page),
       dirty: false
     };
   }
@@ -476,17 +484,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
       return;
     }
     const pageId = page.id;
-    const before = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? []);
+    const before = snapPage(page);
     const changed = mutate();
     if (!changed) return;
     const pageAfter = value.pages.find(item => item.id === pageId);
     if (!pageAfter) return;
-    const after = snapshotPageEdit(
-      pageAfter.components,
-      pageAfter.background,
-      pageAfter.guides ?? [],
-      pageAfter.comments ?? []
-    );
+    const after = snapPage(pageAfter);
     const documentBackground =
       options?.documentBackgroundBefore !== undefined
         ? { before: options.documentBackgroundBefore, after: cloneValue(value.background) }
@@ -517,11 +520,20 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (!value) return false;
     const page = value.pages.find(item => item.id === pageId);
     if (!page) return false;
-    const fromSnap = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments);
+    const fromSnap = snapPage(page);
     page.components = cloneValue(snapshot.components);
     page.background = snapshot.background === null ? null : cloneValue(snapshot.background);
     page.guides = cloneValue(snapshot.guides ?? []);
     if (snapshot.comments) page.comments = cloneValue(snapshot.comments);
+    // 旧快照无 events/variables 字段时不碰，避免误清空。20260923-chenweihua
+    if (snapshot.events !== undefined) {
+      if (snapshot.events.length === 0) delete page.events;
+      else page.events = cloneValue(snapshot.events);
+    }
+    if (snapshot.variables !== undefined) {
+      if (snapshot.variables.length === 0) delete page.variables;
+      else page.variables = cloneValue(snapshot.variables);
+    }
     if (documentBackground !== undefined) {
       value.background = cloneValue(documentBackground);
     }
@@ -539,7 +551,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     }
     if (value.currentPageId !== pageId) value.currentPageId = pageId;
     markStruct();
-    const toSnap = snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments);
+    const toSnap = snapPage(page);
     for (const op of reverseCollabOps(fromSnap, toSnap)) {
       emitCollab(op.kind, pageId, op.payload);
     }
