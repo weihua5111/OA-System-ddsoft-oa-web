@@ -44,7 +44,7 @@ function mark(partial: Omit<GapMark, 'related' | 'dashed'>): GapMark {
   return { ...partial, related: true, dashed: true };
 }
 
-/** 目标对象的宽高尺寸标记 */
+/** 目标对象的宽高尺寸标记（顶边宽、左边高） */
 function sizeMarks(box: Rect): GapMark[] {
   return [
     mark({
@@ -61,6 +61,22 @@ function sizeMarks(box: Rect): GapMark[] {
       cross: box.left,
       gap: box.height
     })
+  ];
+}
+
+/**
+ * 缩放时框自身四边边长（上下宽、左右高），虚线量测样式。
+ * 任意边/角手柄拖动都要实时可见。20260922-chenweihua
+ */
+export function boxEdgeMarks(box: Rect): GapMark[] {
+  if (!(box.width > 0) || !(box.height > 0)) return [];
+  const right = box.left + box.width;
+  const bottom = box.top + box.height;
+  return [
+    mark({ axis: 'x', from: box.left, to: right, cross: box.top, gap: box.width }),
+    mark({ axis: 'x', from: box.left, to: right, cross: bottom, gap: box.width }),
+    mark({ axis: 'y', from: box.top, to: bottom, cross: box.left, gap: box.height }),
+    mark({ axis: 'y', from: box.top, to: bottom, cross: right, gap: box.height })
   ];
 }
 

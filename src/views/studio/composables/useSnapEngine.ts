@@ -11,11 +11,12 @@
  *   2. 索引在 `begin` 建一次，`end` 置空。拖拽期间对象集合不变，
  *      每帧重建索引等于把 O(n) 摊到每一帧（文档 09 §4-P3）。
  *   3. 本文件不知道 DOM 的存在：谁要重画由 `onInvalidate` 回调告诉。
- *   4. 拖动帧叠加四边距/等高宽（四边距看 SHOW_PAGE_MARGINS）。20260922-chenweihua
+ *   4. 拖动帧叠加四边距/等高宽（四边距看 SHOW_PAGE_MARGINS）；缩放帧另加框四边边长。20260922-chenweihua
  */
 
 import { buildAlignIndex } from '../core/align';
 import { composeAssistMarks } from '../core/assistMarks';
+import { boxEdgeMarks } from '../core/measure';
 import { detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
@@ -189,11 +190,10 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       width: box.width + decision.dWidth,
       height: box.height + decision.dHeight
     };
-    const base =
-      spacingIndex && prefs.guideEnabled && !prefs.gridEnabled
-        ? detectSpacing({ index: spacingIndex, box: next, groupId: spacingGroupId, excludeIds })
-        : [];
-    frame.gaps = withAssist(base, next, Boolean(spacingIndex) && prefs.guideEnabled && !prefs.gridEnabled);
+    const allow = Boolean(spacingIndex) && prefs.guideEnabled && !prefs.gridEnabled;
+    const base = allow ? detectSpacing({ index: spacingIndex!, box: next, groupId: spacingGroupId, excludeIds }) : [];
+    // 任意边/角缩放：四边边长始终跟手；邻距/等高宽仍受参考线开关约束。20260922-chenweihua
+    frame.gaps = boxEdgeMarks(next).concat(withAssist(base, next, allow));
     options.onInvalidate();
     return decision;
   }

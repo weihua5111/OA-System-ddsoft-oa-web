@@ -367,6 +367,28 @@ describe('拖边与拖角的间距显示', () => {
     expect(gaps.some(gap => gap.kind === 'size' && gap.label === '高度: 100px')).toBe(true);
   });
 
+  it('缩放帧始终给出框四边边长，不受参考线开关影响', () => {
+    const engine = useSnapEngine({
+      getView: () => VIEW,
+      getPrefs: () => ({ guideEnabled: false, gridEnabled: false, gridSize: 8 }),
+      getPageRect: () => ({ left: 0, top: 0, width: 600, height: 400 }),
+      onInvalidate: () => undefined
+    });
+    engine.begin({
+      ids: ['self'],
+      boxes: [{ id: 'self', left: 100, top: 50, width: 120, height: 80 }],
+      pool: [],
+      spacingPool: [],
+      viewSize: { width: 800, height: 600 }
+    });
+    engine.resize('bottom-right', { left: 100, top: 50, width: 160, height: 90 });
+
+    const edges = engine.frame.gaps.filter(gap => gap.dashed && gap.related && gap.kind !== 'page');
+    expect(edges).toHaveLength(4);
+    expect(edges.filter(gap => gap.axis === 'x' && gap.gap === 160)).toHaveLength(2);
+    expect(edges.filter(gap => gap.axis === 'y' && gap.gap === 90)).toHaveLength(2);
+  });
+
   it('网格模式下不画四边距与等高宽', () => {
     const engine = useSnapEngine({
       getView: () => VIEW,

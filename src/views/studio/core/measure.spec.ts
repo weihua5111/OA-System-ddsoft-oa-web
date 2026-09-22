@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '../types/geometry';
-import { computeMeasure } from './measure';
+import { boxEdgeMarks, computeMeasure } from './measure';
 
 const A: Rect = { left: 0, top: 0, width: 100, height: 80 };
 const B: Rect = { left: 150, top: 0, width: 50, height: 80 };
@@ -63,6 +63,18 @@ describe('core/measure', () => {
     const marks = computeMeasure({ reference: A, target: { ...A }, page: PAGE });
     expect(marks.filter(m => m.kind !== 'page')).toHaveLength(2);
     expect(marks.filter(m => m.kind === 'page')).toHaveLength(4);
+  });
+
+  it('boxEdgeMarks 给出四边边长', () => {
+    const marks = boxEdgeMarks({ left: 10, top: 20, width: 100, height: 80 });
+    expect(marks).toHaveLength(4);
+    expect(marks.every(m => m.dashed && m.related)).toBe(true);
+    expect(marks.filter(m => m.axis === 'x').map(m => m.gap)).toEqual([100, 100]);
+    expect(marks.filter(m => m.axis === 'y').map(m => m.gap)).toEqual([80, 80]);
+  });
+
+  it('boxEdgeMarks 零尺寸为空', () => {
+    expect(boxEdgeMarks({ left: 0, top: 0, width: 0, height: 10 })).toEqual([]);
   });
 
   it('数值与世界坐标一致（缩放无关——内核只吃世界坐标）', () => {
