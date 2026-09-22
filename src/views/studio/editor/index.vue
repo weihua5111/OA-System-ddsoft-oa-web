@@ -398,7 +398,7 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
   const pool: NodeBox[] = [];
   const spacingPool: NodeBox[] = [];
   for (const n of document.orderedComponents) {
-    if (n.hidden || own.has(n.id)) continue;
+    if (n.hidden) continue;
     const box: NodeBox = {
       id: n.id,
       left: n.left,
@@ -407,8 +407,10 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
       height: n.height,
       groupId: n.groupId
     };
-    pool.push(box);
+    // 间距池留着被微移的那几个：索引按整页候选建，查询时按 id 排除，一串按键就不必重建
     if (!NUDGE_SPACING_SKIP.has(n.type)) spacingPool.push(box);
+    // 对齐参照仍然不能是自己
+    if (!own.has(n.id)) pool.push(box);
   }
   const pageGuides = prefs.prefs.guidesVisible && prefs.prefs.snapToGuide ? [...guidesStore.pageGuides] : [];
   const guideIndex = pageGuides.length ? guidesToAlignCandidates(pageGuides) : [];
@@ -421,13 +423,14 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
 
   const snapEnabled = prefs.prefs.snapToGuide && !event.altKey;
   const gridEnabled = prefs.prefs.snapToGrid && !event.altKey;
-  const spacingIndex = gridEnabled ? null : spacingIndexOf(spacingPool);
+  const spacingIndex = gridEnabled ? null : spacingIndexOf(spacingPool, own);
   const result = resolveNudgeSnap({
     bounds,
     delta,
     alignIndex: [...guideIndex, ...elementIndex],
     spacingIndex,
     spacingGroupId: sharedNudgeGroup(nodes),
+    spacingExcludeIds: own,
     view: viewport.view,
     snapEnabled,
     gridEnabled,
@@ -464,14 +467,15 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
       height: entry.geometry.height
     }))
   );
-  // 与选中态同一套辅助显示：邻距+同距之外，还要落下画布四边距与近乎等高宽，
-  // 否则方向键移完比鼠标拖动少两块信息（design 对照的 P1/P2）。20260922-chenweihua
+  // 与选中态同一套辅助显示：邻距+同距 + 画布四边距(总开关) + 近乎等高宽。
+  // 20260922-chenweihua
   const gaps =
     spacingIndex && committedBox
       ? composeAssistMarks({
           index: spacingIndex,
           box: committedBox,
           pool: spacingPool,
+          excludeIds: own,
           groupId: sharedNudgeGroup(nodes),
           page: {
             left: 0,

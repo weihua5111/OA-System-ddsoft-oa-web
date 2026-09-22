@@ -11,16 +11,15 @@
  *   2. 索引在 `begin` 建一次，`end` 置空。拖拽期间对象集合不变，
  *      每帧重建索引等于把 O(n) 摊到每一帧（文档 09 §4-P3）。
  *   3. 本文件不知道 DOM 的存在：谁要重画由 `onInvalidate` 回调告诉。
- *   4. 拖动帧在邻距结果上叠加画布四边距与近乎等高宽（只显示）。20260922-chenweihua
+ *   4. 拖动帧在邻距结果上叠加四边距/等高宽（四边距看 SHOW_PAGE_MARGINS）。20260922-chenweihua
  */
 
 import { buildAlignIndex } from '../core/align';
+import { composeAssistMarks } from '../core/assistMarks';
 import { detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import type { SpacingIndex } from '../core/spacing';
-import { pageMarginMarks } from '../core/pageMargin';
-import { detectSizeMatch } from '../core/sizeMatch';
 import { SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import { guidesToAlignCandidates } from '../core/guides';
 import { spacingIndexOf } from '../core/spacingCache';
@@ -93,6 +92,8 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
   let spacingGroupId: string | null = null;
   /** 等高宽扫描池（起手冻结） */
   let sizePool: NodeBox[] = [];
+  /** 被拖的组件 id：索引是全量建的，查询时按它排除 */
+  let excludeIds: ReadonlySet<string> | null = null;
 
   function begin(next: SnapSession) {
     const members = next.boxes.map(box => ({ left: box.left, top: box.top, width: box.width, height: box.height }));
@@ -100,6 +101,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     startBox = bounds;
     spacingGroupId = sharedGroup(next.boxes);
     sizePool = next.spacingPool ?? next.pool;
+    excludeIds = new Set(next.ids);
     const elementIndex = buildAlignIndex({
       nodes: next.pool,
       draggingIds: next.ids,
@@ -110,8 +112,9 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
     alignIndex = [...guideIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
-    // 起手那份池往往与选中态扫的池一致，命中缓存能省掉一次全量建索引。20260922-chenweihua
-    spacingIndex = options.getPrefs().gridEnabled ? null : spacingIndexOf(sizePool);
+    // 池按整页候选全量建、查询时排除被拖的，所以这份索引与选中态是同一份，命中缓存。
+    // 20260922-chenweihua
+    spacingIndex = options.getPrefs().gridEnabled ? null : spacingIndexOf(sizePool, excludeIds);
   }
 
   function clear() {
@@ -119,18 +122,20 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     frame.gaps = [];
   }
 
-  /** 邻距结果上挂四边距与等高宽。20260922-chenweihua */
+  /** 邻距结果上挂四边距/等高宽（与选中态同一套 composeAssistMarks）。20260922-chenweihua */
   function withAssist(gaps: GapMark[], box: Rect, allow: boolean): GapMark[] {
     if (!allow) return gaps;
     const zoom = options.getView().zoom || 1;
-    const margins = pageMarginMarks(box, options.getPageRect());
-    const sizes = detectSizeMatch({
+    const assist = composeAssistMarks({
+      index: null,
       box,
       pool: sizePool,
-      threshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
+      excludeIds,
+      page: options.getPageRect(),
+      sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
     });
-    if (margins.length === 0 && sizes.length === 0) return gaps;
-    return gaps.concat(margins, sizes);
+    if (assist.length === 0) return gaps;
+    return gaps.concat(assist);
   }
 
   function move(delta: { dx: number; dy: number }) {
@@ -147,6 +152,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       alignIndex,
       spacingIndex,
       spacingGroupId,
+      spacingExcludeIds: excludeIds,
       view: options.getView(),
       guideEnabled: prefs.guideEnabled,
       gridEnabled: prefs.gridEnabled,
@@ -185,7 +191,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     };
     const base =
       spacingIndex && prefs.guideEnabled && !prefs.gridEnabled
-        ? detectSpacing({ index: spacingIndex, box: next, groupId: spacingGroupId })
+        ? detectSpacing({ index: spacingIndex, box: next, groupId: spacingGroupId, excludeIds })
         : [];
     frame.gaps = withAssist(base, next, Boolean(spacingIndex) && prefs.guideEnabled && !prefs.gridEnabled);
     options.onInvalidate();
@@ -198,6 +204,7 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     spacingGroupId = null;
     startBox = null;
     sizePool = [];
+    excludeIds = null;
     clear();
     options.onInvalidate();
   }

@@ -1,15 +1,15 @@
 /**
  * 20260922-chenweihua
- * 选中/拖动/微移共用的辅助标记：邻距+同距 + 画布四边距 + 近乎等高宽。
+ * 选中/拖动/微移共用的辅助标记：邻距+同距 +（可选）画布四边距 + 近乎等高宽。
  *
  * 依赖：core/spacing.ts、core/pageMargin.ts、core/sizeMatch.ts
  * 被依赖：CanvasDom、useSnapEngine、editor nudge
- * 约束：纯函数；索引由调用方建好传入，本函数不扫全表配对。
+ * 约束：纯函数；画布四边距只看 pageMargin.SHOW_PAGE_MARGINS 一处总开关。
  */
 
 import type { GapMark, Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
-import { pageMarginMarks } from './pageMargin';
+import { SHOW_PAGE_MARGINS, pageMarginMarks } from './pageMargin';
 import { detectSizeMatch } from './sizeMatch';
 import { detectSpacing } from './spacing';
 import type { SpacingIndex } from './spacing';
@@ -19,6 +19,7 @@ export function detectSelectionSpacing(options: {
   index: SpacingIndex;
   box: Rect;
   groupId?: string | null;
+  excludeIds?: ReadonlySet<string> | null;
 }): GapMark[] {
   return detectSpacing(options);
 }
@@ -29,6 +30,8 @@ export function composeAssistMarks(options: {
   box: Rect;
   pool: NodeBox[];
   groupId?: string | null;
+  /** 选中/被拖的组件 id：索引是全量建的，查询时按它排除 */
+  excludeIds?: ReadonlySet<string> | null;
   page: Rect;
   /** 世界单位：通常 SIZE_MATCH_THRESHOLD_SCREEN / zoom */
   sizeThreshold: number;
@@ -37,14 +40,16 @@ export function composeAssistMarks(options: {
     ? detectSelectionSpacing({
         index: options.index,
         box: options.box,
-        groupId: options.groupId
+        groupId: options.groupId,
+        excludeIds: options.excludeIds
       })
     : [];
-  const margins = pageMarginMarks(options.box, options.page);
+  const margins = SHOW_PAGE_MARGINS ? pageMarginMarks(options.box, options.page) : [];
   const sizes = detectSizeMatch({
     box: options.box,
     pool: options.pool,
-    threshold: options.sizeThreshold
+    threshold: options.sizeThreshold,
+    excludeIds: options.excludeIds
   });
   if (margins.length === 0 && sizes.length === 0) return gaps;
   return gaps.concat(margins, sizes);

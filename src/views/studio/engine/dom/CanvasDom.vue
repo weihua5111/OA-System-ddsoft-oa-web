@@ -51,7 +51,7 @@ import {
   snapGuidePosition
 } from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
-import { spacingIndexOf } from '../../core/spacingCache';
+import { lastSpacingBuildMs, spacingIndexOf } from '../../core/spacingCache';
 import { composeAssistMarks } from '../../core/assistMarks';
 import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
@@ -727,11 +727,13 @@ function staticPool(own: Set<string>): NodeBox[] {
   return document.orderedComponents.filter(node => !node.hidden && !own.has(node.id)).map(componentBox);
 }
 
-/** 间距候选：对齐池再去掉笔画外框 */
-function spacingPool(own: Set<string>): NodeBox[] {
-  return document.orderedComponents
-    .filter(node => !node.hidden && !own.has(node.id) && !SPACING_SKIP.has(node.type))
-    .map(componentBox);
+/**
+ * 间距候选：去掉隐藏节点与笔画外框。
+ * 选中/被拖的**留在池里**——索引因此与选区无关，改选区不必重建；查询时按 id 排除。
+ * 20260922-chenweihua
+ */
+function spacingPool(): NodeBox[] {
+  return document.orderedComponents.filter(node => !node.hidden && !SPACING_SKIP.has(node.type)).map(componentBox);
 }
 
 /**
@@ -767,7 +769,7 @@ function refreshSelectionGaps() {
     if (!nudgeSession) clearStaticGapCache();
     return;
   }
-  const pool = spacingPool(own);
+  const pool = spacingPool();
   const page = {
     left: 0,
     top: 0,
@@ -776,10 +778,11 @@ function refreshSelectionGaps() {
   };
   const zoom = viewport.peek().zoom || 1;
   selectionGaps = composeAssistMarks({
-    // 走缓存：改选区/松手/version watch 都会跑到这，池没变就不重建索引。20260922-chenweihua
-    index: spacingIndexOf(pool),
+    // 池是整页候选，与选区无关；改选区只换排除集，命中缓存不再重建索引。20260922-chenweihua
+    index: spacingIndexOf(pool, own),
     box,
     pool,
+    excludeIds: own,
     groupId: sharedSelectionGroup(selected),
     page,
     sizeThreshold: SIZE_MATCH_THRESHOLD_SCREEN / zoom
@@ -822,6 +825,36 @@ function paintNudgeMarks(lines: GuideLine[], gaps: GapMark[]) {
 
 defineExpose({ paintNudgeMarks });
 
+/**
+ * 大文档上改选区会把 own 集挪进/挪出候选池，索引必然冷重建（500 节点约 16–24ms）。
+ * 这个开销卡在 Vue 的 pre-flush 里，浏览器得等它算完才画得出新选区，手感是「点了才亮」。
+ * 因此上一次真的建过且明显贵时，把刷新推到下一个宏任务：先让这一帧把选区画出来，
+ * 间距标记晚一帧补上。小文档（上次建索引 < 8ms）完全走同步，行为不变。
+ * 20260922-chenweihua
+ */
+const DEFER_BUILD_MS = 8;
+let pendingRefresh: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingRefresh(): void {
+  if (pendingRefresh === null) return;
+  clearTimeout(pendingRefresh);
+  pendingRefresh = null;
+}
+
+function scheduleSelectionRefresh(): void {
+  cancelPendingRefresh();
+  if (lastSpacingBuildMs() <= DEFER_BUILD_MS) {
+    refreshSelectionGaps();
+    requestSnapDraw();
+    return;
+  }
+  pendingRefresh = setTimeout(() => {
+    pendingRefresh = null;
+    refreshSelectionGaps();
+    requestSnapDraw();
+  }, 0);
+}
+
 watch(
   () => [selection.selectedIds.join('\n'), document.version, prefs.prefs.snapToGrid] as const,
   (now, prev) => {
@@ -829,8 +862,7 @@ watch(
     const selChanged = !prev || now[0] !== prev[0];
     const gridChanged = !prev || now[2] !== prev[2];
     if (selChanged || gridChanged) endNudgeSession();
-    refreshSelectionGaps();
-    requestSnapDraw();
+    scheduleSelectionRefresh();
   },
   { immediate: true }
 );
@@ -849,6 +881,7 @@ watch(
 /** 多选拖拽：用 transient 里的成员起始快照建会话 */
 function beginDragSession() {
   snapSession = true;
+  cancelPendingRefresh();
   endNudgeSession();
   selectionGaps = [];
   const ids = transient.members.map(member => member.id);
@@ -872,7 +905,7 @@ function beginDragSession() {
     ids,
     boxes,
     pool: staticPool(own),
-    spacingPool: spacingPool(own),
+    spacingPool: spacingPool(),
     viewSize: viewport.size,
     // 起手快照：吸附只读这份，不读标尺；标尺只负责拖出线
     pageGuides: snapshotPageGuidesForSnap()
@@ -883,13 +916,14 @@ function beginDragSession() {
 /** 单选缩放：只有这一个对象在动；盒子用起手整数化后的值 */
 function beginResizeSession(node: ComponentSchema, box: Rect) {
   snapSession = true;
+  cancelPendingRefresh();
   endNudgeSession();
   selectionGaps = [];
   snap.begin({
     ids: [node.id],
     boxes: [{ id: node.id, left: box.left, top: box.top, width: box.width, height: box.height, groupId: node.groupId }],
     pool: staticPool(new Set([node.id])),
-    spacingPool: spacingPool(new Set([node.id])),
+    spacingPool: spacingPool(),
     viewSize: viewport.size,
     pageGuides: snapshotPageGuidesForSnap()
   });
@@ -1754,6 +1788,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  cancelPendingRefresh();
   clearPanPaint();
   if (snapRaf) cancelAnimationFrame(snapRaf);
   snapRaf = 0;

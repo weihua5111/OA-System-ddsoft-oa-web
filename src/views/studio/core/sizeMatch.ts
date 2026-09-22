@@ -17,10 +17,13 @@ export function detectSizeMatch(options: {
   pool: NodeBox[];
   /** 世界坐标阈值（通常 3/zoom） */
   threshold: number;
+  /** 选中/被拖的组件 id：不跟自己比，否则必定判成等高/等宽 */
+  excludeIds?: ReadonlySet<string> | null;
   maxPairs?: number;
 }): GapMark[] {
   const maxPairs = options.maxPairs ?? DEFAULT_MAX_PAIRS;
   const threshold = options.threshold > 0 ? options.threshold : 0;
+  const exclude = options.excludeIds ?? null;
   const activeH = Math.round(options.box.height);
   const activeW = Math.round(options.box.width);
   if (activeH <= 0 && activeW <= 0) return [];
@@ -31,31 +34,20 @@ export function detectSizeMatch(options: {
   const nearW: GapMark[] = [];
 
   for (const node of options.pool) {
-    if (activeH > 0 && node.height > 0) {
-      const other = Math.round(node.height);
-      const diff = Math.abs(activeH - other);
-      if (diff <= threshold) {
-        const mark = sizeMark({
-          kindAxis: 'height',
-          other: node,
-          value: other,
-          diff
-        });
-        if (diff === 0) exactH.push(mark);
+    // 池是全量候选，选中/被拖的那几个不能跟自己比——否则必定判成等高/等宽
+    if (exclude === null || !exclude.has(node.id)) {
+      const h = Math.round(node.height);
+      const diffH = Math.abs(activeH - h);
+      if (activeH > 0 && node.height > 0 && diffH <= threshold) {
+        const mark = sizeMark({ kindAxis: 'height', other: node, value: h, diff: diffH });
+        if (diffH === 0) exactH.push(mark);
         else nearH.push(mark);
       }
-    }
-    if (activeW > 0 && node.width > 0) {
-      const other = Math.round(node.width);
-      const diff = Math.abs(activeW - other);
-      if (diff <= threshold) {
-        const mark = sizeMark({
-          kindAxis: 'width',
-          other: node,
-          value: other,
-          diff
-        });
-        if (diff === 0) exactW.push(mark);
+      const w = Math.round(node.width);
+      const diffW = Math.abs(activeW - w);
+      if (activeW > 0 && node.width > 0 && diffW <= threshold) {
+        const mark = sizeMark({ kindAxis: 'width', other: node, value: w, diff: diffW });
+        if (diffW === 0) exactW.push(mark);
         else nearW.push(mark);
       }
     }

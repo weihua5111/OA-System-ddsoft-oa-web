@@ -65,3 +65,9 @@ vite.config.ts.timestamp-*.mjs
 # Flyfish file-viewer：vite-plugin copyAssets 生成的 Worker/WASM（开发/构建时自动拷贝）
 public/vendor/
 public/flyfish-viewer-assets.json
+
+# ===== Playwright 测试产物（每次跑完重新生成，不入库）=====
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

@@ -40,6 +40,8 @@ export interface SnapOptions {
   gridEnabled: boolean;
   /** 活动对象所属编组。同组邻居不标间距。20260921-chenweihua */
   spacingGroupId?: string | null;
+  /** 索引按整页候选全量建，这里按 id 排除选中/被拖的。20260922-chenweihua */
+  spacingExcludeIds?: ReadonlySet<string> | null;
   /** 网格间距（世界坐标） */
   gridSize: number;
 }
@@ -286,6 +288,7 @@ export function resolveSnap(options: SnapOptions): SnapDecision {
     index: options.spacingIndex,
     box: { ...options.box, left, top },
     groupId: options.spacingGroupId,
+    excludeIds: options.spacingExcludeIds,
     threshold,
     holdX: heldX,
     holdY: heldY

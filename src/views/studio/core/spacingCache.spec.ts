@@ -56,20 +56,38 @@ describe('spacingIndexOf', () => {
     expect(spacingIndexOf(poolA)).toBe(indexA);
   });
 
+  it('改选区只换排除集，索引复用不重建', () => {
+    const pool = [box('a', 0), box('b', 200), box('c', 400)];
+    const base = spacingIndexOf(pool, new Set(['a']));
+    // 选中/松手/拖动起手的排除集各不相同，池是同一份就不该再建一次
+    expect(spacingIndexOf(pool, new Set(['b']))).toBe(base);
+    expect(spacingIndexOf(pool, new Set(['a', 'b']))).toBe(base);
+    expect(spacingIndexOf(pool, new Set())).toBe(base);
+  });
+
+  it('被排除的节点动了仍复用：微移一串按键不重建', () => {
+    const own = new Set(['b']);
+    const index = spacingIndexOf([box('a', 0), box('b', 200), box('c', 400)], own);
+    // 只有 b 走了：它的几何不进宽松键，靠宽松键命中上一份
+    expect(spacingIndexOf([box('a', 0), box('b', 210), box('c', 400)], own)).toBe(index);
+  });
+
+  it('没被排除的节点动了必须重建', () => {
+    const own = new Set(['b']);
+    const index = spacingIndexOf([box('a', 0), box('b', 200), box('c', 400)], own);
+    expect(spacingIndexOf([box('a', 0), box('b', 200), box('c', 420)], own)).not.toBe(index);
+  });
+
   it('reset 之后重新建索引', () => {
     const first = spacingIndexOf([box('a', 0), box('b', 200)]);
     resetSpacingIndexCache();
     expect(spacingIndexOf([box('a', 0), box('b', 200)])).not.toBe(first);
   });
 
-  it('第三份池会挤掉最久未用的那份', () => {
-    const poolA = [box('a', 0), box('b', 200)];
-    const poolB = [box('c', 0), box('d', 200)];
-    const poolC = [box('e', 0), box('f', 200)];
-    const indexA = spacingIndexOf(poolA);
-    spacingIndexOf(poolB);
-    // 再取 C：A 是最久未用，应被挤掉
-    spacingIndexOf(poolC);
-    expect(spacingIndexOf(poolA)).not.toBe(indexA);
+  it('缓存有上限，最久未用的会被挤掉', () => {
+    const pools = Array.from({ length: 9 }, (_, i) => [box(`a${i}`, 0), box(`b${i}`, 200)]);
+    const first = spacingIndexOf(pools[0]);
+    for (const pool of pools.slice(1)) spacingIndexOf(pool);
+    expect(spacingIndexOf(pools[0])).not.toBe(first);
   });
 });

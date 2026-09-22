@@ -37,6 +37,8 @@ export interface NudgeSnapOptions {
   spacingIndex?: SpacingIndex | null;
   /** 整组同属一个编组时不标组内缝 */
   spacingGroupId?: string | null;
+  /** 索引是全量建的，这里按 id 排除被微移的这些 */
+  spacingExcludeIds?: ReadonlySet<string> | null;
   view: ViewState;
   /** false = 强制移出（Alt），只步进 */
   snapEnabled: boolean;
@@ -72,7 +74,7 @@ export function resolveNudgeSnap(options: NudgeSnapOptions): NudgeSnapResult {
       dx: delta.dx,
       dy: delta.dy,
       lines: [],
-      gaps: nudgeGaps(options.spacingIndex, raw, options.spacingGroupId)
+      gaps: nudgeGaps(options, raw)
     };
   }
 
@@ -96,16 +98,18 @@ export function resolveNudgeSnap(options: NudgeSnapOptions): NudgeSnapResult {
     dx: delta.dx + decision.dx,
     dy: delta.dy + decision.dy,
     lines: decision.lines,
-    gaps:
-      options.gridEnabled || !options.snapEnabled
-        ? []
-        : nudgeGaps(options.spacingIndex, finalBox, options.spacingGroupId)
+    gaps: options.gridEnabled || !options.snapEnabled ? [] : nudgeGaps(options, finalBox)
   };
 }
 
-function nudgeGaps(index: SpacingIndex | null | undefined, box: Rect, groupId?: string | null): GapMark[] {
-  if (!index) return [];
-  return detectSpacing({ index, box, groupId });
+function nudgeGaps(options: NudgeSnapOptions, box: Rect): GapMark[] {
+  if (!options.spacingIndex) return [];
+  return detectSpacing({
+    index: options.spacingIndex,
+    box,
+    groupId: options.spacingGroupId,
+    excludeIds: options.spacingExcludeIds
+  });
 }
 
 /** Arrow* → 方向；非方向键返回 null */
