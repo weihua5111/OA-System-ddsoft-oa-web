@@ -61,4 +61,15 @@ describe('spacingIndexOf', () => {
     resetSpacingIndexCache();
     expect(spacingIndexOf([box('a', 0), box('b', 200)])).not.toBe(first);
   });
+
+  it('第三份池会挤掉最久未用的那份', () => {
+    const poolA = [box('a', 0), box('b', 200)];
+    const poolB = [box('c', 0), box('d', 200)];
+    const poolC = [box('e', 0), box('f', 200)];
+    const indexA = spacingIndexOf(poolA);
+    spacingIndexOf(poolB);
+    // 再取 C：A 是最久未用，应被挤掉
+    spacingIndexOf(poolC);
+    expect(spacingIndexOf(poolA)).not.toBe(indexA);
+  });
 });

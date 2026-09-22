@@ -1,4 +1,5 @@
 /**
+ * 20260922-chenweihua
  * 间距索引的进程级缓存。
  *
  * 背景（实测 500 节点网格页）：`buildSpacingIndex` 约 60–90ms，而拿到索引后的
@@ -9,8 +10,9 @@
  * 指纹缓存即可安全复用；指纹是一次线性遍历，比建索引便宜三个数量级。
  *
  * 依赖：core/spacing.ts、types/schema.ts
- * 被依赖：CanvasDom、useSnapEngine、editor nudge
- * 约束：带线程全局状态但至多驻留两份快照；池内容一变指纹必变，不做失效广播。
+ * 被依赖：CanvasDom、useSnapEngine、editor nudge、stores/document（换页/载入清缓存）
+ * 约束：带线程全局状态但至多驻留两份快照；池内容一变指纹必变，不做失效广播；
+ *       换文档/换页/换画布必须 resetSpacingIndexCache，避免跨页指纹碰巧撞车。
  */
 
 import type { NodeBox } from '../types/schema';

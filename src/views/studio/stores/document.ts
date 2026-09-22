@@ -70,6 +70,7 @@ import {
 import { buildComponentSet, parseVariantName, resolveVariantDef } from '../core/component/variant';
 import { BUILTIN_COLLECTION_ID, builtinTokenCollection } from '../core/token/builtin';
 import { clearTokenCache } from '../core/token/resolve';
+import { resetSpacingIndexCache } from '../core/spacingCache';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
 import { nextId } from '../core/id';
 import type {
@@ -552,6 +553,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     useHistoryStore().clear();
     clearExpandCache();
     clearTokenCache();
+    resetSpacingIndexCache();
     markStruct();
   }
 
@@ -563,6 +565,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     libraryDirty = false;
     clearExpandCache();
     clearTokenCache();
+    resetSpacingIndexCache();
     useHistoryStore().clear();
     version.value += 1;
   }
@@ -582,6 +585,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         value.height = canvas.height;
       }
     }
+    // 换页后旧池指纹可能撞上新页同几何，清掉间距索引缓存。20260922-chenweihua
+    resetSpacingIndexCache();
     markStruct();
   }
 
@@ -598,6 +603,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     value.width = canvas.width;
     value.height = canvas.height;
     value.currentPageId = canvas.pages[0].id;
+    resetSpacingIndexCache();
     markStruct();
   }
 
