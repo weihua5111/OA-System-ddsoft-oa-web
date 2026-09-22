@@ -17,6 +17,12 @@ import {
   textOverflowForStore,
   type TextOverflowMode
 } from '../../core/text/overflow';
+import {
+  TEXT_SIZING_OPTIONS,
+  resolveTextSizing,
+  textSizingForStore,
+  type TextSizingMode
+} from '../../core/text/sizing';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { ComponentStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
@@ -183,15 +189,12 @@ function onParagraph(event: Event) {
   patchStyle({ paragraphSpacing: Math.min(200, Math.max(0, value)) });
 }
 
-function setSizing(mode: 'hug-w' | 'hug-h' | 'fixed') {
+function setSizing(mode: TextSizingMode) {
   if (ids.value.length === 0) return;
-  if (mode === 'hug-w') document.setLayoutFields(ids.value, { sizeH: 'hug', sizeV: 'fixed' });
-  else if (mode === 'hug-h') document.setLayoutFields(ids.value, { sizeH: 'fixed', sizeV: 'hug' });
-  else document.setLayoutFields(ids.value, { sizeH: 'fixed', sizeV: 'fixed' });
+  document.setLayoutFields(ids.value, textSizingForStore(mode));
 }
 
-const sizeH = computed(() => first.value?.sizeH ?? 'fixed');
-const sizeV = computed(() => first.value?.sizeV ?? 'fixed');
+const sizingMode = computed(() => resolveTextSizing(first.value?.sizeH, first.value?.sizeV));
 /** 单选/复选文案在选项列表里改，这里不重复「内容」。20260922-chenweihua */
 const showContent = computed(() => {
   const type = first.value?.type;
@@ -430,28 +433,14 @@ const showContent = computed(() => {
     </div>
     <div class="studio-btn-row">
       <button
+        v-for="opt in TEXT_SIZING_OPTIONS"
+        :key="opt.value"
         type="button"
         class="studio-chip"
-        :class="{ 'is-active': sizeH === 'hug' && sizeV !== 'hug' }"
-        @click="setSizing('hug-w')"
+        :class="{ 'is-active': sizingMode === opt.value }"
+        @click="setSizing(opt.value)"
       >
-        自动宽度
-      </button>
-      <button
-        type="button"
-        class="studio-chip"
-        :class="{ 'is-active': sizeV === 'hug' && sizeH !== 'hug' }"
-        @click="setSizing('hug-h')"
-      >
-        自动高度
-      </button>
-      <button
-        type="button"
-        class="studio-chip"
-        :class="{ 'is-active': sizeH !== 'hug' && sizeV !== 'hug' }"
-        @click="setSizing('fixed')"
-      >
-        固定
+        {{ opt.label }}
       </button>
     </div>
   </div>

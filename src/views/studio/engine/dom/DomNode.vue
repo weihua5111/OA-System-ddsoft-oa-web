@@ -160,6 +160,7 @@ import {
   imeReset
 } from '../../core/text/imeEdit';
 import { resolveTextOverflow, splitMiddleEllipsis } from '../../core/text/overflow';
+import { wrapCached } from '../../core/text/wrapCached';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
@@ -533,6 +534,11 @@ function badgeOffsetStyle(): Record<string, string> {
 /** 编辑中：显示居中 textarea 覆盖层，blur 提交、Esc 取消（blur 与 Esc 竞态见 cancelEditing） */
 const editingText = ref(false);
 const textDraft = ref('');
+/**
+ * 编辑态 hug 预览尺寸：只改 ESDrager 宽高，不写 store（避免每键入一条撤销）。
+ * blur 提交 text 后 reflow 落盘。文档 10 §6.11.4。20260922-chenweihua
+ */
+const editHugBox = ref<{ width: number; height: number } | null>(null);
 /** 表格单元格编辑：null = 未编 */
 const editingCell = ref<{ row: number; col: number } | null>(null);
 const cellDraft = ref('');
@@ -712,6 +718,7 @@ function startTextEdit() {
   editingText.value = true;
   cancelledByEsc = false;
   imeReset(imeGate);
+  syncEditHugBox();
   void nextTick(() => {
     const el = textAreaRef.value;
     if (el) {
@@ -737,9 +744,41 @@ function onDblClick() {
   }
 }
 
+/** 按草稿量测 hug 预览盒；非 hug 或未编辑时清空。20260922-chenweihua */
+function syncEditHugBox() {
+  if (!editingText.value) {
+    editHugBox.value = null;
+    return;
+  }
+  const hugH = props.node.sizeH === 'hug';
+  const hugV = props.node.sizeV === 'hug';
+  if (!hugH && !hugV) {
+    editHugBox.value = null;
+    return;
+  }
+  const style = props.node.style ?? {};
+  const result = wrapCached({
+    text: textDraft.value.length > 0 ? textDraft.value : ' ',
+    style: {
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      fontStyle: style.fontStyle,
+      lineHeight: style.lineHeight,
+      letterSpacing: style.letterSpacing
+    },
+    maxWidth: hugH ? undefined : props.node.width
+  });
+  editHugBox.value = {
+    width: Math.max(8, hugH ? result.width : props.node.width),
+    height: Math.max(8, hugV ? result.height : props.node.height)
+  };
+}
+
 /** 键盘输入实时同步草稿；Enter 默认换行（多行文本），点外部 blur 提交 */
 function onEditInput(event: Event) {
   textDraft.value = (event.target as HTMLTextAreaElement).value;
+  syncEditHugBox();
 }
 
 /** Esc：回滚草稿、退出编辑；置 cancelledByEsc 防 blur 处理器重复提交 */
@@ -747,6 +786,7 @@ function cancelEditing() {
   cancelledByEsc = true;
   imeCancel(imeGate);
   editingText.value = false;
+  editHugBox.value = null;
 }
 
 function onCompositionStart() {
@@ -755,6 +795,7 @@ function onCompositionStart() {
 
 function onCompositionEnd(event: CompositionEvent) {
   textDraft.value = (event.target as HTMLTextAreaElement).value;
+  syncEditHugBox();
   if (imeComposeEnd(imeGate)) commitEditing();
 }
 
@@ -772,12 +813,14 @@ function commitEditing() {
       documentStore.setNodeProps([props.node.id], { text: '文字内容' });
     }
     editingText.value = false;
+    editHugBox.value = null;
     return;
   }
   if (value !== stored) {
     documentStore.setNodeProps([props.node.id], { text: value });
   }
   editingText.value = false;
+  editHugBox.value = null;
 }
 
 function commitByChord() {
@@ -796,16 +839,23 @@ function textOverflowMode() {
   return resolveTextOverflow(props.node.style?.textOverflow);
 }
 
+/**
+ * 文本盒 CSS class。
+ * is-hug-wrap 仅自动高度（定宽折行）：自动宽度是单行量测，保持 nowrap。
+ * 20260922-chenweihua
+ */
 function textSpanClass(): Record<string, boolean> {
   const mode = textOverflowMode();
   const baseline = props.node.props?.baseline;
-  const hug = props.node.sizeH === 'hug' || props.node.sizeV === 'hug';
+  const hugH = props.node.sizeH === 'hug';
+  const hugV = props.node.sizeV === 'hug';
+  const hugAny = hugH || hugV;
   return {
-    'is-hug-wrap': hug,
-    'is-wrap': !hug && mode === 'wrap',
-    'is-cut': !hug && mode === 'cut',
-    'is-visible': !hug && mode === 'visible',
-    'is-ellipsis-middle': !hug && mode === 'middle',
+    'is-hug-wrap': hugV && !hugH,
+    'is-wrap': !hugAny && mode === 'wrap',
+    'is-cut': !hugAny && mode === 'cut',
+    'is-visible': !hugAny && mode === 'visible',
+    'is-ellipsis-middle': !hugAny && mode === 'middle',
     'is-justify': props.node.style?.textAlign === 'justify',
     'is-super': baseline === 'super',
     'is-sub': baseline === 'sub'
@@ -1543,8 +1593,10 @@ function clippingAncestors(): Array<{ left: number; top: number; width: number; 
 
 function nodeRootStyle(): Record<string, string> {
   const style: Record<string, string> = {};
+  const boxW = editHugBox.value?.width ?? props.node.width;
+  const boxH = editHugBox.value?.height ?? props.node.height;
   const path = ancestorClipPath(
-    { left: props.node.left, top: props.node.top, width: props.node.width, height: props.node.height },
+    { left: props.node.left, top: props.node.top, width: boxW, height: boxH },
     clippingAncestors()
   );
   if (path) style.clipPath = path;
@@ -1790,8 +1842,8 @@ function onListSubEnter(index: number) {
     ref="rootRef"
     :left="node.left"
     :top="node.top"
-    :width="node.width"
-    :height="node.height"
+    :width="editHugBox?.width ?? node.width"
+    :height="editHugBox?.height ?? node.height"
     :angle="node.rotate"
     :scale-ratio="zoom"
     :snap="false"
