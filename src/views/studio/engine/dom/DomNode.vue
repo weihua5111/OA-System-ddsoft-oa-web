@@ -36,61 +36,119 @@ import { resolveToken } from '../../core/token/resolve';
 import { isShapePathType, shapePathD } from '../../core/shapePath';
 import { commentClipPath, lineDraw, polygonPath, starPath } from '../../core/specific/geom';
 import {
+  CARD_COVER_HEIGHT,
+  CHECK_CONTROL_SIZE,
   CONTROL_SIZE,
   SWITCH_SIZE,
+  type SelectOptionItem,
+  TABS_SIZE,
+  TAG_SIZE,
   ancestorClipPath,
   avatarStatusColor,
   badgeCountText,
+  buttonGhostChrome,
+  flattenSelectLeaves,
+  getSelectOptionAt,
+  imageObjectPosition,
+  optionIconRender,
   parentClipsChildren,
   progressBarColor,
+  readArrowDirection,
+  readAuthor,
+  readAvatarShape,
   readAvatarStatus,
   readAvatarText,
   readBadgeCount,
+  readBadgeOffset,
   readBadgeOverflow,
   readBadgeVariant,
   readBool,
   readButtonIcon,
+  readButtonIconPlacement,
+  readButtonShape,
+  readButtonTone,
+  readCardActions,
+  readCardBordered,
+  readCardCover,
   readCardDesc,
   readCardExtra,
+  readCardHoverable,
   readCardTitle,
   readCarouselActive,
   readCarouselInterval,
+  readCheckControlSize,
+  readCheckDirection,
+  readCheckGap,
+  readCheckOptions,
+  readCheckboxFlags,
+  readConnectorLabel,
   readControlSize,
   readDash,
   readDividerDirection,
+  readDividerOrientationMargin,
+  readDividerPlain,
   readDividerText,
+  readFormAffix,
   readFormStatus,
+  readFrameClip,
+  readFrameShowLabel,
   readHttpUrl,
   readIconId,
+  readIconStrokeWidth,
   readImageFit,
+  readImagePositionAxis,
   readImageSources,
   readInnerRatio,
   readLineCap,
   readListActive,
   readMaxLength,
+  readModalCancelText,
+  readModalOkText,
+  readModalShowFooter,
   readModalTitle,
   readMultiLine,
-  readOptions,
+  readNavCollapsed,
+  readNavItemWidth,
+  readNavMode,
+  readNavTheme,
   readPoints,
+  readPolygonRotate,
   readProgressColor,
   readProgressStatus,
+  readProgressStrokeWidth,
+  readProgressType,
   readProgressValue,
+  readRadioIndex,
+  readRadioOptionType,
   readScrollOverflow,
-  readSelectIndex,
+  readSelectOptionTree,
   readShapeStar,
   readShowInfo,
   readSides,
   readSingleLine,
-  readStringList,
+  readSqlDatasetId,
+  readSwitchLabel,
   readSwitchSize,
+  readTabsCentered,
+  readTabsPosition,
+  readTabsSize,
   readTabsVariant,
   readTagActive,
+  readTagBordered,
   readTagItems,
   readTagMode,
-  selectDisplayText
+  readTagSize,
+  selectDisplayFromProps
 } from '../../core/specific/read';
 import { findIcon } from '../../core/specific/icons';
-import { arrowPathD, inferSide, readRouteKind, routePathD, routePoints } from '../../core/connector/route';
+import {
+  arrowPathD,
+  inferSide,
+  polylineMidpoint,
+  readRouteKind,
+  routePathD,
+  routePoints
+} from '../../core/connector/route';
 import { type TableFrame, buildTableFrame, dragColWidths, setCell } from '../../core/table/cells';
 import { textEditRequest } from '../../core/text/intent';
 import { useDocumentStore } from '../../stores/document';
@@ -243,14 +301,72 @@ function visualStyle(): Record<string, string> {
     // 尾角占底部，文案略上移。20260920-chenweihua
     style.paddingBottom = '14px';
     style.boxSizing = 'border-box';
+    if (readAuthor(props.node.props?.author)) {
+      style.paddingTop = '18px';
+    }
+  }
+  if (props.node.type === 'sticky' && readAuthor(props.node.props?.author)) {
+    style.paddingBottom = '18px';
+    style.boxSizing = 'border-box';
+  }
+  if (props.node.type === 'frame' && readFrameShowLabel(props.node.props?.showLabel)) {
+    style.overflow = 'visible';
   }
   if (props.node.type === 'button') {
     const size = readControlSize(props.node.props?.size);
     const pad = CONTROL_SIZE[size];
+    const shape = readButtonShape(props.node.props?.shape);
+    const ghost = readBool(props.node.props?.ghost, false);
+    const tone = readButtonTone(props.node.props?.tone);
     style.padding = `${pad.padV}px ${pad.padH}px`;
     style.gap = '6px';
     style.boxSizing = 'border-box';
+    style.display = 'flex';
+    style.alignItems = 'center';
+    style.justifyContent = 'center';
+    if (readButtonIconPlacement(props.node.props?.iconPlacement) === 'right') {
+      style.flexDirection = 'row-reverse';
+    } else {
+      style.flexDirection = 'row';
+    }
+    if (readBool(props.node.props?.block, false)) {
+      style.width = '100%';
+    }
+    if (shape === 'circle') {
+      style.borderRadius = '50%';
+      style.padding = `${pad.padV}px`;
+    } else if (shape === 'round') {
+      style.borderRadius = `${Math.max(props.node.height, pad.height) / 2}px`;
+    }
+    if (tone === 'dashed') {
+      style.borderStyle = 'dashed';
+    }
+    if (ghost) {
+      const g = buttonGhostChrome(tone);
+      style.background = 'transparent';
+      style.color = g.color;
+      if (g.stroke) {
+        style.borderWidth = `${g.stroke.width}px`;
+        style.borderColor = g.stroke.color;
+        style.borderStyle = tone === 'dashed' ? 'dashed' : 'solid';
+      } else {
+        delete style.borderWidth;
+        delete style.borderStyle;
+        delete style.borderColor;
+      }
+    }
     if (readBool(props.node.props?.disabled, false)) style.opacity = '0.45';
+  }
+  if (props.node.type === 'card') {
+    // 边框/悬停阴影档：专属开关压过外观组描边与阴影。20260922-chenweihua
+    if (!readCardBordered(props.node.props?.bordered)) {
+      delete style.borderWidth;
+      delete style.borderStyle;
+      delete style.borderColor;
+    }
+    if (readCardHoverable(props.node.props?.hoverable)) {
+      style.boxShadow = '0 12px 28px rgb(15 23 42 / 16%)';
+    }
   }
   if (props.node.type === 'badge') {
     const variant = readBadgeVariant(props.node.props?.variant);
@@ -343,6 +459,7 @@ function tagView(): {
   mode: string;
   active: number;
   items: { text: string; closable: boolean }[];
+  bordered: boolean;
   style: Record<string, string>;
 } | null {
   if (props.node.type !== 'tag') return null;
@@ -351,16 +468,20 @@ function tagView(): {
   const bg = fill && fill.type === 'solid' ? fill.color : '#dbeafe';
   const color = props.node.style?.color ?? '#1d4ed8';
   const radius = typeof props.node.radius === 'number' ? props.node.radius : 4;
-  const fontSize = props.node.style?.fontSize ?? 12;
+  const size = readTagSize(props.node.props?.size);
+  const metrics = TAG_SIZE[size];
+  const bordered = readTagBordered(props.node.props?.bordered);
   return {
     mode: readTagMode(props.node.props?.mode),
     active: readTagActive(props.node.props?.active, items.length),
     items,
+    bordered,
     style: {
-      '--tag-bg': bg,
+      '--tag-bg': bordered ? 'transparent' : bg,
       '--tag-color': color,
       '--tag-radius': `${radius}px`,
-      '--tag-size': `${fontSize}px`
+      '--tag-size': `${metrics.fontSize}px`,
+      '--tag-pad-h': `${metrics.padH}px`
     }
   };
 }
@@ -380,7 +501,16 @@ function badgeHidden(): boolean {
 function badgeDotStyle(): Record<string, string> {
   const fill = props.node.style?.fill;
   const color = fill && fill.type === 'solid' ? fill.color : '#ef4444';
-  return { background: color };
+  return { background: color, ...badgeOffsetStyle() };
+}
+
+/** 圆点/数字相对节点中心偏移。20260922-chenweihua */
+function badgeOffsetStyle(): Record<string, string> {
+  if (props.node.type !== 'badge') return {};
+  const x = readBadgeOffset(props.node.props?.offsetX);
+  const y = readBadgeOffset(props.node.props?.offsetY);
+  if (x === 0 && y === 0) return {};
+  return { transform: `translate(${x}px, ${y}px)` };
 }
 
 // ============================================================
@@ -404,8 +534,9 @@ const cellInputRef = ref<HTMLInputElement | null>(null);
 function canEditText(): boolean {
   if (props.node.locked) return false;
   if (props.node.type === 'badge' && readBadgeVariant(props.node.props?.variant) !== 'text') return false;
-  // 标签文案在专属面板的项列表里改，不在画布双击
+  // 标签、多选项勾选类文案在专属面板改，不在画布双击
   if (props.node.type === 'tag') return false;
+  if (isCheckControl() && readCheckOptions(props.node.props).length > 1) return false;
   return TEXTUAL_TYPES.has(props.node.type) || isShape();
 }
 
@@ -735,7 +866,9 @@ function isShape(): boolean {
 /** 形状的 SVG path d 字符串；节点尺寸异常时返回 null（模板按 v-if 跳过） */
 function shapeD(): string | null {
   const node = props.node;
-  if (node.type === 'polygon') return polygonPath(node.width, node.height, readSides(node.props?.sides));
+  if (node.type === 'polygon') {
+    return polygonPath(node.width, node.height, readSides(node.props?.sides), readPolygonRotate(node.props?.rotate));
+  }
   if (node.type === 'star') {
     return starPath(node.width, node.height, readPoints(node.props?.points), readInnerRatio(node.props?.innerRatio));
   }
@@ -744,7 +877,9 @@ function shapeD(): string | null {
     if (!star.legacy) return starPath(node.width, node.height, star.points, star.innerRatio);
   }
   if (!isShape()) return null;
-  return shapePathD(node.type, node.width, node.height);
+  return shapePathD(node.type, node.width, node.height, {
+    arrowDirection: node.type === 'shapeArrow' ? readArrowDirection(node.props?.direction) : undefined
+  });
 }
 
 function lineFigure() {
@@ -768,6 +903,18 @@ function dividerVertical(): boolean {
   return readDividerDirection(props.node.props?.direction) === 'vertical';
 }
 
+function dividerPlain(): boolean {
+  return readDividerPlain(props.node.props?.plain);
+}
+
+/** 分割线文字间隙：比例留白优先，否则默认 8。20260922-chenweihua */
+function dividerGapPx(): number {
+  const margin = readDividerOrientationMargin(props.node.props?.orientationMargin);
+  if (margin <= 0) return 8;
+  const axis = dividerVertical() ? props.node.height : props.node.width;
+  return Math.max(2, Math.round(axis * margin));
+}
+
 function dividerLineStyle(): Record<string, string> {
   const width = Math.max(1, vectorStrokeWidth());
   const color = vectorStroke();
@@ -782,6 +929,40 @@ function dividerLineStyle(): Record<string, string> {
   return { height: `${width}px`, flex: '1', background };
 }
 
+function dividerBoxStyle(): Record<string, string> {
+  return { gap: `${dividerGapPx()}px` };
+}
+
+/** 画框名条：框外上方，仅编辑态。20260922-chenweihua */
+function frameLabelChrome(): string | null {
+  if (props.node.type !== 'frame') return null;
+  if (!readFrameShowLabel(props.node.props?.showLabel)) return null;
+  const name = typeof props.node.name === 'string' ? props.node.name.trim() : '';
+  return name || '画框';
+}
+
+/** 便签/评论作者。20260922-chenweihua */
+function authorChrome(): { text: string; kind: 'sticky' | 'comment' } | null {
+  const type = props.node.type;
+  if (type !== 'sticky' && type !== 'comment') return null;
+  const text = readAuthor(props.node.props?.author);
+  if (!text) return null;
+  return { text, kind: type };
+}
+
+function mediaFit(): string {
+  return readImageFit(props.node.props?.fit);
+}
+
+/** 仅填充模式用焦点位置。20260922-chenweihua */
+function mediaObjectPosition(): string | undefined {
+  if (props.node.type !== 'image') return undefined;
+  if (readImageFit(props.node.props?.fit) !== 'cover') return undefined;
+  const x = readImagePositionAxis(props.node.props?.positionX, 50);
+  const y = readImagePositionAxis(props.node.props?.positionY, 50);
+  return imageObjectPosition(x, y);
+}
+
 function trackFill(): string {
   return shapeFill() === 'transparent' ? '#e5e7eb' : shapeFill();
 }
@@ -791,7 +972,46 @@ function progressView() {
   const value = readProgressValue(propsMap?.value);
   const status = readProgressStatus(propsMap?.status);
   const color = progressBarColor(status, readProgressColor(propsMap?.color));
-  return { value, color, showInfo: readShowInfo(propsMap?.showInfo) };
+  const type = readProgressType(propsMap?.type);
+  const strokeWidth = readProgressStrokeWidth(propsMap?.strokeWidth);
+  return {
+    value,
+    color,
+    showInfo: readShowInfo(propsMap?.showInfo),
+    type,
+    strokeWidth,
+    track: trackFill()
+  };
+}
+
+/** 环形/仪表盘 SVG 路径。dashboard 缺右下约 1/4。20260922-chenweihua */
+function progressRingPath(type: 'circle' | 'dashboard'): string {
+  const w = props.node.width;
+  const h = props.node.height;
+  const size = Math.max(8, Math.min(w, h));
+  const sw = readProgressStrokeWidth(props.node.props?.strokeWidth);
+  const r = Math.max(1, (size - sw) / 2);
+  const cx = w / 2;
+  const cy = h / 2;
+  if (type === 'circle') {
+    return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.001} ${cy - r}`;
+  }
+  // 仪表盘：从 135° 到 45°（缺右下）
+  const start = (Math.PI * 3) / 4;
+  const end = Math.PI / 4;
+  const x1 = cx + r * Math.cos(start);
+  const y1 = cy + r * Math.sin(start);
+  const x2 = cx + r * Math.cos(end);
+  const y2 = cy + r * Math.sin(end);
+  return `M ${x1} ${y1} A ${r} ${r} 0 1 1 ${x2} ${y2}`;
+}
+
+function progressRingLen(type: 'circle' | 'dashboard'): number {
+  const size = Math.max(8, Math.min(props.node.width, props.node.height));
+  const sw = readProgressStrokeWidth(props.node.props?.strokeWidth);
+  const r = Math.max(1, (size - sw) / 2);
+  if (type === 'circle') return 2 * Math.PI * r;
+  return (2 * Math.PI * r * 270) / 360;
 }
 
 function formDisabled(): boolean {
@@ -806,6 +1026,37 @@ function formLabel(): string {
   return readSingleLine(props.node.props?.label, '');
 }
 
+function formRequired(): boolean {
+  return (
+    (props.node.type === 'input' || props.node.type === 'textarea' || props.node.type === 'select') &&
+    readBool(props.node.props?.required, false)
+  );
+}
+
+function formReadonly(): boolean {
+  return (props.node.type === 'input' || props.node.type === 'textarea') && readBool(props.node.props?.readonly, false);
+}
+
+function formPrefix(): string {
+  if (props.node.type !== 'input' && props.node.type !== 'textarea') return '';
+  return readFormAffix(props.node.props?.prefix);
+}
+
+function formSuffix(): string {
+  if (props.node.type !== 'input' && props.node.type !== 'textarea') return '';
+  return readFormAffix(props.node.props?.suffix);
+}
+
+function formAllowClear(): boolean {
+  if (props.node.type === 'input' || props.node.type === 'textarea') {
+    return readBool(props.node.props?.allowClear, false) && !formFieldText().placeholder;
+  }
+  if (props.node.type === 'select') {
+    return readBool(props.node.props?.allowClear, false) && !formFieldText().placeholder;
+  }
+  return false;
+}
+
 function formSize() {
   return CONTROL_SIZE[readControlSize(props.node.props?.size)];
 }
@@ -817,8 +1068,9 @@ function formControlStyle(): Record<string, string> {
   const radius = props.node.radius;
   const borderColor = formError() ? '#dc2626' : (stroke?.color ?? '#9ca3af');
   const borderWidth = Math.max(1, stroke?.width ?? 1);
+  const bg = formReadonly() ? '#f3f4f6' : paintToCss(fill) === 'transparent' ? '#ffffff' : paintToCss(fill);
   return {
-    background: paintToCss(fill) === 'transparent' ? '#ffffff' : paintToCss(fill),
+    background: bg,
     border: `${borderWidth}px solid ${borderColor}`,
     borderRadius: typeof radius === 'number' ? `${radius}px` : '6px',
     padding: `${size.padV}px ${size.padH}px`,
@@ -828,16 +1080,19 @@ function formControlStyle(): Record<string, string> {
   };
 }
 
-function formFieldText(): { text: string; placeholder: boolean } {
+function formFieldText(): { text: string; placeholder: boolean; color?: string } {
   const type = props.node.type;
   if (type === 'select') {
-    const options = readOptions(props.node.props?.options);
-    const index = readSelectIndex(props.node.props?.index, options.length);
-    return selectDisplayText(options, index, readSingleLine(props.node.props?.placeholder, '请选择'));
+    return selectDisplayFromProps(props.node.props, readSingleLine(props.node.props?.placeholder, '请选择'));
   }
-  const value =
+  const raw =
     type === 'textarea' ? readMultiLine(props.node.props?.value, '') : readSingleLine(props.node.props?.value, '');
-  if (value) return { text: value, placeholder: false };
+  if (raw) {
+    if (type === 'input' && readBool(props.node.props?.password, false)) {
+      return { text: '•'.repeat(Math.min(raw.length, 32)), placeholder: false };
+    }
+    return { text: raw, placeholder: false };
+  }
   return {
     text: readSingleLine(props.node.props?.placeholder, '请输入'),
     placeholder: true
@@ -857,13 +1112,96 @@ function formCounterOver(): boolean {
   return readSingleLine(props.node.props?.value, '', 2000).length > max;
 }
 
-function checkChecked(): boolean {
-  return readBool(props.node.props?.checked, false);
+function checkOptions(): string[] {
+  return readCheckOptions(props.node.props);
+}
+
+function checkFlags(): boolean[] {
+  return readCheckboxFlags(props.node.props, checkOptions().length);
+}
+
+function checkItemOn(index: number): boolean {
+  if (props.node.type === 'radio') return readRadioIndex(props.node.props, checkOptions().length) === index;
+  return checkFlags()[index] === true;
 }
 
 function checkHalf(): boolean {
-  return props.node.type === 'checkbox' && readBool(props.node.props?.indeterminate, false);
+  return (
+    props.node.type === 'checkbox' && checkOptions().length <= 1 && readBool(props.node.props?.indeterminate, false)
+  );
 }
+
+function checkIsButton(): boolean {
+  return props.node.type === 'radio' && readRadioOptionType(props.node.props?.optionType) === 'button';
+}
+
+function checkMarkSize(): { mark: number; font: number } {
+  return CHECK_CONTROL_SIZE[readCheckControlSize(props.node.props?.size)];
+}
+
+function checkGroupStyle(): Record<string, string> {
+  const gap = readCheckGap(props.node.props?.gap);
+  const vertical = readCheckDirection(props.node.props?.direction) === 'v';
+  const sz = checkMarkSize();
+  return {
+    gap: `${gap}px`,
+    flexDirection: vertical ? 'column' : 'row',
+    flexWrap: vertical ? 'nowrap' : 'wrap',
+    alignItems: vertical ? 'flex-start' : 'center',
+    alignContent: 'flex-start',
+    fontSize: `${sz.font}px`,
+    opacity: formDisabled() ? '0.45' : '1'
+  };
+}
+
+/** 下拉设计态展开。20260922-chenweihua */
+const selectMenuOpen = ref(false);
+
+function selectExpandEnabled(): boolean {
+  return props.node.type === 'select' && readBool(props.node.props?.expandPreview, false);
+}
+
+function selectLeavesForMenu(): { text: string; icon?: string }[] {
+  const tree = readSelectOptionTree(props.node.props?.options);
+  return flattenSelectLeaves(tree).map(leaf => {
+    const node = getSelectOptionAt(tree, leaf.path);
+    return { text: leaf.text, icon: node?.icon };
+  });
+}
+
+function onSelectControlPointer(event: Event) {
+  if (!selectExpandEnabled()) return;
+  stopListPointer(event);
+  selectMenuOpen.value = !selectMenuOpen.value;
+  if (selectMenuOpen.value) listMenuOpen.value = -1;
+}
+
+function onSelectMenuDocPointer(event: PointerEvent) {
+  if (!selectMenuOpen.value) return;
+  const t = event.target;
+  if (!(t instanceof Element)) {
+    selectMenuOpen.value = false;
+    return;
+  }
+  if (t.closest('.studio-node__form-control, .studio-node__list-menu')) return;
+  selectMenuOpen.value = false;
+}
+
+watch(selectMenuOpen, open => {
+  if (open) {
+    nextTick(() => {
+      if (selectMenuOpen.value) {
+        document.addEventListener('pointerdown', onSelectMenuDocPointer, true);
+      }
+    });
+  } else {
+    document.removeEventListener('pointerdown', onSelectMenuDocPointer, true);
+  }
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onSelectMenuDocPointer, true);
+});
 
 function switchOn(): boolean {
   return readBool(props.node.props?.checked, false);
@@ -878,6 +1216,19 @@ function switchBoxStyle(): Record<string, string> {
     background: on ? '#2563eb' : '#9ca3af',
     opacity: formDisabled() ? '0.45' : '1'
   };
+}
+
+function switchTrackText(): string {
+  const on = switchOn();
+  return on ? readSwitchLabel(props.node.props?.checkedText) : readSwitchLabel(props.node.props?.uncheckedText);
+}
+
+function switchIsLoading(): boolean {
+  return readBool(props.node.props?.loading, false);
+}
+
+function avatarRadius(): string {
+  return readAvatarShape(props.node.props?.shape) === 'square' ? '6px' : '50%';
 }
 
 const mediaBroken = ref(false);
@@ -956,12 +1307,8 @@ function mediaSrc(): string {
   return readHttpUrl(props.node.props?.src);
 }
 
-function mediaFit(): string {
-  return readImageFit(props.node.props?.fit);
-}
-
 function mediaRadius(): string {
-  if (props.node.type === 'avatar') return '50%';
+  if (props.node.type === 'avatar') return avatarRadius();
   const radius = props.node.radius;
   return typeof radius === 'number' ? `${radius}px` : '0';
 }
@@ -1016,11 +1363,12 @@ function goCarousel(index: number, event: Event) {
   documentStore.setNodeProps([props.node.id], { active: next });
 }
 
-function iconView(): { known: boolean; className: string } {
+function iconView(): { known: boolean; className: string; strokeWidth: number } {
   const id = readIconId(props.node.props?.icon);
   const item = findIcon(id);
-  if (!item) return { known: false, className: '' };
-  return { known: true, className: item.className };
+  const strokeWidth = readIconStrokeWidth(props.node.props?.strokeWidth);
+  if (!item) return { known: false, className: '', strokeWidth };
+  return { known: true, className: item.className, strokeWidth };
 }
 
 function avatarStatusStyle(): Record<string, string> | null {
@@ -1114,6 +1462,15 @@ function connectorEndArrow(): string {
   return arrowPathD(connectorLocals(), 'end');
 }
 
+/** 连线中点白底标签。空文案不画。20260922-chenweihua */
+function connectorLabelChrome(): { text: string; x: number; y: number } | null {
+  if (props.node.type !== 'connector') return null;
+  const text = readConnectorLabel(props.node.props?.label);
+  if (!text) return null;
+  const mid = polylineMidpoint(connectorLocals());
+  return { text, x: mid.x, y: mid.y };
+}
+
 /**
  * 变换结束：把几何提交上去。
  * 三个事件都传同一份 DragData，因此共用一个处理器 ——
@@ -1131,6 +1488,15 @@ function nodeChrome(): string {
 }
 
 function onPointerDown(event: PointerEvent) {
+  // 页签/导航/下拉展开项与轮播点等：只做内部交互，不选中节点。20260922-chenweihua
+  if (
+    event.target instanceof Element &&
+    event.target.closest(
+      '.studio-node__tabs-item, .studio-node__nav-item, .studio-node__list-menu, .studio-node__form-control.is-select-expand, .studio-node__carousel-arrow, .studio-node__carousel-dot'
+    )
+  ) {
+    return;
+  }
   emit('select', props.node.id, event.shiftKey);
   // 按钮带合法链接时 Alt+单击打开，不挡普通选中与拖拽。20260920-chenweihua
   if (props.node.type !== 'button' || !event.altKey) return;
@@ -1187,50 +1553,217 @@ function modalMaskStyle(): Record<string, string> | null {
   };
 }
 
-function modalChrome(): { title: string; showClose: boolean } | null {
+function modalChrome(): {
+  title: string;
+  showClose: boolean;
+  showFooter: boolean;
+  cancelText: string;
+  okText: string;
+} | null {
   if (props.node.type !== 'modal') return null;
   return {
     title: readModalTitle(props.node.props?.title),
-    showClose: readBool(props.node.props?.showClose, true)
+    showClose: readBool(props.node.props?.showClose, true),
+    showFooter: readModalShowFooter(props.node.props?.showFooter),
+    cancelText: readModalCancelText(props.node.props?.cancelText),
+    okText: readModalOkText(props.node.props?.okText)
   };
 }
 
-function cardChrome(): { showHead: boolean; title: string; extra: string; desc: string } | null {
+function cardChrome(): {
+  showHead: boolean;
+  title: string;
+  extra: string;
+  desc: string;
+  cover: string;
+  actions: string[];
+} | null {
   if (props.node.type !== 'card') return null;
   const rawTitle = props.node.props?.title;
   const title = rawTitle === undefined ? '卡片标题' : readCardTitle(rawTitle);
   const extra = readCardExtra(props.node.props?.extra);
   const rawDesc = props.node.props?.desc;
   const desc = rawDesc === undefined ? '卡片描述' : readCardDesc(rawDesc);
-  return { showHead: Boolean(title || extra), title, extra, desc };
+  return {
+    showHead: Boolean(title || extra),
+    title,
+    extra,
+    desc,
+    cover: readCardCover(props.node.props?.cover),
+    actions: readCardActions(props.node.props?.actions)
+  };
 }
 
-function tabsChrome(): { items: string[]; active: number; variant: string } | null {
+/** 画布页签/导航项：含一级子树，供下拉预览。20260922-chenweihua */
+type ListChromeItem = {
+  text: string;
+  icon?: string;
+  hasKids: boolean;
+  children: SelectOptionItem[];
+};
+
+function tabsChrome(): {
+  items: ListChromeItem[];
+  active: number;
+  variant: string;
+  position: string;
+  size: string;
+  centered: boolean;
+  fontSize: number;
+  padH: number;
+} | null {
   if (props.node.type !== 'tabs') return null;
-  const items = readStringList(props.node.props?.items, ['页签一', '页签二', '页签三']);
+  const tree = readSelectOptionTree(props.node.props?.items, [
+    { text: '页签一' },
+    { text: '页签二' },
+    { text: '页签三' }
+  ]);
+  const size = readTabsSize(props.node.props?.size);
+  const metrics = TABS_SIZE[size];
   return {
-    items,
-    active: readListActive(props.node.props?.active, items.length),
-    variant: readTabsVariant(props.node.props?.variant)
+    items: tree.map(item => ({
+      text: item.text,
+      icon: item.icon,
+      hasKids: Boolean(item.children?.length),
+      children: item.children ?? []
+    })),
+    active: readListActive(props.node.props?.active, tree.length),
+    variant: readTabsVariant(props.node.props?.variant),
+    position: readTabsPosition(props.node.props?.tabPosition),
+    size,
+    centered: readTabsCentered(props.node.props?.centered),
+    fontSize: metrics.fontSize,
+    padH: metrics.padH
   };
 }
 
-function navChrome(): { items: string[]; active: number } | null {
+function navChrome(): {
+  items: ListChromeItem[];
+  active: number;
+  itemWidth: number;
+  mode: string;
+  theme: string;
+  collapsed: boolean;
+} | null {
   if (props.node.type !== 'nav') return null;
-  const items = readStringList(props.node.props?.items, ['首页', '产品', '关于']);
+  const tree = readSelectOptionTree(props.node.props?.items, [{ text: '首页' }, { text: '产品' }, { text: '关于' }]);
   return {
-    items,
-    active: readListActive(props.node.props?.active, items.length)
+    items: tree.map(item => ({
+      text: item.text,
+      icon: item.icon,
+      hasKids: Boolean(item.children?.length),
+      children: item.children ?? []
+    })),
+    active: readListActive(props.node.props?.active, tree.length),
+    itemWidth: readNavItemWidth(props.node.props?.itemWidth),
+    mode: readNavMode(props.node.props?.mode),
+    theme: readNavTheme(props.node.props?.theme),
+    collapsed: readNavCollapsed(props.node.props?.collapsed)
   };
 }
 
-function setListActive(index: number, event: Event) {
+/** 导航项外壳尺寸：折叠固 48；纵向时 itemWidth 当下限高。20260922-chenweihua */
+function navItemWrapStyle(chrome: NonNullable<ReturnType<typeof navChrome>>) {
+  if (chrome.collapsed) {
+    return chrome.mode === 'vertical' ? { width: '100%', minHeight: '48px', height: '48px' } : { width: '48px' };
+  }
+  if (chrome.mode === 'vertical') {
+    return { width: '100%', minHeight: `${chrome.itemWidth}px` };
+  }
+  return { width: `${chrome.itemWidth}px` };
+}
+
+/** 折叠态无图标时画文案首字。20260922-chenweihua */
+function navCollapsedGlyph(item: ListChromeItem): string {
+  const text = item.text.trim();
+  return text ? text.slice(0, 1) : '·';
+}
+
+function listItemIcon(icon: string | undefined) {
+  return optionIconRender(icon);
+}
+
+/** 当前展开的一级项下标；-1 关闭。仅设计态预览，不写 props。20260922-chenweihua */
+const listMenuOpen = ref(-1);
+/** 二级子菜单悬停路径（子项下标）。 */
+const listSubOpen = ref(-1);
+
+function stopListPointer(event: Event) {
   event.stopPropagation();
   event.preventDefault();
+  if (typeof (event as PointerEvent).stopImmediatePropagation === 'function') {
+    (event as PointerEvent).stopImmediatePropagation();
+  }
+}
+
+function closeListMenu() {
+  listMenuOpen.value = -1;
+  listSubOpen.value = -1;
+}
+
+function onListMenuDocPointer(event: PointerEvent) {
+  if (listMenuOpen.value < 0) return;
+  const t = event.target;
+  if (!(t instanceof Element)) {
+    closeListMenu();
+    return;
+  }
+  if (t.closest('.studio-node__list-wrap, .studio-node__list-menu')) return;
+  closeListMenu();
+}
+
+watch(
+  () => props.node.id,
+  () => closeListMenu()
+);
+
+watch(listMenuOpen, open => {
+  if (open >= 0) {
+    // 下一帧再挂外点关闭，避免同一次 pointerdown 立刻关掉。20260922-chenweihua
+    nextTick(() => {
+      if (listMenuOpen.value >= 0) {
+        document.addEventListener('pointerdown', onListMenuDocPointer, true);
+      }
+    });
+  } else {
+    document.removeEventListener('pointerdown', onListMenuDocPointer, true);
+  }
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onListMenuDocPointer, true);
+});
+
+function setListActive(index: number, event: Event) {
+  // 捕获阶段拦截，避免 es-drager / 父级选中。20260922-chenweihua
+  stopListPointer(event);
   if (props.node.type !== 'tabs' && props.node.type !== 'nav') return;
-  const fallback = props.node.type === 'nav' ? ['首页', '产品', '关于'] : ['页签一', '页签二', '页签三'];
-  const items = readStringList(props.node.props?.items, fallback);
-  documentStore.setNodeProps([props.node.id], { active: readListActive(index, items.length) });
+  const fallback: SelectOptionItem[] =
+    props.node.type === 'nav'
+      ? [{ text: '首页' }, { text: '产品' }, { text: '关于' }]
+      : [{ text: '页签一' }, { text: '页签二' }, { text: '页签三' }];
+  const tree = readSelectOptionTree(props.node.props?.items, fallback);
+  documentStore.setNodeProps([props.node.id], { active: readListActive(index, tree.length) });
+  const kids = tree[index]?.children;
+  if (kids?.length) {
+    if (listMenuOpen.value === index) closeListMenu();
+    else {
+      listMenuOpen.value = index;
+      listSubOpen.value = -1;
+    }
+  } else {
+    closeListMenu();
+  }
+}
+
+/** 点子项：只预览/关菜单，不改 active（active 仍是一级）。20260922-chenweihua */
+function onListChildPointer(event: Event) {
+  stopListPointer(event);
+  closeListMenu();
+}
+
+function onListSubEnter(index: number) {
+  listSubOpen.value = index;
 }
 </script>
 
@@ -1260,7 +1793,16 @@ function setListActive(index: number, event: Event) {
     :min-width="8"
     :min-height="8"
     class="studio-node"
-    :class="[{ 'is-selected': selected, 'is-locked': node.locked, 'is-marquee-hit': marqueeHit }, nodeChrome()]"
+    :class="[
+      {
+        'is-selected': selected,
+        'is-locked': node.locked,
+        'is-marquee-hit': marqueeHit,
+        'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
+        'is-frame-label': Boolean(frameLabelChrome())
+      },
+      nodeChrome()
+    ]"
     :style="nodeRootStyle()"
     :data-node-id="node.id"
     :data-revision="revision"
@@ -1298,24 +1840,28 @@ function setListActive(index: number, event: Event) {
           stroke-linecap="round"
         />
       </svg>
-      <svg
-        v-else-if="node.type === 'connector'"
-        class="studio-node__vector"
-        :viewBox="`0 0 ${node.width} ${node.height}`"
-        preserveAspectRatio="none"
-      >
-        <path
-          :d="connectorPathD()"
-          fill="none"
-          :stroke="vectorStroke()"
-          :stroke-width="vectorStrokeWidth()"
-          :stroke-dasharray="connectorDashArray()"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-        <path v-if="connectorStartArrow()" :d="connectorStartArrow()" :fill="vectorStroke()" />
-        <path v-if="connectorEndArrow()" :d="connectorEndArrow()" :fill="vectorStroke()" />
-      </svg>
+      <div v-else-if="node.type === 'connector'" class="studio-node__connector">
+        <svg class="studio-node__vector" :viewBox="`0 0 ${node.width} ${node.height}`" preserveAspectRatio="none">
+          <path
+            :d="connectorPathD()"
+            fill="none"
+            :stroke="vectorStroke()"
+            :stroke-width="vectorStrokeWidth()"
+            :stroke-dasharray="connectorDashArray()"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <path v-if="connectorStartArrow()" :d="connectorStartArrow()" :fill="vectorStroke()" />
+          <path v-if="connectorEndArrow()" :d="connectorEndArrow()" :fill="vectorStroke()" />
+        </svg>
+        <span
+          v-if="connectorLabelChrome()"
+          class="studio-node__connector-label"
+          :style="{ left: `${connectorLabelChrome()!.x}px`, top: `${connectorLabelChrome()!.y}px` }"
+        >
+          {{ connectorLabelChrome()!.text }}
+        </span>
+      </div>
       <svg v-else-if="node.type === 'line'" class="studio-node__vector" :viewBox="`0 0 ${node.width} ${node.height}`">
         <line
           :x1="lineFigure().x1"
@@ -1334,38 +1880,72 @@ function setListActive(index: number, event: Event) {
       <div
         v-else-if="node.type === 'divider'"
         class="studio-node__divider"
-        :class="{ 'is-vertical': dividerVertical() }"
+        :class="{ 'is-vertical': dividerVertical(), 'is-plain': dividerPlain() }"
+        :style="dividerBoxStyle()"
       >
         <i :style="dividerLineStyle()" />
         <span v-if="dividerText()" class="studio-node__divider-text">{{ dividerText() }}</span>
         <i v-if="dividerText()" :style="dividerLineStyle()" />
       </div>
-      <div v-else-if="node.type === 'progress'" class="studio-node__progress">
-        <div
-          class="studio-node__progress-track"
-          :style="{
-            background: trackFill(),
-            borderRadius: typeof node.radius === 'number' ? `${node.radius}px` : '5px'
-          }"
-        >
-          <i
-            class="studio-node__progress-bar"
+      <div v-else-if="node.type === 'progress'" class="studio-node__progress" :class="`is-${progressView().type}`">
+        <template v-if="progressView().type === 'line'">
+          <div
+            class="studio-node__progress-track"
             :style="{
-              width: `${progressView().value}%`,
-              background: progressView().color,
+              background: progressView().track,
+              height: `${progressView().strokeWidth}px`,
+              maxHeight: 'none',
               borderRadius: typeof node.radius === 'number' ? `${node.radius}px` : '5px'
             }"
-          />
+          >
+            <i
+              class="studio-node__progress-bar"
+              :style="{
+                width: `${progressView().value}%`,
+                background: progressView().color,
+                borderRadius: typeof node.radius === 'number' ? `${node.radius}px` : '5px'
+              }"
+            />
+          </div>
+          <span v-if="progressView().showInfo" class="studio-node__progress-info">{{ progressView().value }}%</span>
+        </template>
+        <div v-else class="studio-node__progress-ring">
+          <svg
+            class="studio-node__progress-svg"
+            :viewBox="`0 0 ${node.width} ${node.height}`"
+            preserveAspectRatio="xMidYMid meet"
+          >
+            <path
+              :d="progressRingPath(progressView().type)"
+              fill="none"
+              :stroke="progressView().track"
+              :stroke-width="progressView().strokeWidth"
+              stroke-linecap="round"
+            />
+            <path
+              :d="progressRingPath(progressView().type)"
+              fill="none"
+              :stroke="progressView().color"
+              :stroke-width="progressView().strokeWidth"
+              stroke-linecap="round"
+              :stroke-dasharray="`${(progressView().value / 100) * progressRingLen(progressView().type)} ${progressRingLen(progressView().type)}`"
+            />
+          </svg>
+          <span v-if="progressView().showInfo" class="studio-node__progress-ring-info">
+            {{ progressView().value }}%
+          </span>
         </div>
-        <span v-if="progressView().showInfo" class="studio-node__progress-info">{{ progressView().value }}%</span>
       </div>
       <div
         v-else-if="node.type === 'switch'"
         class="studio-node__switch"
-        :class="{ 'is-on': switchOn() }"
+        :class="{ 'is-on': switchOn(), 'is-loading': switchIsLoading() }"
         :style="switchBoxStyle()"
       >
-        <i class="studio-node__switch-knob" />
+        <span v-if="switchTrackText()" class="studio-node__switch-text">{{ switchTrackText() }}</span>
+        <i class="studio-node__switch-knob">
+          <i v-if="switchIsLoading()" class="studio-node__btn-spin studio-node__switch-spin" aria-hidden="true" />
+        </i>
       </div>
       <div
         v-else-if="node.type === 'image'"
@@ -1379,7 +1959,7 @@ function setListActive(index: number, event: Event) {
           v-if="mediaSrc() && !mediaBroken"
           class="studio-node__media-img"
           :src="mediaSrc()"
-          :style="{ objectFit: mediaFit() }"
+          :style="{ objectFit: mediaFit(), objectPosition: mediaObjectPosition() }"
           alt=""
           draggable="false"
           @error="onMediaError"
@@ -1418,7 +1998,11 @@ function setListActive(index: number, event: Event) {
           />
         </div>
       </div>
-      <div v-else-if="node.type === 'avatar'" class="studio-node__avatar" :style="{ background: trackFill() }">
+      <div
+        v-else-if="node.type === 'avatar'"
+        class="studio-node__avatar"
+        :style="{ background: trackFill(), borderRadius: avatarRadius() }"
+      >
         <img
           v-if="mediaSrc() && !mediaBroken"
           class="studio-node__avatar-img"
@@ -1433,44 +2017,109 @@ function setListActive(index: number, event: Event) {
       <div
         v-else-if="node.type === 'icon'"
         class="studio-node__glyph"
-        :style="{ color: node.style?.color ?? '#111827' }"
+        :style="{
+          color: node.style?.color ?? '#111827',
+          '--un-icon-stroke-width': String(iconView().strokeWidth)
+        }"
       >
-        <span v-if="iconView().known" :class="iconView().className" class="studio-node__glyph-icon" />
+        <span
+          v-if="iconView().known"
+          :class="iconView().className"
+          class="studio-node__glyph-icon"
+          :style="{ strokeWidth: String(iconView().strokeWidth) }"
+        />
         <span v-else class="studio-node__glyph-unknown">?</span>
       </div>
-      <div v-else-if="isCheckControl()" class="studio-node__check" :style="{ opacity: formDisabled() ? '0.45' : '1' }">
-        <span
-          class="studio-node__check-mark"
-          :class="{
-            'is-radio': node.type === 'radio',
-            'is-on': checkHalf() || checkChecked(),
-            'is-half': checkHalf()
-          }"
-        />
-        <span class="studio-node__check-label">{{ textContent() }}</span>
+      <div
+        v-else-if="isCheckControl()"
+        class="studio-node__check-group"
+        :class="{ 'is-button': checkIsButton(), [`is-${readCheckControlSize(node.props?.size)}`]: true }"
+        :style="checkGroupStyle()"
+      >
+        <div
+          v-for="(label, index) in checkOptions()"
+          :key="index"
+          class="studio-node__check"
+          :class="{ 'is-on': checkItemOn(index) }"
+        >
+          <span
+            v-if="!checkIsButton()"
+            class="studio-node__check-mark"
+            :class="{
+              'is-radio': node.type === 'radio',
+              'is-on': checkHalf() || checkItemOn(index),
+              'is-half': checkHalf() && index === 0
+            }"
+            :style="{ width: `${checkMarkSize().mark}px`, height: `${checkMarkSize().mark}px` }"
+          />
+          <span class="studio-node__check-label">{{ label }}</span>
+        </div>
       </div>
       <div
         v-else-if="node.type === 'input' || node.type === 'textarea' || node.type === 'select'"
         class="studio-node__form"
-        :class="{ 'is-textarea': node.type === 'textarea' }"
+        :class="{ 'is-textarea': node.type === 'textarea', 'is-list-menu-open': selectMenuOpen }"
       >
-        <span v-if="formLabel()" class="studio-node__form-label">{{ formLabel() }}</span>
-        <div
-          class="studio-node__form-control"
-          :class="{ 'is-textarea': node.type === 'textarea', 'is-select': node.type === 'select' }"
-          :style="formControlStyle()"
-        >
-          <span class="studio-node__form-value" :class="{ 'is-placeholder': formFieldText().placeholder }">
-            {{ formFieldText().text }}
-          </span>
-          <span
-            v-if="formCounter()"
-            class="studio-node__form-counter"
-            :class="{ 'is-over': formCounterOver(), 'is-corner': node.type === 'textarea' }"
+        <span v-if="formLabel()" class="studio-node__form-label">
+          {{ formLabel() }}
+          <i v-if="formRequired()" class="studio-node__form-req">*</i>
+        </span>
+        <div class="studio-node__list-wrap studio-node__form-wrap">
+          <div
+            class="studio-node__form-control"
+            :class="{
+              'is-textarea': node.type === 'textarea',
+              'is-select': node.type === 'select',
+              'is-select-expand': selectExpandEnabled()
+            }"
+            :style="formControlStyle()"
+            @pointerdown.capture="selectExpandEnabled() ? onSelectControlPointer($event) : undefined"
           >
-            {{ formCounter() }}
-          </span>
-          <span v-if="node.type === 'select'" class="studio-node__form-arrow" />
+            <span v-if="formPrefix()" class="studio-node__form-affix">{{ formPrefix() }}</span>
+            <span
+              class="studio-node__form-value"
+              :class="{ 'is-placeholder': formFieldText().placeholder }"
+              :style="
+                node.type === 'select' && !formFieldText().placeholder && formFieldText().color
+                  ? { color: formFieldText().color }
+                  : undefined
+              "
+            >
+              {{ formFieldText().text }}
+            </span>
+            <span
+              v-if="formCounter()"
+              class="studio-node__form-counter"
+              :class="{ 'is-over': formCounterOver(), 'is-corner': node.type === 'textarea' }"
+            >
+              {{ formCounter() }}
+            </span>
+            <span v-if="formAllowClear()" class="studio-node__form-clear" aria-hidden="true">×</span>
+            <span v-if="formSuffix()" class="studio-node__form-affix">{{ formSuffix() }}</span>
+            <span v-if="node.type === 'select'" class="studio-node__form-arrow" />
+          </div>
+          <div v-if="selectMenuOpen && selectLeavesForMenu().length" class="studio-node__list-menu">
+            <button
+              v-for="(leaf, li) in selectLeavesForMenu()"
+              :key="li"
+              type="button"
+              class="studio-node__list-menu-item"
+              @pointerdown.capture.stop.prevent="onListChildPointer($event)"
+            >
+              <img
+                v-if="listItemIcon(leaf.icon).kind === 'img'"
+                class="studio-node__list-icon"
+                :src="(listItemIcon(leaf.icon) as { kind: 'img'; src: string }).src"
+                alt=""
+              />
+              <i
+                v-else-if="listItemIcon(leaf.icon).kind === 'class'"
+                class="studio-node__list-icon"
+                :class="(listItemIcon(leaf.icon) as { kind: 'class'; className: string }).className"
+              />
+              <span>{{ leaf.text }}</span>
+            </button>
+          </div>
         </div>
       </div>
       <!-- 转曲后的矢量路径（M9） -->
@@ -1500,7 +2149,12 @@ function setListActive(index: number, event: Event) {
         20260919-chenweihua
       -->
       <i v-else-if="badgeIsDot()" class="studio-node__badge-dot" :style="badgeDotStyle()" />
-      <div v-else-if="tagView()" class="studio-node__tags" :class="`is-${tagView()!.mode}`" :style="tagView()!.style">
+      <div
+        v-else-if="tagView()"
+        class="studio-node__tags"
+        :class="[`is-${tagView()!.mode}`, { 'is-bordered': tagView()!.bordered }]"
+        :style="tagView()!.style"
+      >
         <span
           v-for="(item, index) in tagView()!.items"
           :key="index"
@@ -1517,37 +2171,199 @@ function setListActive(index: number, event: Event) {
           <span v-if="modalChrome()!.showClose" class="studio-node__modal-x" aria-hidden="true">×</span>
         </div>
         <div class="studio-node__modal-body" />
+        <div v-if="modalChrome()!.showFooter" class="studio-node__modal-footer">
+          <span class="studio-node__modal-btn is-cancel">{{ modalChrome()!.cancelText }}</span>
+          <span class="studio-node__modal-btn is-ok">{{ modalChrome()!.okText }}</span>
+        </div>
       </div>
       <div v-else-if="cardChrome()" class="studio-node__card">
+        <div
+          v-if="cardChrome()!.cover"
+          class="studio-node__card-cover"
+          :style="{ height: `${CARD_COVER_HEIGHT}px`, backgroundImage: `url(${cardChrome()!.cover})` }"
+        />
         <div v-if="cardChrome()!.showHead" class="studio-node__card-head">
           <span class="studio-node__card-title">{{ cardChrome()!.title }}</span>
           <span v-if="cardChrome()!.extra" class="studio-node__card-extra">{{ cardChrome()!.extra }}</span>
         </div>
         <p v-if="cardChrome()!.desc" class="studio-node__card-desc">{{ cardChrome()!.desc }}</p>
+        <div v-if="cardChrome()!.actions.length" class="studio-node__card-actions">
+          <span v-for="(action, ai) in cardChrome()!.actions" :key="ai" class="studio-node__card-action">
+            {{ action }}
+          </span>
+        </div>
       </div>
-      <div v-else-if="tabsChrome()" class="studio-node__tabs" :class="`is-${tabsChrome()!.variant}`">
-        <button
-          v-for="(item, index) in tabsChrome()!.items"
-          :key="index"
-          type="button"
-          class="studio-node__tabs-item"
-          :class="{ 'is-active': index === tabsChrome()!.active }"
-          @pointerdown.stop="setListActive(index, $event)"
-        >
-          {{ item }}
-        </button>
+      <div
+        v-else-if="tabsChrome()"
+        class="studio-node__tabs"
+        :class="[
+          `is-${tabsChrome()!.variant}`,
+          `is-pos-${tabsChrome()!.position}`,
+          `is-size-${tabsChrome()!.size}`,
+          { 'is-centered': tabsChrome()!.centered && tabsChrome()!.position === 'top' }
+        ]"
+      >
+        <div v-for="(item, index) in tabsChrome()!.items" :key="index" class="studio-node__list-wrap">
+          <button
+            type="button"
+            class="studio-node__tabs-item"
+            :class="{ 'is-active': index === tabsChrome()!.active, 'is-open': listMenuOpen === index }"
+            :style="{
+              fontSize: `${tabsChrome()!.fontSize}px`,
+              paddingLeft: `${tabsChrome()!.padH}px`,
+              paddingRight: `${tabsChrome()!.padH}px`
+            }"
+            @pointerdown.capture.stop.prevent="setListActive(index, $event)"
+          >
+            <img
+              v-if="listItemIcon(item.icon).kind === 'img'"
+              class="studio-node__list-icon"
+              :src="(listItemIcon(item.icon) as { kind: 'img'; src: string }).src"
+              alt=""
+            />
+            <i
+              v-else-if="listItemIcon(item.icon).kind === 'class'"
+              class="studio-node__list-icon"
+              :class="(listItemIcon(item.icon) as { kind: 'class'; className: string }).className"
+            />
+            <span>{{ item.text }}</span>
+            <span v-if="item.hasKids" class="studio-node__list-caret" />
+          </button>
+          <div v-if="listMenuOpen === index && item.children.length" class="studio-node__list-menu">
+            <div
+              v-for="(child, ci) in item.children"
+              :key="ci"
+              class="studio-node__list-menu-row"
+              @pointerenter="onListSubEnter(child.children?.length ? ci : -1)"
+            >
+              <button
+                type="button"
+                class="studio-node__list-menu-item"
+                @pointerdown.capture.stop.prevent="onListChildPointer($event)"
+              >
+                <img
+                  v-if="listItemIcon(child.icon).kind === 'img'"
+                  class="studio-node__list-icon"
+                  :src="(listItemIcon(child.icon) as { kind: 'img'; src: string }).src"
+                  alt=""
+                />
+                <i
+                  v-else-if="listItemIcon(child.icon).kind === 'class'"
+                  class="studio-node__list-icon"
+                  :class="(listItemIcon(child.icon) as { kind: 'class'; className: string }).className"
+                />
+                <span>{{ child.text }}</span>
+                <span v-if="child.children?.length" class="studio-node__list-caret" />
+              </button>
+              <div v-if="listSubOpen === ci && child.children?.length" class="studio-node__list-menu is-nested">
+                <button
+                  v-for="(grand, gi) in child.children"
+                  :key="gi"
+                  type="button"
+                  class="studio-node__list-menu-item"
+                  @pointerdown.capture.stop.prevent="onListChildPointer($event)"
+                >
+                  <img
+                    v-if="listItemIcon(grand.icon).kind === 'img'"
+                    class="studio-node__list-icon"
+                    :src="(listItemIcon(grand.icon) as { kind: 'img'; src: string }).src"
+                    alt=""
+                  />
+                  <i
+                    v-else-if="listItemIcon(grand.icon).kind === 'class'"
+                    class="studio-node__list-icon"
+                    :class="(listItemIcon(grand.icon) as { kind: 'class'; className: string }).className"
+                  />
+                  <span>{{ grand.text }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div v-else-if="navChrome()" class="studio-node__nav">
-        <button
+      <div
+        v-else-if="navChrome()"
+        class="studio-node__nav"
+        :class="[`is-${navChrome()!.mode}`, `is-${navChrome()!.theme}`, { 'is-collapsed': navChrome()!.collapsed }]"
+      >
+        <div
           v-for="(item, index) in navChrome()!.items"
           :key="index"
-          type="button"
-          class="studio-node__nav-item"
-          :class="{ 'is-active': index === navChrome()!.active }"
-          @pointerdown.stop="setListActive(index, $event)"
+          class="studio-node__list-wrap"
+          :style="navItemWrapStyle(navChrome()!)"
         >
-          {{ item }}
-        </button>
+          <button
+            type="button"
+            class="studio-node__nav-item"
+            :class="{ 'is-active': index === navChrome()!.active, 'is-open': listMenuOpen === index }"
+            @pointerdown.capture.stop.prevent="setListActive(index, $event)"
+          >
+            <img
+              v-if="listItemIcon(item.icon).kind === 'img'"
+              class="studio-node__list-icon"
+              :src="(listItemIcon(item.icon) as { kind: 'img'; src: string }).src"
+              alt=""
+            />
+            <i
+              v-else-if="listItemIcon(item.icon).kind === 'class'"
+              class="studio-node__list-icon"
+              :class="(listItemIcon(item.icon) as { kind: 'class'; className: string }).className"
+            />
+            <span v-else-if="navChrome()!.collapsed" class="studio-node__nav-glyph">{{ navCollapsedGlyph(item) }}</span>
+            <span v-if="!navChrome()!.collapsed">{{ item.text }}</span>
+            <span v-if="!navChrome()!.collapsed && item.hasKids" class="studio-node__list-caret" />
+          </button>
+          <div v-if="listMenuOpen === index && item.children.length" class="studio-node__list-menu">
+            <div
+              v-for="(child, ci) in item.children"
+              :key="ci"
+              class="studio-node__list-menu-row"
+              @pointerenter="onListSubEnter(child.children?.length ? ci : -1)"
+            >
+              <button
+                type="button"
+                class="studio-node__list-menu-item"
+                @pointerdown.capture.stop.prevent="onListChildPointer($event)"
+              >
+                <img
+                  v-if="listItemIcon(child.icon).kind === 'img'"
+                  class="studio-node__list-icon"
+                  :src="(listItemIcon(child.icon) as { kind: 'img'; src: string }).src"
+                  alt=""
+                />
+                <i
+                  v-else-if="listItemIcon(child.icon).kind === 'class'"
+                  class="studio-node__list-icon"
+                  :class="(listItemIcon(child.icon) as { kind: 'class'; className: string }).className"
+                />
+                <span>{{ child.text }}</span>
+                <span v-if="child.children?.length" class="studio-node__list-caret" />
+              </button>
+              <div v-if="listSubOpen === ci && child.children?.length" class="studio-node__list-menu is-nested">
+                <button
+                  v-for="(grand, gi) in child.children"
+                  :key="gi"
+                  type="button"
+                  class="studio-node__list-menu-item"
+                  @pointerdown.capture.stop.prevent="onListChildPointer($event)"
+                >
+                  <img
+                    v-if="listItemIcon(grand.icon).kind === 'img'"
+                    class="studio-node__list-icon"
+                    :src="(listItemIcon(grand.icon) as { kind: 'img'; src: string }).src"
+                    alt=""
+                  />
+                  <i
+                    v-else-if="listItemIcon(grand.icon).kind === 'class'"
+                    class="studio-node__list-icon"
+                    :class="(listItemIcon(grand.icon) as { kind: 'class'; className: string }).className"
+                  />
+                  <span>{{ grand.text }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div v-else-if="node.type === 'table'" class="studio-node__table-wrap">
         <table class="studio-node__table" :style="textEditStyle()">
@@ -1602,7 +2418,7 @@ function setListActive(index: number, event: Event) {
         "
         class="studio-node__text"
         :class="[textSpanClass(), { 'is-row': node.type === 'button' }]"
-        :style="{ textAlign: node.style?.textAlign ?? 'center' }"
+        :style="{ textAlign: node.style?.textAlign ?? 'center', ...(node.type === 'badge' ? badgeOffsetStyle() : {}) }"
       >
         <i v-if="buttonIsLoading()" class="studio-node__btn-spin" aria-hidden="true" />
         <span v-else-if="buttonIconClass()" :class="buttonIconClass()" class="studio-node__btn-icon" />
@@ -1617,6 +2433,10 @@ function setListActive(index: number, event: Event) {
         </template>
         <template v-else-if="textContent()">{{ textContent() }}</template>
       </span>
+      <span v-if="authorChrome()" class="studio-node__author" :class="`is-${authorChrome()!.kind}`">
+        {{ authorChrome()!.text }}
+      </span>
+      <span v-if="frameLabelChrome()" class="studio-node__frame-label">{{ frameLabelChrome() }}</span>
       <!-- 双击编辑：textarea 覆盖层居中铺满，透明底继承文本样式；blur 提交、Esc 取消 -->
       <textarea
         v-if="editingText"

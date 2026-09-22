@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Rect } from '../types/geometry';
+import type { GapMark, Rect } from '../types/geometry';
 import type { NodeBox } from '../types/schema';
 import {
   buildSpacingIndex,
@@ -497,5 +497,57 @@ describe('core/spacing gapInView', () => {
     const mark = { axis: 'x' as const, from: 0, to: 100, cross: 20, gap: 100, related: false, equal: 100 };
     expect(sameStaticGaps([mark], [{ ...mark }])).toBe(true);
     expect(sameStaticGaps([mark], [{ ...mark, from: 8 }])).toBe(false);
+  });
+});
+
+describe('core/spacing excludeIds', () => {
+  /** 索引改按整页候选全量建（含被拖的），查询时按 id 排除——这里守的就是「排除后等价于旧口径」 */
+  const pool = [
+    box('self', [150, 0, 100, 100]),
+    box('a', [0, 0, 100, 100]),
+    box('b', [340, 0, 100, 100]),
+    box('c', [0, 120, 100, 100])
+  ];
+  const active = rect([150, 0, 100, 100]);
+
+  /** 逐字段拼串后排序：只比内容，不比输出顺序 */
+  const canon = (marks: GapMark[]) =>
+    marks
+      .map(mark => [mark.axis, mark.from, mark.to, mark.cross, mark.gap, mark.related, mark.equal ?? ''].join('|'))
+      .sort()
+      .join('\n');
+
+  it('排除自己后，与「池里根本不放自己」逐条一致', () => {
+    const full = detectSpacing({
+      index: buildSpacingIndex(pool),
+      box: active,
+      excludeIds: new Set(['self'])
+    });
+    const legacy = detectSpacing({
+      index: buildSpacingIndex(pool.filter(node => node.id !== 'self')),
+      box: active
+    });
+
+    expect(canon(full)).toEqual(canon(legacy));
+    expect(canon(full).split('\n').length).toBeGreaterThan(0);
+  });
+
+  it('不排除就会把自己当邻居，结果必然与排除后不同', () => {
+    const index = buildSpacingIndex(pool);
+    const raw = detectSpacing({ index, box: active });
+    const kept = detectSpacing({ index, box: active, excludeIds: new Set(['self']) });
+
+    expect(canon(raw)).not.toEqual(canon(kept));
+  });
+
+  it('排除对象不当挡路者：被它压住的右缝照常量出来', () => {
+    // 池里那份 self 与活动对象完全重合，不排除就会被当成夹在中间的东西
+    const withSelf = [box('a', [0, 0, 100, 100]), box('self', [150, 0, 100, 100]), box('b', [340, 0, 100, 100])];
+    const index = buildSpacingIndex(withSelf);
+    const marks = detectSpacing({ index, box: active, excludeIds: new Set(['self']) });
+    const right = marks.filter(mark => mark.related && mark.axis === 'x' && mark.from === 250);
+
+    expect(right).toHaveLength(1);
+    expect(right[0].gap).toBe(90);
   });
 });

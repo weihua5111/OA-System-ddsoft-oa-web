@@ -87,4 +87,22 @@ describe('core/sizeMatch', () => {
     expect(detectSizeMatch({ box: rect([0, 0, 100, 100]), pool: [], threshold: 3 })).toEqual([]);
     expect(detectSizeMatch({ box: rect([0, 0, 0, 0]), pool: [box('a', [0, 0, 10, 10])], threshold: 3 })).toEqual([]);
   });
+
+  it('索引改按整页候选全量建之后，必须靠 excludeIds 挡住「跟自己比」', () => {
+    // 池里那份 self 与活动盒子一模一样：不排除就会报成「完全等宽等高」
+    const pool = [box('self', [0, 0, 120, 80]), box('other', [500, 500, 40, 300])];
+    const raw = detectSizeMatch({ box: rect([0, 0, 120, 80]), pool, threshold: 3 });
+    expect(raw.map(mark => mark.label).sort()).toEqual(['宽度: 120px', '高度: 80px'].sort());
+
+    const kept = detectSizeMatch({ box: rect([0, 0, 120, 80]), pool, threshold: 3, excludeIds: new Set(['self']) });
+    expect(kept).toEqual([]);
+  });
+
+  it('排除集为空集时与不传等价', () => {
+    const pool = [box('self', [0, 0, 120, 80])];
+    const omited = detectSizeMatch({ box: rect([0, 0, 120, 80]), pool, threshold: 3 });
+    const empty = detectSizeMatch({ box: rect([0, 0, 120, 80]), pool, threshold: 3, excludeIds: new Set() });
+
+    expect(empty).toEqual(omited);
+  });
 });

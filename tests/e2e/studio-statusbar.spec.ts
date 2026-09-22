@@ -15,6 +15,9 @@ import {
 } from './utils/studio-helpers';
 
 test.describe('Studio 底栏 statusbar（SB-01）', () => {
+  // 编辑器首屏重；串行避免双 worker 抢冷编译。20260922-chenweihua
+  test.describe.configure({ mode: 'serial' });
+  test.setTimeout(120000);
   test.skip(({ browserName }) => browserName !== 'chromium', 'SB-01 验收口径仅 Chromium');
 
   test.beforeEach(async ({ page }) => {
@@ -55,9 +58,10 @@ test.describe('Studio 底栏 statusbar（SB-01）', () => {
     await helpTrigger(page).click();
     await expect(helpMenu(page)).toBeVisible({ timeout: 5000 });
 
+    // 占位项 aria-disabled=true，仍应可点出「即将上线」（与 HelpMenu.spec 一致）。20260922-chenweihua
     await helpMenu(page)
       .getByRole('menuitem', { name: /快速入门/ })
-      .click();
+      .click({ force: true });
     await expect(page.locator('.studio-help-menu__hint')).toContainText('即将上线', {
       timeout: 5000
     });

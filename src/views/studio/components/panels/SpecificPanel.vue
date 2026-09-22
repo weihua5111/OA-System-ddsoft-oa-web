@@ -6,90 +6,184 @@
  * 20260920-chenweihua
  */
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { request } from '@/service/request';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import ColorPicker from '../commons/ColorPicker.vue';
 import {
+  type MenuTypeOption,
+  fetchApiOptionTree,
+  fetchMenuOptionTree,
+  loadMenuTypeOptions
+} from '../../core/specific/optionSource';
+import type {
+  AVATAR_SIZE,
+  type ArrowDirection,
+  type AvatarShape,
+  type AvatarSize,
   type AvatarStatus,
   type BadgeApiMethod,
   type BadgeDataKind,
   type BadgeVariant,
+  type ButtonIconPlacement,
+  type ButtonShape,
   type ButtonTone,
   CONTROL_SIZE,
+  type CheckControlSize,
+  type CheckDirection,
   type ControlSize,
+  DEFAULT_OPTION_APPEARANCE,
   type DividerDirection,
   type FormStatus,
   IMAGE_SLIDE_MAX,
   type ImageFit,
+  LINE_STROKE_PRESETS,
   type LineCap,
   type LineDash,
+  MODAL_WIDTH,
+  type ModalWidthPreset,
+  type NavMode,
+  type NavTheme,
+  OPTION_TREE_IMPORT_MAX,
+  type OptionSourceKind,
   type ProgressStatus,
+  type ProgressType,
+  type RadioOptionType,
+  SELECT_OPTION_MAX,
   type ScrollOverflow,
+  type SelectOptionItem,
+  type StatusPreset,
   type SwitchSize,
+  type TabsPosition,
+  type TabsSize,
   type TabsVariant,
   type TagItem,
   type TagMode,
+  type TagSize,
   badgeDatasetPatch,
+  buttonGhostChrome,
   buttonToneChrome,
+  clampCardActionsWrite,
+  clampCheckboxFlagsWrite,
   clampImageSourcesWrite,
   clampOptionsWrite,
+  clampSelectIndicesWrite,
+  clampSelectOptionTreeWrite,
   clampStringListWrite,
   clampTagItemsWrite,
   coerceBadgeCount,
   coerceBadgeText,
+  countSelectOptionNodes,
+  flattenSelectLeaves,
+  mapSelectOptionAt,
+  measureCheckGroupBox,
+  optionIconRender,
   pickJsonPath,
+  readArrowDirection,
+  readAuthor,
+  readAvatarShape,
+  readAvatarSize,
   readAvatarStatus,
   readAvatarText,
   readBadgeApiMethod,
   readBadgeCount,
   readBadgeDataKind,
+  readBadgeOffset,
   readBadgeOverflow,
   readBadgeVariant,
   readBool,
   readButtonIcon,
+  readButtonIconPlacement,
+  readButtonShape,
   readButtonTone,
+  readCardActions,
+  readCardBordered,
+  readCardCover,
   readCardDesc,
   readCardExtra,
+  readCardHoverable,
   readCardTitle,
   readCarouselActive,
   readCarouselInterval,
+  readCheckControlSize,
+  readCheckDirection,
+  readCheckGap,
+  readCheckOptions,
+  readCheckboxFlags,
+  readConnectorLabel,
   readControlSize,
   readDash,
   readDividerDirection,
+  readDividerOrientationMargin,
+  readDividerPlain,
   readDividerText,
   readFieldPath,
+  readFormAffix,
   readFormStatus,
   readFrameClip,
+  readFrameShowLabel,
   readHttpUrl,
   readIconId,
   readIconLabel,
+  readIconStrokeWidth,
   readImageFit,
+  readImagePositionAxis,
   readImageSources,
   readImageSrc,
   readInnerRatio,
   readLineCap,
   readListActive,
   readMaxLength,
+  readMaxTagCount,
+  readMenuTypeId,
+  readModalCancelText,
+  readModalCentered,
+  readModalOkText,
+  readModalShowFooter,
   readModalTitle,
+  readModalWidthPreset,
+  readNavCollapsed,
+  readNavItemWidth,
+  readNavMode,
+  readNavTheme,
+  readOptionApiMethod,
+  readOptionApiUrl,
+  readOptionSource,
   readOptions,
   readPoints,
+  readPolygonRotate,
   readProgressColor,
   readProgressStatus,
+  readProgressStrokeWidth,
+  readProgressType,
   readProgressValue,
+  readRadioIndex,
+  readRadioOptionType,
   readScrollOverflow,
   readSelectIndex,
+  readSelectIndices,
+  readSelectOptionAppearance,
+  readSelectOptionTree,
   readShapeStar,
   readShowInfo,
   readSides,
   readSingleLine,
   readSqlDatasetId,
+  readStatusPreset,
   readStringList,
+  readSwitchLabel,
   readSwitchSize,
+  readTabsCentered,
+  readTabsPosition,
+  readTabsSize,
   readTabsVariant,
   readTagActive,
+  readTagBordered,
   readTagItems,
-  readTagMode
+  readTagMode,
+  readTagSize,
+  statusPresetChrome,
+  tagPresetChrome
 } from '../../core/specific/read';
 import { ICON_CATALOG, findIcon } from '../../core/specific/icons';
 import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
@@ -102,6 +196,7 @@ const KINDS = new Set([
   'polygon',
   'star',
   'shapeStar',
+  'shapeArrow',
   'progress',
   'input',
   'textarea',
@@ -121,7 +216,9 @@ const KINDS = new Set([
   'tabs',
   'nav',
   'card',
-  'connector'
+  'connector',
+  'sticky',
+  'comment'
 ]);
 
 const TITLES: Record<string, string> = {
@@ -130,6 +227,7 @@ const TITLES: Record<string, string> = {
   polygon: '多边形',
   star: '星形',
   shapeStar: '星形',
+  shapeArrow: '箭头',
   progress: '进度条',
   input: '输入框',
   textarea: '文本域',
@@ -149,7 +247,9 @@ const TITLES: Record<string, string> = {
   tabs: '页签',
   nav: '导航',
   card: '卡片',
-  connector: '连线'
+  connector: '连线',
+  sticky: '便签',
+  comment: '评论'
 };
 
 const document = useDocumentStore();
@@ -170,6 +270,8 @@ const isForm = computed(() => {
 });
 
 function propOf(node: { props?: Record<string, unknown> } | null, key: string): unknown {
+  // shallowRef 下改 props 不换节点引用；读 version 才能让面板芯片刷新。20260922-chenweihua
+  void document.version;
   return node?.props?.[key];
 }
 
@@ -189,12 +291,42 @@ const endCap = computed(() => readLineCap(propOf(first.value, 'endCap'), endCapD
 const endMixed = computed(() => !same(value => readLineCap(value, endCapDefault.value), 'endCap'));
 const connectorRoute = computed(() => readRouteKind(propOf(first.value, 'route')));
 const connectorRouteMixed = computed(() => !same(value => readRouteKind(value), 'route'));
+const connectorLabel = computed(() => readConnectorLabel(propOf(first.value, 'label')));
+const connectorLabelMixed = computed(() => !same(value => readConnectorLabel(value), 'label'));
 const direction = computed(() => readDividerDirection(propOf(first.value, 'direction')));
 const directionMixed = computed(() => !same(value => readDividerDirection(value), 'direction'));
 const dividerText = computed(() => readDividerText(propOf(first.value, 'text')));
 const textMixed = computed(() => !same(value => readDividerText(value), 'text'));
 const sides = computed(() => readSides(propOf(first.value, 'sides')));
 const sidesMixed = computed(() => !same(value => readSides(value), 'sides'));
+const polygonRotate = computed(() => readPolygonRotate(propOf(first.value, 'rotate')));
+const polygonRotateMixed = computed(() => !same(value => readPolygonRotate(value), 'rotate'));
+const dividerPlain = computed(() => readDividerPlain(propOf(first.value, 'plain')));
+const dividerPlainMixed = computed(() => !same(value => readDividerPlain(value), 'plain'));
+const dividerOrientationMargin = computed(() => readDividerOrientationMargin(propOf(first.value, 'orientationMargin')));
+const dividerOrientationMarginMixed = computed(
+  () => !same(value => readDividerOrientationMargin(value), 'orientationMargin')
+);
+const lineStrokeWidth = computed(() => {
+  const stroke = first.value?.style?.stroke;
+  return typeof stroke?.width === 'number' ? stroke.width : 2;
+});
+const lineStrokeWidthMixed = computed(() => {
+  const nodes = selected.value.filter(node => node.type === first.value?.type);
+  if (nodes.length <= 1) return false;
+  const head = nodes[0]?.style?.stroke?.width ?? 2;
+  return nodes.some(node => (node.style?.stroke?.width ?? 2) !== head);
+});
+const arrowDirection = computed(() => readArrowDirection(propOf(first.value, 'direction')));
+const arrowDirectionMixed = computed(() => !same(value => readArrowDirection(value), 'direction'));
+const authorText = computed(() => readAuthor(propOf(first.value, 'author')));
+const authorTextMixed = computed(() => !same(value => readAuthor(value), 'author'));
+const frameShowLabel = computed(() => readFrameShowLabel(propOf(first.value, 'showLabel')));
+const frameShowLabelMixed = computed(() => !same(value => readFrameShowLabel(value), 'showLabel'));
+const imagePositionX = computed(() => readImagePositionAxis(propOf(first.value, 'positionX'), 50));
+const imagePositionXMixed = computed(() => !same(value => readImagePositionAxis(value, 50), 'positionX'));
+const imagePositionY = computed(() => readImagePositionAxis(propOf(first.value, 'positionY'), 50));
+const imagePositionYMixed = computed(() => !same(value => readImagePositionAxis(value, 50), 'positionY'));
 
 const starParams = computed(() => {
   if (first.value?.type === 'shapeStar') return readShapeStar(first.value.props);
@@ -229,6 +361,10 @@ const progressStatus = computed(() => readProgressStatus(propOf(first.value, 'st
 const progressStatusMixed = computed(() => !same(value => readProgressStatus(value), 'status'));
 const progressColor = computed(() => readProgressColor(propOf(first.value, 'color')));
 const progressColorMixed = computed(() => !same(value => readProgressColor(value), 'color'));
+const progressType = computed(() => readProgressType(propOf(first.value, 'type')));
+const progressTypeMixed = computed(() => !same(value => readProgressType(value), 'type'));
+const progressStrokeWidth = computed(() => readProgressStrokeWidth(propOf(first.value, 'strokeWidth')));
+const progressStrokeWidthMixed = computed(() => !same(value => readProgressStrokeWidth(value), 'strokeWidth'));
 const showInfo = computed(() => readShowInfo(propOf(first.value, 'showInfo')));
 const showInfoMixed = computed(() => !same(value => readShowInfo(value), 'showInfo'));
 
@@ -250,28 +386,238 @@ const formDisabled = computed(() => readBool(propOf(first.value, 'disabled'), fa
 const formDisabledMixed = computed(() => !same(value => readBool(value, false), 'disabled'));
 const maxLength = computed(() => readMaxLength(propOf(first.value, 'maxLength')));
 const maxLengthMixed = computed(() => !same(value => readMaxLength(value), 'maxLength'));
+const formPrefix = computed(() => readFormAffix(propOf(first.value, 'prefix')));
+const formPrefixMixed = computed(() => !same(value => readFormAffix(value), 'prefix'));
+const formSuffix = computed(() => readFormAffix(propOf(first.value, 'suffix')));
+const formSuffixMixed = computed(() => !same(value => readFormAffix(value), 'suffix'));
+const formAllowClear = computed(() => readBool(propOf(first.value, 'allowClear'), false));
+const formAllowClearMixed = computed(() => !same(value => readBool(value, false), 'allowClear'));
+const formRequired = computed(() => readBool(propOf(first.value, 'required'), false));
+const formRequiredMixed = computed(() => !same(value => readBool(value, false), 'required'));
+const formReadonly = computed(() => readBool(propOf(first.value, 'readonly'), false));
+const formReadonlyMixed = computed(() => !same(value => readBool(value, false), 'readonly'));
+const formPassword = computed(() => readBool(propOf(first.value, 'password'), false));
+const formPasswordMixed = computed(() => !same(value => readBool(value, false), 'password'));
+const selectExpandPreview = computed(() => readBool(propOf(first.value, 'expandPreview'), false));
+const selectExpandPreviewMixed = computed(() => !same(value => readBool(value, false), 'expandPreview'));
+const selectMaxTagCount = computed(() => readMaxTagCount(propOf(first.value, 'maxTagCount')));
+const selectMaxTagCountMixed = computed(() => !same(value => readMaxTagCount(value), 'maxTagCount'));
 
-const options = computed(() => readOptions(propOf(first.value, 'options')));
+/**
+ * shallowRef 文档下节点对象引用不变，props 换了 first 仍 Object.is 相等，
+ * 下游 computed 不重跑。读 version 才能在增删选项后刷新面板。
+ * 20260922-chenweihua
+ */
+const options = computed(() => {
+  void document.version;
+  const type = first.value?.type;
+  if (type === 'checkbox' || type === 'radio') return readCheckOptions(first.value?.props);
+  if (type === 'select')
+    return flattenSelectLeaves(readSelectOptionTree(propOf(first.value, 'options'))).map(i => i.text);
+  return readOptions(propOf(first.value, 'options'));
+});
 const optionsMixed = computed(() => {
-  const nodes = selected.value.filter(node => node.type === 'select');
+  void document.version;
+  const type = first.value?.type;
+  if (!type) return false;
+  const nodes = selected.value.filter(node => node.type === type);
   if (nodes.length <= 1) return false;
-  const head = JSON.stringify(readOptions(nodes[0].props?.options));
-  return nodes.some(node => JSON.stringify(readOptions(node.props?.options)) !== head);
+  const head =
+    type === 'checkbox' || type === 'radio'
+      ? JSON.stringify(readCheckOptions(nodes[0].props))
+      : type === 'select'
+        ? JSON.stringify(readSelectOptionTree(nodes[0].props?.options))
+        : JSON.stringify(readOptions(nodes[0].props?.options));
+  return nodes.some(node => {
+    const next =
+      type === 'checkbox' || type === 'radio'
+        ? JSON.stringify(readCheckOptions(node.props))
+        : type === 'select'
+          ? JSON.stringify(readSelectOptionTree(node.props?.options))
+          : JSON.stringify(readOptions(node.props?.options));
+    return next !== head;
+  });
 });
-const selectIndex = computed(() => readSelectIndex(propOf(first.value, 'index'), options.value.length));
-const selectIndexMixed = computed(() => {
-  const nodes = selected.value.filter(node => node.type === 'select');
-  if (nodes.length <= 1) return false;
-  const head = readSelectIndex(nodes[0].props?.index, readOptions(nodes[0].props?.options).length);
-  return nodes.some(node => readSelectIndex(node.props?.index, readOptions(node.props?.options).length) !== head);
+/** 下拉/导航/页签共用选项树。20260922-chenweihua */
+const NAV_TREE_FALLBACK: SelectOptionItem[] = [{ text: '首页' }, { text: '产品' }, { text: '关于' }];
+const TABS_TREE_FALLBACK: SelectOptionItem[] = [{ text: '页签一' }, { text: '页签二' }, { text: '页签三' }];
+
+const isOptionTreeHost = computed(() => {
+  const type = first.value?.type;
+  return type === 'select' || type === 'nav' || type === 'tabs';
 });
 
-const checked = computed(() => readBool(propOf(first.value, 'checked'), false));
-const checkedMixed = computed(() => !same(value => readBool(value, false), 'checked'));
+function optionTreeField(): 'options' | 'items' {
+  return first.value?.type === 'select' ? 'options' : 'items';
+}
+
+function optionTreeFallback(): SelectOptionItem[] {
+  const type = first.value?.type;
+  if (type === 'nav') return NAV_TREE_FALLBACK;
+  if (type === 'tabs') return TABS_TREE_FALLBACK;
+  return [{ text: '选项一' }, { text: '选项二' }];
+}
+
+const selectTree = computed(() => {
+  void document.version;
+  return readSelectOptionTree(propOf(first.value, optionTreeField()), optionTreeFallback());
+});
+const selectLeaves = computed(() => flattenSelectLeaves(selectTree.value));
+const selectNodeCount = computed(() => countSelectOptionNodes(selectTree.value));
+const optionSource = computed(() => {
+  void document.version;
+  return readOptionSource(propOf(first.value, 'optionSource'));
+});
+const optionSourceMixed = computed(() => !same(value => readOptionSource(value), 'optionSource'));
+const optionSourceLocked = computed(() => optionSource.value !== 'custom');
+const menuTypeId = computed(() => {
+  void document.version;
+  return readMenuTypeId(propOf(first.value, 'menuTypeId'));
+});
+const optionApiUrl = computed(() => {
+  void document.version;
+  return readOptionApiUrl(propOf(first.value, 'apiUrl'));
+});
+const optionApiMethod = computed(() => {
+  void document.version;
+  return readOptionApiMethod(propOf(first.value, 'apiMethod'));
+});
+const menuTypeList = ref<MenuTypeOption[]>([]);
+const optionSourceBusy = ref(false);
+const optionSourceHint = ref('');
+
+function ensureMenuTypes() {
+  if (menuTypeList.value.length > 0) return;
+  loadMenuTypeOptions()
+    .then(list => {
+      menuTypeList.value = list;
+    })
+    .catch(() => {
+      menuTypeList.value = [];
+    });
+}
+
+watch(
+  optionSource,
+  value => {
+    if (value === 'menu') ensureMenuTypes();
+  },
+  { immediate: true }
+);
+
+const selectMultiple = computed(() => {
+  void document.version;
+  return readBool(propOf(first.value, 'multiple'), false);
+});
+const selectMultipleMixed = computed(() => !same(value => readBool(value, false), 'multiple'));
+const selectAppearance = computed(() => {
+  void document.version;
+  return readSelectOptionAppearance(first.value?.props);
+});
+const selectAppearanceMixed = computed(() => {
+  void document.version;
+  const nodes = selected.value.filter(node => node.type === 'select');
+  if (nodes.length <= 1) return false;
+  const head = JSON.stringify(readSelectOptionAppearance(nodes[0].props));
+  return nodes.some(node => JSON.stringify(readSelectOptionAppearance(node.props)) !== head);
+});
+/** 面板树展开态（仅 UI，不写文档）。路径用 / 拼接。 */
+const selectExpanded = ref<Record<string, boolean>>({});
+const selectIndex = computed(() => {
+  void document.version;
+  if (first.value?.type === 'radio') return readRadioIndex(first.value.props, options.value.length);
+  return readSelectIndex(propOf(first.value, 'index'), options.value.length);
+});
+const selectIndices = computed(() => {
+  void document.version;
+  return readSelectIndices(propOf(first.value, 'indices'), options.value.length);
+});
+const selectIndexMixed = computed(() => {
+  void document.version;
+  const type = first.value?.type;
+  if (type !== 'select' && type !== 'radio') return false;
+  const nodes = selected.value.filter(node => node.type === type);
+  if (nodes.length <= 1) return false;
+  if (type === 'radio') {
+    const head = readRadioIndex(nodes[0].props, readCheckOptions(nodes[0].props).length);
+    return nodes.some(node => readRadioIndex(node.props, readCheckOptions(node.props).length) !== head);
+  }
+  if (selectMultiple.value) {
+    const head = JSON.stringify(
+      readSelectIndices(
+        nodes[0].props?.indices,
+        flattenSelectLeaves(readSelectOptionTree(nodes[0].props?.options)).length
+      )
+    );
+    return nodes.some(
+      node =>
+        JSON.stringify(
+          readSelectIndices(node.props?.indices, flattenSelectLeaves(readSelectOptionTree(node.props?.options)).length)
+        ) !== head
+    );
+  }
+  const head = readSelectIndex(
+    nodes[0].props?.index,
+    flattenSelectLeaves(readSelectOptionTree(nodes[0].props?.options)).length
+  );
+  return nodes.some(
+    node =>
+      readSelectIndex(node.props?.index, flattenSelectLeaves(readSelectOptionTree(node.props?.options)).length) !== head
+  );
+});
+const checkboxFlags = computed(() => {
+  void document.version;
+  return readCheckboxFlags(first.value?.props, options.value.length);
+});
+const checkboxFlagsMixed = computed(() => {
+  void document.version;
+  const nodes = selected.value.filter(node => node.type === 'checkbox');
+  if (nodes.length <= 1) return false;
+  const head = JSON.stringify(readCheckboxFlags(nodes[0].props, readCheckOptions(nodes[0].props).length));
+  return nodes.some(
+    node => JSON.stringify(readCheckboxFlags(node.props, readCheckOptions(node.props).length)) !== head
+  );
+});
+const checkDirection = computed(() => {
+  void document.version;
+  return readCheckDirection(propOf(first.value, 'direction'));
+});
+const checkDirectionMixed = computed(() => !same(value => readCheckDirection(value), 'direction'));
+const checkGap = computed(() => {
+  void document.version;
+  return readCheckGap(propOf(first.value, 'gap'));
+});
+const checkGapMixed = computed(() => !same(value => readCheckGap(value), 'gap'));
+const checkControlSize = computed(() => readCheckControlSize(propOf(first.value, 'size')));
+const checkControlSizeMixed = computed(() => !same(value => readCheckControlSize(value), 'size'));
+const radioOptionType = computed(() => readRadioOptionType(propOf(first.value, 'optionType')));
+const radioOptionTypeMixed = computed(() => !same(value => readRadioOptionType(value), 'optionType'));
+
+const checked = computed(() => {
+  if (first.value?.type === 'checkbox') return checkboxFlags.value[0] === true;
+  return readBool(propOf(first.value, 'checked'), false);
+});
+const checkedMixed = computed(() => {
+  if (first.value?.type === 'checkbox') {
+    const nodes = selected.value.filter(node => node.type === 'checkbox');
+    if (nodes.length <= 1) return false;
+    const head = readCheckboxFlags(nodes[0].props, readCheckOptions(nodes[0].props).length)[0] === true;
+    return nodes.some(node => readCheckboxFlags(node.props, readCheckOptions(node.props).length)[0] !== head);
+  }
+  return !same(value => readBool(value, false), 'checked');
+});
 const indeterminate = computed(() => readBool(propOf(first.value, 'indeterminate'), false));
 const indeterminateMixed = computed(() => !same(value => readBool(value, false), 'indeterminate'));
 const switchSize = computed(() => readSwitchSize(propOf(first.value, 'size')));
 const switchSizeMixed = computed(() => !same(value => readSwitchSize(value), 'size'));
+const switchCheckedText = computed(() => readSwitchLabel(propOf(first.value, 'checkedText')));
+const switchCheckedTextMixed = computed(() => !same(value => readSwitchLabel(value), 'checkedText'));
+const switchUncheckedText = computed(() => readSwitchLabel(propOf(first.value, 'uncheckedText')));
+const switchUncheckedTextMixed = computed(() => !same(value => readSwitchLabel(value), 'uncheckedText'));
+const switchLoading = computed(() => readBool(propOf(first.value, 'loading'), false));
+const switchLoadingMixed = computed(() => !same(value => readBool(value, false), 'loading'));
+const isCheckGroup = computed(() => first.value?.type === 'checkbox' || first.value?.type === 'radio');
+const showHalfCheck = computed(() => first.value?.type === 'checkbox' && options.value.length <= 1);
 
 const mediaSrcRaw = computed(() => {
   const value = propOf(first.value, 'src');
@@ -311,15 +657,29 @@ const avatarText = computed(() => readAvatarText(propOf(first.value, 'text')));
 const avatarTextMixed = computed(() => !same(value => readAvatarText(value), 'text'));
 const avatarStatus = computed(() => readAvatarStatus(propOf(first.value, 'status')));
 const avatarStatusMixed = computed(() => !same(value => readAvatarStatus(value), 'status'));
+const avatarShape = computed(() => readAvatarShape(propOf(first.value, 'shape')));
+const avatarShapeMixed = computed(() => !same(value => readAvatarShape(value), 'shape'));
+const avatarSize = computed(() => readAvatarSize(propOf(first.value, 'size')));
+const avatarSizeMixed = computed(() => !same(value => readAvatarSize(value), 'size'));
 const iconId = computed(() => readIconId(propOf(first.value, 'icon')));
 const iconIdMixed = computed(() => !same(value => readIconId(value), 'icon'));
 const iconLabel = computed(() => readIconLabel(propOf(first.value, 'label'), iconId.value));
 const iconLabelMixed = computed(() => !same(value => readIconLabel(value, iconId.value), 'label'));
+const iconStrokeWidth = computed(() => readIconStrokeWidth(propOf(first.value, 'strokeWidth')));
+const iconStrokeWidthMixed = computed(() => !same(value => readIconStrokeWidth(value), 'strokeWidth'));
 
 const buttonTone = computed(() => readButtonTone(propOf(first.value, 'tone')));
 const buttonToneMixed = computed(() => !same(value => readButtonTone(value), 'tone'));
 const buttonSize = computed(() => readControlSize(propOf(first.value, 'size')));
 const buttonSizeMixed = computed(() => !same(value => readControlSize(value), 'size'));
+const buttonShape = computed(() => readButtonShape(propOf(first.value, 'shape')));
+const buttonShapeMixed = computed(() => !same(value => readButtonShape(value), 'shape'));
+const buttonBlock = computed(() => readBool(propOf(first.value, 'block'), false));
+const buttonBlockMixed = computed(() => !same(value => readBool(value, false), 'block'));
+const buttonGhost = computed(() => readBool(propOf(first.value, 'ghost'), false));
+const buttonGhostMixed = computed(() => !same(value => readBool(value, false), 'ghost'));
+const buttonIconPlacement = computed(() => readButtonIconPlacement(propOf(first.value, 'iconPlacement')));
+const buttonIconPlacementMixed = computed(() => !same(value => readButtonIconPlacement(value), 'iconPlacement'));
 const buttonIcon = computed(() => readButtonIcon(propOf(first.value, 'icon')));
 const buttonIconMixed = computed(() => !same(value => readButtonIcon(value), 'icon'));
 const buttonDisabled = computed(() => readBool(propOf(first.value, 'disabled'), false));
@@ -337,6 +697,12 @@ const buttonHrefNewTabMixed = computed(() => !same(value => readBool(value, true
 
 const badgeVariant = computed(() => readBadgeVariant(propOf(first.value, 'variant')));
 const badgeVariantMixed = computed(() => !same(value => readBadgeVariant(value), 'variant'));
+const badgeColor = computed(() => readStatusPreset(propOf(first.value, 'color')));
+const badgeColorMixed = computed(() => !same(value => readStatusPreset(value), 'color'));
+const badgeOffsetX = computed(() => readBadgeOffset(propOf(first.value, 'offsetX')));
+const badgeOffsetXMixed = computed(() => !same(value => readBadgeOffset(value), 'offsetX'));
+const badgeOffsetY = computed(() => readBadgeOffset(propOf(first.value, 'offsetY')));
+const badgeOffsetYMixed = computed(() => !same(value => readBadgeOffset(value), 'offsetY'));
 const badgeCount = computed(() => readBadgeCount(propOf(first.value, 'count')));
 const badgeCountMixed = computed(() => !same(value => readBadgeCount(value), 'count'));
 const badgeOverflow = computed(() => readBadgeOverflow(propOf(first.value, 'overflow')));
@@ -384,6 +750,12 @@ const tagClosable = computed(() => readBool(propOf(first.value, 'closable'), fal
 const tagClosableMixed = computed(() => !same(value => readBool(value, false), 'closable'));
 const tagMode = computed(() => readTagMode(propOf(first.value, 'mode')));
 const tagModeMixed = computed(() => !same(value => readTagMode(value), 'mode'));
+const tagSize = computed(() => readTagSize(propOf(first.value, 'size')));
+const tagSizeMixed = computed(() => !same(value => readTagSize(value), 'size'));
+const tagBordered = computed(() => readTagBordered(propOf(first.value, 'bordered')));
+const tagBorderedMixed = computed(() => !same(value => readTagBordered(value), 'bordered'));
+const tagPreset = computed(() => readStatusPreset(propOf(first.value, 'preset')));
+const tagPresetMixed = computed(() => !same(value => readStatusPreset(value), 'preset'));
 const tagItems = computed(() => readTagItems(first.value?.props));
 const tagActive = computed(() => readTagActive(propOf(first.value, 'active'), tagItems.value.length));
 const tagActiveMixed = computed(() => !same(value => readTagActive(value, tagItems.value.length), 'active'));
@@ -400,28 +772,72 @@ const modalShowCloseMixed = computed(() => !same(value => readBool(value, true),
 const modalMask = computed(() => readBool(propOf(first.value, 'mask'), false));
 const modalMaskMixed = computed(() => !same(value => readBool(value, false), 'mask'));
 const modalHasParent = computed(() => Boolean(first.value?.parentId));
+const modalShowFooter = computed(() => readModalShowFooter(propOf(first.value, 'showFooter')));
+const modalShowFooterMixed = computed(() => !same(value => readModalShowFooter(value), 'showFooter'));
+const modalCancelText = computed(() => readModalCancelText(propOf(first.value, 'cancelText')));
+const modalCancelTextMixed = computed(() => !same(value => readModalCancelText(value), 'cancelText'));
+const modalOkText = computed(() => readModalOkText(propOf(first.value, 'okText')));
+const modalOkTextMixed = computed(() => !same(value => readModalOkText(value), 'okText'));
+const modalCentered = computed(() => readModalCentered(propOf(first.value, 'centered')));
+const modalCenteredMixed = computed(() => !same(value => readModalCentered(value), 'centered'));
+const modalWidthPreset = computed(() => readModalWidthPreset(propOf(first.value, 'widthPreset')));
+const modalWidthPresetMixed = computed(() => !same(value => readModalWidthPreset(value), 'widthPreset'));
+const modalCenterHint = ref('');
 const TABS_FALLBACK = ['页签一', '页签二', '页签三'];
 const NAV_FALLBACK = ['首页', '产品', '关于'];
-const tabsItems = computed(() => readStringList(propOf(first.value, 'items'), TABS_FALLBACK));
+const tabsItems = computed(() => {
+  void document.version;
+  return readSelectOptionTree(propOf(first.value, 'items'), TABS_TREE_FALLBACK).map(item => item.text);
+});
 const tabsItemsMixed = computed(() => {
+  void document.version;
   const nodes = selected.value.filter(node => node.type === first.value?.type);
   if (nodes.length <= 1) return false;
-  const head = JSON.stringify(readStringList(propOf(nodes[0], 'items'), TABS_FALLBACK));
-  return nodes.some(node => JSON.stringify(readStringList(propOf(node, 'items'), TABS_FALLBACK)) !== head);
+  const head = JSON.stringify(readSelectOptionTree(nodes[0].props?.items, TABS_TREE_FALLBACK));
+  return nodes.some(node => JSON.stringify(readSelectOptionTree(node.props?.items, TABS_TREE_FALLBACK)) !== head);
 });
 const tabsActive = computed(() => readListActive(propOf(first.value, 'active'), tabsItems.value.length));
 const tabsActiveMixed = computed(() => !same(value => readListActive(value, tabsItems.value.length), 'active'));
 const tabsVariant = computed(() => readTabsVariant(propOf(first.value, 'variant')));
 const tabsVariantMixed = computed(() => !same(value => readTabsVariant(value), 'variant'));
-const navItems = computed(() => readStringList(propOf(first.value, 'items'), NAV_FALLBACK));
+const tabsPosition = computed(() => readTabsPosition(propOf(first.value, 'tabPosition')));
+const tabsPositionMixed = computed(() => !same(value => readTabsPosition(value), 'tabPosition'));
+const tabsSize = computed(() => readTabsSize(propOf(first.value, 'size')));
+const tabsSizeMixed = computed(() => !same(value => readTabsSize(value), 'size'));
+const tabsCentered = computed(() => readTabsCentered(propOf(first.value, 'centered')));
+const tabsCenteredMixed = computed(() => !same(value => readTabsCentered(value), 'centered'));
+const navItems = computed(() => {
+  void document.version;
+  return readSelectOptionTree(propOf(first.value, 'items'), NAV_TREE_FALLBACK).map(item => item.text);
+});
 const navItemsMixed = computed(() => {
+  void document.version;
   const nodes = selected.value.filter(node => node.type === 'nav');
   if (nodes.length <= 1) return false;
-  const head = JSON.stringify(readStringList(propOf(nodes[0], 'items'), NAV_FALLBACK));
-  return nodes.some(node => JSON.stringify(readStringList(propOf(node, 'items'), NAV_FALLBACK)) !== head);
+  const head = JSON.stringify(readSelectOptionTree(nodes[0].props?.items, NAV_TREE_FALLBACK));
+  return nodes.some(node => JSON.stringify(readSelectOptionTree(node.props?.items, NAV_TREE_FALLBACK)) !== head);
 });
 const navActive = computed(() => readListActive(propOf(first.value, 'active'), navItems.value.length));
 const navActiveMixed = computed(() => !same(value => readListActive(value, navItems.value.length), 'active'));
+const navItemWidth = computed(() => {
+  void document.version;
+  return readNavItemWidth(propOf(first.value, 'itemWidth'));
+});
+const navItemWidthMixed = computed(() => !same(value => readNavItemWidth(value), 'itemWidth'));
+const navMode = computed(() => readNavMode(propOf(first.value, 'mode')));
+const navModeMixed = computed(() => !same(value => readNavMode(value), 'mode'));
+const navTheme = computed(() => readNavTheme(propOf(first.value, 'theme')));
+const navThemeMixed = computed(() => !same(value => readNavTheme(value), 'theme'));
+const navCollapsed = computed(() => readNavCollapsed(propOf(first.value, 'collapsed')));
+const navCollapsedMixed = computed(() => !same(value => readNavCollapsed(value), 'collapsed'));
+const optionTreeMixed = computed(() => {
+  void document.version;
+  const type = first.value?.type;
+  if (type === 'nav') return navItemsMixed.value;
+  if (type === 'tabs') return tabsItemsMixed.value;
+  if (type === 'select') return optionsMixed.value;
+  return false;
+});
 const cardTitle = computed(() => {
   const value = propOf(first.value, 'title');
   return typeof value === 'string' ? value : '卡片标题';
@@ -434,6 +850,25 @@ const cardDesc = computed(() => {
   return typeof value === 'string' ? value : '卡片描述';
 });
 const cardDescMixed = computed(() => !same(value => (typeof value === 'string' ? value : ''), 'desc'));
+const cardCover = computed(() => readCardCover(propOf(first.value, 'cover')));
+const cardCoverMixed = computed(() => !same(value => readCardCover(value), 'cover'));
+const cardBordered = computed(() => readCardBordered(propOf(first.value, 'bordered')));
+const cardBorderedMixed = computed(() => !same(value => readCardBordered(value), 'bordered'));
+const cardHoverable = computed(() => readCardHoverable(propOf(first.value, 'hoverable')));
+const cardHoverableMixed = computed(() => !same(value => readCardHoverable(value), 'hoverable'));
+const cardActions = computed(() => {
+  void document.version;
+  return readCardActions(propOf(first.value, 'actions'));
+});
+const cardActionsMixed = computed(() => {
+  void document.version;
+  const nodes = selected.value.filter(node => node.type === 'card');
+  if (nodes.length <= 1) return false;
+  const head = JSON.stringify(readCardActions(nodes[0].props?.actions));
+  return nodes.some(node => JSON.stringify(readCardActions(node.props?.actions)) !== head);
+});
+const cardCoverHint = ref('');
+const cardCoverFileInput = ref<HTMLInputElement | null>(null);
 
 function write(patch: Record<string, unknown>) {
   if (ids.value.length === 0) return;
@@ -460,6 +895,51 @@ function onDividerText(event: Event) {
   write({ text: readDividerText((event.target as HTMLInputElement).value) });
 }
 
+function setDividerPlain(value: boolean) {
+  write({ plain: value });
+}
+
+function onDividerOrientationMargin(event: Event) {
+  write({ orientationMargin: readDividerOrientationMargin((event.target as HTMLInputElement).value) });
+}
+
+function onPolygonRotate(event: Event) {
+  write({ rotate: readPolygonRotate((event.target as HTMLInputElement).value) });
+}
+
+/** 直线描边宽快捷档，写 style.stroke.width，保留色与虚线。20260922-chenweihua */
+function setLineStrokeWidth(width: number) {
+  if (ids.value.length === 0) return;
+  const current = first.value?.style?.stroke;
+  document.setNodeStyle(ids.value, {
+    stroke: {
+      color: current?.color ?? '#1e1e1e',
+      width,
+      ...(current?.dash ? { dash: current.dash } : {}),
+      ...(current?.align ? { align: current.align } : {})
+    }
+  } as never);
+}
+
+function setArrowDirection(value: ArrowDirection) {
+  write({ direction: value });
+}
+
+function onAuthorText(event: Event) {
+  write({ author: readAuthor((event.target as HTMLInputElement).value) });
+}
+
+function setFrameShowLabel(value: boolean) {
+  write({ showLabel: value });
+}
+
+function setImagePosition(x: number, y: number) {
+  write({
+    positionX: readImagePositionAxis(x, 50),
+    positionY: readImagePositionAxis(y, 50)
+  });
+}
+
 function setDash(value: LineDash) {
   write({ dash: value });
 }
@@ -470,6 +950,10 @@ function setCap(key: 'startCap' | 'endCap', value: LineCap) {
 
 function setConnectorRoute(value: ConnectorRouteKind) {
   write({ route: value });
+}
+
+function onConnectorLabel(event: Event) {
+  write({ label: readConnectorLabel((event.target as HTMLInputElement).value) });
 }
 
 function setDirection(value: DividerDirection) {
@@ -486,6 +970,14 @@ function setProgressStatus(value: ProgressStatus) {
 
 function onProgressColor(color: string) {
   write({ color: readProgressColor(color) });
+}
+
+function setProgressType(value: ProgressType) {
+  write({ type: value });
+}
+
+function onProgressStrokeWidth(event: Event) {
+  write({ strokeWidth: readProgressStrokeWidth((event.target as HTMLInputElement).value) });
 }
 
 function setShowInfo(value: boolean) {
@@ -523,22 +1015,369 @@ function onMaxLength(event: Event) {
   write({ maxLength: readMaxLength((event.target as HTMLInputElement).value) });
 }
 
-function onOptionsChange(event: Event) {
-  const lines = (event.target as HTMLTextAreaElement).value
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean);
-  const next = clampOptionsWrite(lines);
-  if (next === null) return;
-  const index = readSelectIndex(propOf(first.value, 'index'), next.length);
-  write({ options: next, index });
+function onFormAffix(key: 'prefix' | 'suffix', event: Event) {
+  write({ [key]: readFormAffix((event.target as HTMLInputElement).value) });
 }
 
-function onSelectIndex(event: Event) {
-  write({ index: readSelectIndex((event.target as HTMLInputElement).value, options.value.length) });
+function setFormAllowClear(value: boolean) {
+  write({ allowClear: value });
+}
+
+function setFormRequired(value: boolean) {
+  write({ required: value });
+}
+
+function setFormReadonly(value: boolean) {
+  write({ readonly: value });
+}
+
+function setFormPassword(value: boolean) {
+  write({ password: value });
+}
+
+function setSelectExpandPreview(value: boolean) {
+  write({ expandPreview: value });
+}
+
+function onSelectMaxTagCount(event: Event) {
+  write({ maxTagCount: readMaxTagCount((event.target as HTMLInputElement).value) });
+}
+
+function setCheckControlSize(value: CheckControlSize) {
+  write({ size: value });
+}
+
+function setRadioOptionType(value: RadioOptionType) {
+  write({ optionType: value });
+}
+
+/** 选项列表写入。下拉走树；单选钳 index；复选对齐 checked。20260922-chenweihua */
+function writeOptionsList(lines: string[]) {
+  const next = clampOptionsWrite(lines);
+  if (next === null) return;
+  const type = first.value?.type;
+  if (type === 'checkbox') {
+    const prev = readCheckboxFlags(first.value?.props, options.value.length);
+    const flags = next.map((_, i) => prev[i] === true);
+    write({ options: next, checked: flags, text: next[0] ?? '选项' });
+    syncCheckGroupSize(checkDirection.value, checkGap.value, next.length);
+    return;
+  }
+  if (type === 'radio') {
+    const index = readSelectIndex(propOf(first.value, 'index'), next.length);
+    write({ options: next, index, text: next[0] ?? '选项' });
+    syncCheckGroupSize(checkDirection.value, checkGap.value, next.length);
+    return;
+  }
+  writeSelectTree(next.map(text => ({ text })));
+}
+
+function writeSelectTree(tree: SelectOptionItem[], maxNodes = SELECT_OPTION_MAX) {
+  const next = clampSelectOptionTreeWrite(tree, maxNodes);
+  if (next === null) return;
+  const type = first.value?.type;
+  if (type === 'nav' || type === 'tabs') {
+    write({
+      items: next,
+      active: readListActive(propOf(first.value, 'active'), next.length)
+    });
+    return;
+  }
+  const leaves = flattenSelectLeaves(next);
+  const patch: Record<string, unknown> = { options: next };
+  if (selectMultiple.value) {
+    const indices = clampSelectIndicesWrite(selectIndices.value, leaves.length) ?? [];
+    patch.indices = indices;
+    patch.index = indices[0] ?? (leaves.length > 0 ? 0 : -1);
+  } else {
+    const index = readSelectIndex(propOf(first.value, 'index'), leaves.length);
+    patch.index = index;
+    patch.indices = index >= 0 ? [index] : [];
+  }
+  write(patch);
+}
+
+function addOptionItem() {
+  if (isOptionTreeHost.value) {
+    if (optionSourceLocked.value) return;
+    if (selectNodeCount.value >= SELECT_OPTION_MAX) return;
+    const label =
+      first.value?.type === 'nav'
+        ? `项${selectNodeCount.value + 1}`
+        : first.value?.type === 'tabs'
+          ? `页签${selectNodeCount.value + 1}`
+          : `选项${selectNodeCount.value + 1}`;
+    writeSelectTree([...selectTree.value, { text: label }]);
+    return;
+  }
+  if (options.value.length >= 20) return;
+  writeOptionsList([...options.value, `选项${options.value.length + 1}`]);
+}
+
+function removeOptionItem(index: number) {
+  if (first.value?.type === 'select') {
+    const leaf = selectLeaves.value[index];
+    if (!leaf || selectNodeCount.value <= 1) return;
+    writeSelectTree(mapSelectOptionAt(selectTree.value, leaf.path, () => null));
+    return;
+  }
+  if (options.value.length <= 1) return;
+  writeOptionsList(options.value.filter((_, i) => i !== index));
+}
+
+function onOptionText(index: number, event: Event) {
+  const text = (event.target as HTMLInputElement).value.trim().slice(0, 200) || `选项${index + 1}`;
+  if (first.value?.type === 'select') {
+    const leaf = selectLeaves.value[index];
+    if (!leaf) return;
+    writeSelectTree(mapSelectOptionAt(selectTree.value, leaf.path, node => ({ ...node, text })));
+    return;
+  }
+  const next = options.value.map((item, i) => (i === index ? text : item));
+  writeOptionsList(next);
+}
+
+function pathKey(path: number[]): string {
+  return path.join('/');
+}
+
+function isSelectPathExpanded(path: number[]): boolean {
+  return selectExpanded.value[pathKey(path)] !== false;
+}
+
+function toggleSelectPath(path: number[]) {
+  const key = pathKey(path);
+  selectExpanded.value = { ...selectExpanded.value, [key]: !isSelectPathExpanded(path) };
+}
+
+function onSelectTreeText(path: number[], event: Event) {
+  if (optionSourceLocked.value) return;
+  const text = (event.target as HTMLInputElement).value.trim().slice(0, 200) || '选项';
+  writeSelectTree(mapSelectOptionAt(selectTree.value, path, node => ({ ...node, text })));
+}
+
+function addSelectChild(path: number[]) {
+  if (optionSourceLocked.value) return;
+  if (selectNodeCount.value >= SELECT_OPTION_MAX) return;
+  if (path.length >= 3) return;
+  writeSelectTree(
+    mapSelectOptionAt(selectTree.value, path, node => {
+      const children = [...(node.children ?? [])];
+      children.push({ text: `子选项${children.length + 1}` });
+      return { ...node, children };
+    })
+  );
+  selectExpanded.value = { ...selectExpanded.value, [pathKey(path)]: true };
+}
+
+function removeSelectPath(path: number[]) {
+  if (optionSourceLocked.value) return;
+  if (selectNodeCount.value <= 1) return;
+  writeSelectTree(mapSelectOptionAt(selectTree.value, path, () => null));
+}
+
+function setSelectIndex(index: number) {
+  if (first.value?.type === 'nav' || first.value?.type === 'tabs') {
+    write({ active: readListActive(index, selectTree.value.length) });
+    return;
+  }
+  if (first.value?.type === 'select' && selectMultiple.value) {
+    const set = new Set(selectIndices.value);
+    if (set.has(index)) set.delete(index);
+    else set.add(index);
+    const next = [...set].sort((a, b) => a - b);
+    write({ indices: next, index: next[0] ?? -1 });
+    return;
+  }
+  write({
+    index: readSelectIndex(index, options.value.length),
+    indices: [readSelectIndex(index, options.value.length)]
+  });
+}
+
+function setOptionSource(value: OptionSourceKind) {
+  write({ optionSource: value });
+  optionSourceHint.value = '';
+  if (value === 'menu') {
+    ensureMenuTypes();
+    if (menuTypeId.value) void syncOptionSource();
+  }
+}
+
+function onMenuTypePick(event: Event) {
+  const id = (event.target as HTMLSelectElement).value;
+  write({ menuTypeId: id, optionSource: 'menu' });
+  ensureMenuTypes();
+  if (id) void syncOptionSource();
+}
+
+function onOptionApiUrl(event: Event) {
+  write({ apiUrl: readOptionApiUrl((event.target as HTMLInputElement).value), optionSource: 'api' });
+}
+
+function setOptionApiMethod(value: 'GET' | 'POST') {
+  write({ apiMethod: value, optionSource: 'api' });
+}
+
+async function syncOptionSource() {
+  if (optionSourceBusy.value) return;
+  const kind = optionSource.value;
+  optionSourceBusy.value = true;
+  optionSourceHint.value = '';
+  try {
+    let tree: SelectOptionItem[] = [];
+    if (kind === 'menu') {
+      if (!menuTypeId.value) {
+        optionSourceHint.value = '请先选择菜单套件';
+        return;
+      }
+      tree = await fetchMenuOptionTree(menuTypeId.value);
+    } else if (kind === 'api') {
+      if (!optionApiUrl.value) {
+        optionSourceHint.value = '请填写接口地址';
+        return;
+      }
+      tree = await fetchApiOptionTree(optionApiUrl.value, optionApiMethod.value);
+    } else {
+      return;
+    }
+    if (tree.length === 0) {
+      optionSourceHint.value = '未拉到选项';
+      return;
+    }
+    writeSelectTree(tree, OPTION_TREE_IMPORT_MAX);
+    optionSourceHint.value = `已同步 ${countSelectOptionNodes(tree)} 项`;
+  } catch {
+    optionSourceHint.value = '同步失败';
+  } finally {
+    optionSourceBusy.value = false;
+  }
+}
+
+function setSelectMultiple(value: boolean) {
+  if (value) {
+    const index = selectIndex.value >= 0 ? selectIndex.value : 0;
+    write({ multiple: true, indices: options.value.length ? [index] : [], index });
+    return;
+  }
+  const index = selectIndices.value[0] ?? (options.value.length ? 0 : -1);
+  write({ multiple: false, index, indices: index >= 0 ? [index] : [] });
+}
+
+function setSelectAppearance(key: keyof typeof DEFAULT_OPTION_APPEARANCE, color: string) {
+  const map = {
+    listBg: 'optionListBg',
+    hoverBg: 'optionHoverBg',
+    color: 'optionColor',
+    activeColor: 'optionActiveColor'
+  } as const;
+  write({ [map[key]]: color });
+}
+
+/** 面板树行：按展开态拍平，带缩进深度与叶子下标。20260922-chenweihua */
+const selectTreeRows = computed(() => {
+  void document.version;
+  const rows: {
+    path: number[];
+    depth: number;
+    text: string;
+    hasChildren: boolean;
+    leafIndex: number;
+  }[] = [];
+  let leafCursor = 0;
+  const walk = (nodes: SelectOptionItem[], path: number[], depth: number) => {
+    nodes.forEach((node, index) => {
+      const next = [...path, index];
+      const hasChildren = Boolean(node.children?.length);
+      rows.push({
+        path: next,
+        depth,
+        text: node.text,
+        hasChildren,
+        leafIndex: hasChildren ? -1 : leafCursor
+      });
+      if (!hasChildren) leafCursor += 1;
+      if (hasChildren && isSelectPathExpanded(next)) walk(node.children ?? [], next, depth + 1);
+    });
+  };
+  walk(selectTree.value, [], 0);
+  return rows;
+});
+
+function isSelectLeafOn(leafIndex: number): boolean {
+  if (leafIndex < 0) return false;
+  if (selectMultiple.value) return selectIndices.value.includes(leafIndex);
+  return selectIndex.value === leafIndex;
+}
+
+function isListRootActive(path: number[]): boolean {
+  if (path.length !== 1) return false;
+  if (first.value?.type === 'nav') return !navActiveMixed.value && navActive.value === path[0];
+  if (first.value?.type === 'tabs') return !tabsActiveMixed.value && tabsActive.value === path[0];
+  return false;
+}
+
+function optionAtPath(path: number[]): SelectOptionItem | null {
+  let nodes = selectTree.value;
+  let cur: SelectOptionItem | null = null;
+  for (const index of path) {
+    cur = nodes[index] ?? null;
+    if (!cur) return null;
+    nodes = cur.children ?? [];
+  }
+  return cur;
+}
+
+function rowIcon(path: number[]): string {
+  return optionAtPath(path)?.icon ?? '';
+}
+
+function rowHasIcon(path: number[]): boolean {
+  return Boolean(rowIcon(path));
+}
+
+function rowIconKind(path: number[]): 'none' | 'img' | 'class' {
+  return optionIconRender(rowIcon(path)).kind;
+}
+
+function setCheckboxFlag(index: number, value: boolean) {
+  const next = checkboxFlags.value.map((item, i) => (i === index ? value : item));
+  const clamped = clampCheckboxFlagsWrite(next, options.value.length);
+  if (clamped === null) return;
+  write({ checked: clamped });
+}
+
+function setCheckDirection(value: CheckDirection) {
+  write({ direction: value });
+  syncCheckGroupSize(value, checkGap.value, options.value.length);
+}
+
+function onCheckGap(event: Event) {
+  const gap = readCheckGap((event.target as HTMLInputElement).value);
+  write({ gap });
+  syncCheckGroupSize(checkDirection.value, gap, options.value.length);
+}
+
+/**
+ * 单选/复选改排列、间距、选项数后撑开节点，避免 overflow 裁掉纵排项。
+ * 20260922-chenweihua
+ */
+function syncCheckGroupSize(direction: CheckDirection, gap: number, count: number) {
+  if (!isCheckGroup.value) return;
+  const type = first.value?.type;
+  const targets = selected.value.filter(node => node.type === type);
+  for (const node of targets) {
+    const box = measureCheckGroupBox(count, direction, gap, node.width);
+    if (box.height === node.height && box.width === node.width) continue;
+    document.setNodeField([node.id], { width: box.width, height: box.height });
+  }
 }
 
 function setChecked(value: boolean) {
+  if (first.value?.type === 'checkbox') {
+    setCheckboxFlag(0, value);
+    return;
+  }
   write({ checked: value });
 }
 
@@ -548,6 +1387,18 @@ function setIndeterminate(value: boolean) {
 
 function setSwitchSize(value: SwitchSize) {
   write({ size: value });
+}
+
+function onSwitchCheckedText(event: Event) {
+  write({ checkedText: readSwitchLabel((event.target as HTMLInputElement).value) });
+}
+
+function onSwitchUncheckedText(event: Event) {
+  write({ uncheckedText: readSwitchLabel((event.target as HTMLInputElement).value) });
+}
+
+function setSwitchLoading(value: boolean) {
+  write({ loading: value });
 }
 
 function onMediaSrc(event: Event) {
@@ -702,6 +1553,27 @@ function setAvatarStatus(value: AvatarStatus) {
   write({ status: value });
 }
 
+function setAvatarShape(value: AvatarShape) {
+  write({ shape: value });
+}
+
+/** 头像尺寸档：仅宽高仍等于上一档默认边长时改节点尺寸。20260922-chenweihua */
+function setAvatarSize(next: AvatarSize) {
+  const prev = avatarSize.value;
+  write({ size: next });
+  const prevEdge = AVATAR_SIZE[prev];
+  const nextEdge = AVATAR_SIZE[next];
+  const targets = selected.value.filter(
+    node => node.type === 'avatar' && node.width === prevEdge && node.height === prevEdge
+  );
+  if (targets.length > 0) {
+    document.setNodeField(
+      targets.map(node => node.id),
+      { width: nextEdge, height: nextEdge }
+    );
+  }
+}
+
 function setIconId(value: string) {
   const item = findIcon(value);
   write({ icon: value, label: item?.label ?? readIconLabel(propOf(first.value, 'label'), value) });
@@ -711,17 +1583,26 @@ function onIconLabel(event: Event) {
   write({ label: readIconLabel((event.target as HTMLInputElement).value, iconId.value) });
 }
 
-/** 切类型：用户点了就套出厂配色。要保留手改色请直接改填充，不要再点类型。20260920-chenweihua */
-function setButtonTone(next: ButtonTone) {
-  write({ tone: next });
-  const chrome = buttonToneChrome(next);
+function setIconStrokeWidth(value: number) {
+  write({ strokeWidth: readIconStrokeWidth(value) });
+}
+
+/** 套 tone 出厂色；若开了幽灵则套幽灵色。20260922-chenweihua */
+function applyButtonToneStyle(tone: ButtonTone, ghost: boolean) {
   if (ids.value.length === 0) return;
+  const chrome = ghost ? buttonGhostChrome(tone) : buttonToneChrome(tone);
   const stylePatch: Record<string, unknown> = { color: chrome.color };
   if (chrome.fill) stylePatch.fill = chrome.fill;
   else stylePatch.fill = { type: 'none' };
   if (chrome.stroke) stylePatch.stroke = chrome.stroke;
   else stylePatch.stroke = { color: '#9ca3af', width: 0 };
   document.setNodeStyle(ids.value, stylePatch as never);
+}
+
+/** 切类型：用户点了就套出厂配色。要保留手改色请直接改填充，不要再点类型。20260920-chenweihua */
+function setButtonTone(next: ButtonTone) {
+  write({ tone: next });
+  applyButtonToneStyle(next, buttonGhost.value);
 }
 
 function setButtonSize(next: ControlSize) {
@@ -736,6 +1617,23 @@ function setButtonSize(next: ControlSize) {
       targets.map(node => node.id),
       { height: nextH }
     );
+}
+
+function setButtonShape(value: ButtonShape) {
+  write({ shape: value });
+}
+
+function setButtonBlock(value: boolean) {
+  write({ block: value });
+}
+
+function setButtonGhost(value: boolean) {
+  write({ ghost: value });
+  applyButtonToneStyle(buttonTone.value, value);
+}
+
+function setButtonIconPlacement(value: ButtonIconPlacement) {
+  write({ iconPlacement: value });
 }
 
 function setButtonIcon(value: string) {
@@ -761,6 +1659,25 @@ function setButtonHrefNewTab(value: boolean) {
 
 function setBadgeVariant(value: BadgeVariant) {
   write({ variant: value });
+}
+
+/** 点色档套填充/字色；手改外观后以手改为准，再点可重置。20260922-chenweihua */
+function setBadgeColor(value: StatusPreset) {
+  write({ color: value });
+  if (ids.value.length === 0) return;
+  const chrome = statusPresetChrome(value);
+  document.setNodeStyle(ids.value, {
+    fill: chrome.fill,
+    color: chrome.color
+  } as never);
+}
+
+function onBadgeOffsetX(event: Event) {
+  write({ offsetX: readBadgeOffset((event.target as HTMLInputElement).value) });
+}
+
+function onBadgeOffsetY(event: Event) {
+  write({ offsetY: readBadgeOffset((event.target as HTMLInputElement).value) });
 }
 
 function onBadgeCount(event: Event) {
@@ -912,6 +1829,25 @@ function setTagMode(value: TagMode) {
   write({ mode: value });
 }
 
+function setTagSize(value: TagSize) {
+  write({ size: value });
+}
+
+function setTagBordered(value: boolean) {
+  write({ bordered: value });
+}
+
+/** 点预设套色；其后手改外观组以手改为准。20260922-chenweihua */
+function setTagPreset(value: StatusPreset) {
+  write({ preset: value });
+  if (ids.value.length === 0) return;
+  const chrome = tagPresetChrome(value);
+  document.setNodeStyle(ids.value, {
+    fill: chrome.fill,
+    color: chrome.color
+  } as never);
+}
+
 function setTagActive(value: number) {
   write({ active: readTagActive(value, tagItems.value.length) });
 }
@@ -965,6 +1901,65 @@ function setModalMask(value: boolean) {
   write({ mask: value });
 }
 
+function setModalShowFooter(value: boolean) {
+  write({ showFooter: value });
+}
+
+function onModalCancelText(event: Event) {
+  write({ cancelText: readModalCancelText((event.target as HTMLInputElement).value) });
+}
+
+function onModalOkText(event: Event) {
+  write({ okText: readModalOkText((event.target as HTMLInputElement).value) });
+}
+
+/** 开：在父画框内垂直居中一次写入 top；无父则提示。20260922-chenweihua */
+function setModalCentered(value: boolean) {
+  write({ centered: value });
+  if (!value) {
+    modalCenterHint.value = '';
+    return;
+  }
+  const targets = selected.value.filter(node => node.type === 'modal' && node.parentId);
+  if (targets.length === 0) {
+    modalCenterHint.value = '无父节点时无法居中，请先放进画框或容器。';
+    return;
+  }
+  modalCenterHint.value = '';
+  const entries = targets.flatMap(node => {
+    const parent = node.parentId ? document.componentById.get(node.parentId) : undefined;
+    if (!parent) return [];
+    const top = parent.top + Math.round((parent.height - node.height) / 2);
+    return [
+      {
+        id: node.id,
+        geometry: {
+          left: node.left,
+          top,
+          width: node.width,
+          height: node.height,
+          rotate: node.rotate ?? 0
+        }
+      }
+    ];
+  });
+  if (entries.length > 0) document.commitGeometries(entries);
+}
+
+/** 点预设写入节点宽；自定义只记档不改宽。20260922-chenweihua */
+function setModalWidthPreset(value: ModalWidthPreset) {
+  write({ widthPreset: value });
+  if (value === 'custom') return;
+  const width = MODAL_WIDTH[value];
+  const targets = selected.value.filter(node => node.type === 'modal');
+  if (targets.length > 0) {
+    document.setNodeField(
+      targets.map(node => node.id),
+      { width }
+    );
+  }
+}
+
 function writeListItems(next: string[]) {
   const clamped = clampStringListWrite(next);
   if (clamped === null) return;
@@ -1000,6 +1995,43 @@ function setTabsVariant(value: TabsVariant) {
   write({ variant: value });
 }
 
+function setTabsPosition(value: TabsPosition) {
+  write({ tabPosition: value });
+}
+
+function setTabsSize(value: TabsSize) {
+  write({ size: value });
+}
+
+function setTabsCentered(value: boolean) {
+  write({ centered: value });
+}
+
+function onNavItemWidth(event: Event) {
+  write({ itemWidth: readNavItemWidth((event.target as HTMLInputElement).value) });
+}
+
+function setNavMode(value: NavMode) {
+  write({ mode: value });
+}
+
+function setNavTheme(value: NavTheme) {
+  write({ theme: value });
+}
+
+/** 折叠开：节点宽收为 48。关只改 props。20260922-chenweihua */
+function setNavCollapsed(value: boolean) {
+  write({ collapsed: value });
+  if (!value) return;
+  const targets = selected.value.filter(node => node.type === 'nav');
+  if (targets.length > 0) {
+    document.setNodeField(
+      targets.map(node => node.id),
+      { width: 48 }
+    );
+  }
+}
+
 function onCardTitle(event: Event) {
   write({ title: (event.target as HTMLInputElement).value.trim().slice(0, 200) });
 }
@@ -1010,6 +2042,77 @@ function onCardExtra(event: Event) {
 
 function onCardDesc(event: Event) {
   write({ desc: (event.target as HTMLTextAreaElement).value.trim().slice(0, 2000) });
+}
+
+function onCardCover(event: Event) {
+  const raw = (event.target as HTMLInputElement).value.trim();
+  if (!raw) {
+    write({ cover: '' });
+    cardCoverHint.value = '';
+    return;
+  }
+  const src = readImageSrc(raw);
+  if (!src) {
+    cardCoverHint.value = '只接受 http(s) 或已上传的本地图';
+    return;
+  }
+  write({ cover: src });
+  cardCoverHint.value = '';
+}
+
+function pickCardCoverFile() {
+  cardCoverFileInput.value?.click();
+}
+
+async function onCardCoverFile(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const src = await readLocalImageFile(file);
+    write({ cover: src });
+    cardCoverHint.value = '';
+  } catch (err) {
+    const code = err instanceof Error ? err.message : '';
+    if (code === 'size') cardCoverHint.value = '图片过大';
+    else if (code === 'type') cardCoverHint.value = '格式不支持';
+    else cardCoverHint.value = '读取失败';
+  }
+}
+
+function clearCardCover() {
+  write({ cover: '' });
+  cardCoverHint.value = '';
+}
+
+function setCardBordered(value: boolean) {
+  write({ bordered: value });
+}
+
+function setCardHoverable(value: boolean) {
+  write({ hoverable: value });
+}
+
+function writeCardActions(next: string[]) {
+  const clamped = clampCardActionsWrite(next);
+  if (clamped === null) return;
+  write({ actions: clamped });
+}
+
+function addCardAction() {
+  if (cardActions.value.length >= 4) return;
+  writeCardActions([...cardActions.value, `操作${cardActions.value.length + 1}`]);
+}
+
+function removeCardAction(index: number) {
+  writeCardActions(cardActions.value.filter((_, i) => i !== index));
+}
+
+function onCardActionText(index: number, event: Event) {
+  const text = readSingleLine((event.target as HTMLInputElement).value, '', 200);
+  if (!text) return;
+  writeCardActions(cardActions.value.map((item, i) => (i === index ? text : item)));
 }
 </script>
 
@@ -1038,6 +2141,22 @@ function onCardDesc(event: Event) {
             虚线
           </button>
           <span v-if="dashMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'line'" class="studio-prop">
+        <span class="studio-prop__label">线宽</span>
+        <div class="studio-prop__body">
+          <button
+            v-for="w in LINE_STROKE_PRESETS"
+            :key="w"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !lineStrokeWidthMixed && lineStrokeWidth === w }"
+            @click="setLineStrokeWidth(w)"
+          >
+            {{ w === 1 ? '细' : w === 2 ? '中' : '粗' }} {{ w }}
+          </button>
+          <span v-if="lineStrokeWidthMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
     </template>
@@ -1071,6 +2190,19 @@ function onCardDesc(event: Event) {
             折线
           </button>
           <span v-if="connectorRouteMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">中点标签</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="connectorLabelMixed ? '' : connectorLabel"
+            :placeholder="connectorLabelMixed ? '混合' : '可选'"
+            @change="onConnectorLabel"
+          />
         </div>
       </div>
     </template>
@@ -1158,6 +2290,43 @@ function onCardDesc(event: Event) {
           />
         </div>
       </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">朴素</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !dividerPlainMixed && !dividerPlain }"
+            @click="setDividerPlain(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !dividerPlainMixed && dividerPlain }"
+            @click="setDividerPlain(true)"
+          >
+            开
+          </button>
+          <span v-if="dividerPlainMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">文字边距</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="0.5"
+            step="0.05"
+            :value="dividerOrientationMarginMixed ? '' : dividerOrientationMargin"
+            :placeholder="dividerOrientationMarginMixed ? '混合' : '0'"
+            @change="onDividerOrientationMargin"
+          />
+        </div>
+      </div>
     </template>
 
     <div v-if="first.type === 'polygon'" class="studio-prop">
@@ -1174,6 +2343,77 @@ function onCardDesc(event: Event) {
         />
       </div>
     </div>
+    <div v-if="first.type === 'polygon'" class="studio-prop">
+      <span class="studio-prop__label">旋转角</span>
+      <div class="studio-prop__body">
+        <input
+          class="studio-input studio-input--num"
+          type="number"
+          min="0"
+          max="360"
+          :value="polygonRotateMixed ? '' : polygonRotate"
+          :placeholder="polygonRotateMixed ? '混合' : ''"
+          @change="onPolygonRotate"
+        />
+      </div>
+    </div>
+
+    <template v-if="first.type === 'shapeArrow'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">方向</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'right' }"
+            @click="setArrowDirection('right')"
+          >
+            右
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'left' }"
+            @click="setArrowDirection('left')"
+          >
+            左
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'up' }"
+            @click="setArrowDirection('up')"
+          >
+            上
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !arrowDirectionMixed && arrowDirection === 'down' }"
+            @click="setArrowDirection('down')"
+          >
+            下
+          </button>
+          <span v-if="arrowDirectionMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'sticky' || first.type === 'comment'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">作者</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="64"
+            :value="authorTextMixed ? '' : authorText"
+            :placeholder="authorTextMixed ? '混合' : '可选'"
+            @change="onAuthorText"
+          />
+        </div>
+      </div>
+    </template>
 
     <template v-if="first.type === 'star' || first.type === 'shapeStar'">
       <div class="studio-prop">
@@ -1208,6 +2448,50 @@ function onCardDesc(event: Event) {
     </template>
 
     <template v-if="first.type === 'progress'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">形态</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !progressTypeMixed && progressType === 'line' }"
+            @click="setProgressType('line')"
+          >
+            线
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !progressTypeMixed && progressType === 'circle' }"
+            @click="setProgressType('circle')"
+          >
+            环
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !progressTypeMixed && progressType === 'dashboard' }"
+            @click="setProgressType('dashboard')"
+          >
+            仪表
+          </button>
+          <span v-if="progressTypeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">粗细</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="2"
+            max="24"
+            :value="progressStrokeWidthMixed ? '' : progressStrokeWidth"
+            :placeholder="progressStrokeWidthMixed ? '混合' : ''"
+            @change="onProgressStrokeWidth"
+          />
+        </div>
+      </div>
       <div class="studio-prop">
         <span class="studio-prop__label">数值</span>
         <div class="studio-prop__body">
@@ -1427,39 +2711,767 @@ function onCardDesc(event: Event) {
           />
         </div>
       </div>
-    </template>
-
-    <template v-if="first.type === 'select'">
-      <div class="studio-prop">
-        <span class="studio-prop__label">选项</span>
+      <div v-if="first.type === 'input' || first.type === 'textarea'" class="studio-prop">
+        <span class="studio-prop__label">前缀</span>
         <div class="studio-prop__body">
-          <textarea
-            class="studio-input studio-text-content"
-            rows="4"
-            :value="optionsMixed ? '' : options.join('\n')"
-            :placeholder="optionsMixed ? '混合' : '每行一项，最多 20'"
-            @change="onOptionsChange"
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="formPrefixMixed ? '' : formPrefix"
+            :placeholder="formPrefixMixed ? '混合' : ''"
+            @change="onFormAffix('prefix', $event)"
+          />
+        </div>
+      </div>
+      <div v-if="first.type === 'input' || first.type === 'textarea'" class="studio-prop">
+        <span class="studio-prop__label">后缀</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="formSuffixMixed ? '' : formSuffix"
+            :placeholder="formSuffixMixed ? '混合' : ''"
+            @change="onFormAffix('suffix', $event)"
           />
         </div>
       </div>
       <div class="studio-prop">
-        <span class="studio-prop__label">当前项</span>
+        <span class="studio-prop__label">清除叉</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formAllowClearMixed && !formAllowClear }"
+            @click="setFormAllowClear(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formAllowClearMixed && formAllowClear }"
+            @click="setFormAllowClear(true)"
+          >
+            开
+          </button>
+          <span v-if="formAllowClearMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">必填</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formRequiredMixed && !formRequired }"
+            @click="setFormRequired(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formRequiredMixed && formRequired }"
+            @click="setFormRequired(true)"
+          >
+            开
+          </button>
+          <span v-if="formRequiredMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'input' || first.type === 'textarea'" class="studio-prop">
+        <span class="studio-prop__label">只读</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formReadonlyMixed && !formReadonly }"
+            @click="setFormReadonly(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formReadonlyMixed && formReadonly }"
+            @click="setFormReadonly(true)"
+          >
+            开
+          </button>
+          <span v-if="formReadonlyMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'input'" class="studio-prop">
+        <span class="studio-prop__label">密码</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formPasswordMixed && !formPassword }"
+            @click="setFormPassword(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !formPasswordMixed && formPassword }"
+            @click="setFormPassword(true)"
+          >
+            开
+          </button>
+          <span v-if="formPasswordMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'select'" class="studio-prop">
+        <span class="studio-prop__label">展开预览</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !selectExpandPreviewMixed && !selectExpandPreview }"
+            @click="setSelectExpandPreview(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !selectExpandPreviewMixed && selectExpandPreview }"
+            @click="setSelectExpandPreview(true)"
+          >
+            开
+          </button>
+          <span v-if="selectExpandPreviewMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'select' && selectMultiple" class="studio-prop">
+        <span class="studio-prop__label">最多显示</span>
         <div class="studio-prop__body">
           <input
             class="studio-input studio-input--num"
             type="number"
-            min="-1"
-            :max="Math.max(0, options.length - 1)"
-            :value="selectIndexMixed ? '' : selectIndex"
-            :placeholder="selectIndexMixed ? '混合' : ''"
-            @change="onSelectIndex"
+            min="0"
+            max="20"
+            :value="selectMaxTagCountMixed ? '' : selectMaxTagCount"
+            :placeholder="selectMaxTagCountMixed ? '混合' : '0不限'"
+            @change="onSelectMaxTagCount"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'select' || isCheckGroup || first.type === 'nav' || first.type === 'tabs'">
+      <div v-if="first.type === 'tabs'" class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">样式</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'line' }"
+            @click="setTabsVariant('line')"
+          >
+            下划线
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'card' }"
+            @click="setTabsVariant('card')"
+          >
+            卡片
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'pill' }"
+            @click="setTabsVariant('pill')"
+          >
+            胶囊
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'segment' }"
+            @click="setTabsVariant('segment')"
+          >
+            分段
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'text' }"
+            @click="setTabsVariant('text')"
+          >
+            文字
+          </button>
+          <span v-if="tabsVariantMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'tabs'" class="studio-prop">
+        <span class="studio-prop__label">位置</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsPositionMixed && tabsPosition === 'top' }"
+            @click="setTabsPosition('top')"
+          >
+            上
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsPositionMixed && tabsPosition === 'left' }"
+            @click="setTabsPosition('left')"
+          >
+            左
+          </button>
+          <span v-if="tabsPositionMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'tabs'" class="studio-prop">
+        <span class="studio-prop__label">尺寸</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsSizeMixed && tabsSize === 'sm' }"
+            @click="setTabsSize('sm')"
+          >
+            小
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsSizeMixed && tabsSize === 'md' }"
+            @click="setTabsSize('md')"
+          >
+            中
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsSizeMixed && tabsSize === 'lg' }"
+            @click="setTabsSize('lg')"
+          >
+            大
+          </button>
+          <span v-if="tabsSizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'tabs' && tabsPosition === 'top'" class="studio-prop">
+        <span class="studio-prop__label">居中</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsCenteredMixed && !tabsCentered }"
+            @click="setTabsCentered(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tabsCenteredMixed && tabsCentered }"
+            @click="setTabsCentered(true)"
+          >
+            开
+          </button>
+          <span v-if="tabsCenteredMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'nav'" class="studio-prop">
+        <span class="studio-prop__label">方向</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navModeMixed && navMode === 'horizontal' }"
+            @click="setNavMode('horizontal')"
+          >
+            横向
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navModeMixed && navMode === 'vertical' }"
+            @click="setNavMode('vertical')"
+          >
+            纵向
+          </button>
+          <span v-if="navModeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'nav'" class="studio-prop">
+        <span class="studio-prop__label">主题</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navThemeMixed && navTheme === 'light' }"
+            @click="setNavTheme('light')"
+          >
+            浅
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navThemeMixed && navTheme === 'dark' }"
+            @click="setNavTheme('dark')"
+          >
+            深
+          </button>
+          <span v-if="navThemeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'nav'" class="studio-prop">
+        <span class="studio-prop__label">折叠</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navCollapsedMixed && !navCollapsed }"
+            @click="setNavCollapsed(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !navCollapsedMixed && navCollapsed }"
+            @click="setNavCollapsed(true)"
+          >
+            开
+          </button>
+          <span v-if="navCollapsedMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'nav'" class="studio-prop">
+        <span class="studio-prop__label">{{ navMode === 'vertical' ? '项高' : '项宽' }}</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="40"
+            max="400"
+            :value="navItemWidthMixed ? '' : navItemWidth"
+            :placeholder="navItemWidthMixed ? '混合' : ''"
+            @change="onNavItemWidth"
+          />
+        </div>
+      </div>
+      <div v-if="first.type === 'select'" class="studio-prop">
+        <span class="studio-prop__label">多选</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !selectMultipleMixed && !selectMultiple }"
+            @click="setSelectMultiple(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !selectMultipleMixed && selectMultiple }"
+            @click="setSelectMultiple(true)"
+          >
+            开
+          </button>
+          <span v-if="selectMultipleMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="isCheckGroup" class="studio-prop">
+        <span class="studio-prop__label">排列</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !checkDirectionMixed && checkDirection === 'h' }"
+            title="横向"
+            @click="setCheckDirection('h')"
+          >
+            横
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !checkDirectionMixed && checkDirection === 'v' }"
+            title="纵向"
+            @click="setCheckDirection('v')"
+          >
+            纵
+          </button>
+          <span v-if="checkDirectionMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="isCheckGroup" class="studio-prop">
+        <span class="studio-prop__label">间距</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="200"
+            :value="checkGapMixed ? '' : checkGap"
+            :placeholder="checkGapMixed ? '混合' : ''"
+            @change="onCheckGap"
+          />
+        </div>
+      </div>
+      <div v-if="isCheckGroup" class="studio-prop">
+        <span class="studio-prop__label">尺寸</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !checkControlSizeMixed && checkControlSize === 'sm' }"
+            @click="setCheckControlSize('sm')"
+          >
+            小
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !checkControlSizeMixed && checkControlSize === 'md' }"
+            @click="setCheckControlSize('md')"
+          >
+            中
+          </button>
+          <span v-if="checkControlSizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'radio'" class="studio-prop">
+        <span class="studio-prop__label">样式</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !radioOptionTypeMixed && radioOptionType === 'default' }"
+            @click="setRadioOptionType('default')"
+          >
+            默认
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !radioOptionTypeMixed && radioOptionType === 'button' }"
+            @click="setRadioOptionType('button')"
+          >
+            按钮组
+          </button>
+          <span v-if="radioOptionTypeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <template v-if="isOptionTreeHost">
+        <div class="studio-prop">
+          <span class="studio-prop__label">数据来源</span>
+          <div class="studio-prop__body studio-prop__body--wrap">
+            <button
+              type="button"
+              class="studio-chip"
+              :class="{ 'is-active': !optionSourceMixed && optionSource === 'custom' }"
+              @click="setOptionSource('custom')"
+            >
+              自定义
+            </button>
+            <button
+              type="button"
+              class="studio-chip"
+              :class="{ 'is-active': !optionSourceMixed && optionSource === 'menu' }"
+              @click="setOptionSource('menu')"
+            >
+              菜单
+            </button>
+            <button
+              type="button"
+              class="studio-chip"
+              :class="{ 'is-active': !optionSourceMixed && optionSource === 'api' }"
+              @click="setOptionSource('api')"
+            >
+              接口
+            </button>
+            <span v-if="optionSourceMixed" class="studio-panel__hint">混合</span>
+          </div>
+        </div>
+        <div v-if="optionSource === 'menu'" class="studio-prop">
+          <span class="studio-prop__label">菜单套件</span>
+          <div class="studio-prop__body">
+            <select class="studio-input" :value="menuTypeId" @change="onMenuTypePick">
+              <option value="">请选择</option>
+              <option v-for="item in menuTypeList" :key="item.id" :value="item.id">{{ item.name }}</option>
+            </select>
+            <button
+              type="button"
+              class="studio-chip"
+              :disabled="optionSourceBusy || !menuTypeId"
+              @click="syncOptionSource"
+            >
+              同步
+            </button>
+          </div>
+        </div>
+        <template v-if="optionSource === 'api'">
+          <div class="studio-prop">
+            <span class="studio-prop__label">接口</span>
+            <div class="studio-prop__body">
+              <input
+                class="studio-input"
+                type="text"
+                maxlength="2000"
+                :value="optionApiUrl"
+                placeholder="/api/options 或 https://"
+                @change="onOptionApiUrl"
+              />
+            </div>
+          </div>
+          <div class="studio-prop">
+            <span class="studio-prop__label">方法</span>
+            <div class="studio-prop__body studio-prop__body--wrap">
+              <button
+                type="button"
+                class="studio-chip"
+                :class="{ 'is-active': optionApiMethod === 'GET' }"
+                @click="setOptionApiMethod('GET')"
+              >
+                GET
+              </button>
+              <button
+                type="button"
+                class="studio-chip"
+                :class="{ 'is-active': optionApiMethod === 'POST' }"
+                @click="setOptionApiMethod('POST')"
+              >
+                POST
+              </button>
+              <button
+                type="button"
+                class="studio-chip"
+                :disabled="optionSourceBusy || !optionApiUrl"
+                @click="syncOptionSource"
+              >
+                拉取
+              </button>
+            </div>
+          </div>
+        </template>
+        <p v-if="optionSourceHint" class="studio-panel__hint">{{ optionSourceHint }}</p>
+      </template>
+      <div class="studio-prop studio-prop--stack">
+        <div class="studio-option-head">
+          <span class="studio-prop__label">
+            {{ first.type === 'nav' ? '导航项' : first.type === 'tabs' ? '页签项' : '选项' }}
+          </span>
+          <button
+            type="button"
+            class="studio-icon-btn"
+            title="添加"
+            :disabled="
+              isOptionTreeHost ? optionSourceLocked || selectNodeCount >= SELECT_OPTION_MAX : options.length >= 20
+            "
+            @click="addOptionItem"
+          >
+            <span class="i-lucide-plus" />
+          </button>
+        </div>
+        <p v-if="isCheckGroup && optionsMixed" class="studio-panel__hint">混合</p>
+        <p v-else-if="isOptionTreeHost && optionTreeMixed" class="studio-panel__hint">混合</p>
+        <div v-else-if="isOptionTreeHost" class="studio-tag-list">
+          <div
+            v-for="row in selectTreeRows"
+            :key="row.path.join('-')"
+            class="studio-tag-list__row"
+            :style="{ paddingLeft: `${row.depth * 12}px` }"
+          >
+            <button
+              v-if="row.hasChildren"
+              type="button"
+              class="studio-option-twist"
+              :class="{ 'is-open': isSelectPathExpanded(row.path) }"
+              title="展开"
+              @click="toggleSelectPath(row.path)"
+            />
+            <button
+              v-else-if="first.type === 'select'"
+              type="button"
+              class="studio-option-pick"
+              :class="{
+                'is-active': !selectIndexMixed && isSelectLeafOn(row.leafIndex),
+                'is-check': selectMultiple
+              }"
+              :title="selectMultiple ? '切换勾选' : '设为当前项'"
+              @click="setSelectIndex(row.leafIndex)"
+            />
+            <button
+              v-else-if="row.depth === 0"
+              type="button"
+              class="studio-option-pick"
+              :class="{ 'is-active': isListRootActive(row.path) }"
+              title="设为选中"
+              @click="setSelectIndex(row.path[0])"
+            />
+            <span v-else class="studio-option-pick is-spacer" />
+            <span v-if="rowHasIcon(row.path)" class="studio-option-icon" :title="rowIcon(row.path)">
+              <img v-if="rowIconKind(row.path) === 'img'" :src="rowIcon(row.path)" alt="" />
+              <i v-else :class="rowIcon(row.path)" />
+            </span>
+            <input
+              class="studio-input"
+              type="text"
+              maxlength="200"
+              :value="row.text"
+              :readonly="optionSourceLocked"
+              @change="onSelectTreeText(row.path, $event)"
+            />
+            <button
+              type="button"
+              class="studio-icon-btn"
+              title="添加子项"
+              :disabled="optionSourceLocked || selectNodeCount >= SELECT_OPTION_MAX || row.path.length >= 3"
+              @click="addSelectChild(row.path)"
+            >
+              <span class="i-lucide-plus" />
+            </button>
+            <button
+              type="button"
+              class="studio-icon-btn"
+              title="删除"
+              :disabled="optionSourceLocked || selectNodeCount <= 1"
+              @click="removeSelectPath(row.path)"
+            >
+              <span class="i-lucide-minus" />
+            </button>
+          </div>
+          <button
+            type="button"
+            class="studio-chip"
+            :disabled="optionSourceLocked || selectNodeCount >= SELECT_OPTION_MAX"
+            @click="addOptionItem"
+          >
+            新建
+          </button>
+        </div>
+        <div v-else class="studio-tag-list">
+          <div v-for="(item, index) in options" :key="index" class="studio-tag-list__row">
+            <button
+              v-if="first.type === 'radio'"
+              type="button"
+              class="studio-option-pick"
+              :class="{ 'is-active': !selectIndexMixed && selectIndex === index }"
+              title="设为选中"
+              @click="setSelectIndex(index)"
+            />
+            <button
+              v-else
+              type="button"
+              class="studio-option-pick is-check"
+              :class="{ 'is-active': !checkboxFlagsMixed && checkboxFlags[index] }"
+              title="勾选"
+              @click="setCheckboxFlag(index, !checkboxFlags[index])"
+            />
+            <input
+              class="studio-input"
+              type="text"
+              maxlength="200"
+              :value="item"
+              @change="onOptionText(index, $event)"
+            />
+            <button
+              type="button"
+              class="studio-icon-btn"
+              title="删除"
+              :disabled="options.length <= 1"
+              @click="removeOptionItem(index)"
+            >
+              <span class="i-lucide-minus" />
+            </button>
+          </div>
+          <button type="button" class="studio-chip" :disabled="options.length >= 20" @click="addOptionItem">
+            新建
+          </button>
+        </div>
+      </div>
+      <template v-if="first.type === 'select'">
+        <div class="studio-prop studio-prop--stack">
+          <span class="studio-prop__label">选项外观</span>
+          <p v-if="selectAppearanceMixed" class="studio-panel__hint">混合</p>
+          <template v-else>
+            <div class="studio-prop">
+              <span class="studio-prop__label">列表背景</span>
+              <div class="studio-prop__body">
+                <ColorPicker
+                  label=""
+                  :model-value="selectAppearance.listBg"
+                  :opacity="1"
+                  @update:model-value="setSelectAppearance('listBg', $event)"
+                />
+              </div>
+            </div>
+            <div class="studio-prop">
+              <span class="studio-prop__label">悬停背景</span>
+              <div class="studio-prop__body">
+                <ColorPicker
+                  label=""
+                  :model-value="selectAppearance.hoverBg"
+                  :opacity="1"
+                  @update:model-value="setSelectAppearance('hoverBg', $event)"
+                />
+              </div>
+            </div>
+            <div class="studio-prop">
+              <span class="studio-prop__label">选项字色</span>
+              <div class="studio-prop__body">
+                <ColorPicker
+                  label=""
+                  :model-value="selectAppearance.color"
+                  :opacity="1"
+                  @update:model-value="setSelectAppearance('color', $event)"
+                />
+              </div>
+            </div>
+            <div class="studio-prop">
+              <span class="studio-prop__label">选中字色</span>
+              <div class="studio-prop__body">
+                <ColorPicker
+                  label=""
+                  :model-value="selectAppearance.activeColor"
+                  :opacity="1"
+                  @update:model-value="setSelectAppearance('activeColor', $event)"
+                />
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+      <div v-if="first.type === 'nav' || first.type === 'tabs'" class="studio-prop">
+        <span class="studio-prop__label">选中</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            :max="Math.max(0, (first.type === 'nav' ? navItems : tabsItems).length - 1)"
+            :value="
+              (first.type === 'nav' ? navActiveMixed : tabsActiveMixed)
+                ? ''
+                : first.type === 'nav'
+                  ? navActive
+                  : tabsActive
+            "
+            :placeholder="(first.type === 'nav' ? navActiveMixed : tabsActiveMixed) ? '混合' : ''"
+            @change="onListActive"
           />
         </div>
       </div>
     </template>
 
     <template v-if="first.type === 'checkbox' || first.type === 'radio' || first.type === 'switch'">
-      <div class="studio-prop">
+      <div v-if="first.type === 'switch' || (first.type === 'checkbox' && options.length <= 1)" class="studio-prop">
         <span class="studio-prop__label">选中</span>
         <div class="studio-prop__body">
           <button
@@ -1481,7 +3493,7 @@ function onCardDesc(event: Event) {
           <span v-if="checkedMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
-      <div v-if="first.type === 'checkbox'" class="studio-prop">
+      <div v-if="showHalfCheck" class="studio-prop">
         <span class="studio-prop__label">半选</span>
         <div class="studio-prop__body">
           <button
@@ -1545,6 +3557,54 @@ function onCardDesc(event: Event) {
             中
           </button>
           <span v-if="switchSizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="first.type === 'switch'" class="studio-prop">
+        <span class="studio-prop__label">开文案</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="4"
+            :value="switchCheckedTextMixed ? '' : switchCheckedText"
+            :placeholder="switchCheckedTextMixed ? '混合' : ''"
+            @change="onSwitchCheckedText"
+          />
+        </div>
+      </div>
+      <div v-if="first.type === 'switch'" class="studio-prop">
+        <span class="studio-prop__label">关文案</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="4"
+            :value="switchUncheckedTextMixed ? '' : switchUncheckedText"
+            :placeholder="switchUncheckedTextMixed ? '混合' : ''"
+            @change="onSwitchUncheckedText"
+          />
+        </div>
+      </div>
+      <div v-if="first.type === 'switch'" class="studio-prop">
+        <span class="studio-prop__label">加载</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !switchLoadingMixed && !switchLoading }"
+            @click="setSwitchLoading(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !switchLoadingMixed && switchLoading }"
+            @click="setSwitchLoading(true)"
+          >
+            开
+          </button>
+          <span v-if="switchLoadingMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
     </template>
@@ -1636,6 +3696,35 @@ function onCardDesc(event: Event) {
             拉伸
           </button>
           <span v-if="imageFitMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div v-if="imageFit === 'cover'" class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">焦点</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            v-for="cell in [
+              { x: 0, y: 0, label: '左上' },
+              { x: 50, y: 0, label: '上' },
+              { x: 100, y: 0, label: '右上' },
+              { x: 0, y: 50, label: '左' },
+              { x: 50, y: 50, label: '中' },
+              { x: 100, y: 50, label: '右' },
+              { x: 0, y: 100, label: '左下' },
+              { x: 50, y: 100, label: '下' },
+              { x: 100, y: 100, label: '右下' }
+            ]"
+            :key="cell.label"
+            type="button"
+            class="studio-chip"
+            :class="{
+              'is-active':
+                !imagePositionXMixed && !imagePositionYMixed && imagePositionX === cell.x && imagePositionY === cell.y
+            }"
+            @click="setImagePosition(cell.x, cell.y)"
+          >
+            {{ cell.label }}
+          </button>
+          <span v-if="imagePositionXMixed || imagePositionYMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
       <div class="studio-prop">
@@ -1796,6 +3885,58 @@ function onCardDesc(event: Event) {
 
     <template v-if="first.type === 'avatar'">
       <div class="studio-prop">
+        <span class="studio-prop__label">外形</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !avatarShapeMixed && avatarShape === 'circle' }"
+            @click="setAvatarShape('circle')"
+          >
+            圆
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !avatarShapeMixed && avatarShape === 'square' }"
+            @click="setAvatarShape('square')"
+          >
+            方
+          </button>
+          <span v-if="avatarShapeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">尺寸</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !avatarSizeMixed && avatarSize === 'sm' }"
+            @click="setAvatarSize('sm')"
+          >
+            小
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !avatarSizeMixed && avatarSize === 'md' }"
+            @click="setAvatarSize('md')"
+          >
+            中
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !avatarSizeMixed && avatarSize === 'lg' }"
+            @click="setAvatarSize('lg')"
+          >
+            大
+          </button>
+          <span v-if="avatarSizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
         <span class="studio-prop__label">地址</span>
         <div class="studio-prop__body">
           <input
@@ -1888,12 +4029,42 @@ function onCardDesc(event: Event) {
           />
         </div>
       </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">描边</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 1 }"
+            @click="setIconStrokeWidth(1)"
+          >
+            1
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 2 }"
+            @click="setIconStrokeWidth(2)"
+          >
+            2
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !iconStrokeWidthMixed && iconStrokeWidth === 3 }"
+            @click="setIconStrokeWidth(3)"
+          >
+            3
+          </button>
+          <span v-if="iconStrokeWidthMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
     </template>
 
     <template v-if="first.type === 'button'">
       <div class="studio-prop">
         <span class="studio-prop__label">类型</span>
-        <div class="studio-prop__body">
+        <div class="studio-prop__body studio-prop__body--wrap">
           <button
             type="button"
             class="studio-chip"
@@ -1913,6 +4084,14 @@ function onCardDesc(event: Event) {
           <button
             type="button"
             class="studio-chip"
+            :class="{ 'is-active': !buttonToneMixed && buttonTone === 'dashed' }"
+            @click="setButtonTone('dashed')"
+          >
+            虚线
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
             :class="{ 'is-active': !buttonToneMixed && buttonTone === 'text' }"
             @click="setButtonTone('text')"
           >
@@ -1927,6 +4106,36 @@ function onCardDesc(event: Event) {
             危险
           </button>
           <span v-if="buttonToneMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">形状</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'default' }"
+            @click="setButtonShape('default')"
+          >
+            默认
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'round' }"
+            @click="setButtonShape('round')"
+          >
+            圆角
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonShapeMixed && buttonShape === 'circle' }"
+            @click="setButtonShape('circle')"
+          >
+            圆形
+          </button>
+          <span v-if="buttonShapeMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
       <div class="studio-prop">
@@ -1960,6 +4169,50 @@ function onCardDesc(event: Event) {
         </div>
       </div>
       <div class="studio-prop">
+        <span class="studio-prop__label">块级</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonBlockMixed && !buttonBlock }"
+            @click="setButtonBlock(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonBlockMixed && buttonBlock }"
+            @click="setButtonBlock(true)"
+          >
+            开
+          </button>
+          <span v-if="buttonBlockMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">幽灵</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonGhostMixed && !buttonGhost }"
+            @click="setButtonGhost(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonGhostMixed && buttonGhost }"
+            @click="setButtonGhost(true)"
+          >
+            开
+          </button>
+          <span v-if="buttonGhostMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
         <span class="studio-prop__label">图标</span>
         <div class="studio-prop__body">
           <select
@@ -1971,6 +4224,28 @@ function onCardDesc(event: Event) {
             <option value="none">无</option>
             <option v-for="item in ICON_CATALOG" :key="item.id" :value="item.id">{{ item.label }}</option>
           </select>
+        </div>
+      </div>
+      <div v-if="buttonIcon" class="studio-prop">
+        <span class="studio-prop__label">图标位置</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'left' }"
+            @click="setButtonIconPlacement('left')"
+          >
+            左
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !buttonIconPlacementMixed && buttonIconPlacement === 'right' }"
+            @click="setButtonIconPlacement('right')"
+          >
+            右
+          </button>
+          <span v-if="buttonIconPlacementMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
       <div class="studio-prop">
@@ -2087,6 +4362,80 @@ function onCardDesc(event: Event) {
             圆点
           </button>
           <span v-if="badgeVariantMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">色档</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'default' }"
+            @click="setBadgeColor('default')"
+          >
+            默认
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'success' }"
+            @click="setBadgeColor('success')"
+          >
+            成功
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'warning' }"
+            @click="setBadgeColor('warning')"
+          >
+            警告
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'error' }"
+            @click="setBadgeColor('error')"
+          >
+            错误
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !badgeColorMixed && badgeColor === 'processing' }"
+            @click="setBadgeColor('processing')"
+          >
+            处理中
+          </button>
+          <span v-if="badgeColorMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">偏移 X</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="-40"
+            max="40"
+            :value="badgeOffsetXMixed ? '' : badgeOffsetX"
+            :placeholder="badgeOffsetXMixed ? '混合' : ''"
+            @change="onBadgeOffsetX"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">偏移 Y</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="-40"
+            max="40"
+            :value="badgeOffsetYMixed ? '' : badgeOffsetY"
+            :placeholder="badgeOffsetYMixed ? '混合' : ''"
+            @change="onBadgeOffsetY"
+          />
         </div>
       </div>
       <div class="studio-prop">
@@ -2309,6 +4658,96 @@ function onCardDesc(event: Event) {
           <span v-if="tagModeMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">尺寸</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagSizeMixed && tagSize === 'sm' }"
+            @click="setTagSize('sm')"
+          >
+            小
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagSizeMixed && tagSize === 'md' }"
+            @click="setTagSize('md')"
+          >
+            中
+          </button>
+          <span v-if="tagSizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">描边</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagBorderedMixed && !tagBordered }"
+            @click="setTagBordered(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagBorderedMixed && tagBordered }"
+            @click="setTagBordered(true)"
+          >
+            开
+          </button>
+          <span v-if="tagBorderedMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">色档</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'default' }"
+            @click="setTagPreset('default')"
+          >
+            默认
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'success' }"
+            @click="setTagPreset('success')"
+          >
+            成功
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'processing' }"
+            @click="setTagPreset('processing')"
+          >
+            处理中
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'error' }"
+            @click="setTagPreset('error')"
+          >
+            错误
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !tagPresetMixed && tagPreset === 'warning' }"
+            @click="setTagPreset('warning')"
+          >
+            警告
+          </button>
+          <span v-if="tagPresetMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
       <div v-if="tagMode !== 'normal'" class="studio-prop">
         <span class="studio-prop__label">选中</span>
         <div class="studio-prop__body">
@@ -2406,6 +4845,29 @@ function onCardDesc(event: Event) {
         </div>
       </div>
       <p class="studio-panel__hint">开时子节点超出画框的部分不显示。间距走自动布局组。</p>
+      <div class="studio-prop">
+        <span class="studio-prop__label">名条</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !frameShowLabelMixed && !frameShowLabel }"
+            @click="setFrameShowLabel(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !frameShowLabelMixed && frameShowLabel }"
+            @click="setFrameShowLabel(true)"
+          >
+            开
+          </button>
+          <span v-if="frameShowLabelMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <p v-if="frameShowLabel" class="studio-panel__hint">开时在框外上方显示组件名，仅编辑态可见。</p>
     </template>
 
     <template v-if="first.type === 'scroll'">
@@ -2501,87 +4963,113 @@ function onCardDesc(event: Event) {
         </div>
       </div>
       <p v-if="modalMask && !modalHasParent" class="studio-panel__hint">无父节点时不画遮罩，请先放进画框或容器。</p>
-    </template>
-
-    <template v-if="first.type === 'tabs' || first.type === 'nav'">
-      <div v-if="first.type === 'tabs'" class="studio-prop">
-        <span class="studio-prop__label">样式</span>
+      <div class="studio-prop">
+        <span class="studio-prop__label">底栏</span>
         <div class="studio-prop__body">
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'line' }"
-            @click="setTabsVariant('line')"
+            :class="{ 'is-active': !modalShowFooterMixed && !modalShowFooter }"
+            @click="setModalShowFooter(false)"
           >
-            下划线
+            关
           </button>
           <button
             type="button"
             class="studio-chip"
-            :class="{ 'is-active': !tabsVariantMixed && tabsVariant === 'card' }"
-            @click="setTabsVariant('card')"
+            :class="{ 'is-active': !modalShowFooterMixed && modalShowFooter }"
+            @click="setModalShowFooter(true)"
           >
-            卡片
+            开
           </button>
-          <span v-if="tabsVariantMixed" class="studio-panel__hint">混合</span>
+          <span v-if="modalShowFooterMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">选中</span>
+      <div v-if="modalShowFooter" class="studio-prop">
+        <span class="studio-prop__label">取消文案</span>
         <div class="studio-prop__body">
           <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            :max="Math.max(0, (first.type === 'nav' ? navItems : tabsItems).length - 1)"
-            :value="
-              (first.type === 'nav' ? navActiveMixed : tabsActiveMixed)
-                ? ''
-                : first.type === 'nav'
-                  ? navActive
-                  : tabsActive
-            "
-            :placeholder="(first.type === 'nav' ? navActiveMixed : tabsActiveMixed) ? '混合' : ''"
-            @change="onListActive"
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="modalCancelTextMixed ? '' : modalCancelText"
+            :placeholder="modalCancelTextMixed ? '混合' : '取消'"
+            @change="onModalCancelText"
           />
         </div>
       </div>
-      <p v-if="first.type === 'nav' ? navItemsMixed : tabsItemsMixed" class="studio-panel__hint">
-        多选列表不一致，写入会整批覆盖。
-      </p>
-      <div class="studio-prop studio-prop--stack">
-        <span class="studio-prop__label">{{ first.type === 'nav' ? '导航项' : '页签项' }}</span>
-        <div class="studio-tag-list">
-          <div
-            v-for="(item, index) in first.type === 'nav' ? navItems : tabsItems"
-            :key="index"
-            class="studio-tag-list__row"
-          >
-            <input
-              class="studio-input"
-              type="text"
-              maxlength="200"
-              :value="item"
-              @change="onListItemText(index, $event)"
-            />
-            <button
-              type="button"
-              class="studio-icon-btn"
-              title="删除"
-              :disabled="(first.type === 'nav' ? navItems : tabsItems).length <= 1"
-              @click="removeListItem(index)"
-            >
-              <span class="i-lucide-trash-2" />
-            </button>
-          </div>
+      <div v-if="modalShowFooter" class="studio-prop">
+        <span class="studio-prop__label">确定文案</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="modalOkTextMixed ? '' : modalOkText"
+            :placeholder="modalOkTextMixed ? '混合' : '确定'"
+            @change="onModalOkText"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">垂直居中</span>
+        <div class="studio-prop__body">
           <button
             type="button"
             class="studio-chip"
-            :disabled="(first.type === 'nav' ? navItems : tabsItems).length >= 20"
-            @click="addListItem"
+            :class="{ 'is-active': !modalCenteredMixed && !modalCentered }"
+            @click="setModalCentered(false)"
           >
-            新建
+            关
           </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !modalCenteredMixed && modalCentered }"
+            @click="setModalCentered(true)"
+          >
+            开
+          </button>
+          <span v-if="modalCenteredMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <p v-if="modalCenterHint" class="studio-panel__hint">{{ modalCenterHint }}</p>
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">宽度</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'sm' }"
+            @click="setModalWidthPreset('sm')"
+          >
+            小 360
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'md' }"
+            @click="setModalWidthPreset('md')"
+          >
+            中 520
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'lg' }"
+            @click="setModalWidthPreset('lg')"
+          >
+            大 720
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !modalWidthPresetMixed && modalWidthPreset === 'custom' }"
+            @click="setModalWidthPreset('custom')"
+          >
+            自定义
+          </button>
+          <span v-if="modalWidthPresetMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
     </template>
@@ -2624,6 +5112,95 @@ function onCardDesc(event: Event) {
             :placeholder="cardDescMixed ? '混合' : ''"
             @change="onCardDesc"
           />
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">封面</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="2000"
+            :value="cardCoverMixed ? '' : cardCover"
+            :placeholder="cardCoverMixed ? '混合' : '图片 URL'"
+            @change="onCardCover"
+          />
+          <button type="button" class="studio-chip" @click="pickCardCoverFile">本地</button>
+          <button v-if="cardCover && !cardCoverMixed" type="button" class="studio-chip" @click="clearCardCover">
+            清除
+          </button>
+          <input
+            ref="cardCoverFileInput"
+            type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            hidden
+            @change="onCardCoverFile"
+          />
+        </div>
+        <p v-if="cardCoverHint" class="studio-panel__hint">{{ cardCoverHint }}</p>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">边框</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !cardBorderedMixed && !cardBordered }"
+            @click="setCardBordered(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !cardBorderedMixed && cardBordered }"
+            @click="setCardBordered(true)"
+          >
+            开
+          </button>
+          <span v-if="cardBorderedMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">悬停阴影</span>
+        <div class="studio-prop__body">
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !cardHoverableMixed && !cardHoverable }"
+            @click="setCardHoverable(false)"
+          >
+            关
+          </button>
+          <button
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !cardHoverableMixed && cardHoverable }"
+            @click="setCardHoverable(true)"
+          >
+            开
+          </button>
+          <span v-if="cardHoverableMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">操作栏</span>
+        <div class="studio-prop__body studio-prop__body--stack">
+          <div v-for="(action, index) in cardActions" :key="index" class="studio-prop__body">
+            <input
+              class="studio-input"
+              type="text"
+              maxlength="200"
+              :value="cardActionsMixed ? '' : action"
+              :placeholder="cardActionsMixed ? '混合' : ''"
+              @change="onCardActionText(index, $event)"
+            />
+            <button type="button" class="studio-chip" @click="removeCardAction(index)">删</button>
+          </div>
+          <button type="button" class="studio-chip" :disabled="cardActions.length >= 4" @click="addCardAction">
+            添加
+          </button>
+          <span v-if="cardActionsMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
     </template>

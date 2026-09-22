@@ -16,9 +16,9 @@ export function ellipsePath(w: number, h: number): string {
   return `M${rx} 0 A${rx} ${ry} 0 1 1 ${rx} ${h} A${rx} ${ry} 0 1 1 ${rx} 0 Z`;
 }
 
-/** 内接于节点矩形的正多边形。第一顶点朝上。 */
-export function polygonPath(w: number, h: number, sides: number): string {
-  return radialPath(w, h, sides, 1);
+/** 内接于节点矩形的正多边形。第一顶点默认朝上；rotateDeg 为起始角偏移。20260922-chenweihua */
+export function polygonPath(w: number, h: number, sides: number, rotateDeg = 0): string {
+  return radialPath(w, h, sides, rotateDeg);
 }
 
 /** 星形。innerRatio 是内径相对外径。 */
@@ -39,14 +39,15 @@ export function starPath(w: number, h: number, points: number, innerRatio: numbe
   return `${parts.join(' ')} Z`;
 }
 
-function radialPath(w: number, h: number, sides: number, _inner: number): string {
+function radialPath(w: number, h: number, sides: number, rotateDeg: number): string {
   const cx = w / 2;
   const cy = h / 2;
   const rx = w / 2;
   const ry = h / 2;
+  const rot = (rotateDeg * Math.PI) / 180;
   const parts: string[] = [];
   for (let i = 0; i < sides; i++) {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / sides;
+    const a = -Math.PI / 2 + rot + (i * 2 * Math.PI) / sides;
     const px = round(cx + Math.cos(a) * rx);
     const py = round(cy + Math.sin(a) * ry);
     parts.push(`${i === 0 ? 'M' : 'L'}${px} ${py}`);

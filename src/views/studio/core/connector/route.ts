@@ -90,6 +90,35 @@ export function routePoints(from: Pt, fromSide: PortSide, to: Pt, toSide: PortSi
   return [from, to];
 }
 
+/** 折线中点（半路径长）。供连线标签定位。20260922-chenweihua */
+export function polylineMidpoint(points: readonly Pt[]): Pt {
+  if (points.length === 0) return { x: 0, y: 0 };
+  if (points.length === 1) return { ...points[0]! };
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    total += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  if (total <= 0) {
+    const a = points[0]!;
+    const b = points[points.length - 1]!;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  let remain = total / 2;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const seg = Math.hypot(b.x - a.x, b.y - a.y);
+    if (remain <= seg) {
+      const t = seg === 0 ? 0 : remain / seg;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    remain -= seg;
+  }
+  return { ...points[points.length - 1]! };
+}
+
 export function routePathD(points: readonly Pt[], kind: ConnectorRouteKind): string {
   if (points.length < 2) return '';
   if (kind === 'curve' && points.length >= 3) {

@@ -13,6 +13,7 @@ import type { NodeBox, ViewState } from '../types/schema';
 import { useSnapEngine } from '../composables/useSnapEngine';
 import { buildAlignIndex } from './align';
 import { createGuide, guidesToAlignCandidates } from './guides';
+import { SHOW_PAGE_MARGINS } from './pageMargin';
 import { buildSpacingIndex } from './spacing';
 import { inferResizeSide, resolveResizeSnap, resolveSnap } from './snap';
 
@@ -344,7 +345,7 @@ describe('拖边与拖角的间距显示', () => {
     expect(engine.frame.gaps.some(gap => gap.related)).toBe(true);
   });
 
-  it('拖动帧同时给出画布四边距与近乎等高宽', () => {
+  it('拖动帧给出近乎等高宽；四边距跟 SHOW_PAGE_MARGINS', () => {
     const engine = useSnapEngine({
       getView: () => VIEW,
       getPrefs: () => ({ guideEnabled: true, gridEnabled: false, gridSize: 8 }),
@@ -361,8 +362,7 @@ describe('拖边与拖角的间距显示', () => {
     engine.resize('right', { left: 100, top: 50, width: 100, height: 100 });
 
     const gaps = engine.frame.gaps;
-    expect(gaps.some(gap => gap.kind === 'page' && gap.axis === 'x' && gap.gap === 100)).toBe(true);
-    expect(gaps.some(gap => gap.kind === 'page' && gap.axis === 'y' && gap.gap === 50)).toBe(true);
+    expect(gaps.some(gap => gap.kind === 'page')).toBe(SHOW_PAGE_MARGINS);
     expect(gaps.some(gap => gap.kind === 'size' && gap.label === '宽度: 100px')).toBe(true);
     expect(gaps.some(gap => gap.kind === 'size' && gap.label === '高度: 100px')).toBe(true);
   });

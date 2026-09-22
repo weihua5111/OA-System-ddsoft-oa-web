@@ -485,6 +485,33 @@
   pointer-events: none;
 }
 
+/* 连线外壳：SVG + 中点标签。20260922-chenweihua */
+.studio-node__connector {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.studio-node__connector-label {
+  position: absolute;
+  z-index: 2;
+  max-width: 90%;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 4px;
+  background: #fff;
+  color: #111827;
+  font-size: 12px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
 /* 分割线：文字两侧断开，和直线共用描边色。20260920-chenweihua */
 .studio-node__divider {
   display: flex;
@@ -512,6 +539,60 @@
   white-space: nowrap;
 }
 
+/* 朴素：文字无背景块，断缝更干净。20260922-chenweihua */
+.studio-node__divider.is-plain .studio-node__divider-text {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 便签底 / 评论顶作者行。20260922-chenweihua */
+.studio-node__author {
+  position: absolute;
+  z-index: 2;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.studio-node__author.is-sticky {
+  right: 6px;
+  bottom: 4px;
+  left: 6px;
+  text-align: right;
+}
+
+.studio-node__author.is-comment {
+  top: 4px;
+  right: 8px;
+  left: auto;
+  max-width: 45%;
+  text-align: right;
+}
+
+/* 画框名条：框外上方，仅编辑态。20260922-chenweihua */
+.studio-node__frame-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
 /* 进度 / 表单 / 勾选 / 开关。20260920-chenweihua */
 .studio-node__progress {
   display: flex;
@@ -529,10 +610,12 @@
 .studio-node__progress-track {
   position: relative;
   flex: 1;
+  align-self: center;
   min-width: 0;
   height: 100%;
-  max-height: 14px;
+  max-height: 24px;
   overflow: hidden;
+  border-radius: 999px;
 }
 
 .studio-node__progress-bar {
@@ -550,17 +633,78 @@
   white-space: nowrap;
 }
 
+/* 环形 / 仪表盘进度。20260922-chenweihua */
+.studio-node__progress.is-circle,
+.studio-node__progress.is-dashboard {
+  justify-content: center;
+  padding: 0;
+}
+
+.studio-node__progress-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-node__progress-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.studio-node__progress-ring-info {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  line-height: 1;
+  color: #4b5563;
+  pointer-events: none;
+}
+
 .studio-node__switch {
   position: relative;
+  display: inline-flex;
   flex: none;
+  align-items: center;
   border-radius: 999px;
   pointer-events: none;
 }
 
+.studio-node__switch-text {
+  position: absolute;
+  z-index: 0;
+  max-width: 55%;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.studio-node__switch.is-on .studio-node__switch-text {
+  left: 6px;
+  right: auto;
+}
+
+.studio-node__switch:not(.is-on) .studio-node__switch-text {
+  right: 6px;
+  left: auto;
+}
+
 .studio-node__switch-knob {
   position: absolute;
+  z-index: 1;
   top: 2px;
   left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: calc(100% * 0.42);
   height: calc(100% - 4px);
   border-radius: 50%;
@@ -573,15 +717,36 @@
   right: 2px;
 }
 
+.studio-node__switch-spin {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+  color: #2563eb;
+}
+
 .studio-node__check {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  pointer-events: none;
+}
+
+/* 单选/复选多选项：横排可换行，纵排一列。20260922-chenweihua */
+.studio-node__check-group {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0 4px;
-  box-sizing: border-box;
+  padding: 2px 4px;
+  overflow: hidden;
   pointer-events: none;
+  user-select: none;
 }
 
 .studio-node__check-mark {
@@ -645,6 +810,32 @@
   white-space: nowrap;
 }
 
+/* 单选按钮组 + 尺寸档。20260922-chenweihua */
+.studio-node__check-group.is-button {
+  gap: 0;
+  padding: 2px;
+  background: #f3f4f6;
+  border-radius: 6px;
+}
+
+.studio-node__check-group.is-button .studio-node__check {
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+.studio-node__check-group.is-button .studio-node__check.is-on {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.studio-node__check-group.is-sm .studio-node__check-label {
+  font-size: 12px;
+}
+
+.studio-node__check-group.is-md .studio-node__check-label {
+  font-size: 14px;
+}
+
 .studio-node__form {
   display: flex;
   flex-direction: column;
@@ -658,6 +849,19 @@
   pointer-events: none;
 }
 
+.studio-node__form.is-list-menu-open {
+  overflow: visible;
+}
+
+.studio-node__form-wrap {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .studio-node__form-label {
   flex: none;
   font-size: 12px;
@@ -668,15 +872,50 @@
   white-space: nowrap;
 }
 
+.studio-node__form-req {
+  margin-left: 2px;
+  font-style: normal;
+  color: #dc2626;
+}
+
 .studio-node__form-control {
   position: relative;
   display: flex;
+  gap: 6px;
   align-items: center;
   flex: 1;
   min-height: 0;
   min-width: 0;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.studio-node__form-control.is-select-expand {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.studio-node__form-affix {
+  flex: none;
+  max-width: 28%;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 0.92em;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.studio-node__form-clear {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d1d5db;
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
 }
 
 .studio-node__form-control.is-textarea {
@@ -900,6 +1139,44 @@
   min-height: 0;
 }
 
+/* 弹窗底栏示意按钮（不可点）。20260922-chenweihua */
+.studio-node__modal-footer {
+  display: flex;
+  flex: 0 0 52px;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  border-top: 1px solid #e5e7eb;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.studio-node__modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.studio-node__modal-btn.is-cancel {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+}
+
+.studio-node__modal-btn.is-ok {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
 .studio-node__card {
   display: flex;
   flex-direction: column;
@@ -909,6 +1186,15 @@
   padding: 16px;
   pointer-events: none;
   box-sizing: border-box;
+}
+
+/* 封面顶对齐，吃掉卡片上左右 padding。20260922-chenweihua */
+.studio-node__card-cover {
+  flex: 0 0 auto;
+  margin: -16px -16px 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 .studio-node__card-head {
@@ -944,6 +1230,35 @@
   word-break: break-word;
 }
 
+/* 卡片底栏操作均分。20260922-chenweihua */
+.studio-node__card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  margin: auto -16px -16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.studio-node__card-action {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-right: 1px solid #e5e7eb;
+  color: #2563eb;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.studio-node__card-action:last-child {
+  border-right: 0;
+}
+
 .studio-node__tabs {
   display: flex;
   align-items: stretch;
@@ -951,12 +1266,65 @@
   height: 100%;
   border-bottom: 1px solid #e5e7eb;
   box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.studio-node__tabs.is-centered {
+  justify-content: center;
+}
+
+/* 左侧竖排页签。20260922-chenweihua */
+.studio-node__tabs.is-pos-left {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  border-bottom: 0;
+  border-right: 1px solid #e5e7eb;
+}
+
+.studio-node__tabs.is-pos-left .studio-node__list-wrap {
+  width: 100%;
+  height: auto;
+}
+
+.studio-node__tabs.is-pos-left .studio-node__tabs-item {
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  justify-content: flex-start;
+}
+
+.studio-node__tabs.is-pos-left.is-line .studio-node__tabs-item.is-active::after {
+  top: 8px;
+  right: -1px;
+  bottom: 8px;
+  left: auto;
+  width: 2px;
+  height: auto;
+}
+
+.studio-node__tabs.is-pos-left .studio-node__list-menu {
+  top: 0;
+  left: 100%;
+  margin-top: 0;
+  margin-left: 2px;
+}
+
+.studio-node__list-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  height: 100%;
 }
 
 .studio-node__tabs-item {
   position: relative;
-  display: flex;
+  display: inline-flex;
   flex: 0 0 auto;
+  gap: 4px;
   align-items: center;
   height: 100%;
   padding: 0 14px;
@@ -968,6 +1336,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .studio-node__tabs-item.is-active {
@@ -998,31 +1367,252 @@
   border-bottom-color: #fff;
 }
 
+.studio-node__tabs.is-pos-left.is-card .studio-node__tabs-item {
+  margin-bottom: 0;
+  margin-right: -1px;
+  border-radius: 6px 0 0 6px;
+  border-bottom-color: transparent;
+  border-right-color: #e5e7eb;
+}
+
+.studio-node__tabs.is-pos-left.is-card .studio-node__tabs-item.is-active {
+  border-color: #e5e7eb;
+  border-right-color: #fff;
+}
+
 .studio-node__nav {
   display: flex;
+  gap: 0;
   align-items: center;
-  justify-content: space-around;
+  justify-content: flex-start;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   background: #fff;
   box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.studio-node__nav.is-vertical {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.studio-node__nav.is-vertical .studio-node__list-wrap {
+  width: 100%;
+  height: auto;
+}
+
+.studio-node__nav.is-vertical .studio-node__list-menu {
+  top: 0;
+  left: 100%;
+  margin-top: 0;
+  margin-left: 2px;
+}
+
+.studio-node__nav.is-dark {
+  background: #111827;
+}
+
+.studio-node__nav.is-dark .studio-node__nav-item {
+  color: #9ca3af;
+}
+
+.studio-node__nav.is-dark .studio-node__nav-item.is-active {
+  color: #111827;
+  background: #f3f4f6;
+}
+
+.studio-node__nav.is-collapsed .studio-node__nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.studio-node__nav-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.studio-node.is-list-menu-open .studio-node__nav {
+  overflow: visible;
 }
 
 .studio-node__nav-item {
+  display: inline-flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   padding: 0 8px;
+  overflow: hidden;
   border: 0;
   background: transparent;
   color: #9ca3af;
   font: inherit;
   font-size: 14px;
   line-height: 1;
+  text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .studio-node__nav-item.is-active {
   font-weight: 600;
   color: #111827;
+}
+
+.studio-node__nav-item > span:not(.studio-node__list-caret) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 导航/页签项图标与多级三角。20260922-chenweihua */
+.studio-node__list-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  font-size: 14px;
+  line-height: 14px;
+}
+
+.studio-node__list-caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-style: solid;
+  border-width: 4px 0 4px 5px;
+  border-color: transparent transparent transparent currentColor;
+  opacity: 0.55;
+}
+
+/* 页签/导航多级下拉（设计态预览，不跳转）。20260922-chenweihua */
+.studio-node__list-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  min-width: 128px;
+  max-width: 240px;
+  padding: 4px;
+  margin-top: 2px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.studio-node__list-menu.is-nested {
+  top: 0;
+  left: 100%;
+  margin-top: 0;
+  margin-left: 2px;
+}
+
+.studio-node__list-menu-row {
+  position: relative;
+}
+
+.studio-node__list-menu-item {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #111827;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-node__list-menu-item:hover {
+  background: #f3f4f6;
+}
+
+.studio-node__list-menu-item .studio-node__list-caret {
+  margin-left: auto;
+}
+
+/* 页签：胶囊 / 分段 / 文字。20260922-chenweihua */
+.studio-node__tabs.is-pill {
+  gap: 6px;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 0;
+}
+
+.studio-node__tabs.is-pill .studio-node__tabs-item {
+  height: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.studio-node__tabs.is-pill .studio-node__tabs-item.is-active {
+  color: #fff;
+  background: #2563eb;
+}
+
+.studio-node__tabs.is-segment {
+  gap: 0;
+  align-items: stretch;
+  padding: 4px;
+  border-bottom: 0;
+  background: #f3f4f6;
+  border-radius: 8px;
+}
+
+.studio-node__tabs.is-segment .studio-node__list-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.studio-node__tabs.is-segment .studio-node__tabs-item {
+  flex: 1 1 auto;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.studio-node__tabs.is-segment .studio-node__tabs-item.is-active {
+  color: #111827;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+.studio-node__tabs.is-text {
+  gap: 4px;
+  border-bottom: 0;
+}
+
+.studio-node__tabs.is-text .studio-node__tabs-item.is-active {
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.studio-prop__body--wrap {
+  flex-wrap: wrap;
 }
 
 .studio-input--area {
@@ -1164,7 +1754,7 @@
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  padding: 0 8px;
+  padding: 0 var(--tag-pad-h, 8px);
   overflow: hidden;
   color: var(--tag-color);
   font-size: var(--tag-size);
@@ -1176,6 +1766,12 @@
   height: calc(100% - 2px);
   background: var(--tag-bg);
   border-radius: var(--tag-radius);
+}
+
+/* 描边标签：透明底 + 字色描边。20260922-chenweihua */
+.studio-node__tags.is-normal.is-bordered .studio-node__tag-chip {
+  background: transparent;
+  border: 1px solid var(--tag-color);
 }
 
 .studio-node__tags.is-segmented .studio-node__tag-chip {
@@ -2557,7 +3153,28 @@ textarea.studio-input,
   contain: layout style paint;
 }
 
+.studio-node.is-list-menu-open {
+  /* 下拉超出节点盒时需画出；关掉 paint containment。20260922-chenweihua */
+  contain: layout style;
+  z-index: 6;
+}
+
+.studio-node.is-list-menu-open .studio-node__body {
+  overflow: visible;
+}
+
+/* 画框名条伸出盒外。20260922-chenweihua */
+.studio-node.is-frame-label {
+  contain: layout style;
+  overflow: visible;
+}
+
+.studio-node.is-frame-label .studio-node__body {
+  overflow: visible;
+}
+
 .studio-node__body {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3003,11 +3620,118 @@ textarea.studio-input,
 }
 
 .studio-prop--stack {
-  align-items: flex-start;
+  /* 标题在上、列表通栏在下，避免左标签右列表挤窄输入。20260922-chenweihua */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
 
-.studio-prop--stack .studio-prop__label {
-  padding-top: 6px;
+.studio-prop--stack > .studio-prop__label {
+  flex: none;
+  width: auto;
+  padding-top: 0;
+}
+
+.studio-option-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.studio-option-head .studio-prop__label {
+  flex: none;
+  width: auto;
+  padding-top: 0;
+  margin: 0;
+}
+
+.studio-prop--stack .studio-tag-list {
+  width: 100%;
+  flex: none;
+}
+
+.studio-option-pick {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 1.5px solid var(--st-border-2, #c9cdd3);
+  border-radius: 50%;
+}
+
+.studio-option-pick.is-check {
+  border-radius: 3px;
+}
+
+.studio-option-pick.is-active {
+  background: var(--st-accent, #0d99ff);
+  border-color: var(--st-accent, #0d99ff);
+  box-shadow: inset 0 0 0 3px var(--st-bg, #fff);
+}
+
+.studio-option-pick.is-check.is-active {
+  box-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+
+.studio-option-pick.is-spacer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.studio-option-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  line-height: 16px;
+  font-size: 14px;
+  color: var(--st-text-2, #6b7280);
+}
+
+.studio-option-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 下拉选项树展开三角。20260922-chenweihua */
+.studio-option-twist {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 2px;
+  position: relative;
+}
+
+.studio-option-twist::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent var(--st-text-2, #6b7280);
+  transform: rotate(0deg);
+  transition: transform 0.12s ease;
+}
+
+.studio-option-twist.is-open::before {
+  transform: rotate(90deg);
 }
 
 .studio-tag-list {

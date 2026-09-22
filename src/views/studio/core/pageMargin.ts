@@ -3,11 +3,17 @@
  * 选区到画布四边的边距标记（只显示，不吸附）。
  *
  * 依赖：types/geometry.ts
- * 被依赖：core/assistMarks.ts、CanvasDom
- * 约束：负边距（选区越出画布）不画；0 边距仍画，与 design 一致。
+ * 被依赖：core/assistMarks.ts、composables/useSnapEngine.ts
+ * 约束：负边距（选区越出画布）不画；0 边距仍画。
  */
 
 import type { GapMark, Rect } from '../types/geometry';
+
+/**
+ * 选中/移动时是否计算并显示组件到画布四边距。
+ * 总开关，默认关；以后要开改这里一处即可。20260922-chenweihua
+ */
+export const SHOW_PAGE_MARGINS = false;
 
 /**
  * 选区到页面左/右/上/下四条边距。

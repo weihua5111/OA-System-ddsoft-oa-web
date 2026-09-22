@@ -14,14 +14,20 @@ export type ControlSize = 'sm' | 'md' | 'lg';
 export type SwitchSize = 'sm' | 'md';
 export type FormStatus = 'default' | 'error';
 export type ProgressStatus = 'normal' | 'success' | 'exception';
+/** 进度形态。line=横条；circle=整环；dashboard=缺角仪表盘。20260922-chenweihua */
+export type ProgressType = 'line' | 'circle' | 'dashboard';
 export type ImageFit = 'cover' | 'contain' | 'fill';
 export type AvatarStatus = 'none' | 'online' | 'busy' | 'offline';
+/** 头像外形。circle 隐藏外观圆角；square 显示。20260922-chenweihua */
+export type AvatarShape = 'circle' | 'square';
+export type AvatarSize = ControlSize;
 
 const HIDE_RADIUS = new Set(['line', 'divider', 'pen', 'connector', 'ellipse', 'avatar', 'switch', 'text']);
 const HIDE_FILL = new Set(['line', 'divider', 'pen', 'connector', 'text', 'checkbox', 'radio', 'switch', 'icon']);
 
-/** 右栏圆角行。流程图形状除圆角矩形外都不显示。 */
-export function hidesRadius(type: string): boolean {
+/** 右栏圆角行。流程图形状除圆角矩形外都不显示；头像仅圆形隐藏。20260922-chenweihua */
+export function hidesRadius(type: string, props?: Record<string, unknown> | null): boolean {
+  if (type === 'avatar') return readAvatarShape(props?.shape) === 'circle';
   if (HIDE_RADIUS.has(type)) return true;
   return type.startsWith('shape') && type !== 'shapeRound';
 }
@@ -48,6 +54,57 @@ export function readDividerText(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value.slice(0, 200);
 }
+
+/** 分割线朴素样式：文字无底、断缝更干净。20260922-chenweihua */
+export function readDividerPlain(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/**
+ * 分割线文字左右留白比例 0–0.5。
+ * 相对节点主轴长度；0 时用默认 8px 间隙。20260922-chenweihua
+ */
+export function readDividerOrientationMargin(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(0.5, Math.max(0, Math.round(n * 100) / 100));
+}
+
+/** 多边形首顶点旋转角 0–360（度）。20260922-chenweihua */
+export function readPolygonRotate(value: unknown): number {
+  return clampInt(value, 0, 0, 360);
+}
+
+/** 画框名条。仅编辑态。20260922-chenweihua */
+export function readFrameShowLabel(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 便签/评论作者一行。空不画。20260922-chenweihua */
+export function readAuthor(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, 64);
+}
+
+/** 流程图箭头方向。缺省右。20260922-chenweihua */
+export type ArrowDirection = 'right' | 'left' | 'up' | 'down';
+
+export function readArrowDirection(value: unknown): ArrowDirection {
+  if (value === 'left' || value === 'up' || value === 'down') return value;
+  return 'right';
+}
+
+/** 图片焦点 0–100%。仅 fit=填充时写入 object-position。20260922-chenweihua */
+export function readImagePositionAxis(value: unknown, fallback = 50): number {
+  return clampInt(value, fallback, 0, 100);
+}
+
+export function imageObjectPosition(x: number, y: number): string {
+  return `${x}% ${y}%`;
+}
+
+/** 直线描边宽快捷档。20260922-chenweihua */
+export const LINE_STROKE_PRESETS = [1, 2, 4] as const;
 
 export function readSides(value: unknown): number {
   return clampInt(value, 5, 3, 12);
@@ -99,6 +156,17 @@ export function readShowInfo(value: unknown): boolean {
   return value !== false;
 }
 
+/** 进度形态。缺省线；非法回 line。20260922-chenweihua */
+export function readProgressType(value: unknown): ProgressType {
+  if (value === 'circle' || value === 'dashboard') return value;
+  return 'line';
+}
+
+/** 进度条/环描边宽。缺省 8，钳 2–24。20260922-chenweihua */
+export function readProgressStrokeWidth(value: unknown): number {
+  return clampInt(value, 8, 2, 24);
+}
+
 /** 进度色：成功/异常覆盖自定义色。 */
 export function progressBarColor(status: ProgressStatus, color: string): string {
   if (status === 'success') return '#16a34a';
@@ -147,16 +215,108 @@ export function readMaxLength(value: unknown): number {
   return clampInt(value, 0, 0, 2000);
 }
 
-/** 下拉选项：去空、截断、最多 20 项。 */
+/** 表单前缀/后缀示意文案或图标名。空不占位。20260922-chenweihua */
+export function readFormAffix(value: unknown): string {
+  return readSingleLine(value, '', 200);
+}
+
+/** 多选回显最多 N 项，其余 +k；0=不限制。20260922-chenweihua */
+export function readMaxTagCount(value: unknown): number {
+  return clampInt(value, 0, 0, 20);
+}
+
+/** 单选外观：默认圆点 / 按钮组。20260922-chenweihua */
+export type RadioOptionType = 'default' | 'button';
+export function readRadioOptionType(value: unknown): RadioOptionType {
+  return value === 'button' ? 'button' : 'default';
+}
+
+/** 单选/复选控件尺寸。20260922-chenweihua */
+export type CheckControlSize = 'sm' | 'md';
+export function readCheckControlSize(value: unknown): CheckControlSize {
+  return value === 'sm' ? 'sm' : 'md';
+}
+
+export const CHECK_CONTROL_SIZE: Record<CheckControlSize, { mark: number; font: number }> = {
+  sm: { mark: 14, font: 12 },
+  md: { mark: 16, font: 14 }
+};
+
+/** 扁平选项上限（下拉叶子 / 单选复选共用 / 自定义树）。 */
+export const SELECT_OPTION_MAX = 20;
+/** 菜单/接口导入节点上限。 */
+export const OPTION_TREE_IMPORT_MAX = 100;
+/** 下拉嵌套最大深度（根为第 1 层）。 */
+export const SELECT_OPTION_MAX_DEPTH = 3;
+
+/** 选项树节点。icon 为 URL / FA class / iconify 等原样。20260922-chenweihua */
+export interface SelectOptionItem {
+  text: string;
+  icon?: string;
+  children?: SelectOptionItem[];
+}
+
+/** 选项来源。custom=手写；menu=菜单管理套件；api=接口。 */
+export type OptionSourceKind = 'custom' | 'menu' | 'api';
+
+export function readOptionSource(value: unknown): OptionSourceKind {
+  if (value === 'menu' || value === 'api') return value;
+  return 'custom';
+}
+
+export function readMenuTypeId(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, 64);
+}
+
+export function readOptionApiUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, 2000);
+}
+
+export function readOptionApiMethod(value: unknown): 'GET' | 'POST' {
+  return value === 'POST' ? 'POST' : 'GET';
+}
+
+function readOptionIcon(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim().slice(0, 500);
+  return text || undefined;
+}
+
+function withIcon(node: SelectOptionItem, icon?: string): SelectOptionItem {
+  return icon ? { ...node, icon } : node;
+}
+
+/** 下拉选项外观配色（列表未展开时画布只用字色）。20260922-chenweihua */
+export interface SelectOptionAppearance {
+  listBg: string;
+  hoverBg: string;
+  color: string;
+  activeColor: string;
+}
+
+export const DEFAULT_OPTION_APPEARANCE: SelectOptionAppearance = {
+  listBg: '#FFFFFF',
+  hoverBg: '#F5F5F5',
+  color: '#1F292E',
+  activeColor: '#1684FC'
+};
+
+/** 扁平选项：去空、截断、最多 20 项。兼容旧稿 string[]。 */
 export function readOptions(value: unknown): string[] {
   if (!Array.isArray(value)) return ['选项一', '选项二'];
   const next: string[] = [];
   for (const item of value) {
-    if (typeof item !== 'string') continue;
-    const text = item.trim().slice(0, 200);
-    if (!text) continue;
-    next.push(text);
-    if (next.length >= 20) break;
+    if (typeof item === 'string') {
+      const text = item.trim().slice(0, 200);
+      if (!text) continue;
+      next.push(text);
+    } else if (item && typeof item === 'object' && typeof (item as SelectOptionItem).text === 'string') {
+      const text = (item as SelectOptionItem).text.trim().slice(0, 200);
+      if (text) next.push(text);
+    }
+    if (next.length >= SELECT_OPTION_MAX) break;
   }
   return next;
 }
@@ -164,7 +324,7 @@ export function readOptions(value: unknown): string[] {
 /** 写入前校验：第 21 项拒绝。返回 null 表示拒绝。 */
 export function clampOptionsWrite(value: unknown): string[] | null {
   if (!Array.isArray(value)) return null;
-  if (value.length > 20) return null;
+  if (value.length > SELECT_OPTION_MAX) return null;
   const next: string[] = [];
   for (const item of value) {
     if (typeof item !== 'string') return null;
@@ -172,6 +332,230 @@ export function clampOptionsWrite(value: unknown): string[] | null {
     if (!text) return null;
     next.push(text);
   }
+  return next;
+}
+
+/**
+ * 读选项树。string[] 升成叶子；对象带 children/icon 保留。
+ * fallback 缺省为下拉两项。20260922-chenweihua
+ */
+export function readSelectOptionTree(
+  value: unknown,
+  fallback: SelectOptionItem[] = [{ text: '选项一' }, { text: '选项二' }],
+  maxNodes = SELECT_OPTION_MAX
+): SelectOptionItem[] {
+  if (!Array.isArray(value) || value.length === 0) return fallback.map(item => ({ ...item }));
+  let remain = maxNodes;
+  const walk = (raw: unknown, depth: number): SelectOptionItem | null => {
+    if (remain <= 0 || depth > SELECT_OPTION_MAX_DEPTH) return null;
+    if (typeof raw === 'string') {
+      const text = raw.trim().slice(0, 200);
+      if (!text) return null;
+      remain -= 1;
+      return { text };
+    }
+    if (!raw || typeof raw !== 'object') return null;
+    const record = raw as Record<string, unknown>;
+    const text =
+      typeof record.text === 'string' && record.text.trim()
+        ? record.text.trim().slice(0, 200)
+        : typeof record.label === 'string' && record.label.trim()
+          ? record.label.trim().slice(0, 200)
+          : typeof record.name === 'string' && record.name.trim()
+            ? record.name.trim().slice(0, 200)
+            : '';
+    if (!text) return null;
+    remain -= 1;
+    const icon = readOptionIcon(record.icon);
+    const kidsRaw = record.children;
+    if (!Array.isArray(kidsRaw) || kidsRaw.length === 0 || depth >= SELECT_OPTION_MAX_DEPTH) {
+      return withIcon({ text }, icon);
+    }
+    const children: SelectOptionItem[] = [];
+    for (const child of kidsRaw) {
+      const next = walk(child, depth + 1);
+      if (next) children.push(next);
+      if (remain <= 0) break;
+    }
+    return withIcon(children.length > 0 ? { text, children } : { text }, icon);
+  };
+  const tree: SelectOptionItem[] = [];
+  for (const item of value) {
+    const node = walk(item, 1);
+    if (node) tree.push(node);
+    if (remain <= 0) break;
+  }
+  return tree.length > 0 ? tree : fallback.map(item => ({ ...item }));
+}
+
+/** 导航/页签 items 树；兼容旧 string[]。 */
+export function readListItemTree(value: unknown, fallback: SelectOptionItem[]): SelectOptionItem[] {
+  return readSelectOptionTree(value, fallback, SELECT_OPTION_MAX);
+}
+
+/** 统计树节点数（含分组）。 */
+export function countSelectOptionNodes(tree: SelectOptionItem[]): number {
+  let total = 0;
+  const walk = (nodes: SelectOptionItem[]) => {
+    for (const node of nodes) {
+      total += 1;
+      if (node.children?.length) walk(node.children);
+    }
+  };
+  walk(tree);
+  return total;
+}
+
+/** 叶子列表（可被选中的项）与路径。分组节点不进列表。 */
+export function flattenSelectLeaves(tree: SelectOptionItem[]): { text: string; path: number[] }[] {
+  const leaves: { text: string; path: number[] }[] = [];
+  const walk = (nodes: SelectOptionItem[], path: number[]) => {
+    nodes.forEach((node, index) => {
+      const next = [...path, index];
+      if (node.children?.length) walk(node.children, next);
+      else leaves.push({ text: node.text, path: next });
+    });
+  };
+  walk(tree, []);
+  return leaves;
+}
+
+/**
+ * 写入选项树。maxNodes 默认 20；菜单导入可传更大。
+ * 20260922-chenweihua
+ */
+export function clampSelectOptionTreeWrite(value: unknown, maxNodes = SELECT_OPTION_MAX): SelectOptionItem[] | null {
+  if (!Array.isArray(value)) return null;
+  let remain = maxNodes;
+  const walk = (raw: unknown, depth: number): SelectOptionItem | null => {
+    if (remain <= 0 || depth > SELECT_OPTION_MAX_DEPTH) return null;
+    if (typeof raw === 'string') {
+      const text = raw.trim().slice(0, 200);
+      if (!text) return null;
+      remain -= 1;
+      return { text };
+    }
+    if (!raw || typeof raw !== 'object') return null;
+    const record = raw as Record<string, unknown>;
+    const text =
+      typeof record.text === 'string'
+        ? record.text.trim().slice(0, 200)
+        : typeof record.name === 'string'
+          ? record.name.trim().slice(0, 200)
+          : '';
+    if (!text) return null;
+    remain -= 1;
+    const icon = readOptionIcon(record.icon);
+    const kidsRaw = record.children;
+    if (!Array.isArray(kidsRaw) || kidsRaw.length === 0 || depth >= SELECT_OPTION_MAX_DEPTH) {
+      return withIcon({ text }, icon);
+    }
+    const children: SelectOptionItem[] = [];
+    for (const child of kidsRaw) {
+      const next = walk(child, depth + 1);
+      if (!next) return null;
+      children.push(next);
+    }
+    return withIcon(children.length > 0 ? { text, children } : { text }, icon);
+  };
+  const tree: SelectOptionItem[] = [];
+  for (const item of value) {
+    const node = walk(item, 1);
+    if (!node) return null;
+    tree.push(node);
+  }
+  if (tree.length === 0) return null;
+  return tree;
+}
+
+/** 菜单管理树 → 选项树。仅取 name/title + icon + children。 */
+export function menuNodesToOptionTree(
+  nodes: ReadonlyArray<{ name?: string; title?: string; icon?: string; children?: unknown[] }>,
+  maxNodes = OPTION_TREE_IMPORT_MAX
+): SelectOptionItem[] {
+  let remain = maxNodes;
+  const walk = (
+    list: ReadonlyArray<{ name?: string; title?: string; icon?: string; children?: unknown[] }>,
+    depth: number
+  ): SelectOptionItem[] => {
+    const out: SelectOptionItem[] = [];
+    for (const node of list) {
+      if (remain <= 0 || depth > SELECT_OPTION_MAX_DEPTH) break;
+      const text = String(node.name || node.title || '')
+        .trim()
+        .slice(0, 200);
+      if (!text) continue;
+      remain -= 1;
+      const icon = readOptionIcon(node.icon);
+      const rawKids = Array.isArray(node.children) ? node.children : [];
+      const children =
+        rawKids.length && depth < SELECT_OPTION_MAX_DEPTH ? walk(rawKids as typeof list, depth + 1) : undefined;
+      out.push(withIcon(children?.length ? { text, children } : { text }, icon));
+    }
+    return out;
+  };
+  return walk(nodes, 1);
+}
+
+/** 接口载荷规范成选项树。 */
+export function normalizeOptionPayload(payload: unknown, maxNodes = OPTION_TREE_IMPORT_MAX): SelectOptionItem[] {
+  let raw: unknown = payload;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const rec = raw as Record<string, unknown>;
+    if (Array.isArray(rec.list)) raw = rec.list;
+    else if (Array.isArray(rec.items)) raw = rec.items;
+    else if (Array.isArray(rec.options)) raw = rec.options;
+    else if (Array.isArray(rec.menuList)) raw = rec.menuList;
+    else if (Array.isArray(rec.data)) raw = rec.data;
+  }
+  const tree = readSelectOptionTree(raw, [], maxNodes);
+  return tree;
+}
+
+/** 图标渲染形态：画布用 img 或 class，避免重组件。 */
+export function optionIconRender(
+  icon: string | undefined
+): { kind: 'none' } | { kind: 'img'; src: string } | { kind: 'class'; className: string } {
+  const s = icon?.trim();
+  if (!s) return { kind: 'none' };
+  if (/^(https?:|data:|blob:)/i.test(s)) return { kind: 'img', src: s };
+  return { kind: 'class', className: s };
+}
+
+/** 按路径取节点。 */
+export function getSelectOptionAt(tree: SelectOptionItem[], path: number[]): SelectOptionItem | null {
+  let nodes = tree;
+  let cur: SelectOptionItem | null = null;
+  for (const index of path) {
+    cur = nodes[index] ?? null;
+    if (!cur) return null;
+    nodes = cur.children ?? [];
+  }
+  return cur;
+}
+
+/** 不可变更新路径上的节点；mapper 返回 null 表示删除该项。 */
+export function mapSelectOptionAt(
+  tree: SelectOptionItem[],
+  path: number[],
+  mapper: (node: SelectOptionItem) => SelectOptionItem | null
+): SelectOptionItem[] {
+  if (path.length === 0) return tree;
+  const [head, ...rest] = path;
+  const next: SelectOptionItem[] = [];
+  tree.forEach((node, index) => {
+    if (index !== head) {
+      next.push(node);
+      return;
+    }
+    if (rest.length === 0) {
+      const mapped = mapper(node);
+      if (mapped) next.push(mapped);
+      return;
+    }
+    const children = mapSelectOptionAt(node.children ?? [], rest, mapper);
+    next.push(children.length > 0 ? { ...node, children } : { text: node.text });
+  });
   return next;
 }
 
@@ -183,6 +567,29 @@ export function readSelectIndex(value: unknown, length: number): number {
   return Math.min(length - 1, Math.max(0, Math.round(n)));
 }
 
+/** 多选叶子下标。去重、排序、钳到合法范围。20260922-chenweihua */
+export function readSelectIndices(value: unknown, length: number): number[] {
+  if (length <= 0) return [];
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<number>();
+  const next: number[] = [];
+  for (const item of value) {
+    const n = typeof item === 'number' ? item : Number(item);
+    if (!Number.isFinite(n)) continue;
+    const index = Math.min(length - 1, Math.max(0, Math.round(n)));
+    if (seen.has(index)) continue;
+    seen.add(index);
+    next.push(index);
+  }
+  return next.sort((a, b) => a - b);
+}
+
+export function clampSelectIndicesWrite(value: unknown, length: number): number[] | null {
+  if (!Array.isArray(value) || length <= 0) return null;
+  const next = readSelectIndices(value, length);
+  return next;
+}
+
 export function selectDisplayText(
   options: string[],
   index: number,
@@ -190,6 +597,153 @@ export function selectDisplayText(
 ): { text: string; placeholder: boolean } {
   if (options.length === 0 || index < 0) return { text: placeholder || '请选择', placeholder: true };
   return { text: options[index] ?? (placeholder || '请选择'), placeholder: false };
+}
+
+/** 下拉回显文案。多选时用顿号拼接已选叶子。20260922-chenweihua */
+export function selectDisplayFromProps(
+  props: Record<string, unknown> | undefined,
+  placeholder: string
+): { text: string; placeholder: boolean; color: string } {
+  const tree = readSelectOptionTree(props?.options);
+  const leaves = flattenSelectLeaves(tree);
+  const labels = leaves.map(item => item.text);
+  const appearance = readSelectOptionAppearance(props);
+  const multiple = readBool(props?.multiple, false);
+  if (multiple) {
+    const indices = readSelectIndices(props?.indices, labels.length);
+    if (indices.length === 0) {
+      return { text: placeholder || '请选择', placeholder: true, color: appearance.color };
+    }
+    const texts = indices.map(i => labels[i]).filter(Boolean) as string[];
+    const maxTag = readMaxTagCount(props?.maxTagCount);
+    let text = texts.join('、');
+    if (maxTag > 0 && texts.length > maxTag) {
+      text = `${texts.slice(0, maxTag).join('、')}+${texts.length - maxTag}`;
+    }
+    return {
+      text,
+      placeholder: false,
+      color: appearance.activeColor
+    };
+  }
+  const index = readSelectIndex(props?.index, labels.length);
+  const shown = selectDisplayText(labels, index, placeholder);
+  return {
+    text: shown.text,
+    placeholder: shown.placeholder,
+    color: shown.placeholder ? appearance.color : appearance.activeColor
+  };
+}
+
+/** 读选项外观四色。非法色回默认。20260922-chenweihua */
+export function readSelectOptionAppearance(props: Record<string, unknown> | undefined): SelectOptionAppearance {
+  return {
+    listBg: readCssColor(props?.optionListBg, DEFAULT_OPTION_APPEARANCE.listBg),
+    hoverBg: readCssColor(props?.optionHoverBg, DEFAULT_OPTION_APPEARANCE.hoverBg),
+    color: readCssColor(props?.optionColor, DEFAULT_OPTION_APPEARANCE.color),
+    activeColor: readCssColor(props?.optionActiveColor, DEFAULT_OPTION_APPEARANCE.activeColor)
+  };
+}
+
+function readCssColor(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const text = value.trim();
+  if (!text || text.length > 64) return fallback;
+  return text;
+}
+
+/** 单选/复选排列。20260922-chenweihua */
+export type CheckDirection = 'h' | 'v';
+
+export function readCheckDirection(value: unknown): CheckDirection {
+  return value === 'v' ? 'v' : 'h';
+}
+
+/** 选项间距（世界像素）。缺省 16，上限 200。 */
+export function readCheckGap(value: unknown): number {
+  return clampInt(value, 16, 0, 200);
+}
+
+/** 勾选项行高（勾 16 + 字行）。 */
+const CHECK_ITEM_H = 22;
+const CHECK_PAD_V = 4;
+const CHECK_PAD_H = 8;
+/** 估算单项宽：勾 + 间距 + 约三字文案。 */
+const CHECK_ITEM_W_EST = 72;
+
+/**
+ * 按选项数与排列估算包围盒，避免纵排被节点矮框裁切。
+ * 横排优先单行；当前宽不够则按换行算高。20260922-chenweihua
+ */
+export function measureCheckGroupBox(
+  count: number,
+  direction: CheckDirection,
+  gap: number,
+  currentWidth: number
+): { width: number; height: number } {
+  const n = Math.max(1, Math.round(count));
+  const g = Math.max(0, gap);
+  if (direction === 'v') {
+    return {
+      width: Math.max(80, Math.round(currentWidth)),
+      height: CHECK_PAD_V + n * CHECK_ITEM_H + (n - 1) * g
+    };
+  }
+  const width = Math.max(80, Math.round(currentWidth));
+  const inner = Math.max(1, width - CHECK_PAD_H);
+  const stride = CHECK_ITEM_W_EST + g;
+  const perRow = Math.max(1, Math.floor((inner + g) / stride));
+  const rows = Math.ceil(n / perRow);
+  return {
+    width,
+    height: CHECK_PAD_V + rows * CHECK_ITEM_H + (rows - 1) * Math.min(g, 8)
+  };
+}
+
+/**
+ * 单选/复选选项列表。
+ * 有 options 用列表；旧稿只有 text 时回退成一项，打开旧文档不强制回写。
+ * 20260922-chenweihua
+ */
+export function readCheckOptions(props: Record<string, unknown> | undefined): string[] {
+  if (Array.isArray(props?.options)) {
+    const next = readOptions(props.options);
+    if (next.length > 0) return next;
+  }
+  const raw = props?.text;
+  const text = typeof raw === 'string' && raw.trim() ? raw.trim().slice(0, 200) : '选项';
+  return [text];
+}
+
+/** 单选当前项。有 options/index 用 index；旧稿用 checked 布尔。 */
+export function readRadioIndex(props: Record<string, unknown> | undefined, length: number): number {
+  if (length <= 0) return -1;
+  if (Array.isArray(props?.options) || 'index' in (props ?? {})) {
+    return readSelectIndex(props?.index, length);
+  }
+  return readBool(props?.checked, false) ? 0 : -1;
+}
+
+/**
+ * 复选各选项勾选态，长度与 options 对齐。
+ * checked 为数组时按项读；旧稿布尔只作用在第 0 项。
+ */
+export function readCheckboxFlags(props: Record<string, unknown> | undefined, length: number): boolean[] {
+  const flags = Array.from({ length }, () => false);
+  if (length <= 0) return flags;
+  if (Array.isArray(props?.checked)) {
+    for (let i = 0; i < length; i += 1) flags[i] = props.checked[i] === true;
+    return flags;
+  }
+  flags[0] = readBool(props?.checked, false);
+  return flags;
+}
+
+/** 写入复选勾选列表；长度必须与选项一致。 */
+export function clampCheckboxFlagsWrite(value: unknown, length: number): boolean[] | null {
+  if (length <= 0 || length > 20) return null;
+  if (!Array.isArray(value) || value.length !== length) return null;
+  return value.map(item => item === true);
 }
 
 /** 只接受 http(s)。其它（含 data:、空）当空，画占位。头像等仍走这个。 */
@@ -280,6 +834,24 @@ export function readAvatarStatus(value: unknown): AvatarStatus {
   return 'none';
 }
 
+/** 头像外形。缺省圆。20260922-chenweihua */
+export function readAvatarShape(value: unknown): AvatarShape {
+  return value === 'square' ? 'square' : 'circle';
+}
+
+/** 头像尺寸档。边长见 AVATAR_SIZE。20260922-chenweihua */
+export function readAvatarSize(value: unknown): AvatarSize {
+  if (value === 'sm' || value === 'lg') return value;
+  return 'md';
+}
+
+/** 头像尺寸档 → 默认边长（世界 px）。20260922-chenweihua */
+export const AVATAR_SIZE: Record<AvatarSize, number> = {
+  sm: 24,
+  md: 40,
+  lg: 64
+};
+
 export function avatarStatusColor(status: AvatarStatus): string {
   if (status === 'online') return '#16a34a';
   if (status === 'busy') return '#d97706';
@@ -298,27 +870,120 @@ export function readIconLabel(value: unknown, iconId: string): string {
   return findIcon(iconId)?.label ?? '图标';
 }
 
-export type ButtonTone = 'primary' | 'secondary' | 'text' | 'danger';
+export type ButtonTone = 'primary' | 'secondary' | 'dashed' | 'text' | 'danger';
+/** 按钮外形。round=高度一半圆角；circle=正圆。20260922-chenweihua */
+export type ButtonShape = 'default' | 'round' | 'circle';
+export type ButtonIconPlacement = 'left' | 'right';
 export type BadgeVariant = 'text' | 'count' | 'dot';
 /** 徽章数据来源。sql 只绑后端命名数据集，浏览器不写裸 SQL。20260920-chenweihua */
 export type BadgeDataKind = 'manual' | 'api' | 'sql';
 export type BadgeApiMethod = 'GET' | 'POST';
+/** 徽章/标签色档。点选套色，其后手改外观组以手改为准。20260922-chenweihua */
+export type StatusPreset = 'default' | 'success' | 'warning' | 'error' | 'processing';
 export type TagMode = 'normal' | 'segmented' | 'tabs';
+/** 标签尺寸。缺省中。20260922-chenweihua */
+export type TagSize = 'sm' | 'md';
 
 export interface TagItem {
   text: string;
   closable: boolean;
 }
 
+/** 标签字号与水平内边距。20260922-chenweihua */
+export const TAG_SIZE: Record<TagSize, { fontSize: number; padH: number }> = {
+  sm: { fontSize: 12, padH: 6 },
+  md: { fontSize: 14, padH: 8 }
+};
+
+/**
+ * 色档出厂配色（徽章偏实心；标签也复用这套 fill/color）。
+ * 20260922-chenweihua
+ */
+export function statusPresetChrome(preset: StatusPreset): {
+  fill: { type: 'solid'; color: string; opacity: number };
+  color: string;
+} {
+  if (preset === 'success') {
+    return { fill: { type: 'solid', color: '#16a34a', opacity: 1 }, color: '#ffffff' };
+  }
+  if (preset === 'warning') {
+    return { fill: { type: 'solid', color: '#d97706', opacity: 1 }, color: '#ffffff' };
+  }
+  if (preset === 'error') {
+    return { fill: { type: 'solid', color: '#dc2626', opacity: 1 }, color: '#ffffff' };
+  }
+  if (preset === 'processing') {
+    return { fill: { type: 'solid', color: '#2563eb', opacity: 1 }, color: '#ffffff' };
+  }
+  return { fill: { type: 'solid', color: '#ef4444', opacity: 1 }, color: '#ffffff' };
+}
+
+/** 标签预设：默认保持一期浅蓝底深蓝字；其它档同徽章色。20260922-chenweihua */
+export function tagPresetChrome(preset: StatusPreset): {
+  fill: { type: 'solid'; color: string; opacity: number };
+  color: string;
+} {
+  if (preset === 'default') {
+    return { fill: { type: 'solid', color: '#dbeafe', opacity: 1 }, color: '#1d4ed8' };
+  }
+  return statusPresetChrome(preset);
+}
+
+export function readStatusPreset(value: unknown): StatusPreset {
+  if (value === 'success' || value === 'warning' || value === 'error' || value === 'processing') return value;
+  return 'default';
+}
+
+/** 徽章相对中心偏移，-40–40。20260922-chenweihua */
+export function readBadgeOffset(value: unknown): number {
+  return clampInt(value, 0, -40, 40);
+}
+
+/** 图标描边粗细 1–3，缺省 2。20260922-chenweihua */
+export function readIconStrokeWidth(value: unknown): number {
+  return clampInt(value, 2, 1, 3);
+}
+
+/** 标签尺寸。20260922-chenweihua */
+export function readTagSize(value: unknown): TagSize {
+  return value === 'sm' ? 'sm' : 'md';
+}
+
+/** 标签描边样式。开：透明底 + 描边。20260922-chenweihua */
+export function readTagBordered(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 连线中点标签。空不画。20260922-chenweihua */
+export function readConnectorLabel(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, 200);
+}
+
 export function readButtonTone(value: unknown): ButtonTone {
-  if (value === 'secondary' || value === 'text' || value === 'danger') return value;
+  if (value === 'secondary' || value === 'dashed' || value === 'text' || value === 'danger') return value;
   return 'primary';
+}
+
+export function readButtonShape(value: unknown): ButtonShape {
+  if (value === 'round' || value === 'circle') return value;
+  return 'default';
+}
+
+export function readButtonIconPlacement(value: unknown): ButtonIconPlacement {
+  return value === 'right' ? 'right' : 'left';
 }
 
 /** 按钮图标。空或清单外都当无。 */
 export function readButtonIcon(value: unknown): string {
   if (typeof value !== 'string' || !value || value === 'none') return '';
   return findIcon(value) ? value : '';
+}
+
+/** 开关轨道内文案，最多 4 字。空不画。20260922-chenweihua */
+export function readSwitchLabel(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return [...value.trim()].slice(0, 4).join('');
 }
 
 export function readBadgeVariant(value: unknown): BadgeVariant {
@@ -477,7 +1142,7 @@ export function readTagActive(value: unknown, length: number): number {
 
 /**
  * 按钮 tone 出厂配色。属性面板点「类型」强制套这套；要保留手改色请改填充，别再点类型。
- * 20260920-chenweihua
+ * ghost 由调用方在套色后再叠加透明底。20260922-chenweihua
  */
 export function buttonToneChrome(tone: ButtonTone): {
   fill: { type: 'solid'; color: string; opacity: number } | null;
@@ -485,6 +1150,13 @@ export function buttonToneChrome(tone: ButtonTone): {
   stroke: { color: string; width: number } | null;
 } {
   if (tone === 'secondary') {
+    return {
+      fill: { type: 'solid', color: '#ffffff', opacity: 1 },
+      color: '#111827',
+      stroke: { color: '#9ca3af', width: 1 }
+    };
+  }
+  if (tone === 'dashed') {
     return {
       fill: { type: 'solid', color: '#ffffff', opacity: 1 },
       color: '#111827',
@@ -505,6 +1177,24 @@ export function buttonToneChrome(tone: ButtonTone): {
     fill: { type: 'solid', color: '#2563eb', opacity: 1 },
     color: '#ffffff',
     stroke: null
+  };
+}
+
+/**
+ * 幽灵按钮：透明底 + 描边/字色取 tone 主色。
+ * 在 buttonToneChrome 之上套用；text tone 无描边则只用字色。20260922-chenweihua
+ */
+export function buttonGhostChrome(tone: ButtonTone): {
+  fill: { type: 'none' };
+  color: string;
+  stroke: { color: string; width: number } | null;
+} {
+  const base = buttonToneChrome(tone);
+  const accent = tone === 'danger' ? '#dc2626' : tone === 'text' || tone === 'primary' ? '#2563eb' : '#9ca3af';
+  return {
+    fill: { type: 'none' },
+    color: accent,
+    stroke: tone === 'text' ? null : { color: accent, width: 1 }
   };
 }
 
@@ -531,7 +1221,34 @@ export function styleMatchesTone(
 }
 
 export type ScrollOverflow = 'visible' | 'hidden' | 'scroll';
-export type TabsVariant = 'line' | 'card';
+export type TabsVariant = 'line' | 'card' | 'pill' | 'segment' | 'text';
+/** 页签条位置。20260922-chenweihua */
+export type TabsPosition = 'top' | 'left';
+/** 页签尺寸档。20260922-chenweihua */
+export type TabsSize = 'sm' | 'md' | 'lg';
+/** 导航排布。20260922-chenweihua */
+export type NavMode = 'horizontal' | 'vertical';
+/** 导航深浅色。20260922-chenweihua */
+export type NavTheme = 'light' | 'dark';
+/** 弹窗宽度预设。自定义不改节点宽。20260922-chenweihua */
+export type ModalWidthPreset = 'sm' | 'md' | 'lg' | 'custom';
+
+/** 页签字号/内边距。20260922-chenweihua */
+export const TABS_SIZE: Record<TabsSize, { fontSize: number; padH: number }> = {
+  sm: { fontSize: 12, padH: 10 },
+  md: { fontSize: 14, padH: 14 },
+  lg: { fontSize: 16, padH: 18 }
+};
+
+/** 弹窗宽度档（世界 px）。20260922-chenweihua */
+export const MODAL_WIDTH: Record<'sm' | 'md' | 'lg', number> = {
+  sm: 360,
+  md: 520,
+  lg: 720
+};
+
+/** 卡片封面默认高度。20260922-chenweihua */
+export const CARD_COVER_HEIGHT = 120;
 
 export function readFrameClip(value: unknown): boolean {
   return readBool(value, true);
@@ -571,12 +1288,77 @@ export function readListActive(value: unknown, length: number): number {
 }
 
 export function readTabsVariant(value: unknown): TabsVariant {
-  return value === 'card' ? 'card' : 'line';
+  if (value === 'card' || value === 'pill' || value === 'segment' || value === 'text') return value;
+  return 'line';
+}
+
+/** 页签位置：上 / 左。缺省=上。20260922-chenweihua */
+export function readTabsPosition(value: unknown): TabsPosition {
+  return value === 'left' ? 'left' : 'top';
+}
+
+/** 页签尺寸。缺省=中。20260922-chenweihua */
+export function readTabsSize(value: unknown): TabsSize {
+  if (value === 'sm' || value === 'lg') return value;
+  return 'md';
+}
+
+/** 页签项居中（仅顶部条）。20260922-chenweihua */
+export function readTabsCentered(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 导航项固定宽度（世界 px）。拉大节点不跟着均分。20260922-chenweihua */
+export function readNavItemWidth(value: unknown): number {
+  return clampInt(value, 96, 40, 400);
+}
+
+/** 导航横向/纵向。缺省=横向。20260922-chenweihua */
+export function readNavMode(value: unknown): NavMode {
+  return value === 'vertical' ? 'vertical' : 'horizontal';
+}
+
+/** 导航浅/深。缺省=浅。20260922-chenweihua */
+export function readNavTheme(value: unknown): NavTheme {
+  return value === 'dark' ? 'dark' : 'light';
+}
+
+/** 导航折叠示意。开：只画图标或首字，宽 48。20260922-chenweihua */
+export function readNavCollapsed(value: unknown): boolean {
+  return readBool(value, false);
 }
 
 export function readModalTitle(value: unknown): string {
   if (typeof value !== 'string') return '弹窗标题';
   return value.trim().slice(0, 200);
+}
+
+/** 弹窗底栏开关。缺省关，旧稿无底栏。20260922-chenweihua */
+export function readModalShowFooter(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 取消按钮文案。空回退「取消」。20260922-chenweihua */
+export function readModalCancelText(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '取消';
+  return value.trim().slice(0, 200);
+}
+
+/** 确定按钮文案。空回退「确定」。20260922-chenweihua */
+export function readModalOkText(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '确定';
+  return value.trim().slice(0, 200);
+}
+
+/** 弹窗垂直居中意图。真正改 top 在面板一次写入。20260922-chenweihua */
+export function readModalCentered(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 弹窗宽度预设。缺省=自定义（不改宽）。20260922-chenweihua */
+export function readModalWidthPreset(value: unknown): ModalWidthPreset {
+  if (value === 'sm' || value === 'md' || value === 'lg') return value;
+  return 'custom';
 }
 
 export function readCardTitle(value: unknown): string {
@@ -592,6 +1374,49 @@ export function readCardExtra(value: unknown): string {
 export function readCardDesc(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, 2000);
+}
+
+/** 卡片封面 URL。非法当空。20260922-chenweihua */
+export function readCardCover(value: unknown): string {
+  return readImageSrc(value);
+}
+
+/** 卡片描边。缺省开。20260922-chenweihua */
+export function readCardBordered(value: unknown): boolean {
+  return readBool(value, true);
+}
+
+/** 卡片悬停阴影档（静态升一档，非真悬停）。20260922-chenweihua */
+export function readCardHoverable(value: unknown): boolean {
+  return readBool(value, false);
+}
+
+/** 卡片底栏操作文案。最多 4；空合法。20260922-chenweihua */
+export function readCardActions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const next: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const text = item.trim().slice(0, 200);
+    if (!text) continue;
+    next.push(text);
+    if (next.length >= 4) break;
+  }
+  return next;
+}
+
+/** 写入操作栏。空列表合法；超 4 拒绝。20260922-chenweihua */
+export function clampCardActionsWrite(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  if (value.length > 4) return null;
+  const next: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const text = item.trim().slice(0, 200);
+    if (!text) continue;
+    next.push(text);
+  }
+  return next;
 }
 
 /**

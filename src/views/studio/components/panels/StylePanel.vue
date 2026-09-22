@@ -136,7 +136,7 @@ const ids = computed(() => view.value.ids);
 const showRadius = computed(() => {
   const nodes = document.orderedComponents.filter(node => selection.isSelected(node.id));
   if (nodes.length === 0) return true;
-  return nodes.some(node => !hidesRadius(node.type));
+  return nodes.some(node => !hidesRadius(node.type, node.props));
 });
 
 const showFill = computed(() => {

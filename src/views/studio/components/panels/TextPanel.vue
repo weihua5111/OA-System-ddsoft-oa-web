@@ -178,12 +178,17 @@ function setSizing(mode: 'hug-w' | 'hug-h' | 'fixed') {
 
 const sizeH = computed(() => first.value?.sizeH ?? 'fixed');
 const sizeV = computed(() => first.value?.sizeV ?? 'fixed');
+/** 单选/复选文案在选项列表里改，这里不重复「内容」。20260922-chenweihua */
+const showContent = computed(() => {
+  const type = first.value?.type;
+  return type !== 'checkbox' && type !== 'radio' && type !== 'tag';
+});
 </script>
 
 <template>
   <div v-if="visible" class="studio-text-panel">
     <h4 class="studio-group__title">文本</h4>
-    <div class="studio-prop">
+    <div v-if="showContent" class="studio-prop">
       <span class="studio-prop__label">内容</span>
       <div class="studio-prop__body">
         <textarea

@@ -18,6 +18,7 @@
  */
 
 import type { ComponentType } from '../types/schema';
+import type { ArrowDirection } from './specific/read';
 
 /** 需要走 SVG path 渲染的白板形状类型。shapeRect / shapeRound 由 CSS border-radius 处理 */
 export const SHAPE_PATH_TYPES: ReadonlySet<ComponentType> = new Set<ComponentType>([
@@ -68,9 +69,15 @@ function clampRadius(radius: number, _k: number): number {
  * @param type  白板形状类型（schema 的 shape* 系列）
  * @param w     节点宽（世界坐标 px）
  * @param h     节点高（世界坐标 px）
+ * @param opts  可选：箭头方向等
  * @returns SVG path 的 d 字符串；不属于形状或无法参数化时返回 null
  */
-export function shapePathD(type: ComponentType, w: number, h: number): string | null {
+export function shapePathD(
+  type: ComponentType,
+  w: number,
+  h: number,
+  opts?: { arrowDirection?: ArrowDirection }
+): string | null {
   if (w <= 0 || h <= 0) return null;
 
   switch (type) {
@@ -120,15 +127,8 @@ export function shapePathD(type: ComponentType, w: number, h: number): string | 
         `H${cx - hw} Z`
       ].join(' ');
     }
-    case 'shapeArrow': {
-      const hw = Math.min(h * 0.45, w * 0.4);
-      return [
-        `M0 ${round(h / 2 - hw / 2)}`,
-        `H${round(w - hw)} V0`,
-        `L${w} ${h / 2} L${round(w - hw)} ${h}`,
-        `V${round(h / 2 + hw / 2)} H0 Z`
-      ].join(' ');
-    }
+    case 'shapeArrow':
+      return shapeArrowPath(w, h, opts?.arrowDirection ?? 'right');
     case 'shapeTerminator': {
       const r = Math.min(h / 2, 28);
       return (
@@ -189,6 +189,44 @@ export function shapePathD(type: ComponentType, w: number, h: number): string | 
     default:
       return null;
   }
+}
+
+/** 箭头四向路径。横/竖各自用主轴尺寸定箭头头，避免旋转非正方盒变形。20260922-chenweihua */
+function shapeArrowPath(w: number, h: number, dir: ArrowDirection): string {
+  if (dir === 'left') {
+    const hw = Math.min(h * 0.45, w * 0.4);
+    return [
+      `M${w} ${round(h / 2 - hw / 2)}`,
+      `H${round(hw)} V0`,
+      `L0 ${h / 2} L${round(hw)} ${h}`,
+      `V${round(h / 2 + hw / 2)} H${w} Z`
+    ].join(' ');
+  }
+  if (dir === 'up') {
+    const hw = Math.min(w * 0.45, h * 0.4);
+    return [
+      `M${round(w / 2 - hw / 2)} ${h}`,
+      `V${round(hw)} H0`,
+      `L${w / 2} 0 L${w} ${round(hw)}`,
+      `H${round(w / 2 + hw / 2)} V${h} Z`
+    ].join(' ');
+  }
+  if (dir === 'down') {
+    const hw = Math.min(w * 0.45, h * 0.4);
+    return [
+      `M${round(w / 2 - hw / 2)} 0`,
+      `V${round(h - hw)} H0`,
+      `L${w / 2} ${h} L${w} ${round(h - hw)}`,
+      `H${round(w / 2 + hw / 2)} V0 Z`
+    ].join(' ');
+  }
+  const hw = Math.min(h * 0.45, w * 0.4);
+  return [
+    `M0 ${round(h / 2 - hw / 2)}`,
+    `H${round(w - hw)} V0`,
+    `L${w} ${h / 2} L${round(w - hw)} ${h}`,
+    `V${round(h / 2 + hw / 2)} H0 Z`
+  ].join(' ');
 }
 
 /** 数值取整：坐标小数点太长会让 path 字符串膨胀，SVG 渲染也不承诺亚像素精度 */

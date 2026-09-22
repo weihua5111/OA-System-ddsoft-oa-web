@@ -9,23 +9,15 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: 2,
+  retries: process.env.CI ? 2 : 0,
   workers: 2,
   reporter: [['html', { outputFolder: 'playwright-report' }], ['list']],
   use: {
     baseURL: 'http://localhost:9527',
-    trace: {
-      mode: 'retain-on-failure',
-      screenshots: 'only-on-failure'
-    },
-    screenshot: {
-      mode: 'only-on-failure',
-      fullPage: true
-    },
-    video: {
-      mode: 'retain-on-failure',
-      size: { width: 1920, height: 1080 }
-    },
+    // Playwright 1.49+：trace.screenshots / snapshots 必须是 boolean。20260922-chenweihua
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
     viewport: { width: 1920, height: 1080 },
     actionTimeout: 10000,
     navigationTimeout: 30000,

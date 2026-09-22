@@ -646,4 +646,77 @@ describe('stores/document', () => {
       expect(history.undoCount).toBe(0);
     });
   });
+
+  describe('表格 setNodeCells / setNodeColWidths（文档 25）', () => {
+    function makeTable(id: string): ComponentSchema {
+      return {
+        ...makeNode(id),
+        type: 'table',
+        width: 480,
+        height: 240,
+        cells: [
+          ['表头 1', '表头 2', '表头 3', '表头 4'],
+          ['', '', '', ''],
+          ['', '', '', ''],
+          ['', '', '', '']
+        ],
+        props: { header: true, colWidths: [0.25, 0.25, 0.25, 0.25] }
+      };
+    }
+
+    it('加行放大包围盒高度，列宽份数仍归一', () => {
+      const store = useDocumentStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeTable('t1'));
+      const before = store.findComponent('t1')!;
+      expect(before.height).toBe(240);
+      const next = [...before.cells!, ['', '', '', '']];
+      store.setNodeCells(['t1'], next);
+      const after = store.findComponent('t1')!;
+      expect(after.cells).toHaveLength(5);
+      expect(after.height).toBe(300);
+      expect(after.width).toBe(480);
+      const widths = after.props?.colWidths as number[];
+      expect(widths).toHaveLength(4);
+      expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
+    });
+
+    it('加列放大宽度并同步列宽份数', () => {
+      const store = useDocumentStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeTable('t1'));
+      const cells = store.findComponent('t1')!.cells!.map(row => [...row, '']);
+      store.setNodeCells(['t1'], cells);
+      const after = store.findComponent('t1')!;
+      expect(after.cells![0]).toHaveLength(5);
+      expect(after.width).toBe(600);
+      expect((after.props?.colWidths as number[]).length).toBe(5);
+    });
+
+    it('setNodeColWidths 只改比例不改 cells', () => {
+      const store = useDocumentStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeTable('t1'));
+      const beforeCells = JSON.stringify(store.findComponent('t1')!.cells);
+      store.setNodeColWidths(['t1'], [0.4, 0.2, 0.2, 0.2]);
+      const after = store.findComponent('t1')!;
+      expect(JSON.stringify(after.cells)).toBe(beforeCells);
+      expect(after.props?.colWidths).toEqual([0.4, 0.2, 0.2, 0.2]);
+    });
+
+    it('合并区经 setNodeProps 写入且可撤销标签为外观', () => {
+      const store = useDocumentStore();
+      const history = useHistoryStore();
+      const page = createPage('p1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.addComponent(makeTable('t1'));
+      const undoBefore = history.undoCount;
+      store.setNodeProps(['t1'], { merges: [{ r: 1, c: 0, rs: 2, cs: 2 }] });
+      expect(store.findComponent('t1')!.props?.merges).toEqual([{ r: 1, c: 0, rs: 2, cs: 2 }]);
+      expect(history.undoCount).toBeGreaterThan(undoBefore);
+    });
+  });
 });

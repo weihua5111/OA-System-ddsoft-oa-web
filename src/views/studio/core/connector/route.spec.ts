@@ -7,7 +7,15 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPage, useDocumentStore } from '../../stores';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../../types';
-import { arrowPathD, layoutConnector, nearestPort, portPoint, routePoints, syncConnectors } from './route';
+import {
+  arrowPathD,
+  layoutConnector,
+  nearestPort,
+  polylineMidpoint,
+  portPoint,
+  routePoints,
+  syncConnectors
+} from './route';
 
 function box(id: string, left: number, top: number): ComponentSchema {
   return {
@@ -110,6 +118,22 @@ describe('connector/route', () => {
     const to = { x: 100, y: 40 };
     expect(routePoints(from, 'right', to, 'left', 'straight')).toHaveLength(2);
     expect(routePoints(from, 'right', to, 'left', 'elbow').length).toBeGreaterThan(2);
+  });
+
+  it('折线中点落在半路径处', () => {
+    expect(
+      polylineMidpoint([
+        { x: 0, y: 0 },
+        { x: 100, y: 0 }
+      ])
+    ).toEqual({ x: 50, y: 0 });
+    expect(
+      polylineMidpoint([
+        { x: 0, y: 0 },
+        { x: 40, y: 0 },
+        { x: 40, y: 60 }
+      ])
+    ).toEqual({ x: 40, y: 10 });
   });
 
   it('目标在右侧时最近端口是 right', () => {

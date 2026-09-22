@@ -328,28 +328,61 @@ export const MATERIALS: MaterialItem[] = [
         radius: 6,
         props: {
           label: '',
-          options: ['选项一', '选项二'],
+          options: [
+            { text: '一级选项1', children: [{ text: '子选项1-1' }, { text: '子选项1-2' }] },
+            { text: '一级选项2' },
+            { text: '一级选项3' }
+          ],
           index: 0,
+          indices: [0],
+          multiple: false,
           placeholder: '请选择',
           size: 'md',
           disabled: false,
-          status: 'default'
+          status: 'default',
+          optionListBg: '#FFFFFF',
+          optionHoverBg: '#F5F5F5',
+          optionColor: '#1F292E',
+          optionActiveColor: '#1684FC',
+          optionSource: 'custom'
         }
       }
     }
   ),
   item(
     { category: 'form', name: 'checkbox', label: '复选框', icon: 'i-lucide-square-check', type: 'checkbox' },
-    { width: 120, height: 24 },
+    { width: 400, height: 28 },
     {
       style: { color: TEXT_MAIN, fontSize: 14 },
-      extra: { props: { text: '选项', checked: false, indeterminate: false, disabled: false } }
+      extra: {
+        props: {
+          options: ['选项1', '选项2', '选项3', '选项4'],
+          checked: [true, false, false, false],
+          direction: 'h',
+          gap: 24,
+          indeterminate: false,
+          disabled: false,
+          text: '选项1'
+        }
+      }
     }
   ),
   item(
     { category: 'form', name: 'radio', label: '单选框', icon: 'i-lucide-circle-dot', type: 'radio' },
-    { width: 120, height: 24 },
-    { style: { color: TEXT_MAIN, fontSize: 14 }, extra: { props: { text: '选项', checked: false, disabled: false } } }
+    { width: 400, height: 28 },
+    {
+      style: { color: TEXT_MAIN, fontSize: 14 },
+      extra: {
+        props: {
+          options: ['选项1', '选项2', '选项3', '选项4'],
+          index: 0,
+          direction: 'h',
+          gap: 24,
+          disabled: false,
+          text: '选项1'
+        }
+      }
+    }
   ),
   item(
     { category: 'form', name: 'switch', label: '开关', icon: 'i-lucide-toggle-left', type: 'switch' },
@@ -391,7 +424,18 @@ export const MATERIALS: MaterialItem[] = [
     { width: 320, height: 48 },
     {
       style: { color: TEXT_MAIN, fontSize: 14 },
-      extra: { props: { items: ['页签一', '页签二', '页签三'], active: 0, variant: 'line' } }
+      extra: {
+        props: {
+          items: [
+            { text: '页签一', children: [{ text: '子页签1-1' }, { text: '子页签1-2' }] },
+            { text: '页签二' },
+            { text: '页签三' }
+          ],
+          active: 0,
+          variant: 'line',
+          optionSource: 'custom'
+        }
+      }
     }
   ),
   item(
@@ -399,7 +443,14 @@ export const MATERIALS: MaterialItem[] = [
     { width: 320, height: 48 },
     {
       style: { fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 }, color: TEXT_MAIN, fontSize: 14 },
-      extra: { props: { items: ['首页', '产品', '关于'], active: 0 } }
+      extra: {
+        props: {
+          items: [{ text: '首页', children: [{ text: '子页' }] }, { text: '产品' }, { text: '关于' }],
+          active: 0,
+          itemWidth: 96,
+          optionSource: 'custom'
+        }
+      }
     }
   ),
   item(

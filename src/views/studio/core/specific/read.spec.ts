@@ -4,70 +4,139 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { shapePathD } from '../shapePath';
 import { commentClipPath, ellipsePath, lineDraw, penSamplePoints, polygonPath, starPath } from './geom';
 import {
   CONTROL_SIZE,
   IMAGE_SLIDE_MAX,
+  LINE_STROKE_PRESETS,
+  MODAL_WIDTH,
   SWITCH_SIZE,
+  TABS_SIZE,
+  TAG_SIZE,
   ancestorClipPath,
   avatarStatusColor,
   badgeCountText,
   badgeDatasetPatch,
+  buttonGhostChrome,
   buttonToneChrome,
+  clampCardActionsWrite,
+  clampCheckboxFlagsWrite,
   clampImageSourcesWrite,
   clampOptionsWrite,
+  clampSelectOptionTreeWrite,
   clampStringListWrite,
   clampTagItemsWrite,
   coerceBadgeCount,
   coerceBadgeText,
+  countSelectOptionNodes,
+  flattenSelectLeaves,
   hidesFill,
   hidesRadius,
+  imageObjectPosition,
+  measureCheckGroupBox,
+  menuNodesToOptionTree,
+  normalizeOptionPayload,
+  optionIconRender,
   parentClipsChildren,
   pickJsonPath,
   progressBarColor,
+  readArrowDirection,
+  readAuthor,
+  readAvatarShape,
+  readAvatarSize,
   readAvatarStatus,
   readAvatarText,
   readBadgeApiMethod,
   readBadgeCount,
   readBadgeDataKind,
+  readBadgeOffset,
   readBadgeOverflow,
   readBadgeVariant,
   readButtonIcon,
+  readButtonIconPlacement,
+  readButtonShape,
   readButtonTone,
+  readCardActions,
+  readCardBordered,
+  readCardCover,
+  readCardHoverable,
   readCarouselActive,
   readCarouselInterval,
+  readCheckControlSize,
+  readCheckDirection,
+  readCheckGap,
+  readCheckOptions,
+  readCheckboxFlags,
+  readConnectorLabel,
   readControlSize,
   readDash,
+  readDividerOrientationMargin,
+  readDividerPlain,
   readDividerText,
   readFieldPath,
+  readFormAffix,
   readFormStatus,
   readFrameClip,
+  readFrameShowLabel,
   readHttpUrl,
+  readIconStrokeWidth,
   readImageFit,
+  readImagePositionAxis,
   readImageSources,
   readImageSrc,
   readInnerRatio,
   readLineCap,
   readListActive,
+  readMaxTagCount,
+  readModalCancelText,
+  readModalCentered,
+  readModalOkText,
+  readModalShowFooter,
   readModalTitle,
+  readModalWidthPreset,
+  readNavCollapsed,
+  readNavItemWidth,
+  readNavMode,
+  readNavTheme,
+  readOptionSource,
   readOptions,
   readPoints,
+  readPolygonRotate,
+  readProgressStrokeWidth,
+  readProgressType,
   readProgressValue,
+  readRadioIndex,
+  readRadioOptionType,
   readScrollOverflow,
   readSelectIndex,
+  readSelectIndices,
+  readSelectOptionAppearance,
+  readSelectOptionTree,
   readShapeStar,
   readShowInfo,
   readSides,
   readSqlDatasetId,
+  readStatusPreset,
   readStringList,
+  readSwitchLabel,
   readSwitchSize,
+  readTabsCentered,
+  readTabsPosition,
+  readTabsSize,
   readTabsVariant,
   readTagActive,
+  readTagBordered,
   readTagItems,
   readTagMode,
+  readTagSize,
+  selectDisplayFromProps,
   selectDisplayText,
-  styleMatchesTone
+  statusPresetChrome,
+  styleMatchesTone,
+  tagPresetChrome
 } from './read';
+import { ICON_CATALOG, findIcon } from './icons';
 
 describe('read', () => {
   it('边数和角数缺省 5，越界钳制', () => {
@@ -144,6 +213,58 @@ describe('read', () => {
     expect(selectDisplayText(['甲'], 0, '请选择').text).toBe('甲');
   });
 
+  it('下拉选项树、多选下标与外观配色', () => {
+    const tree = readSelectOptionTree([
+      { text: '一级', children: [{ text: '子甲' }, { text: '子乙' }] },
+      { text: '平铺' }
+    ]);
+    expect(flattenSelectLeaves(tree).map(i => i.text)).toEqual(['子甲', '子乙', '平铺']);
+    expect(countSelectOptionNodes(tree)).toBe(4);
+    expect(clampSelectOptionTreeWrite(Array.from({ length: 21 }, (_, i) => ({ text: `a${i}` })))).toBeNull();
+    expect(readSelectIndices([2, 0, 2], 3)).toEqual([0, 2]);
+    expect(readSelectOptionAppearance(undefined).activeColor).toBe('#1684FC');
+    const multi = selectDisplayFromProps({ options: ['甲', '乙', '丙'], multiple: true, indices: [0, 2] }, '请选择');
+    expect(multi.text).toBe('甲、丙');
+    expect(multi.placeholder).toBe(false);
+    const nested = selectDisplayFromProps(
+      { options: [{ text: '组', children: [{ text: '子' }] }], index: 0 },
+      '请选择'
+    );
+    expect(nested.text).toBe('子');
+  });
+
+  it('选项来源与菜单树映射保留图标', () => {
+    expect(readOptionSource('menu')).toBe('menu');
+    expect(readOptionSource('x')).toBe('custom');
+    const mapped = menuNodesToOptionTree([
+      { name: '首页', icon: 'i-lucide-home', children: [{ name: '子', icon: 'https://a.com/a.png' }] },
+      { title: '关于' }
+    ]);
+    expect(mapped[0].icon).toBe('i-lucide-home');
+    expect(mapped[0].children?.[0].icon).toBe('https://a.com/a.png');
+    expect(optionIconRender('https://a.com/a.png').kind).toBe('img');
+    expect(optionIconRender('fa fa-home').kind).toBe('class');
+    expect(normalizeOptionPayload({ list: [{ text: '甲' }, { name: '乙' }] }).map(i => i.text)).toEqual(['甲', '乙']);
+    expect(readSelectOptionTree(['首页', '产品'], [{ text: '兜底' }]).map(i => i.text)).toEqual(['首页', '产品']);
+  });
+
+  it('单选复选选项列表与勾选态', () => {
+    expect(readCheckOptions(undefined)).toEqual(['选项']);
+    expect(readCheckOptions({ text: '同意' })).toEqual(['同意']);
+    expect(readCheckOptions({ options: ['甲', '乙'] })).toEqual(['甲', '乙']);
+    expect(readCheckDirection('v')).toBe('v');
+    expect(readCheckGap(90)).toBe(90);
+    expect(readCheckGap(999)).toBe(200);
+    expect(measureCheckGroupBox(4, 'v', 16, 200).height).toBeGreaterThan(80);
+    expect(measureCheckGroupBox(4, 'h', 24, 400).height).toBeLessThan(40);
+    expect(readRadioIndex({ checked: true }, 1)).toBe(0);
+    expect(readRadioIndex({ options: ['a', 'b'], index: 1 }, 2)).toBe(1);
+    expect(readCheckboxFlags({ checked: true }, 1)).toEqual([true]);
+    expect(readCheckboxFlags({ options: ['a', 'b'], checked: [false, true] }, 2)).toEqual([false, true]);
+    expect(clampCheckboxFlagsWrite([true, false], 2)).toEqual([true, false]);
+    expect(clampCheckboxFlagsWrite([true], 2)).toBeNull();
+  });
+
   it('图片只接受 http(s)，头像文字最多两字，状态色固定', () => {
     expect(readHttpUrl('https://a.com/x.png')).toBe('https://a.com/x.png');
     expect(readHttpUrl('data:image/png;base64,xx')).toBe('');
@@ -186,7 +307,13 @@ describe('read', () => {
     expect(clampStringListWrite(['一', '二'])).toEqual(['一', '二']);
     expect(readListActive(9, 3)).toBe(2);
     expect(readTabsVariant('card')).toBe('card');
+    expect(readTabsVariant('pill')).toBe('pill');
+    expect(readTabsVariant('segment')).toBe('segment');
+    expect(readTabsVariant('text')).toBe('text');
     expect(readTabsVariant('x')).toBe('line');
+    expect(readNavItemWidth(undefined)).toBe(96);
+    expect(readNavItemWidth(20)).toBe(40);
+    expect(readNavItemWidth(500)).toBe(400);
     expect(readModalTitle(undefined)).toBe('弹窗标题');
     expect(
       ancestorClipPath({ left: 0, top: 0, width: 200, height: 200 }, [{ left: 50, top: 50, width: 100, height: 100 }])
@@ -296,5 +423,117 @@ describe('geom', () => {
     const clip = commentClipPath(160, 100, 8);
     expect(clip.startsWith("path('")).toBe(true);
     expect(clip.includes(' L ')).toBe(true);
+  });
+
+  it('§10 B1：按钮 tone/形状/幽灵与进度环/开关文案/头像外形', () => {
+    expect(readButtonTone('dashed')).toBe('dashed');
+    expect(readButtonTone('nope')).toBe('primary');
+    expect(readButtonShape('circle')).toBe('circle');
+    expect(readButtonShape(undefined)).toBe('default');
+    expect(readButtonIconPlacement('right')).toBe('right');
+    expect(buttonToneChrome('dashed').stroke?.width).toBe(1);
+    expect(buttonGhostChrome('primary').fill.type).toBe('none');
+    expect(buttonGhostChrome('primary').color).toBe('#2563eb');
+    expect(readProgressType('circle')).toBe('circle');
+    expect(readProgressType('x')).toBe('line');
+    expect(readProgressStrokeWidth(1)).toBe(2);
+    expect(readProgressStrokeWidth(100)).toBe(24);
+    expect(readSwitchLabel('开启中文案')).toBe('开启中文');
+    expect(readSwitchLabel(1)).toBe('');
+    expect(readAvatarShape('square')).toBe('square');
+    expect(readAvatarSize('lg')).toBe('lg');
+    expect(readAvatarSize('x')).toBe('md');
+  });
+
+  it('§10 B2：表单前缀/多选截断/单选按钮组/勾选尺寸', () => {
+    expect(readFormAffix('¥')).toBe('¥');
+    expect(readFormAffix('x'.repeat(300)).length).toBe(200);
+    expect(readMaxTagCount(3)).toBe(3);
+    expect(readMaxTagCount(99)).toBe(20);
+    expect(readRadioOptionType('button')).toBe('button');
+    expect(readRadioOptionType('x')).toBe('default');
+    expect(readCheckControlSize('sm')).toBe('sm');
+    const multi = selectDisplayFromProps(
+      {
+        options: ['甲', '乙', '丙', '丁'],
+        multiple: true,
+        indices: [0, 1, 2, 3],
+        maxTagCount: 2
+      },
+      '请选择'
+    );
+    expect(multi.text).toBe('甲、乙+2');
+  });
+
+  it('§10 B3：页签位置尺寸/导航纵深折叠/弹窗底栏宽/卡片封面操作', () => {
+    expect(readTabsPosition('left')).toBe('left');
+    expect(readTabsPosition('x')).toBe('top');
+    expect(readTabsSize('lg')).toBe('lg');
+    expect(readTabsSize('x')).toBe('md');
+    expect(readTabsCentered(true)).toBe(true);
+    expect(TABS_SIZE.sm.fontSize).toBe(12);
+    expect(readNavMode('vertical')).toBe('vertical');
+    expect(readNavTheme('dark')).toBe('dark');
+    expect(readNavCollapsed(true)).toBe(true);
+    expect(readModalShowFooter(true)).toBe(true);
+    expect(readModalCancelText('')).toBe('取消');
+    expect(readModalOkText('提交')).toBe('提交');
+    expect(readModalCentered(false)).toBe(false);
+    expect(readModalWidthPreset('lg')).toBe('lg');
+    expect(readModalWidthPreset('x')).toBe('custom');
+    expect(MODAL_WIDTH.md).toBe(520);
+    expect(readCardCover('https://a.com/b.png')).toBe('https://a.com/b.png');
+    expect(readCardCover('ftp://x')).toBe('');
+    expect(readCardBordered(undefined)).toBe(true);
+    expect(readCardHoverable(true)).toBe(true);
+    expect(readCardActions(['查看', '编辑', '', 1, '更多', '第五'])).toEqual(['查看', '编辑', '更多', '第五']);
+    expect(readCardActions(['1', '2', '3', '4', '5'])).toEqual(['1', '2', '3', '4']);
+    expect(clampCardActionsWrite(['a', 'b', 'c', 'd', 'e'])).toBeNull();
+    expect(clampCardActionsWrite(['a', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('§10 B4：徽章色档偏移/标签尺寸描边/图标清单/连线标签', () => {
+    expect(ICON_CATALOG.length).toBeGreaterThanOrEqual(48);
+    expect(findIcon('bell')?.className).toBe('i-lucide-bell');
+    expect(findIcon('briefcase')?.label).toBe('公文包');
+    expect(readIconStrokeWidth(1)).toBe(1);
+    expect(readIconStrokeWidth(9)).toBe(3);
+    expect(readStatusPreset('success')).toBe('success');
+    expect(readStatusPreset('x')).toBe('default');
+    expect(statusPresetChrome('error').fill.color).toBe('#dc2626');
+    expect(tagPresetChrome('default').color).toBe('#1d4ed8');
+    expect(readBadgeOffset(-50)).toBe(-40);
+    expect(readBadgeOffset(12)).toBe(12);
+    expect(readTagSize('sm')).toBe('sm');
+    expect(readTagSize('x')).toBe('md');
+    expect(TAG_SIZE.md.padH).toBe(8);
+    expect(readTagBordered(true)).toBe(true);
+    expect(readConnectorLabel('  流转  ')).toBe('流转');
+    expect(readConnectorLabel(1)).toBe('');
+  });
+
+  it('§10 B5：分割线/多边形旋转/画框名/作者/箭头/图片焦点', () => {
+    expect(readDividerPlain(true)).toBe(true);
+    expect(readDividerOrientationMargin(0.2)).toBe(0.2);
+    expect(readDividerOrientationMargin(0.9)).toBe(0.5);
+    expect(readPolygonRotate(45)).toBe(45);
+    expect(readPolygonRotate(400)).toBe(360);
+    expect(readFrameShowLabel(true)).toBe(true);
+    expect(readAuthor('张三')).toBe('张三');
+    expect(readAuthor('x'.repeat(100)).length).toBe(64);
+    expect(readArrowDirection('up')).toBe('up');
+    expect(readArrowDirection('x')).toBe('right');
+    expect(readImagePositionAxis(0)).toBe(0);
+    expect(readImagePositionAxis(150)).toBe(100);
+    expect(imageObjectPosition(0, 100)).toBe('0% 100%');
+    expect(LINE_STROKE_PRESETS).toEqual([1, 2, 4]);
+    const poly0 = polygonPath(100, 100, 4, 0);
+    const poly45 = polygonPath(100, 100, 4, 45);
+    expect(poly0).not.toBe(poly45);
+    const arrowR = shapePathD('shapeArrow', 80, 40, { arrowDirection: 'right' });
+    const arrowL = shapePathD('shapeArrow', 80, 40, { arrowDirection: 'left' });
+    expect(arrowR).toBeTruthy();
+    expect(arrowL).toBeTruthy();
+    expect(arrowR).not.toBe(arrowL);
   });
 });

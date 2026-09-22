@@ -84,6 +84,55 @@ function pageRecord() {
  * 须在 goto 编辑器之前调用。
  */
 export async function mockStudioApis(page: Page): Promise<void> {
+  // 阻断协作 WS：否则 sinceSeq 回放会把真实房间操作叠到 mock 空页上。20260922-chenweihua
+  await page.addInitScript(() => {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith('studio.collab.seq.')) sessionStorage.removeItem(key);
+      }
+    } catch {
+      /* ignore */
+    }
+    const Native = window.WebSocket;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).WebSocket = function (url: string | URL, protocols?: string | string[]) {
+      const href = String(url);
+      if (href.includes('/studio/collab')) {
+        const closed = {
+          CONNECTING: 0,
+          OPEN: 1,
+          CLOSING: 2,
+          CLOSED: 3,
+          readyState: 3,
+          url: href,
+          protocol: '',
+          extensions: '',
+          bufferedAmount: 0,
+          binaryType: 'blob' as BinaryType,
+          close() {},
+          send() {},
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent() {
+            return false;
+          },
+          onopen: null,
+          onmessage: null,
+          onclose: null,
+          onerror: null
+        };
+        return closed;
+      }
+      return protocols === undefined ? new Native(url) : new Native(url, protocols);
+    };
+    (window as any).WebSocket.prototype = Native.prototype;
+    (window as any).WebSocket.CONNECTING = 0;
+    (window as any).WebSocket.OPEN = 1;
+    (window as any).WebSocket.CLOSING = 2;
+    (window as any).WebSocket.CLOSED = 3;
+  });
+
   await page.route('**/dev-api/studio/**', async route => {
     const req = route.request();
     const url = req.url();
@@ -163,9 +212,11 @@ export async function mockStudioApis(page: Page): Promise<void> {
 
 /** 等 Studio 编辑器壳与底栏就绪 */
 export async function waitForStudioEditor(page: Page): Promise<void> {
-  await expect(page.locator('.studio-app')).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('.studio-statusbar')).toBeVisible({ timeout: 20000 });
-  await expect(page.getByLabel('缩放百分比')).toBeVisible({ timeout: 10000 });
+  // 冷编译 / 首屏可超过 20s；以壳出现为准。20260922-chenweihua
+  await expect(page.locator('.studio-app')).toBeVisible({ timeout: 90000 });
+  await expect(page.locator('.studio-statusbar')).toBeVisible({ timeout: 30000 });
+  // 顶栏与底栏各有一个缩放输入，同 aria-label；就绪只认底栏。20260922-chenweihua
+  await expect(page.locator('.studio-statusbar').getByLabel('缩放百分比')).toBeVisible({ timeout: 15000 });
 }
 
 /**
@@ -174,7 +225,11 @@ export async function waitForStudioEditor(page: Page): Promise<void> {
  */
 export async function openStudioEditor(page: Page): Promise<string> {
   await mockStudioApis(page);
-  await page.goto(`/studio/editor/${PROJECT_ID}`);
+  // 勿等 load：代理/长连接会拖死 navigationTimeout。壳可见即可。20260922-chenweihua
+  await page.goto(`/studio/editor/${PROJECT_ID}`, {
+    waitUntil: 'domcontentloaded',
+    timeout: 90000
+  });
   await waitForStudioEditor(page);
   return PROJECT_ID;
 }
@@ -199,7 +254,103 @@ export function helpMenu(page: Page) {
   return page.locator('#studio-help-menu');
 }
 
-/** 底栏缩放输入 */
+/** 底栏缩放输入（勿用全局 getByLabel：顶栏同名） */
 export function zoomInput(page: Page) {
-  return page.getByLabel('缩放百分比');
+  return page.locator('.studio-statusbar').getByLabel('缩放百分比');
+}
+
+/** 左栏「素材」页签 */
+export function materialsTab(page: Page) {
+  return page.locator('.studio-rail button[title="素材"]');
+}
+
+/** 素材卡片（按标签文案；勿依赖 title 冒号全半角）。20260922-chenweihua */
+export function materialCard(page: Page, label: string) {
+  return page
+    .locator('.studio-panel--left .studio-material-card')
+    .filter({ has: page.locator('.studio-material-card__label', { hasText: label }) })
+    .first();
+}
+
+/** 画布投放面（pragmatic drop 绑在 viewport，不是 world） */
+export function canvasViewport(page: Page) {
+  return page.locator('.studio-viewport');
+}
+
+/** 当前选中节点 */
+export function selectedNode(page: Page) {
+  return page.locator('.studio-viewport .studio-node.is-selected');
+}
+
+/** 右侧检查器根 */
+export function rightPanel(page: Page) {
+  return page.locator('.studio-panel--right');
+}
+
+/** 专属属性分组（按 h4 标题） */
+export function specificGroup(page: Page, title: string) {
+  return rightPanel(page)
+    .locator('.studio-group')
+    .filter({ has: page.locator('h4.studio-group__title', { hasText: title }) });
+}
+
+/** 表格面板动作芯片 */
+export function tablePanelAction(page: Page, label: string) {
+  return rightPanel(page).locator('.studio-table-actions .studio-chip', { hasText: label });
+}
+
+/** 顶栏工具按钮（title 形如「表格 (B)」） */
+export function toolbarTool(page: Page, name: string) {
+  return page.locator(`button.studio-tool[title^="${name}"]`);
+}
+
+/**
+ * 打开素材页签并把指定素材拖到画布中心偏右。
+ * pragmatic-dnd 吃真实指针序列；失败时断言选中节点。20260922-chenweihua
+ */
+export async function dragMaterialToCanvas(page: Page, label: string, at = { x: 420, y: 280 }): Promise<void> {
+  await materialsTab(page).click();
+  const card = materialCard(page, label);
+  await expect(card).toBeVisible({ timeout: 10000 });
+  const viewport = canvasViewport(page);
+  await expect(viewport).toBeVisible({ timeout: 10000 });
+  await card.dragTo(viewport, { targetPosition: at });
+  await expect(selectedNode(page)).toBeVisible({ timeout: 10000 });
+}
+
+/**
+ * 顶栏切表格工具后点画布放置（不依赖素材拖拽）。20260922-chenweihua
+ */
+export async function placeTableOnCanvas(page: Page, at = { x: 360, y: 260 }): Promise<void> {
+  await toolbarTool(page, '表格').click();
+  await canvasViewport(page).click({ position: at });
+  await expect(selectedNode(page).locator('.studio-node__table')).toBeVisible({ timeout: 10000 });
+}
+
+/** 右侧表格迷你格（按行列，0 起） */
+export function tablePanelCell(page: Page, row: number, col: number) {
+  return rightPanel(page).locator('.studio-table-grid tbody tr').nth(row).locator('td').nth(col);
+}
+
+/**
+ * 画布拖列缝改列宽。返回拖前/拖后首列表头单元格宽度。20260922-chenweihua
+ */
+export async function dragTableColHandle(page: Page, deltaX = 48): Promise<{ before: number; after: number }> {
+  const table = selectedNode(page);
+  await expect(table.locator('.studio-node__col-handle').first()).toBeVisible({ timeout: 5000 });
+  const firstCell = table.locator('.studio-node__table tr').first().locator('th, td').first();
+  const beforeBox = await firstCell.boundingBox();
+  if (!beforeBox) throw new Error('表格首格无包围盒');
+  const handle = table.locator('.studio-node__col-handle').first();
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('列宽手柄无包围盒');
+  const x = box.x + box.width / 2;
+  const y = box.y + Math.min(12, box.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + deltaX, y, { steps: 8 });
+  await page.mouse.up();
+  const afterBox = await firstCell.boundingBox();
+  if (!afterBox) throw new Error('拖列宽后首格无包围盒');
+  return { before: beforeBox.width, after: afterBox.width };
 }
