@@ -98,7 +98,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
 
   /**
    * 把各节点 custom 触发器挂到总线：raiseEvent(name) → 同步跑监听方动作。
-   * triggerParam 即事件名。20260923-chenweihua（审计 P0-3 / F11）
+   * triggerParam 即事件名；派发时读直播节点事件，避免闭包过期。20260923-chenweihua
    */
   function registerCustomListeners(): void {
     for (const node of document.orderedComponents) {
@@ -106,21 +106,19 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
         e => e.trigger === 'custom' && e.enabled !== false && e.triggerParam != null && String(e.triggerParam).trim()
       );
       if (!customs.length) continue;
-      const byName = new Map<string, typeof customs>();
-      for (const ev of customs) {
-        const name = String(ev.triggerParam).trim();
-        const list = byName.get(name) ?? [];
-        list.push(ev);
-        byName.set(name, list);
-      }
-      for (const [name, evs] of byName) {
+      const names = new Set(customs.map(e => String(e.triggerParam).trim()));
+      for (const name of names) {
         const nodeId = node.id;
         bus.on(name, () => {
           void (async () => {
             const live = document.getComponentsByIds([nodeId])[0];
             if (!live) return;
+            const liveEvs = (live.events ?? []).filter(
+              e => e.trigger === 'custom' && e.enabled !== false && String(e.triggerParam ?? '').trim() === name
+            );
+            if (!liveEvs.length) return;
             state.value.seq += 1;
-            const actions = evs.flatMap(e => e.actions);
+            const actions = liveEvs.flatMap(e => e.actions);
             await runActions(actions, hooks, runOpts());
             logDispatch('node', 'custom', actions, nodeId);
           })();
@@ -158,7 +156,10 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
         void bootPage(pageId);
         return;
       }
+      // 同页文档变更：重建索引 + custom 总线监听（勿重跑 pageLoad）。20260923-chenweihua
       eventIndex.value = buildEventIndex(document.orderedComponents);
+      bus.clear();
+      registerCustomListeners();
     },
     { immediate: true }
   );
