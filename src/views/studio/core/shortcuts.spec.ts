@@ -37,6 +37,14 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(e, shape)).toBe(false);
   });
 
+  it('Shift+3 命中性能面板', () => {
+    const perf = shortcutById('toggle-perf')!;
+    expect(perf).toBeTruthy();
+    const e = fakeEvent({ code: 'Digit3', shiftKey: true });
+    expect(matchShortcut(e, perf)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'Digit3' }), perf)).toBe(false);
+  });
+
   it('bare 工具键拒绝带修饰', () => {
     const select = shortcutById('tool-select')!;
     expect(matchShortcut(fakeEvent({ code: 'KeyV' }), select)).toBe(true);
@@ -55,6 +63,12 @@ describe('core/shortcuts', () => {
     const focus = shortcutById('toggle-focus')!;
     const e = fakeEvent({ code: 'Backslash', ctrlKey: true });
     expect(matchShortcut(e, focus)).toBe(true);
+  });
+
+  it('Shift+3 命中性能面板', () => {
+    const perf = shortcutById('toggle-perf')!;
+    expect(matchShortcut(fakeEvent({ code: 'Digit3', shiftKey: true }), perf)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'Digit3' }), perf)).toBe(false);
   });
 
   it('至少覆盖核心分组', () => {

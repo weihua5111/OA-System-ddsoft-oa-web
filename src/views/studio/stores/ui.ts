@@ -35,6 +35,8 @@ export const useUiStore = defineStore('studio-ui', () => {
   const rightFloating = ref(prefsStore.prefs.rightFloating);
   /** 专注模式：隐藏顶栏/底栏/左右面板，画布占满（Ctrl+\）。不落盘。20260922-chenweihua */
   const focusMode = ref(false);
+  /** 性能面板（Shift+3）：会话态调试浮层，不落盘。20260922-chenweihua */
+  const perfPanelOpen = ref(false);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -87,6 +89,14 @@ export const useUiStore = defineStore('studio-ui', () => {
     focusMode.value = on;
   }
 
+  function togglePerfPanel() {
+    perfPanelOpen.value = !perfPanelOpen.value;
+  }
+
+  function setPerfPanelOpen(on: boolean) {
+    perfPanelOpen.value = on;
+  }
+
   function setCommandPaletteOpen(open: boolean) {
     commandPaletteOpen.value = open;
     if (open) {
@@ -115,6 +125,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     leftFloating,
     rightFloating,
     focusMode,
+    perfPanelOpen,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
@@ -125,6 +136,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     toggleRightFloat,
     toggleFocusMode,
     setFocusMode,
+    togglePerfPanel,
+    setPerfPanelOpen,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen

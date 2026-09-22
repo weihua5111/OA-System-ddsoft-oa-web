@@ -85,6 +85,13 @@ export const COMMANDS: CommandDef[] = [
     shortcutId: 'toggle-focus',
     keywords: ['focus', 'fullscreen', 'chrome', '专注', '全屏']
   },
+  {
+    id: 'toggle-perf',
+    title: '性能面板',
+    group: 'view',
+    shortcutId: 'toggle-perf',
+    keywords: ['fps', 'perf', 'performance', 'memory', '性能', '帧率']
+  },
 
   { id: 'align-left', title: '左对齐', group: 'arrange', shortcutId: 'align-left' },
   { id: 'align-right', title: '右对齐', group: 'arrange', shortcutId: 'align-right' },

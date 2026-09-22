@@ -18,9 +18,10 @@
  *      本文件只消费它给出的状态（loading / errorText / docName / pageLabel），
  *      不直接触碰节点数据 —— 外壳保持「装配 + 壳状态」的定位。
  *   5. 20260922-chenweihua：面板拖宽/浮动/布局记忆由 usePanelLayout 装配（P1-T26-16）。
+ *   6. 20260922-chenweihua：性能面板由 usePerfPanel 装配（P1-T26-18）；关闭时零 rAF。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import PanelLeft from '../components/PanelLeft.vue';
@@ -29,7 +30,9 @@ import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
 import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
+import PerfPanel from '../components/PerfPanel.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
+import { usePerfPanel } from '../composables/usePerfPanel';
 import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import ShareDialog from '../components/ShareDialog.vue';
@@ -105,7 +108,34 @@ const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed, focusMode } = storeToRefs(ui);
+const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen } = storeToRefs(ui);
+
+/** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
+const canvasWorldEl = computed(() => canvasDomRef.value?.getWorldEl?.() ?? null);
+
+const { snapshot: perfSnapshot, markRender } = usePerfPanel({
+  enabled: perfPanelOpen,
+  canvasRoot: canvasWorldEl,
+  objectCount: () => document.orderedComponents.length
+});
+
+// 渲染耗时：仅面板打开时挂 version→nextTick 探针，关闭后卸载
+watch(
+  perfPanelOpen,
+  (open, _prev, onCleanup) => {
+    if (!open) return;
+    const stop = watch(
+      () => document.version,
+      async () => {
+        const t0 = performance.now();
+        await nextTick();
+        markRender(performance.now() - t0);
+      }
+    );
+    onCleanup(stop);
+  },
+  { immediate: true }
+);
 
 const {
   appStyle,
@@ -676,6 +706,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-focus':
       ui.toggleFocusMode();
       return true;
+    case 'toggle-perf':
+      ui.togglePerfPanel();
+      return true;
     default:
       return false;
   }
@@ -872,6 +905,7 @@ useShortcuts({
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
     'toggle-focus': onShortcut,
+    'toggle-perf': onShortcut,
     escape: onShortcut,
     'bring-front': onShortcut,
     'send-back': onShortcut,
@@ -1000,12 +1034,14 @@ async function toggleBrowserFullscreen() {
       :left-visible="!leftCollapsed"
       :right-visible="!rightCollapsed"
       :focus-mode="focusMode"
+      :perf-panel-open="perfPanelOpen"
       @update:theme="prefs.setTheme($event)"
       @back="backToHome"
       @rename="name => renameProject(name).catch(() => undefined)"
       @toggle-left-panel="ui.toggleLeftCollapse()"
       @toggle-right-panel="ui.toggleRightCollapse()"
       @toggle-focus="ui.toggleFocusMode()"
+      @toggle-perf="ui.togglePerfPanel()"
       @toggle-browser-fullscreen="toggleBrowserFullscreen"
       @share="shareOpen = true"
     />
@@ -1104,6 +1140,12 @@ async function toggleBrowserFullscreen() {
       退出专注
       <kbd>Ctrl+\</kbd>
     </button>
+
+    <PerfPanel
+      v-if="perfPanelOpen"
+      :snapshot="perfSnapshot"
+      @close="ui.setPerfPanelOpen(false)"
+    />
 
     <CommandPalette @run="runCommand" />
     <ContextMenu @run="runCommand" />

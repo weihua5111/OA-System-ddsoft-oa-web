@@ -893,7 +893,7 @@ function paintNudgeMarks(lines: GuideLine[], gaps: GapMark[]) {
   requestSnapDraw();
 }
 
-defineExpose({ paintNudgeMarks });
+defineExpose({ paintNudgeMarks, getWorldEl: () => worldEl.value });
 
 /**
  * 大文档上改选区会把 own 集挪进/挪出候选池，索引必然冷重建（500 节点约 16–24ms）。

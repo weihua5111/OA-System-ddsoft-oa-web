@@ -263,6 +263,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'global',
     chord: 'Ctrl+\\'
   },
+  {
+    id: 'toggle-perf',
+    label: '性能面板',
+    group: 'view',
+    codes: ['Digit3'],
+    shift: true,
+    when: 'global',
+    chord: 'Shift+3'
+  },
 
   // —— 选择 ——
   { id: 'escape', label: '取消选中', group: 'selection', codes: ['Escape'], bare: true, when: 'global', chord: 'Esc' },

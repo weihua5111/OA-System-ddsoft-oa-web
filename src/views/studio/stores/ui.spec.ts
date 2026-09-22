@@ -80,4 +80,16 @@ describe('stores/ui', () => {
     store.setFocusMode(false);
     expect(store.focusMode).toBe(false);
   });
+
+  it('性能面板开合不落 prefs', async () => {
+    const store = useUiStore();
+    expect(store.perfPanelOpen).toBe(false);
+    store.togglePerfPanel();
+    expect(store.perfPanelOpen).toBe(true);
+    await nextTick();
+    const raw = JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}') as Record<string, unknown>;
+    expect(raw.perfPanelOpen).toBeUndefined();
+    store.setPerfPanelOpen(false);
+    expect(store.perfPanelOpen).toBe(false);
+  });
 });
