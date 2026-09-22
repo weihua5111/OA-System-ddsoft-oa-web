@@ -2,32 +2,17 @@
 /**
  * 右栏事件组（文档 34 §9 / E4）。
  *
- * 意图：未选中编页面事件；单选编节点事件；多选提示；白板不出现。
+ * 意图：统一「事件」Tab 内按选中切换——点组件编组件事件，未选中编页面事件。
  * 一改一条撤销（走 document.setNodeEvents / setPageEvents）。
  * 20260923-chenweihua
  */
 
 import { computed } from 'vue';
 import { nextId } from '../../core/id';
-import {
-  ACTION_GROUPS,
-  actionLabel,
-  isActionIncomplete
-} from '../../core/event/actionCatalog';
-import {
-  TRIGGER_GROUPS,
-  allowedTriggers,
-  capabilityOf,
-  triggerIcon,
-  triggerLabel
-} from '../../core/event/triggers';
+import { ACTION_GROUPS, actionLabel, isActionIncomplete } from '../../core/event/actionCatalog';
+import { TRIGGER_GROUPS, allowedTriggers, capabilityOf, triggerIcon, triggerLabel } from '../../core/event/triggers';
 import { useDocumentStore, useSelectionStore, useUiStore } from '../../stores';
-import type {
-  EventAction,
-  EventActionType,
-  EventTrigger,
-  StudioEvent
-} from '../../types/event';
+import type { EventAction, EventActionType, EventTrigger, StudioEvent } from '../../types/event';
 
 defineOptions({ name: 'StudioEventPanel' });
 
@@ -39,33 +24,62 @@ const actionGroups = computed(() =>
   ui.lowcodeEnabled ? ACTION_GROUPS : ACTION_GROUPS.filter(g => g.id !== 'lowcode')
 );
 
-type PanelMode = 'hidden' | 'page' | 'node' | 'multi';
+type PanelMode = 'empty' | 'page' | 'node' | 'multi' | 'unsupported';
 
 const view = computed(() => {
-  const ids = [...selection.selectedIds];
-  const page = document.currentPage;
-  if (!page) return { mode: 'hidden' as PanelMode };
+  // 直接啃 doc + version，避免 currentPage 同引用导致页面事件列表不刷新。20260923-chenweihua
+  void document.version;
+  const value = document.doc;
+  const page = value ? (value.pages.find(item => item.id === value.currentPageId) ?? null) : null;
+  if (!page) {
+    return {
+      mode: 'empty' as PanelMode,
+      title: '事件',
+      hint: '当前没有打开的页面',
+      events: [] as StudioEvent[],
+      triggers: [] as EventTrigger[],
+      nodeId: null as string | null
+    };
+  }
 
+  const ids = [...selection.selectedIds];
+  // 未选中 → 页面事件（点页面/空白即此态）
   if (ids.length === 0) {
     return {
       mode: 'page' as PanelMode,
       title: '页面事件',
+      hint: '',
       events: page.events ?? [],
       triggers: allowedTriggers('page'),
       nodeId: null as string | null
     };
   }
   if (ids.length > 1) {
-    return { mode: 'multi' as PanelMode, title: '事件' };
+    return {
+      mode: 'multi' as PanelMode,
+      title: '事件',
+      hint: '事件仅支持单个对象编辑',
+      events: [] as StudioEvent[],
+      triggers: [] as EventTrigger[],
+      nodeId: null as string | null
+    };
   }
 
   const node = document.orderedComponents.find(n => n.id === ids[0]);
   if (!node || !capabilityOf(node)) {
-    return { mode: 'hidden' as PanelMode };
+    return {
+      mode: 'unsupported' as PanelMode,
+      title: '组件事件',
+      hint: '该对象不支持创建和设置交互',
+      events: [] as StudioEvent[],
+      triggers: [] as EventTrigger[],
+      nodeId: null as string | null
+    };
   }
   return {
     mode: 'node' as PanelMode,
-    title: '事件',
+    title: '组件事件',
+    hint: '',
     events: node.events ?? [],
     triggers: allowedTriggers('node', node),
     nodeId: node.id
@@ -214,11 +228,7 @@ function onDelay(eventIndex: number, actionIndex: number, event: Event) {
   patchAction(eventIndex, actionIndex, { delayMs: Number.isFinite(n) ? n : 0 }, '等待时长');
 }
 
-function onMode(
-  eventIndex: number,
-  actionIndex: number,
-  event: Event
-) {
+function onMode(eventIndex: number, actionIndex: number, event: Event) {
   patchAction(
     eventIndex,
     actionIndex,
@@ -229,18 +239,20 @@ function onMode(
 
 function onVarName(eventIndex: number, actionIndex: number, event: Event) {
   const name = (event.target as HTMLInputElement).value.trim();
-  const act = view.value.mode === 'page' || view.value.mode === 'node'
-    ? view.value.events[eventIndex]?.actions[actionIndex]
-    : undefined;
+  const act =
+    view.value.mode === 'page' || view.value.mode === 'node'
+      ? view.value.events[eventIndex]?.actions[actionIndex]
+      : undefined;
   const prev = act?.variable?.value ?? '';
   patchAction(eventIndex, actionIndex, { variable: { id: name, value: prev } }, '变量名');
 }
 
 function onVarValue(eventIndex: number, actionIndex: number, event: Event) {
   const raw = (event.target as HTMLInputElement).value;
-  const act = view.value.mode === 'page' || view.value.mode === 'node'
-    ? view.value.events[eventIndex]?.actions[actionIndex]
-    : undefined;
+  const act =
+    view.value.mode === 'page' || view.value.mode === 'node'
+      ? view.value.events[eventIndex]?.actions[actionIndex]
+      : undefined;
   const id = act?.variable?.id ?? '';
   let value: string | number | boolean = raw;
   if (raw === 'true') value = true;
@@ -293,9 +305,19 @@ function onTriggerParam(eventIndex: number, event: Event) {
 </script>
 
 <template>
-  <div v-if="view.mode === 'multi'" class="studio-event-panel">
-    <h4 class="studio-group__title">事件</h4>
-    <p class="studio-panel__hint">事件仅支持单个对象编辑</p>
+  <!-- 空态 / 多选 / 不支持：对齐参考图「添加交互」区空提示。20260923-chenweihua -->
+  <div v-if="view.mode === 'empty' || view.mode === 'multi' || view.mode === 'unsupported'" class="studio-event-panel">
+    <div class="studio-event-panel__head">
+      <h4 class="studio-group__title">{{ view.title }}</h4>
+    </div>
+    <button type="button" class="studio-event-add-gate" disabled title="当前不可添加">
+      添加交互
+      <span class="i-lucide-chevron-down" />
+    </button>
+    <div class="studio-event-empty">
+      <span class="studio-event-empty__icon i-lucide-mouse-pointer-click" aria-hidden="true" />
+      <p class="studio-event-empty__text">{{ view.hint }}</p>
+    </div>
   </div>
 
   <div v-else-if="view.mode === 'page' || view.mode === 'node'" class="studio-event-panel">
@@ -315,7 +337,11 @@ function onTriggerParam(eventIndex: number, event: Event) {
       </button>
     </div>
 
-    <p v-if="!view.events.length" class="studio-panel__hint">尚未添加交互，点 ＋ 开始</p>
+    <button v-if="!view.events.length" type="button" class="studio-event-add-gate" title="添加交互" @click="addEvent">
+      添加交互
+      <span class="i-lucide-chevron-down" />
+    </button>
+    <p v-if="!view.events.length" class="studio-panel__hint">尚未添加交互，点上方开始</p>
 
     <div v-for="(ev, ei) in view.events" :key="ev.id" class="studio-event-row">
       <div class="studio-event-row__main">
@@ -332,16 +358,14 @@ function onTriggerParam(eventIndex: number, event: Event) {
           </optgroup>
         </select>
         <span class="studio-event-row__icon" :class="triggerIcon(ev.trigger)" aria-hidden="true" />
-        <button
-          type="button"
-          class="studio-icon-btn studio-event-row__del"
-          title="删除事件"
-          @click="removeEvent(ei)"
-        >
+        <button type="button" class="studio-icon-btn studio-event-row__del" title="删除事件" @click="removeEvent(ei)">
           <span class="i-lucide-trash-2" />
         </button>
       </div>
-      <div v-if="ev.trigger === 'hover' || ev.trigger === 'delay' || ev.trigger === 'longPress'" class="studio-event-action__params">
+      <div
+        v-if="ev.trigger === 'hover' || ev.trigger === 'delay' || ev.trigger === 'longPress'"
+        class="studio-event-action__params"
+      >
         <span class="studio-prop__label">时长</span>
         <input
           class="studio-input studio-input--num"
@@ -355,11 +379,7 @@ function onTriggerParam(eventIndex: number, event: Event) {
 
       <div v-for="(act, ai) in ev.actions" :key="act.id ?? ai" class="studio-event-action">
         <div class="studio-event-action__head">
-          <select
-            class="studio-select"
-            :value="act.type"
-            @change="onActionTypeChange(ei, ai, $event)"
-          >
+          <select class="studio-select" :value="act.type" @change="onActionTypeChange(ei, ai, $event)">
             <optgroup v-for="g in actionGroups" :key="g.id" :label="g.label">
               <option v-for="t in g.actions" :key="t" :value="t">{{ actionLabel(t) }}</option>
             </optgroup>
@@ -495,9 +515,7 @@ function onTriggerParam(eventIndex: number, event: Event) {
           />
         </div>
         <div
-          v-else-if="
-            act.type === 'openDrawer' || act.type === 'refreshComponent' || act.type === 'submitForm'
-          "
+          v-else-if="act.type === 'openDrawer' || act.type === 'refreshComponent' || act.type === 'submitForm'"
           class="studio-event-action__params"
         >
           <input
@@ -513,14 +531,7 @@ function onTriggerParam(eventIndex: number, event: Event) {
       <button type="button" class="studio-event-add-action" @click="addAction(ei)">＋ 添加动作</button>
     </div>
 
-    <button
-      v-if="view.events.length"
-      type="button"
-      class="studio-event-add"
-      @click="addEvent"
-    >
-      ＋ 添加交互
-    </button>
+    <button v-if="view.events.length" type="button" class="studio-event-add" @click="addEvent">＋ 添加交互</button>
   </div>
 </template>
 
@@ -625,5 +636,43 @@ function onTriggerParam(eventIndex: number, event: Event) {
 .studio-event-add:hover,
 .studio-event-add-action:hover {
   color: var(--studio-fg, #111);
+}
+.studio-event-add-gate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--studio-border, #e5e7eb);
+  border-radius: 6px;
+  background: var(--studio-surface, #fff);
+  color: var(--studio-fg-muted, #9ca3af);
+  font-size: 13px;
+  cursor: pointer;
+}
+.studio-event-add-gate:disabled {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+.studio-event-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 20px;
+  text-align: center;
+}
+.studio-event-empty__icon {
+  width: 40px;
+  height: 40px;
+  color: #60a5fa;
+}
+.studio-event-empty__text {
+  margin: 0;
+  max-width: 220px;
+  color: var(--studio-fg-muted, #6b7280);
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>

@@ -22,8 +22,29 @@ const TYPE_OPTIONS: { value: VariableType; label: string }[] = [
   { value: 'color', label: '颜色' }
 ];
 
-const globalVars = computed(() => document.doc?.variables ?? []);
-const pageVars = computed(() => document.currentPage?.variables ?? []);
+/**
+ * 直接啃 doc + version，不经 currentPage。
+ * shallowRef 下 markStruct 只浅拷贝文档外壳，页面仍是同一引用；
+ * 若依赖 currentPage，Vue Object.is 判定未变，加了变量界面不刷新。20260923-chenweihua
+ */
+const globalVars = computed(() => {
+  void document.version;
+  return document.doc?.variables ?? [];
+});
+
+const pageVars = computed(() => {
+  void document.version;
+  const value = document.doc;
+  if (!value) return [];
+  const page = value.pages.find(item => item.id === value.currentPageId);
+  return page?.variables ?? [];
+});
+
+const hasPage = computed(() => {
+  void document.version;
+  const value = document.doc;
+  return Boolean(value && value.pages.some(item => item.id === value.currentPageId));
+});
 
 function defaultValueOf(type: VariableType): string | number | boolean {
   if (type === 'number') return 0;
@@ -138,13 +159,7 @@ function onDefault(scope: 'global' | 'page', id: string, type: VariableType, eve
     <div class="studio-var-block">
       <div class="studio-var-block__head">
         <span class="studio-var-block__label">页面</span>
-        <button
-          type="button"
-          class="studio-icon-btn"
-          title="添加页面变量"
-          :disabled="!document.currentPage"
-          @click="addVar('page')"
-        >
+        <button type="button" class="studio-icon-btn" title="添加页面变量" :disabled="!hasPage" @click="addVar('page')">
           <span class="i-lucide-plus" />
         </button>
       </div>

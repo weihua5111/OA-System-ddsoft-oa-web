@@ -3096,8 +3096,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       () => {
         const current = doc.value;
         if (!current) return false;
-        const next =
-          typeof color === 'string' && color.trim() ? color.trim() : undefined;
+        const next = typeof color === 'string' && color.trim() ? color.trim() : undefined;
         const prev = current.workspaceBackground;
         if (prev === next) return false;
         if (!next) delete current.workspaceBackground;
@@ -3145,21 +3144,25 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 替换项目全局运行期变量（落 libraryJson）。空数组删字段。20260923-chenweihua
+   * 替换项目全局运行期变量（落 libraryJson）。空数组删字段。
+   * 带 libraryBefore，撤销才能还原全局变量。20260923-chenweihua
    */
   function setDocumentVariables(variables: VariableDef[], label = '全局变量') {
+    const value = doc.value;
+    if (!value) return;
+    const libraryBefore = librarySnapshot(value);
     runUndoable(
       label,
       () => {
-        const value = doc.value;
-        if (!value) return false;
-        if (variables.length === 0) delete value.variables;
-        else value.variables = cloneValue(variables);
+        const current = doc.value;
+        if (!current) return false;
+        if (variables.length === 0) delete current.variables;
+        else current.variables = cloneValue(variables);
         libraryDirty = true;
         markStruct();
         return true;
       },
-      { merge: false }
+      { libraryBefore, merge: false }
     );
   }
 

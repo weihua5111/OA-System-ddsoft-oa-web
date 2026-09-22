@@ -2648,6 +2648,63 @@ html.is-resizing-panel .studio-panel {
   overflow: hidden auto;
 }
 
+/**
+ * 右栏标题栏内「外观 | 事件」Tab。
+ * 20260923-chenweihua
+ */
+.studio-panel--right .studio-panel__head--tabs {
+  gap: 4px;
+  padding-right: 8px;
+  padding-left: 4px;
+}
+
+.studio-right-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  align-self: stretch;
+  min-width: 0;
+  gap: 0;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.studio-right-tabs__item {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--st-fg-muted, #9ca3af);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.studio-right-tabs__item:hover {
+  color: var(--st-fg, #111827);
+}
+
+.studio-right-tabs__item.is-active {
+  color: var(--st-accent, #2563eb);
+  font-weight: 600;
+}
+
+.studio-right-tabs__item.is-active::after {
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 2px;
+  background: var(--st-accent, #2563eb);
+  content: '';
+}
+
 /* 面板滚动条：极细轨道 + 圆角滑块，避免默认滚动条破坏面板精致感 */
 .studio-panel__content::-webkit-scrollbar {
   width: 4px;

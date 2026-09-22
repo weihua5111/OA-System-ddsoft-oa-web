@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua
- * 右面板：单一纵向属性面板（无形态页签）。
+ * 右面板：外观属性 + 统一事件 Tab（选组件→组件事件，未选/页面→页面事件）。
  *
  * 依赖：panels/StylePanel.vue、panels/BackgroundPanel.vue、panels/AutoLayoutPanel.vue、panels/ConstraintPanel.vue、panels/ComponentInspector.vue
  * 被依赖：editor/index.vue
@@ -17,15 +17,14 @@
  *      自动布局自 M8 起由 AutoLayoutPanel 承载；约束自 M8 二期由 ConstraintPanel 承载；
  *      组件/变体自 M10 起由 ComponentInspector 承载；
  *      本文件只保留需求明确要求的锁定 / 隐藏（第 9 条）与层级、排列（第 7 条）。
- *   4. **不设「设计 / 原型」页签**（2026-09-17 用户裁定）：三种形态共用同一份属性面板，
- *      共用属性恒显示，组件特有属性由选中对象的「能力」决定（core/capabilities.ts）。
- *      原先的分段控件只切换高亮、不参与内容渲染，属幽灵控件，已删除。
- *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
+ *   4. **不设「设计 / 原型」形态页签**（2026-09-17 用户裁定）：三种形态共用同一份外观属性。
+ *      20260923-chenweihua：**外观 | 事件** 为内容分区 Tab（对齐参考图）；事件区内按选中
+ *      自动切换组件事件 / 页面事件，不再拆两个事件 Tab。
  *   5. 20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  *   6. 20260922-chenweihua: 折叠后只留右 rail，展开钮沉底（与左栏对称，避免顶栏挤没）。
  */
 
-import { type Component, computed } from 'vue';
+import { type Component, computed, ref } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import type { ComponentType } from '../types/schema';
 import { type AttrSectionId, sectionsForSelection } from '../core/attributeRegistry';
@@ -41,6 +40,10 @@ import TextPanel from './panels/TextPanel.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
 import EventPanel from './panels/EventPanel.vue';
 import RuntimeVariablePanel from './panels/RuntimeVariablePanel.vue';
+
+/** 右栏内容分区：外观 | 事件。20260923-chenweihua */
+type RightPanelTab = 'appearance' | 'event';
+
 const props = defineProps<{
   collapsed: boolean;
   /** 是否浮动在画布之上 */
@@ -73,6 +76,12 @@ const emit = defineEmits<{
   (e: 'distribute', axis: DistributeAxis): void;
 }>();
 
+const RIGHT_TABS: { id: RightPanelTab; label: string }[] = [
+  { id: 'appearance', label: '外观' },
+  { id: 'event', label: '事件' }
+];
+
+const activeTab = ref<RightPanelTab>('appearance');
 /** 层级按钮。图标与快捷键一并声明，避免模板里散落魔法字符串 */
 const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; title: string }[] = [
   { value: 'front', icon: 'i-lucide-chevrons-up', title: '置顶 Ctrl+Shift+]' },
@@ -99,59 +108,6 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
   { axis: 'horizontal', icon: 'i-lucide-align-horizontal-distribute-center', title: '水平等距分布 Alt+Shift+H' },
   { axis: 'vertical', icon: 'i-lucide-align-vertical-distribute-center', title: '竖直等距分布 Alt+Shift+V' }
 ];
-
-/** 节点类型 → 中文名，用于面板标题。与素材库 label 保持一致 */
-const TYPE_NAMES: Record<string, string> = {
-  rect: '矩形',
-  ellipse: '椭圆',
-  line: '直线',
-  polygon: '多边形',
-  star: '星形',
-  text: '文本',
-  button: '按钮',
-  input: '输入框',
-  textarea: '文本域',
-  select: '下拉框',
-  checkbox: '复选框',
-  radio: '单选框',
-  switch: '开关',
-  image: '图片',
-  icon: '图标',
-  divider: '分割线',
-  avatar: '头像',
-  badge: '徽章',
-  tag: '标签',
-  progress: '进度条',
-  table: '表格',
-  frame: '画框',
-  group: '分组',
-  scroll: '滚动容器',
-  modal: '弹窗',
-  tabs: '页签',
-  nav: '导航',
-  card: '卡片',
-  vector: '矢量',
-  sticky: '便签',
-  pen: '画笔',
-  connector: '连接线',
-  comment: '评论',
-  shapeRect: '矩形',
-  shapeRound: '圆角矩形',
-  shapeEllipse: '椭圆',
-  shapeTriangle: '三角形',
-  shapeDiamond: '菱形',
-  shapeArrow: '箭头',
-  shapeLine: '直线',
-  shapeStar: '星形',
-  shapeSpeech: '对话气泡'
-};
-
-/** 面板标题：多选显示数量，单选显示对象类型中文名 */
-const panelTitle = computed(() => {
-  if (props.selectedCount === 0) return '文档';
-  if (props.selectedCount > 1) return `${props.selectedCount} 个对象`;
-  return TYPE_NAMES[props.selectedType] ?? '对象';
-});
 
 /**
  * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
@@ -209,13 +165,24 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
       />
 
       <div
-        class="studio-panel__head"
+        class="studio-panel__head studio-panel__head--tabs"
         :class="{ 'is-float-drag': floating }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
-        <!-- 未选中时显示「文档」，选中时显示对象类型中文标题 -->
-        <span class="studio-panel__title">{{ panelTitle }}</span>
-        <div class="studio-panel__head-actions">
+        <!-- 外观 | 事件 进标题栏（对齐参考图顶栏 Tab）。20260923-chenweihua -->
+        <nav class="studio-right-tabs" aria-label="右栏分区" @pointerdown.stop>
+          <button
+            v-for="tab in RIGHT_TABS"
+            :key="tab.id"
+            type="button"
+            class="studio-right-tabs__item"
+            :class="{ 'is-active': activeTab === tab.id }"
+            @click="activeTab = tab.id"
+          >
+            {{ tab.label }}
+          </button>
+        </nav>
+        <div class="studio-panel__head-actions" @pointerdown.stop>
           <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
             <span class="i-lucide-component" />
           </button>
@@ -237,75 +204,76 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
       </div>
 
       <div class="studio-panel__content">
-        <template v-if="selectedCount > 0">
-          <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
-          <div class="studio-quick-bar">
-            <button
-              type="button"
-              class="studio-icon-btn"
-              :class="[{ 'is-active': allLocked }]"
-              :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
-              @click="emit('setLocked', !allLocked)"
-            >
-              <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
-            </button>
-            <button
-              type="button"
-              class="studio-icon-btn"
-              :class="[{ 'is-active': allHidden }]"
-              :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
-              @click="emit('setHidden', !allHidden)"
-            >
-              <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
-            </button>
-            <div class="studio-quick-bar__sep" />
-            <button
-              v-for="action in LAYER_ACTIONS"
-              :key="action.value"
-              type="button"
-              class="studio-icon-btn"
-              :title="action.title"
-              @click="emit('moveLayer', action.value)"
-            >
-              <span :class="action.icon" />
-            </button>
-            <div class="studio-quick-bar__sep" />
-            <button
-              v-for="action in ALIGN_ACTIONS"
-              :key="action.mode"
-              type="button"
-              class="studio-icon-btn"
-              :title="action.title"
-              @click="emit('align', action.mode)"
-            >
-              <span :class="action.icon" />
-            </button>
-            <button
-              v-for="action in DISTRIBUTE_ACTIONS"
-              :key="action.axis"
-              type="button"
-              class="studio-icon-btn"
-              :title="action.title"
-              :disabled="selectedCount < 3"
-              @click="emit('distribute', action.axis)"
-            >
-              <span :class="action.icon" />
-            </button>
-          </div>
-          <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
+        <template v-if="activeTab === 'appearance'">
+          <template v-if="selectedCount > 0">
+            <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
+            <div class="studio-quick-bar">
+              <button
+                type="button"
+                class="studio-icon-btn"
+                :class="[{ 'is-active': allLocked }]"
+                :title="allLocked ? '解锁 Ctrl+Shift+L' : '锁定 Ctrl+Shift+L'"
+                @click="emit('setLocked', !allLocked)"
+              >
+                <span :class="allLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
+              </button>
+              <button
+                type="button"
+                class="studio-icon-btn"
+                :class="[{ 'is-active': allHidden }]"
+                :title="allHidden ? '显示 Ctrl+Shift+H' : '隐藏 Ctrl+Shift+H'"
+                @click="emit('setHidden', !allHidden)"
+              >
+                <span :class="allHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+              </button>
+              <div class="studio-quick-bar__sep" />
+              <button
+                v-for="action in LAYER_ACTIONS"
+                :key="action.value"
+                type="button"
+                class="studio-icon-btn"
+                :title="action.title"
+                @click="emit('moveLayer', action.value)"
+              >
+                <span :class="action.icon" />
+              </button>
+              <div class="studio-quick-bar__sep" />
+              <button
+                v-for="action in ALIGN_ACTIONS"
+                :key="action.mode"
+                type="button"
+                class="studio-icon-btn"
+                :title="action.title"
+                @click="emit('align', action.mode)"
+              >
+                <span :class="action.icon" />
+              </button>
+              <button
+                v-for="action in DISTRIBUTE_ACTIONS"
+                :key="action.axis"
+                type="button"
+                class="studio-icon-btn"
+                :title="action.title"
+                :disabled="selectedCount < 3"
+                @click="emit('distribute', action.axis)"
+              >
+                <span :class="action.icon" />
+              </button>
+            </div>
+            <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
-          <!-- 锁定/层级之后：运行期变量 + 事件（文档 34 §9.1 / E6） -->
-          <RuntimeVariablePanel />
-          <EventPanel />
+            <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+          </template>
 
-          <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
+          <template v-else>
+            <BackgroundPanel />
+            <PreviewSettingsPanel />
+          </template>
         </template>
 
         <template v-else>
-          <RuntimeVariablePanel />
           <EventPanel />
-          <BackgroundPanel />
-          <PreviewSettingsPanel />
+          <RuntimeVariablePanel />
         </template>
       </div>
     </template>

@@ -19,6 +19,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { createPage, useDocumentStore } from '../stores/document';
+import { useSelectionStore } from '../stores/selection';
 import type { ComponentType } from '../types/schema';
 import PanelRight from './PanelRight.vue';
 import ComponentInspector from './panels/ComponentInspector.vue';
@@ -29,6 +30,8 @@ import TablePanel from './panels/TablePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
 import ConstraintPanel from './panels/ConstraintPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
+import EventPanel from './panels/EventPanel.vue';
+import RuntimeVariablePanel from './panels/RuntimeVariablePanel.vue';
 
 function makeNode(id: string, type: ComponentType): ComponentSchema {
   return {
@@ -105,6 +108,8 @@ describe('PanelRight 按能力注册表渲染', () => {
   it('无独有能力类型（group）：只挂载恒显组，不挂载 text/table/connector', async () => {
     const wrapper = mountPanel(['group']);
     await nextTick();
+    // 默认落在「外观」Tab
+    expect(wrapper.find('.studio-right-tabs__item.is-active').text()).toBe('外观');
     expect(wrapper.findComponent(ComponentInspector).exists()).toBe(true);
     expect(wrapper.findComponent(SpecificPanel).exists()).toBe(true);
     expect(wrapper.findComponent(AutoLayoutPanel).exists()).toBe(true);
@@ -113,6 +118,23 @@ describe('PanelRight 按能力注册表渲染', () => {
     expect(wrapper.findComponent(TextPanel).exists()).toBe(false);
     expect(wrapper.findComponent(TablePanel).exists()).toBe(false);
     expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('统一事件 Tab：按选中切换组件/页面事件', async () => {
+    const wrapper = mountPanel(['button']);
+    useSelectionStore().set(['n0']);
+    await nextTick();
+    const tabs = wrapper.findAll('.studio-right-tabs__item');
+    expect(tabs.map(t => t.text())).toEqual(['外观', '事件']);
+
+    await tabs[1]!.trigger('click');
+    await nextTick();
+    expect(wrapper.findComponent(EventPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(RuntimeVariablePanel).exists()).toBe(true);
+    expect(wrapper.findComponent(StylePanel).exists()).toBe(false);
+    // 选中 button → 组件事件标题
+    expect(wrapper.find('.studio-group__title').text()).toContain('组件事件');
     wrapper.unmount();
   });
 
