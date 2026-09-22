@@ -4,15 +4,16 @@
  * 相对 useDocumentSession：
  *   - 无 autosave / 无草稿恢复 / 无协作写 / 无版本点
  *   - 命中 previewCache 则跳过二次全量拉（高并发多标签）
- *   - 可选 pageId：切到指定页（永久预览链）
+ *   - 可选 pageId：切到指定页（永久预览链）；换页不重拉项目
  *
  * 性能归属：L9 首屏；红线 R2（预览过程不写脏）。
- * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链
+ * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链 + 并发世代号
  */
 
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { toMessage } from '../core/message';
+import { clearTextEditRequest } from '../core/text/intent';
 import {
   clearPreviewSnapshots,
   getLatestPreviewSnapshot,
@@ -21,8 +22,17 @@ import {
 } from '../core/previewCache';
 import { studioRepository } from '../repository';
 import type { StudioPageRecord } from '../repository/types';
-import { useDocumentStore, useViewportStore } from '../stores';
+import {
+  useClipboardStore,
+  useDocumentStore,
+  useSelectionStore,
+  useToolStore,
+  useTransientStore,
+  useVectorEditStore,
+  useViewportStore
+} from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
+import { useContextMenu } from './useContextMenu';
 import { createHealStats, toDocument } from './documentMapper';
 
 export interface UsePreviewSessionReturn {
@@ -46,6 +56,20 @@ export function usePreviewSession(
   const errorText = ref('');
   const noticeText = ref('');
   const fromCache = ref(false);
+  /** 并发 load 世代号：慢请求不得覆盖新请求。20260923-chenweihua */
+  let loadSeq = 0;
+
+  /** 清空编辑态残留，避免同标签从编辑器切入预览时带脏选区/工具。20260923-chenweihua */
+  function resetEditingState() {
+    useSelectionStore().clear();
+    useSelectionStore().clearDepth();
+    useToolStore().reset();
+    useVectorEditStore().exit();
+    useTransientStore().endBatch();
+    useClipboardStore().clear();
+    useContextMenu().close();
+    clearTextEditRequest();
+  }
 
   /** 装入后落到 URL 指定页，并用该页 page.view 还原视口（与编辑态一致） */
   function applyTargetPage() {
@@ -59,13 +83,18 @@ export function usePreviewSession(
   }
 
   async function load(): Promise<void> {
+    const seq = ++loadSeq;
     const id = projectId.value;
     if (!id) {
+      if (seq !== loadSeq) return;
       errorText.value = '地址里缺少项目 id，无法预览';
+      loading.value = false;
       return;
     }
 
     documentStore.reset();
+    resetEditingState();
+    if (seq !== loadSeq) return;
     loading.value = true;
     errorText.value = '';
     noticeText.value = '';
@@ -74,6 +103,8 @@ export function usePreviewSession(
     try {
       // 先探 revision：能命中缓存则零网络（同机多标签高并发）
       const project = await studioRepository.getProject(id);
+      if (seq !== loadSeq) return;
+
       const cachedExact = getPreviewSnapshot(id, project.revision);
       const cached = cachedExact ?? getLatestPreviewSnapshot(id);
       if (cached && cached.projectRevision === project.revision) {
@@ -93,6 +124,7 @@ export function usePreviewSession(
         studioRepository.listCanvases(id),
         studioRepository.listFolders(id)
       ]);
+      if (seq !== loadSeq) return;
 
       const detailed: StudioPageRecord[] = [];
       let skippedFetches = 0;
@@ -104,6 +136,8 @@ export function usePreviewSession(
           )
         )
       );
+      if (seq !== loadSeq) return;
+
       for (const item of settled) {
         if (item.ok) detailed.push(item.page);
         else skippedFetches += 1;
@@ -121,6 +155,8 @@ export function usePreviewSession(
 
       const heal = createHealStats();
       const document = toDocument(project, detailed, canvasRecords, folderRecords, heal);
+      if (seq !== loadSeq) return;
+
       documentStore.load({
         document,
         pageRevisions,
@@ -141,18 +177,28 @@ export function usePreviewSession(
         noticeText.value = `${skippedFetches} 页拉取失败已跳过`;
       }
     } catch (error) {
+      if (seq !== loadSeq) return;
       errorText.value = toMessage(error, '加载预览失败');
     } finally {
-      loading.value = false;
+      if (seq === loadSeq) loading.value = false;
     }
   }
 
+  // 仅项目变更全量拉；同项目换 pageId 只切页（L0），避免永久页链导航打爆网络。20260923-chenweihua
   watch(
-    [projectId, () => pageId?.value ?? ''],
+    projectId,
     () => {
       load().catch(() => undefined);
     },
     { immediate: true }
+  );
+
+  watch(
+    () => pageId?.value ?? '',
+    () => {
+      if (loading.value || !documentStore.doc) return;
+      applyTargetPage();
+    }
   );
 
   const docName = computed(() => documentStore.doc?.name || '未命名项目');

@@ -54,6 +54,20 @@ const pageOverride = computed(() => document.currentPage?.background ?? null);
 const current = computed<CanvasBackground>(() => document.effectiveBackground);
 const currentType = computed<BackgroundType>(() => current.value.type);
 
+/** 非画布区域底色；读 version 保证 shallowRef 下芯片/取色器刷新。20260923-chenweihua */
+const workspaceBg = computed(() => {
+  void document.version;
+  return document.doc?.workspaceBackground ?? '#e8e8e8';
+});
+const hasWorkspaceBg = computed(() => {
+  void document.version;
+  return Boolean(document.doc?.workspaceBackground);
+});
+
+function onWorkspaceBg(color: string) {
+  document.setWorkspaceBackground(color);
+}
+
 /** 新建渐变时的默认色标。用画布底衬到强调色的过渡，比纯黑白更容易看出方向 */
 const DEFAULT_STOPS = [
   { pos: 0, color: '#ffffff' },
@@ -199,7 +213,7 @@ function toggleSnapToGrid() {
 
 <template>
   <div class="studio-bg-panel">
-    <h4 class="studio-group__title">背景作用域</h4>
+    <h4 class="studio-group__title">画板背景作用域</h4>
     <div class="studio-scope">
       <button type="button" class="studio-chip" :class="[{ 'is-active': pageOverride !== null }]" @click="set(current)">
         本页
@@ -222,9 +236,9 @@ function toggleSnapToGrid() {
         恢复继承
       </button>
     </div>
-    <p class="studio-panel__hint">「全部页」写入文档背景，作为所有未单独设置的页面兜底；「本页」只影响当前页。</p>
+    <p class="studio-panel__hint">「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。</p>
 
-    <h4 class="studio-group__title">背景类型</h4>
+    <h4 class="studio-group__title">画板背景类型</h4>
     <div class="studio-bg-types">
       <button
         v-for="item in TYPES"
@@ -350,6 +364,27 @@ function toggleSnapToGrid() {
       />
       <p class="studio-panel__hint">图片透明区域会露出底色。</p>
     </template>
+
+    <h4 class="studio-group__title">非画布区域</h4>
+    <p class="studio-panel__hint">
+      编辑器画板外的工作区底色，以及预览时画板外的 letterbox 区域（与上方「画板背景」无关）。
+    </p>
+    <ColorPicker
+      label="底色"
+      :model-value="workspaceBg"
+      @update:model-value="onWorkspaceBg"
+    />
+    <div class="studio-btn-row">
+      <button
+        type="button"
+        class="studio-chip"
+        title="清除自定义色，回落主题默认"
+        :disabled="!hasWorkspaceBg"
+        @click="document.setWorkspaceBackground(null)"
+      >
+        恢复默认
+      </button>
+    </div>
 
     <h4 class="studio-group__title">网格与吸附</h4>
     <div class="studio-btn-row">

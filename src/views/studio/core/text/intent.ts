@@ -11,3 +11,8 @@ export function requestTextEdit(id: string): void {
   const prev = textEditRequest.value;
   textEditRequest.value = { id, tick: (prev?.tick ?? 0) + 1 };
 }
+
+/** 预览装入时清掉残留就地编辑请求。20260923-chenweihua */
+export function clearTextEditRequest(): void {
+  textEditRequest.value = null;
+}

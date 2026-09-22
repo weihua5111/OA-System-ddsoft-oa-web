@@ -112,6 +112,24 @@ export const COMMANDS: CommandDef[] = [
     group: 'view',
     keywords: ['overflow', 'truncate', 'ellipsis', '溢出', '截断', '文字检查']
   },
+  {
+    id: 'toggle-event-debug',
+    title: '事件调试',
+    group: 'panel',
+    keywords: ['event', 'prototype', 'debug', '交互', '事件日志']
+  },
+  {
+    id: 'toggle-event-hit-viz',
+    title: '事件命中区可视化',
+    group: 'panel',
+    keywords: ['hit', 'interactive', '命中', '可交互']
+  },
+  {
+    id: 'toggle-lowcode',
+    title: '低代码动作',
+    group: 'panel',
+    keywords: ['lowcode', 'fetch', 'toast', '表单', '低代码']
+  },
 
   { id: 'align-left', title: '左对齐', group: 'arrange', shortcutId: 'align-left' },
   { id: 'align-right', title: '右对齐', group: 'arrange', shortcutId: 'align-right' },

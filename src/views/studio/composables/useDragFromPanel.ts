@@ -39,6 +39,8 @@ export interface CanvasDropOptions {
   getView: () => ViewState;
   /** 投放到世界坐标的回调 */
   onDrop: (materialKey: string, world: Point) => void;
+  /** 预览只读时不注册投放目标。20260923-chenweihua */
+  enabled?: () => boolean;
 }
 
 /**
@@ -139,6 +141,7 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
   function setup() {
     cleanup?.();
     cleanup = null;
+    if (options.enabled && !options.enabled()) return;
     const canvasEl = options.canvas.value;
     if (!canvasEl) return;
 

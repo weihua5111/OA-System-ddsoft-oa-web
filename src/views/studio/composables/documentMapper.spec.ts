@@ -294,6 +294,7 @@ describe('serializePage', () => {
   it('序列化结果包含节点并能还原回同一份页面数据', () => {
     const page: StudioPage = {
       id: 'pg1',
+      canvasId: 'cv1',
       name: '页面 1',
       components: [{ id: 'rc_1', type: 'rect' } as never],
       comments: [],
@@ -305,12 +306,85 @@ describe('serializePage', () => {
     expect(parsed.nodes).toHaveLength(1);
     expect(parsed.nodes[0].id).toBe('rc_1');
     expect(parsed.view).toEqual({ x: 1, y: 2, zoom: 1 });
+    // 旧页无事件字段：不回写空数组
+    expect(parsed).not.toHaveProperty('events');
+    expect(parsed).not.toHaveProperty('variables');
+  });
+
+  it('omitRuntimeEvents 时去掉页级与节点 events/variables（E10 独立表）', () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      canvasId: 'cv1',
+      name: '页面 1',
+      components: [
+        {
+          id: 'n1',
+          type: 'rect',
+          events: [{ id: 'ev1', trigger: 'click', actions: [] }]
+        } as never
+      ],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      background: null,
+      events: [{ id: 'ev0', trigger: 'pageLoad', actions: [] }],
+      variables: [{ id: 'v1', name: 'a', type: 'text', scope: 'page', defaultValue: '' }]
+    };
+    const json = serializePage(page, { omitRuntimeEvents: true });
+    const parsed = JSON.parse(json);
+    expect(parsed).not.toHaveProperty('events');
+    expect(parsed).not.toHaveProperty('variables');
+    expect(parsed.nodes[0]).not.toHaveProperty('events');
+    // 内存对象仍保留
+    expect(page.events).toHaveLength(1);
+    expect(page.components[0].events).toHaveLength(1);
+  });
+
+  it('页面事件/变量有则往返保留（文档 34 T2）', () => {
+    const events = [
+      {
+        id: 'ev1',
+        trigger: 'pageLoad' as const,
+        actions: [{ type: 'navigate' as const, targetId: 'pg2' }]
+      }
+    ];
+    const variables = [
+      {
+        id: 'v1',
+        name: 'cnt',
+        type: 'number' as const,
+        scope: 'page' as const,
+        defaultValue: 0
+      }
+    ];
+    const page: StudioPage = {
+      id: 'pg1',
+      canvasId: 'cv1',
+      name: '页面 1',
+      components: [],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      background: null,
+      events,
+      variables
+    };
+    const json = serializePage(page);
+    const content = toPageContent(json);
+    expect(content.events).toEqual(events);
+    expect(content.variables).toEqual(variables);
+
+    const doc = toDocument(
+      makeProject(),
+      [makePageRecord({ content: json, canvasId: 'cv1' })]
+    );
+    expect(doc.pages[0].events).toEqual(events);
+    expect(doc.pages[0].variables).toEqual(variables);
   });
 
   it('超过单页内容上限时抛出带页名的错误', () => {
     const filler = '_'.repeat(1_400_001);
     const page: StudioPage = {
       id: 'pg1',
+      canvasId: 'cv1',
       name: '大页面',
       components: [{ id: 'rc_1', type: 'rect', props: { filler } } as never],
       comments: [],

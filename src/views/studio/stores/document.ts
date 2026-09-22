@@ -17,7 +17,7 @@
  */
 
 import { computed, ref, shallowRef } from 'vue';
-import { defineStore } from 'pinia';
+import { acceptHMRUpdate, defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
 import { syncConnectors } from '../core/connector/route';
 import { spawnMindmapPair } from '../core/mindmap/spawn';
@@ -82,13 +82,17 @@ import type {
   ComponentSchema,
   ComponentStyle,
   Guide,
+  PagePreviewSettings,
   StudioCanvas,
   StudioDocument,
+  StudioEvent,
   StudioFolder,
   StudioPage,
   SubPath,
+  VariableDef,
   VectorNode
 } from '../types';
+import { normalizePagePreview } from '../core/previewSettings';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
 import type { TokenBinding, TokenCollection } from '../types/token';
 import { useHistoryStore } from './history';
@@ -305,7 +309,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return {
       defs: cloneValue(value.componentDefs ?? []),
       sets: cloneValue(value.componentSets ?? []),
-      tokens: cloneValue(value.tokenCollections ?? [])
+      tokens: cloneValue(value.tokenCollections ?? []),
+      ...(value.variables?.length ? { variables: cloneValue(value.variables) } : {}),
+      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {})
     };
   }
 
@@ -315,7 +321,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return serializeLibrary({
       defs: value.componentDefs ?? [],
       sets: value.componentSets ?? [],
-      tokens: value.tokenCollections ?? []
+      tokens: value.tokenCollections ?? [],
+      ...(value.variables?.length ? { variables: value.variables } : {}),
+      ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {})
     });
   }
 
@@ -482,6 +490,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       value.componentDefs = cloneValue(library.defs);
       value.componentSets = cloneValue(library.sets);
       value.tokenCollections = cloneValue(library.tokens ?? []);
+      if (library.variables?.length) value.variables = cloneValue(library.variables);
+      else delete value.variables;
+      if (library.workspaceBackground) value.workspaceBackground = library.workspaceBackground;
+      else delete value.workspaceBackground;
       markLibraryDirty();
       clearExpandCache();
     }
@@ -3006,6 +3018,151 @@ export const useDocumentStore = defineStore('studio-document', () => {
     );
   }
 
+  /**
+   * 替换单节点原型事件（文档 34 §9.4：一改一条撤销）。
+   * 空数组删字段，避免旧节点被补成 events:[] 回写。20260923-chenweihua
+   */
+  function setNodeEvents(nodeId: string, events: StudioEvent[], label = '事件') {
+    runUndoable(
+      label,
+      () => {
+        const page = currentPage.value;
+        if (!page || !nodeId) return false;
+        const node = page.components.find(item => item.id === nodeId);
+        if (!node) return false;
+        if (events.length === 0) delete node.events;
+        else node.events = cloneValue(events);
+        markStruct();
+        emitCollab('node.patch', page.id, {
+          id: nodeId,
+          fields: { events: node.events }
+        });
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
+  /**
+   * 替换当前页页面事件。空数组删字段。20260923-chenweihua
+   */
+  function setPageEvents(events: StudioEvent[], label = '页面事件') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        const page = currentPage.value;
+        if (!value || !page) return false;
+        if (events.length === 0) delete page.events;
+        else page.events = cloneValue(events);
+        markStruct();
+        emitCollab('page.patch', page.id, { fields: { events: page.events } });
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
+  /**
+   * 替换当前页运行期变量（文档 34 E6）。空数组删字段。20260923-chenweihua
+   */
+  function setPageVariables(variables: VariableDef[], label = '页面变量') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        const page = currentPage.value;
+        if (!value || !page) return false;
+        if (variables.length === 0) delete page.variables;
+        else page.variables = cloneValue(variables);
+        markStruct();
+        emitCollab('page.patch', page.id, { fields: { variables: page.variables } });
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
+  /**
+   * 非画布区域底色（编辑器工作区 / 预览 letterbox）。
+   * 空串 / null 删字段，回落主题色。随 libraryJson 落库。20260923-chenweihua
+   */
+  function setWorkspaceBackground(color: string | null, label = '非画布区域背景') {
+    const value = doc.value;
+    if (!value) return;
+    const libraryBefore = librarySnapshot(value);
+    runUndoable(
+      label,
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const next =
+          typeof color === 'string' && color.trim() ? color.trim() : undefined;
+        const prev = current.workspaceBackground;
+        if (prev === next) return false;
+        if (!next) delete current.workspaceBackground;
+        else current.workspaceBackground = next;
+        markLibraryDirty();
+        markStruct();
+        return true;
+      },
+      { libraryBefore, merge: false }
+    );
+  }
+
+  /**
+   * 替换当前页预览设置。null/缺省合法对象则删字段（回落默认）。20260923-chenweihua
+   */
+  function setPagePreview(preview: PagePreviewSettings | null, label = '预览设置') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        if (!value) return false;
+        // 直接从 pages 取：避免 currentPage computed 与 shallowRef 时序问题。20260923-chenweihua
+        const page = value.pages.find(item => item.id === value.currentPageId);
+        if (!page) return false;
+        const next = preview ? normalizePagePreview(preview) : null;
+        const prev = page.preview;
+        if (
+          next &&
+          prev &&
+          prev.contentMode === next.contentMode &&
+          prev.layout === next.layout &&
+          JSON.stringify(prev.width) === JSON.stringify(next.width) &&
+          JSON.stringify(prev.height) === JSON.stringify(next.height)
+        ) {
+          return false;
+        }
+        if (!next) delete page.preview;
+        else page.preview = cloneValue(next);
+        markStruct();
+        emitCollab('page.patch', page.id, { fields: { preview: page.preview } });
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
+  /**
+   * 替换项目全局运行期变量（落 libraryJson）。空数组删字段。20260923-chenweihua
+   */
+  function setDocumentVariables(variables: VariableDef[], label = '全局变量') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        if (!value) return false;
+        if (variables.length === 0) delete value.variables;
+        else value.variables = cloneValue(variables);
+        libraryDirty = true;
+        markStruct();
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
   return {
     doc,
     version,
@@ -3114,6 +3271,17 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setCanvasRevision,
     setProjectRevision,
     setCanvasSize,
-    setGuides
+    setGuides,
+    setNodeEvents,
+    setPageEvents,
+    setPageVariables,
+    setPagePreview,
+    setWorkspaceBackground,
+    setDocumentVariables
   };
 });
+
+if (import.meta.hot) {
+  // 热更新后旧 store 实例可能缺新 action；接受 HMR 避免 setPagePreview is not a function。20260923-chenweihua
+  import.meta.hot.accept(acceptHMRUpdate(useDocumentStore, import.meta.hot));
+}

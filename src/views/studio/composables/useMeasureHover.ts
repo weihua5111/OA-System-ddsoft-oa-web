@@ -44,6 +44,8 @@ export interface UseMeasureHoverOptions {
   /** 画布世界矩形，供 Alt 四边距。20260922-chenweihua */
   getPageRect: () => Rect;
   isBusy: () => boolean;
+  /** 预览等场景彻底关掉量测监听。20260923-chenweihua */
+  isEnabled?: () => boolean;
   onInvalidate: () => void;
 }
 
@@ -158,6 +160,7 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
   }
 
   function onKeyDown(event: KeyboardEvent) {
+    if (options.isEnabled && !options.isEnabled()) return;
     if (event.code !== 'AltLeft' && event.code !== 'AltRight') return;
     if (event.repeat) return;
     altDown = true;
@@ -172,6 +175,7 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
   }
 
   function onPointerMove(event: PointerEvent) {
+    if (options.isEnabled && !options.isEnabled()) return;
     if (!altDown) return;
     // Alt+其它修饰时不量测（留给对齐快捷键）
     if (event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -187,16 +191,19 @@ export function useMeasureHover(options: UseMeasureHoverOptions): UseMeasureHove
     clear();
   }
 
-  window.addEventListener('keydown', onKeyDown);
-  window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('blur', onBlur);
-  onScopeDispose(() => {
-    window.removeEventListener('keydown', onKeyDown);
-    window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('blur', onBlur);
-  });
+  // 预览等关闭量测时不挂监听，避免无用开销。20260923-chenweihua
+  if (!options.isEnabled || options.isEnabled()) {
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('blur', onBlur);
+    onScopeDispose(() => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('blur', onBlur);
+    });
+  }
 
   return { frame, rebuildIndex };
 }

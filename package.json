@@ -57,6 +57,8 @@
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:studio": "playwright test --project=chromium tests/e2e/studio-statusbar.spec.ts tests/e2e/studio-sweep.spec.ts tests/e2e/studio-context-menu.spec.ts",
     "test:all": "vitest run && playwright test",
+    "bench:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts",
+    "perf:studio-event": "vitest run src/views/studio/core/event/eventBudget.spec.ts --reporter=verbose",
     "typecheck": "node --max-old-space-size=24576 ./node_modules/vue-tsc/bin/vue-tsc.js --noEmit --skipLibCheck",
     "update-pkg": "sa update-pkg"
   },

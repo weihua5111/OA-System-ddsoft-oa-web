@@ -30,6 +30,7 @@ import type { AlignMode, DistributeAxis } from '../core/arrange';
 import type { ComponentType } from '../types/schema';
 import { type AttrSectionId, sectionsForSelection } from '../core/attributeRegistry';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
+import PreviewSettingsPanel from './panels/PreviewSettingsPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
 import ConstraintPanel from './panels/ConstraintPanel.vue';
@@ -38,6 +39,8 @@ import ConnectorPanel from './panels/ConnectorPanel.vue';
 import TablePanel from './panels/TablePanel.vue';
 import TextPanel from './panels/TextPanel.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
+import EventPanel from './panels/EventPanel.vue';
+import RuntimeVariablePanel from './panels/RuntimeVariablePanel.vue';
 const props = defineProps<{
   collapsed: boolean;
   /** 是否浮动在画布之上 */
@@ -291,10 +294,19 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
           </div>
           <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
+          <!-- 锁定/层级之后：运行期变量 + 事件（文档 34 §9.1 / E6） -->
+          <RuntimeVariablePanel />
+          <EventPanel />
+
           <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
         </template>
 
-        <BackgroundPanel v-else />
+        <template v-else>
+          <RuntimeVariablePanel />
+          <EventPanel />
+          <BackgroundPanel />
+          <PreviewSettingsPanel />
+        </template>
       </div>
     </template>
   </aside>

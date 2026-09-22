@@ -120,8 +120,12 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** 预览原型：短按命中节点（未拖动画布） */
+  /** 预览原型：短按命中节点（未拖动画布、未触发长按） */
   prototypeClick: [nodeId: string | null];
+  /** 预览原型：悬停命中变化（离开为 null） */
+  prototypeHover: [nodeId: string | null];
+  /** 预览原型：长按命中（默认 500ms，可被事件 triggerParam 覆盖） */
+  prototypeLongPress: [nodeId: string];
 }>();
 
 const document = useDocumentStore();
@@ -218,6 +222,7 @@ const inheritById = computed(() => {
 useCanvasDropTarget({
   canvas: viewportEl,
   getView: () => viewport.peek(),
+  enabled: () => !props.readonly,
   onDrop: (materialKey, world) => {
     // 预览只读：不接投放（高并发读路径零写）
     if (props.readonly) return;
@@ -244,6 +249,7 @@ function onTransformEnd(
   node: ComponentSchema,
   data: { left: number; top: number; width: number; height: number; angle: number }
 ) {
+  if (props.readonly) return;
   const rect = clampToCanvas(
     { left: data.left, top: data.top, width: data.width, height: data.height },
     canvasSize.value
@@ -275,6 +281,7 @@ function onSelect(id: string, additive: boolean) {
 }
 
 function onEnterPathEdit(id: string) {
+  if (props.readonly) return;
   selection.set([id]);
   vectorEdit.enter(id);
 }
@@ -620,6 +627,7 @@ function tryCommitLayoutGesture(node: ComponentSchema, members: DragMember[], pa
 let snapSuppress = false;
 
 function onSnapModifierKey(event: KeyboardEvent) {
+  if (props.readonly) return;
   if (event.key !== 'Alt') return;
   const next = event.type === 'keydown';
   if (next === snapSuppress) return;
@@ -700,6 +708,8 @@ function pageGuideHitKey(lines: { participants: string[] }[]): string {
 }
 
 function requestSnapDraw() {
+  // 预览无 snap 层，跳过 rAF 开销。20260923-chenweihua
+  if (props.readonly) return;
   if (snapRaf) return;
   snapRaf = requestAnimationFrame(() => {
     snapRaf = 0;
@@ -810,7 +820,9 @@ const measure = useMeasureHover({
     width: canvasSize.value.width,
     height: canvasSize.value.height
   }),
-  isBusy: () => transient.isDragging || guidesStore.transient !== null || drawing !== null,
+  isBusy: () =>
+    props.readonly || transient.isDragging || guidesStore.transient !== null || drawing !== null,
+  isEnabled: () => !props.readonly,
   onInvalidate: () => overlayRef.value?.requestDraw()
 });
 
@@ -1043,12 +1055,14 @@ function snapshotPageGuidesForSnap(): Guide[] {
 }
 
 function onNodeDragStart(node: ComponentSchema) {
+  if (props.readonly) return;
   batchDrag.onDragStart(node);
   beginReorderSession(node);
   beginDragSession();
 }
 
 function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
+  if (props.readonly) return;
   const start = transient.primaryStart;
   if (start) {
     // 修正量直接叠加到 payload：它是 es-drager 内部 dragData 的活引用，
@@ -1068,6 +1082,7 @@ function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
 }
 
 function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
+  if (props.readonly) return;
   // 不再重复算一次吸附：drag-end 的 payload 就是最后一次 drag 里被改过的那个对象，
   // 已经带上了修正量，再算一遍会变成双倍偏移
   snap.end();
@@ -1087,6 +1102,7 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
 let resizeStart: Rect | null = null;
 
 function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
+  if (props.readonly) return;
   // 起手先整数化并写回 payload，锚定边在整个 resize 手势中稳定
   const q = quantizeBoxForDom(payload);
   payload.left = q.left;
@@ -1098,6 +1114,7 @@ function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
 }
 
 function onNodeResize(node: ComponentSchema, payload: DragPayload) {
+  if (props.readonly) return;
   if (!resizeStart) return;
   const current: Rect = { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
   const side = inferResizeSide(resizeStart, current);
@@ -1138,6 +1155,7 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
 }
 
 function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
+  if (props.readonly) return;
   snap.end();
   snapSession = false;
   resizeStart = null;
@@ -1217,6 +1235,7 @@ const marquee = useMarquee({
   getNodes: marqueeNodes,
   hitTest,
   onCommit: (ids, additive) => {
+    if (props.readonly) return;
     // 空框选不改动选中集：Shift 加选途中松手不该把已有选中清掉
     if (ids.length === 0) return;
     if (additive) selection.set([...new Set([...selection.selectedIds, ...ids])]);
@@ -1316,6 +1335,9 @@ const renderNodes = computed(() => {
  * 顺序：网格 → 持久参考线 → 框选 → 对齐辅助线 → 间距 → 工具预览
  */
 function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palette: OverlayPalette) {
+  // 预览纯内容：不画网格/参考线/量测/评论等编辑辅助。20260923-chenweihua
+  if (props.readonly) return;
+
   const target = { ctx, size, view: viewport.peek(), palette };
   drawGrid(target, prefs.prefs.gridSize, prefs.prefs.showGrid);
 
@@ -1385,6 +1407,7 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
 
 /** 平移时仍要跟着动的标记：参考线、评论钉、他人光标。 */
 function paintSceneMarks(target: PaintTarget) {
+  if (props.readonly) return;
   if (prefs.prefs.guidesVisible && guidesStore.pageGuides.length > 0) {
     drawPageGuides(target, {
       guides: guidesStore.pageGuides.map(g => ({
@@ -1464,6 +1487,7 @@ const debugHud = computed(() => ({
 watch(
   () => [selection.depthTop, selection.selectedIds] as const,
   () => {
+    if (props.readonly) return;
     const parentOf = buildParentMap(document.orderedComponents);
     const pruned = pruneDepthStack(selection.depthStack, selection.selectedIds, parentOf);
     if (pruned.length !== selection.depthStack.length || pruned.some((id, i) => id !== selection.depthStack[i])) {
@@ -1484,6 +1508,11 @@ watch(
  * 不显式声明时 preventDefault 无效，页面会跟着一起滚。
  */
 function handleWheel(event: WheelEvent) {
+  // 预览禁止缩放/平移。20260923-chenweihua
+  if (props.readonly) {
+    event.preventDefault();
+    return;
+  }
   event.preventDefault();
   const el = viewportEl.value;
   if (!el) return;
@@ -1529,12 +1558,76 @@ function beginCanvasPan(clientX: number, clientY: number) {
   window.addEventListener('pointerup', onPanEnd);
 }
 
-/** 预览：区分短按点击与拖平移（屏幕像素阈值） */
+/** 预览：区分短按点击 / 长按 / 微移取消（屏幕像素阈值） */
 const READONLY_CLICK_SLOP = 5;
-let readonlyGesture: { x: number; y: number; moved: boolean } | null = null;
+const LONG_PRESS_DEFAULT_MS = 500;
+let readonlyGesture: {
+  x: number;
+  y: number;
+  moved: boolean;
+  nodeId: string | null;
+  longFired: boolean;
+} | null = null;
+/** 预览悬停当前节点；与 click 共用 hitNodeAt，rAF 合帧。20260923-chenweihua */
+let readonlyHoverId: string | null = null;
+let readonlyHoverRaf = 0;
+let readonlyLongTimer: number | null = null;
+
+function clearReadonlyLongTimer() {
+  if (readonlyLongTimer != null) {
+    window.clearTimeout(readonlyLongTimer);
+    readonlyLongTimer = null;
+  }
+}
+
+/** 节点是否配置了长按事件；并解析时长。20260923-chenweihua */
+function readonlyLongPressMs(nodeId: string | null): number | null {
+  if (!nodeId) return null;
+  const node = document.getComponentsByIds([nodeId])[0];
+  const list = node?.events;
+  if (!list?.length) return null;
+  let ms: number | null = null;
+  for (let i = 0; i < list.length; i += 1) {
+    const e = list[i]!;
+    if (e.trigger !== 'longPress' || e.enabled === false) continue;
+    if (typeof e.triggerParam === 'number' && Number.isFinite(e.triggerParam)) {
+      ms = Math.max(0, e.triggerParam);
+    } else if (ms == null) {
+      ms = LONG_PRESS_DEFAULT_MS;
+    }
+  }
+  return ms;
+}
+
+function hitReadonlyAt(clientX: number, clientY: number): string | null {
+  const el = viewportEl.value;
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  const world = clientToWorld({ x: clientX, y: clientY }, rect, viewport.view);
+  return hitNodeAt(world, true)?.id ?? null;
+}
 
 function beginReadonlyPointer(event: PointerEvent) {
-  readonlyGesture = { x: event.clientX, y: event.clientY, moved: false };
+  const nodeId = hitReadonlyAt(event.clientX, event.clientY);
+  readonlyGesture = {
+    x: event.clientX,
+    y: event.clientY,
+    moved: false,
+    nodeId,
+    longFired: false
+  };
+  clearReadonlyLongTimer();
+  const wait = readonlyLongPressMs(nodeId);
+  if (nodeId && wait != null) {
+    const scheduledId = nodeId;
+    readonlyLongTimer = window.setTimeout(() => {
+      readonlyLongTimer = null;
+      const g = readonlyGesture;
+      if (!g || g.moved || g.nodeId !== scheduledId) return;
+      g.longFired = true;
+      emit('prototypeLongPress', scheduledId);
+    }, wait);
+  }
   window.addEventListener('pointermove', onReadonlyMove);
   window.addEventListener('pointerup', onReadonlyUp);
 }
@@ -1544,31 +1637,74 @@ function onReadonlyMove(event: PointerEvent) {
   if (!g) return;
   const dx = event.clientX - g.x;
   const dy = event.clientY - g.y;
+  // 超过阈值取消点击与长按（预览禁止拖平移）
   if (!g.moved && dx * dx + dy * dy >= READONLY_CLICK_SLOP * READONLY_CLICK_SLOP) {
     g.moved = true;
-    window.removeEventListener('pointermove', onReadonlyMove);
-    window.removeEventListener('pointerup', onReadonlyUp);
-    readonlyGesture = null;
-    beginCanvasPan(g.x, g.y);
-    onPanMove(event);
+    clearReadonlyLongTimer();
   }
 }
 
 function onReadonlyUp(event: PointerEvent) {
   window.removeEventListener('pointermove', onReadonlyMove);
   window.removeEventListener('pointerup', onReadonlyUp);
+  clearReadonlyLongTimer();
   const g = readonlyGesture;
   readonlyGesture = null;
-  if (!g || g.moved) return;
+  if (!g || g.moved || g.longFired) return;
   const el = viewportEl.value;
   if (!el) {
     emit('prototypeClick', null);
     return;
   }
+  const id = hitReadonlyAt(event.clientX, event.clientY);
+  emit('prototypeClick', id);
+}
+
+function emitReadonlyHover(clientX: number, clientY: number) {
+  const el = viewportEl.value;
+  if (!el) return;
   const rect = el.getBoundingClientRect();
-  const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
+  const world = clientToWorld({ x: clientX, y: clientY }, rect, viewport.view);
   const hit = hitNodeAt(world, true);
-  emit('prototypeClick', hit?.id ?? null);
+  const id = hit?.id ?? null;
+  if (id === readonlyHoverId) return;
+  readonlyHoverId = id;
+  emit('prototypeHover', id);
+}
+
+function onReadonlyHoverMove(event: PointerEvent) {
+  if (!props.readonly || readonlyGesture) return;
+  const cx = event.clientX;
+  const cy = event.clientY;
+  if (readonlyHoverRaf) return;
+  readonlyHoverRaf = requestAnimationFrame(() => {
+    readonlyHoverRaf = 0;
+    emitReadonlyHover(cx, cy);
+  });
+}
+
+function onReadonlyPointerLeave() {
+  if (!props.readonly) return;
+  if (readonlyHoverId == null) return;
+  readonlyHoverId = null;
+  emit('prototypeHover', null);
+}
+
+function bindReadonlyHover(on: boolean) {
+  const el = viewportEl.value;
+  if (!el) return;
+  if (on) {
+    el.addEventListener('pointermove', onReadonlyHoverMove);
+    el.addEventListener('pointerleave', onReadonlyPointerLeave);
+  } else {
+    el.removeEventListener('pointermove', onReadonlyHoverMove);
+    el.removeEventListener('pointerleave', onReadonlyPointerLeave);
+    if (readonlyHoverRaf) {
+      cancelAnimationFrame(readonlyHoverRaf);
+      readonlyHoverRaf = 0;
+    }
+    readonlyHoverId = null;
+  }
 }
 
 /**
@@ -1586,6 +1722,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
+  if (props.readonly) return;
   if (event.code !== 'Space') return;
   // 正在编辑文本时，空格是正常输入字符，不进入平移态
   if (isEditableTarget(event.target)) return;
@@ -1600,6 +1737,7 @@ function handleKeyDown(event: KeyboardEvent) {
 }
 
 function handleKeyUp(event: KeyboardEvent) {
+  if (props.readonly) return;
   if (event.code !== 'Space') return;
   spaceDown = false;
   viewportEl.value?.classList.remove('is-space-pan');
@@ -1620,6 +1758,7 @@ function handleWindowBlur() {
  * 若等模板上的 @pointerdown 冒泡到视口再处理，节点拖拽已经启动了。
  */
 function onCanvasPointerDownCapture(event: PointerEvent) {
+  if (props.readonly) return;
   if (event.button !== 0 || !spaceDown) return;
   event.preventDefault();
   event.stopPropagation();
@@ -1857,6 +1996,7 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
  * drawing / laserPts 已在上方提前声明。
  */
 function handleViewportMove(event: PointerEvent) {
+  if (props.readonly) return;
   // 平移时不要量布局，也不要发光标。getBoundingClientRect 会把整页节点强制重排。20260921-chenweihua
   if (panning || spaceDown || viewport.isPreviewing()) return;
   const el = viewportEl.value;
@@ -1885,13 +2025,8 @@ function handleViewportMove(event: PointerEvent) {
 }
 
 function onPointerDown(event: PointerEvent) {
-  // 预览只读：短按 = 原型点击；拖过阈值 = 平移（P1-T27-04）
+  // 预览只读：仅短按触发原型点击，禁止拖平移/中键平移。20260923-chenweihua
   if (props.readonly) {
-    if (event.button === 1) {
-      event.preventDefault();
-      beginCanvasPan(event.clientX, event.clientY);
-      return;
-    }
     if (event.button === 0) {
       event.preventDefault();
       beginReadonlyPointer(event);
@@ -2029,6 +2164,7 @@ function onGuideUp(event: PointerEvent) {
 }
 
 function onPointerUp(event: PointerEvent) {
+  if (props.readonly) return;
   if (event.button !== 0 || !downOnEmpty) return;
   downOnEmpty = false;
   // 没有产生框选区域 = 只是点了一下空白。
@@ -2124,17 +2260,6 @@ onMounted(() => {
   const el = viewportEl.value;
   if (!el) return;
   el.addEventListener('wheel', handleWheel, { passive: false });
-  // 空格平移：捕获阶段拦截左键（必须在 es-drager 之前），见 onCanvasPointerDownCapture
-  el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
-  // 激光笔的轨迹收集挂在意指移动事件上：它不依赖按下（指针按下与否只决定是否画）
-  el.addEventListener('pointermove', handleViewportMove);
-  // 空格键临时平移：window 级监听保证画布未聚焦时也能响应
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
-  window.addEventListener('keydown', onSnapModifierKey);
-  window.addEventListener('keyup', onSnapModifierKey);
-  window.addEventListener('blur', handleWindowBlur);
-
   // 视口尺寸变化要同步给 store：顶栏缩放按钮以视口中心为锚点，依赖这份尺寸。
   // 用 ResizeObserver 而不是 window.resize —— 面板折叠也会改变画布宽度，那时窗口尺寸没变。
   viewport.setSize({ width: el.clientWidth, height: el.clientHeight });
@@ -2145,10 +2270,23 @@ onMounted(() => {
     const height = rect && rect.height > 0 ? rect.height : el.clientHeight;
     viewport.setSize({ width, height });
     snapCss = { width, height };
+    if (props.readonly) return;
     overlayRef.value?.requestDraw();
     requestSnapDraw();
   });
   resizeObserver.observe(el);
+  // 预览：不挂编辑监听（空格/Alt/激光/捕获平移）；只留 wheel + 悬停命中。20260923-chenweihua
+  if (props.readonly) {
+    bindReadonlyHover(true);
+    return;
+  }
+  el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
+  el.addEventListener('pointermove', handleViewportMove);
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('keydown', onSnapModifierKey);
+  window.addEventListener('keyup', onSnapModifierKey);
+  window.addEventListener('blur', handleWindowBlur);
   overlayRef.value?.requestDraw();
 });
 
@@ -2156,6 +2294,11 @@ onBeforeUnmount(() => {
   cancelPendingRefresh();
   clearPanPaint();
   stopRenderBatch();
+  bindReadonlyHover(false);
+  clearReadonlyLongTimer();
+  readonlyGesture = null;
+  window.removeEventListener('pointermove', onReadonlyMove);
+  window.removeEventListener('pointerup', onReadonlyUp);
   if (snapRaf) cancelAnimationFrame(snapRaf);
   snapRaf = 0;
   if (wheelCommitTimer) window.clearTimeout(wheelCommitTimer);
@@ -2181,7 +2324,7 @@ onBeforeUnmount(() => {
   <div
     ref="viewportEl"
     class="studio-viewport"
-    :class="{ 'is-readonly': readonly }"
+    :class="{ 'is-readonly': readonly, 'is-event-hit-viz': ui.eventHitViz }"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
     @dblclick="onViewportDblClick"
@@ -2196,6 +2339,7 @@ onBeforeUnmount(() => {
         :zoom="viewport.view.zoom"
       />
 
+      <!-- 预览不靠 dragBlocked：es-drager.disabled 会 opacity:.4 洗色；只读用 pointer-events。20260923-chenweihua -->
       <DomNode
         v-for="node in renderNodes"
         :key="node.id"
@@ -2205,8 +2349,9 @@ onBeforeUnmount(() => {
         :marquee-hit="!readonly && marqueeHits.has(node.id)"
         :revision="document.version"
         :path-editing="!readonly && vectorEdit.nodeId === node.id"
-        :select-blocked="readonly || inheritOf(inheritById, node.id).selectBlocked"
-        :drag-blocked="readonly || inheritOf(inheritById, node.id).dragBlocked"
+        :readonly="readonly"
+        :select-blocked="inheritOf(inheritById, node.id).selectBlocked"
+        :drag-blocked="inheritOf(inheritById, node.id).dragBlocked"
         @transform-end="onTransformEnd"
         @select="onSelect"
         @enter-path-edit="onEnterPathEdit"
@@ -2219,13 +2364,12 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <!-- 覆盖层：必须在 .world 之外，否则线宽会跟着缩放变粗 -->
-    <OverlayCanvas ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
-    <!-- 对齐线与间距单独一层：拖动时只清这一层，不重画网格。20260921-chenweihua -->
-    <canvas ref="snapEl" class="studio-snap" />
-    <VectorOverlay :to-world="eventWorld" />
+    <!-- 覆盖层 / 吸附层：预览不挂，避免辅助线与合成发虚。20260923-chenweihua -->
+    <OverlayCanvas v-if="!readonly" ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
+    <canvas v-if="!readonly" ref="snapEl" class="studio-snap" />
+    <VectorOverlay v-if="!readonly" :to-world="eventWorld" />
     <DebugHud
-      v-if="debug"
+      v-if="debug && !readonly"
       :object-count="debugHud.objectCount"
       :visible-count="debugHud.visibleCount"
       :render-count="debugHud.renderCount"

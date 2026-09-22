@@ -1,12 +1,13 @@
 /**
  * 组件 / 变体数据模型（文档 07 §3.1 / M10）。
  *
- * 依赖：types/token.ts
+ * 依赖：types/token.ts、types/event.ts（全局运行期变量随 libraryJson）
  * 被依赖：core/component/*、types/schema、stores/document
  * 约束：定义存文档级；实例只存 diff，展开不写回 schema。
  * 20260919-chenweihua
  */
 
+import type { ComponentEventConfig, VariableDef } from './event';
 import type { TokenCollection } from './token';
 
 /** 主组件定义（文档级，不是画布节点） */
@@ -26,6 +27,11 @@ export interface ComponentDef {
    * 实例展开缓存的一部分。
    */
   structureVersion: number;
+  /**
+   * 交互组件蓝图（文档 34 §3.4）：允许的触发器/动作面。
+   * 缺省 = 默认面；白板对象保持 undefined。20260923-chenweihua
+   */
+  eventConfig?: ComponentEventConfig;
 }
 
 /** 组件集（变体矩阵容器；二期填满） */
@@ -58,8 +64,18 @@ export interface ComponentLibrary {
   sets: ComponentSetDef[];
   /** Design Token 集合；缺省按 [] */
   tokens: TokenCollection[];
+  /**
+   * 全局运行期变量（文档 34 §6；区别于 Token）。
+   * 缺省 []；旧 libraryJson 无此字段。20260923-chenweihua
+   */
+  variables?: VariableDef[];
+  /**
+   * 非画布区域（编辑器工作区 / 预览 letterbox）底色，CSS 颜色字符串。
+   * 缺省不写字段，前端用主题 --st-bg-canvas。20260923-chenweihua
+   */
+  workspaceBackground?: string;
 }
 
 export function emptyComponentLibrary(): ComponentLibrary {
-  return { defs: [], sets: [], tokens: [] };
+  return { defs: [], sets: [], tokens: [], variables: [] };
 }

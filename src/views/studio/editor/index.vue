@@ -37,6 +37,7 @@ import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
 import NamingLintPanel from '../components/NamingLintPanel.vue';
 import TextOverflowLintPanel from '../components/TextOverflowLintPanel.vue';
+import EventDebugPanel from '../components/EventDebugPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { useResponsiveLayout } from '../composables/useResponsiveLayout';
@@ -48,6 +49,7 @@ import ShareDialog from '../components/ShareDialog.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
+import StudioCanvas2D from '../engine/canvas2d/Canvas2D.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
 import { requestTableEdit } from '../core/table/intent';
@@ -120,14 +122,20 @@ const vectorEdit = useVectorEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
+const canvas2dRef = ref<InstanceType<typeof StudioCanvas2D> | null>(null);
+/** 白板项目走 Canvas2D；设计/原型仍走 DOM。20260923-chenweihua（P1-T28-01） */
+const useCanvas2d = computed(() => document.doc?.mode === 'whiteboard');
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen, textOverflowLintOpen } =
+const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen, textOverflowLintOpen, eventDebugOpen } =
   storeToRefs(ui);
 
 const { enabled: studioDebug } = useStudioDebug();
 
 /** 画布世界根：性能面板 DOM 计数只扫这一棵树。20260922-chenweihua */
-const canvasWorldEl = computed(() => canvasDomRef.value?.getWorldEl?.() ?? null);
+const canvasWorldEl = computed(
+  () =>
+    (useCanvas2d.value ? canvas2dRef.value : canvasDomRef.value)?.getWorldEl?.() ?? null
+);
 
 const { snapshot: perfSnapshot, markRender } = usePerfPanel({
   enabled: perfPanelOpen,
@@ -172,6 +180,15 @@ const {
   toggleLeftFloat,
   toggleRightFloat
 } = usePanelLayout();
+
+/** 非画布区域底色 → CSS 变量，编辑器 / 预览共用。20260923-chenweihua */
+const workspaceStyle = computed(() => {
+  void document.version;
+  const color = document.doc?.workspaceBackground;
+  return color ? ({ '--studio-workspace-bg': color } as Record<string, string>) : {};
+});
+
+const shellStyle = computed(() => ({ ...appStyle.value, ...workspaceStyle.value }));
 
 const { blocked: viewportBlocked, message: viewportBlockMessage } = useResponsiveLayout();
 
@@ -615,6 +632,7 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
         })
       : [];
   canvasDomRef.value?.paintNudgeMarks(result.lines, gaps);
+  canvas2dRef.value?.paintNudgeMarks(result.lines, gaps);
   return true;
 }
 
@@ -775,6 +793,15 @@ function runViewCommand(id: string): boolean {
       return true;
     case 'toggle-text-overflow-lint':
       ui.toggleTextOverflowLint();
+      return true;
+    case 'toggle-event-debug':
+      ui.toggleEventDebug();
+      return true;
+    case 'toggle-event-hit-viz':
+      ui.toggleEventHitViz();
+      return true;
+    case 'toggle-lowcode':
+      ui.toggleLowcode();
       return true;
     default:
       return false;
@@ -1139,7 +1166,7 @@ function toggleBrowserFullscreen() {
     class="studio-app"
     :class="{ 'is-focus': focusMode, 'is-viewport-blocked': viewportBlocked }"
     :data-theme="resolvedTheme"
-    :style="appStyle"
+    :style="shellStyle"
   >
     <!-- 外壳边界：顶栏/面板崩溃时整壳降级，仍可重试，不白屏 -->
     <StudioErrorBoundary title="编辑器遇到问题">
@@ -1210,7 +1237,8 @@ function toggleBrowserFullscreen() {
             </p>
             <StudioErrorBoundary title="画布遇到问题">
               <RulerArea>
-                <StudioCanvasDom ref="canvasDomRef" :debug="studioDebug" />
+                <StudioCanvas2D v-if="useCanvas2d" ref="canvas2dRef" />
+                <StudioCanvasDom v-else ref="canvasDomRef" :debug="studioDebug" />
               </RulerArea>
               <Minimap />
               <CollabPresence />
@@ -1277,6 +1305,7 @@ function toggleBrowserFullscreen() {
       <PerfPanel v-if="perfPanelOpen" :snapshot="perfSnapshot" @close="ui.setPerfPanelOpen(false)" />
       <NamingLintPanel v-if="namingLintOpen" @close="ui.setNamingLintOpen(false)" />
       <TextOverflowLintPanel v-if="textOverflowLintOpen" @close="ui.setTextOverflowLintOpen(false)" />
+      <EventDebugPanel v-if="eventDebugOpen" @close="ui.setEventDebugOpen(false)" />
 
       <CommandPalette @run="runCommand" />
       <ContextMenu @run="runCommand" />

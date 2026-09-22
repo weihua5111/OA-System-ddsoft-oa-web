@@ -3,30 +3,35 @@
  * 站内只读预览：纯画布（无顶栏/底栏），视觉与编辑器画布一致。
  *
  * - 页面永久链：/studio/preview/:projectId/:pageId
- * - 新标签打开；颜色令牌走 .studio-app + studio.css（与编辑器同源）
- * - 视口用该页 page.view，不做 fitToCanvas 改色改构图
+ * - 排版读页级 preview（内容范围 + 全屏/居中/定宽高）
+ * - 仅预览画布：等比 fit，多屏可见完整画板
  *
- * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链
- * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、CanvasDom readonly
+ * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链 + 预览设置
+ * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、CanvasDom readonly
  * 被依赖：customRoutes studio_preview
  */
 
-import { computed, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
+import EventDebugPanel from '../components/EventDebugPanel.vue';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
 import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
-import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
+import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
+import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
+import { useDocumentStore, usePrefsStore, useUiStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioPreview' });
 
 const route = useRoute();
 const prefs = usePrefsStore();
+const ui = useUiStore();
 const { resolvedTheme } = storeToRefs(prefs);
-const document = useDocumentStore();
+const { eventDebugOpen } = storeToRefs(ui);
+const docStore = useDocumentStore();
 const viewport = useViewportStore();
 
 const projectId = computed(() => String(route.params.projectId ?? ''));
@@ -42,35 +47,174 @@ const { presenting } = usePresentMode();
 
 /** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键） */
 const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
-const { onNodeClick } = usePrototypeRuntime(prototypeOn);
+const { onNodeClick, onNodeHover, onNodeLongPress, overrideBridge } =
+  usePrototypeRuntime(prototypeOn);
+
+provide(PROTOTYPE_OVERRIDE_KEY, overrideBridge);
 
 function onPrototypeClick(nodeId: string | null) {
   onNodeClick(nodeId).catch(() => undefined);
 }
 
-/** URL 换页（同项目内）时切页并还原该页视口 */
+function onPrototypeHover(nodeId: string | null) {
+  onNodeHover(nodeId).catch(() => undefined);
+}
+
+function onPrototypeLongPress(nodeId: string) {
+  onNodeLongPress(nodeId).catch(() => undefined);
+}
+
 watch(
-  () => [pageId.value, loading.value, document.version] as const,
+  () => [pageId.value, loading.value, docStore.version] as const,
   ([pid, busy]) => {
-    if (busy || !document.doc) return;
-    if (pid && document.doc.pages.some(p => p.id === pid) && document.doc.currentPageId !== pid) {
-      document.setCurrentPage(pid);
+    if (busy || !docStore.doc) return;
+    if (pid && docStore.doc.pages.some(p => p.id === pid) && docStore.doc.currentPageId !== pid) {
+      docStore.setCurrentPage(pid);
       viewport.hydrateFromDocument();
     }
   }
 );
+
+const previewSettings = computed(() => resolvePagePreview(docStore.currentPage?.preview));
+
+const canvasAspect = computed(() => {
+  const doc = docStore.doc;
+  if (!doc || doc.height <= 0) return 16 / 9;
+  return doc.width / doc.height;
+});
+
+const frameStyle = computed(() => previewFrameStyle(previewSettings.value, canvasAspect.value));
+
+/** 非画布区域（letterbox）底色。20260923-chenweihua */
+const workspaceStyle = computed(() => {
+  void docStore.version;
+  const color = docStore.doc?.workspaceBackground;
+  return color ? ({ '--studio-workspace-bg': color } as Record<string, string>) : {};
+});
+
+const frameEl = ref<HTMLElement | null>(null);
+let frameRo: ResizeObserver | null = null;
+
+/**
+ * 仅预览画布：等比 fit 进画框（各屏完整画板、体验一致）；
+ * 预览页面：沿用该页 page.view（绝对缩放，分辨率不同可见范围不同）。
+ * 20260923-chenweihua
+ */
+function applyPreviewViewport() {
+  if (loading.value || errorText.value || !docStore.doc) return;
+  const settings = previewSettings.value;
+  if (settings.contentMode === 'page') {
+    viewport.hydrateFromDocument();
+    return;
+  }
+  const el = frameEl.value;
+  const w = el?.clientWidth ?? 0;
+  const h = el?.clientHeight ?? 0;
+  if (w <= 0 || h <= 0) return;
+  viewport.setSize({ width: w, height: h });
+  viewport.fitToCanvas({ width: docStore.doc.width, height: docStore.doc.height });
+}
+
+watch(
+  () =>
+    [
+      loading.value,
+      errorText.value,
+      docStore.version,
+      previewSettings.value.contentMode,
+      previewSettings.value.layout,
+      frameStyle.value.width,
+      frameStyle.value.height
+    ] as const,
+  () => {
+    void nextTick(() => applyPreviewViewport());
+  }
+);
+
+onMounted(() => {
+  void nextTick(() => {
+    applyPreviewViewport();
+    const el = frameEl.value;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    frameRo = new ResizeObserver(() => applyPreviewViewport());
+    frameRo.observe(el);
+  });
+});
+
+watch(frameEl, (el, prev) => {
+  if (prev && frameRo) frameRo.unobserve(prev);
+  if (el && frameRo) frameRo.observe(el);
+  else if (el && typeof ResizeObserver !== 'undefined') {
+    frameRo = new ResizeObserver(() => applyPreviewViewport());
+    frameRo.observe(el);
+  }
+});
+
+onBeforeUnmount(() => {
+  frameRo?.disconnect();
+  frameRo = null;
+});
 </script>
 
 <template>
-  <!-- 与编辑器同用 studio-app 令牌根，颜色/画布底 100% 一致。20260923-chenweihua -->
-  <div class="studio-app studio-preview-app" :data-theme="resolvedTheme">
+  <div
+    class="studio-app studio-preview-app"
+    :data-theme="resolvedTheme"
+    :data-content="previewSettings.contentMode"
+    :data-layout="previewSettings.layout"
+    :style="workspaceStyle"
+  >
     <main class="studio-canvas studio-preview-app__stage">
       <p v-if="loading" class="studio-canvas__state">加载预览中…</p>
       <div v-else-if="errorText" class="studio-canvas__state is-error">
         <p>{{ errorText }}</p>
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
-      <StudioCanvasDom v-else readonly @prototype-click="onPrototypeClick" />
+      <div
+        v-else
+        ref="frameEl"
+        class="studio-preview-app__frame"
+        :style="frameStyle"
+      >
+        <StudioCanvasDom
+          readonly
+          @prototype-click="onPrototypeClick"
+          @prototype-hover="onPrototypeHover"
+          @prototype-long-press="onPrototypeLongPress"
+        />
+      </div>
     </main>
+    <button
+      v-if="!loading && !errorText"
+      type="button"
+      class="studio-preview-event-debug-btn"
+      :class="{ 'is-on': eventDebugOpen }"
+      title="事件调试"
+      @click="ui.toggleEventDebug()"
+    >
+      <span class="i-lucide-bug" />
+    </button>
+    <EventDebugPanel v-if="eventDebugOpen" @close="ui.setEventDebugOpen(false)" />
   </div>
 </template>
+
+<style scoped>
+.studio-preview-event-debug-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 70;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--studio-border, #e5e7eb);
+  background: var(--studio-surface, #fff);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.studio-preview-event-debug-btn.is-on {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+</style>

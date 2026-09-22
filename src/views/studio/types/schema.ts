@@ -16,7 +16,20 @@ import type { TokenBinding, TokenCollection } from './token';
 import type { AutoLayout, Constraints, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
-import type { StudioEvent } from './event';
+import type { StudioEvent, VariableDef } from './event';
+
+/** 事件类型 re-export，避免调用方散落 import（文档 34 §12） */
+export type {
+  ComponentEventConfig,
+  EventAction,
+  EventActionType,
+  EventTrigger,
+  EventTransition,
+  VariableDef,
+  VariableScope,
+  VariableType
+} from './event';
+export type { StudioEvent } from './event';
 
 /** 子路径锚点的手柄方向，用于平滑锚点的切线联动。 */
 export interface PathAnchor {
@@ -131,7 +144,7 @@ export interface ComponentSchema {
 
   /**
    * 原型事件（文档 34）；预览端运行时读取。缺省无交互。
-   * 20260922-chenweihua（P1-T27-04）
+   * 20260922-chenweihua（P1-T27-04）；类型全集 20260923 升文档 34 §8
    */
   events?: StudioEvent[];
 
@@ -259,6 +272,37 @@ export interface Guide {
   color?: string;
 }
 
+/** 预览内容范围：整页（含 page.view）| 仅画布（适配画板）。20260923-chenweihua */
+export type PreviewContentMode = 'page' | 'canvas';
+
+/** 预览布局：全屏 | 居中 | 指定高宽。fixedWidth/fixedHeight 仅兼容旧落库。20260923-chenweihua */
+export type PreviewLayoutMode =
+  | 'fullscreen'
+  | 'centered'
+  | 'fixedSize'
+  | 'fixedWidth'
+  | 'fixedHeight';
+
+export type PreviewLengthUnit = 'px' | '%';
+
+/** 预览尺寸：px 或百分比。20260923-chenweihua */
+export interface PreviewLength {
+  value: number;
+  unit: PreviewLengthUnit;
+}
+
+/**
+ * 页级预览设置（进 PageContent；永久预览链按页生效）。
+ * 20260923-chenweihua
+ */
+export interface PagePreviewSettings {
+  contentMode: PreviewContentMode;
+  layout: PreviewLayoutMode;
+  /** layout 为 fixedSize（及旧 fixedWidth/fixedHeight）时使用 */
+  width?: PreviewLength;
+  height?: PreviewLength;
+}
+
 /**
  * 画布（文档 17 方案 B）：属某一项目；项目内可多份；持有逻辑尺寸与默认背景。
  * 持久层另有 projectId；内存树挂在 StudioDocument.canvases。
@@ -306,9 +350,19 @@ export interface StudioPage {
   /** 页面级参考线；缺省视为 [] */
   guides?: Guide[];
   /**
-   * 页面级原型事件（如 pageLoad）。20260922-chenweihua（P1-T27-04）
+   * 页面级原型事件（文档 34）。20260922-chenweihua（P1-T27-04）
    */
   events?: StudioEvent[];
+  /**
+   * 页面作用域变量（文档 34 §6）。缺省视为 []。
+   * 20260923-chenweihua
+   */
+  variables?: VariableDef[];
+  /**
+   * 页级预览排版：内容范围 + 布局（全屏/居中/定宽高）。缺省按 resolve 默认。
+   * 20260923-chenweihua
+   */
+  preview?: PagePreviewSettings;
 }
 
 /**
@@ -328,6 +382,11 @@ export interface StudioDocument {
   width: number;
   height: number;
   background: CanvasBackground;
+  /**
+   * 非画布区域底色（编辑器视口 chrome / 预览舞台 letterbox）。
+   * CSS 颜色；缺省用主题。随 libraryJson 落库。20260923-chenweihua
+   */
+  workspaceBackground?: string;
   /** 本项目下全部画布；页面挂在各画布下 */
   canvases: StudioCanvas[];
   /** 画布文件夹（文档 17 C9）；一层，属本项目 */
@@ -338,6 +397,11 @@ export interface StudioDocument {
   componentSets: ComponentSetDef[];
   /** Design Token 集合（M10 二期） */
   tokenCollections: TokenCollection[];
+  /**
+   * 全局作用域运行期变量（文档 34 §6；区别于 Token）。
+   * 缺省视为 []。20260923-chenweihua
+   */
+  variables?: VariableDef[];
   currentCanvasId: string;
   /**
    * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。
@@ -377,12 +441,18 @@ export interface PageContent {
   /** 缺省 []；旧数据无此字段 */
   guides?: Guide[];
   /**
-   * 页面级原型事件（如 pageLoad）。20260922-chenweihua（P1-T27-04）
+   * 页面级原型事件（文档 34）。20260922-chenweihua（P1-T27-04）
    */
   events?: StudioEvent[];
+  /**
+   * 页面作用域变量。缺省 []。20260923-chenweihua
+   */
+  variables?: VariableDef[];
+  /**
+   * 页级预览排版。缺省按 resolve 默认，有才落库。20260923-chenweihua
+   */
+  preview?: PagePreviewSettings;
 }
-
-/** 供布局算法使用的节点尺寸快照，避免算法层依赖完整节点对象。 */
 export interface NodeBox extends Rect {
   id: string;
   /** 编组 id。同组相邻缝不参与等间距。20260921-chenweihua */

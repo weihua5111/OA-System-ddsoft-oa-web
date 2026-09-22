@@ -41,6 +41,18 @@ export const useUiStore = defineStore('studio-ui', () => {
   const namingLintOpen = ref(false);
   /** 文字溢出检查浮层：会话态，不落盘。20260923-chenweihua（P1-T27-07） */
   const textOverflowLintOpen = ref(false);
+  /**
+   * 事件调试浮层（文档 34 E7）：检查器 + 日志。
+   * 会话态不落盘。20260923-chenweihua
+   */
+  const eventDebugOpen = ref(false);
+  /** 预览/编辑：可交互节点命中区外框（触发可视化） */
+  const eventHitViz = ref(false);
+  /**
+   * 低代码追加动作门控（文档 34 E8 / capability.lowcode）。
+   * 会话态不落盘。20260923-chenweihua
+   */
+  const lowcodeEnabled = ref(false);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -121,6 +133,30 @@ export const useUiStore = defineStore('studio-ui', () => {
     if (on) namingLintOpen.value = false;
   }
 
+  function toggleEventDebug() {
+    eventDebugOpen.value = !eventDebugOpen.value;
+  }
+
+  function setEventDebugOpen(on: boolean) {
+    eventDebugOpen.value = on;
+  }
+
+  function toggleEventHitViz() {
+    eventHitViz.value = !eventHitViz.value;
+  }
+
+  function setEventHitViz(on: boolean) {
+    eventHitViz.value = on;
+  }
+
+  function toggleLowcode() {
+    lowcodeEnabled.value = !lowcodeEnabled.value;
+  }
+
+  function setLowcodeEnabled(on: boolean) {
+    lowcodeEnabled.value = on;
+  }
+
   function setCommandPaletteOpen(open: boolean) {
     commandPaletteOpen.value = open;
     if (open) {
@@ -152,6 +188,9 @@ export const useUiStore = defineStore('studio-ui', () => {
     perfPanelOpen,
     namingLintOpen,
     textOverflowLintOpen,
+    eventDebugOpen,
+    eventHitViz,
+    lowcodeEnabled,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
@@ -168,6 +207,12 @@ export const useUiStore = defineStore('studio-ui', () => {
     setNamingLintOpen,
     toggleTextOverflowLint,
     setTextOverflowLintOpen,
+    toggleEventDebug,
+    setEventDebugOpen,
+    toggleEventHitViz,
+    setEventHitViz,
+    toggleLowcode,
+    setLowcodeEnabled,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen

@@ -42,6 +42,7 @@ import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
 import { collabConnected, useOnlineCollab } from './useOnlineCollab';
+import { createEventPersistSession } from '../core/event/persistBridge';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
@@ -105,6 +106,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
 
+  /**
+   * HTTP 事件/变量独立表会话。
+   * 本地草稿模式不 hydrate/flush，仍嵌 content。20260923-chenweihua
+   */
+  const eventPersist = createEventPersistSession();
+
   /** 将失败时的脏页写入 localStorage 草稿 */
   function persistDraftFallback(reason: unknown): void {
     const doc = documentStore.doc;
@@ -167,6 +174,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       page.view = parsed.content.view;
       page.background = parsed.content.background;
       page.guides = parsed.content.guides ?? [];
+      if (parsed.content.events) page.events = parsed.content.events;
+      else delete page.events;
+      if (parsed.content.variables) page.variables = parsed.content.variables;
+      else delete page.variables;
+      if (parsed.content.preview) page.preview = parsed.content.preview;
+      else delete page.preview;
       if (snap.pageName?.trim()) page.name = snap.pageName.trim();
       dirtyPageIds.add(pageId);
       applied += 1;
@@ -188,6 +201,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
     dirtyPageIds.clear();
+    eventPersist.reset();
     loading.value = true;
     errorText.value = '';
     noticeText.value = '';
@@ -237,11 +251,27 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         projectRevision: project.revision
       });
 
+      // HTTP：事件/变量走独立表；空表则惰性迁出 content 内嵌。本地模式跳过。20260923-chenweihua
+      let migratedEvents = false;
+      if (!isLocalDraftMode() && documentStore.doc) {
+        try {
+          migratedEvents = await eventPersist.hydrateDocument(documentStore.doc);
+          if (migratedEvents) documentStore.markStruct();
+        } catch (hydrateError) {
+          // 独立表失败不挡主文档：仍可用 content 内嵌事件；下次打开再迁
+          console.warn('[studio] 事件/变量独立表hydrate失败', hydrateError);
+        }
+      }
+
       const healNotice = formatHealNotice(heal.corruptPages, heal.droppedNodes, skippedFetches);
       const restoredDraft = applyDraftIfAny(id);
       // 草稿合并后再叠 session：同标签 F5 时平移比库里的旧 view 新。20260922-chenweihua
       applyViewSessionCache();
-      const notices = [healNotice, restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '']
+      const notices = [
+        healNotice,
+        restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '',
+        migratedEvents ? '已将内嵌事件/变量迁出到独立表' : ''
+      ]
         .filter(Boolean)
         .join('。');
       noticeText.value = notices;
@@ -291,7 +321,16 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
     const saved = await saveInOrder(pending, 0, async page => {
       const revision = revisions[page.id]!;
-      const nextRevision = await studioRepository.savePage({ id: page.id, revision, content: serializePage(page) });
+      // 先写独立表再写页 content：表成功后 content 可省略事件，避免半成功双写不一致。20260923-chenweihua
+      if (!isLocalDraftMode()) {
+        await eventPersist.flushPage(doc.id, page);
+      }
+      const omitRuntimeEvents = !isLocalDraftMode() && eventPersist.shouldOmitPageRuntime(page.id);
+      const nextRevision = await studioRepository.savePage({
+        id: page.id,
+        revision,
+        content: serializePage(page, { omitRuntimeEvents })
+      });
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
       return nextRevision;
@@ -306,6 +345,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const current = documentStore.doc;
     if (!current) return;
     try {
+      // 全局变量独立表；失败则整次 library 保存失败以便重试。20260923-chenweihua
+      if (!isLocalDraftMode()) {
+        const nextVars = await eventPersist.flushGlobals(current.id, current.variables);
+        if (nextVars !== current.variables) {
+          if (nextVars?.length) current.variables = nextVars;
+          else delete current.variables;
+        }
+      }
       const next = await studioRepository.updateProject({
         id: current.id,
         revision: documentStore.projectRevision,

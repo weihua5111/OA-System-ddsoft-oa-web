@@ -1,0 +1,525 @@
+/**
+ * 事件/变量独立表 ↔ 内存模型桥接（文档 34 E10 / T20）
+ *
+ * 意图：HTTP 模式下读写 studio_event / studio_variable；老 content 内嵌首次打开惰性迁出。
+ * 本地草稿模式不走本模块（仍嵌在 page content / libraryJson）。
+ *
+ * 20260923-chenweihua
+ */
+
+import type { ComponentSchema, StudioDocument, StudioEvent, StudioPage, VariableDef } from '../../types';
+import type {
+  StudioEventRecord,
+  StudioEventUpsertPayload,
+  StudioVariableRecord,
+  StudioVariableUpsertPayload
+} from '../../repository/remote/studioEventHttp';
+import { studioEventHttp, studioVariableHttp } from '../../repository/remote/studioEventHttp';
+
+/** 雪花 ID：纯数字且够长，才当作已落库主键 */
+export function isSnowflakeId(id: string | undefined | null): boolean {
+  if (!id) return false;
+  return /^\d{15,20}$/.test(id);
+}
+
+function parseActions(raw: string | null | undefined): StudioEvent['actions'] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as StudioEvent['actions']) : [];
+  } catch {
+    return [];
+  }
+}
+
+function stringifyActions(actions: StudioEvent['actions']): string {
+  return JSON.stringify(actions ?? []);
+}
+
+function parseTriggerParam(raw: string | null | undefined): StudioEvent['triggerParam'] {
+  if (raw == null || raw === '') return undefined;
+  const asNum = Number(raw);
+  if (Number.isFinite(asNum) && String(asNum) === raw.trim()) return asNum;
+  return raw;
+}
+
+function stringifyTriggerParam(param: StudioEvent['triggerParam']): string | null {
+  if (param === undefined || param === null) return null;
+  return String(param);
+}
+
+function parseDefaultValue(value: string | null, valueType: string): VariableDef['defaultValue'] {
+  if (valueType === 'number') {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if (valueType === 'boolean') return value === 'true' || value === '1';
+  return value ?? '';
+}
+
+function stringifyDefaultValue(value: VariableDef['defaultValue']): string {
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  return String(value ?? '');
+}
+
+export function recordToEvent(row: StudioEventRecord): StudioEvent {
+  const ev: StudioEvent = {
+    id: row.id,
+    trigger: row.trigger as StudioEvent['trigger'],
+    actions: parseActions(row.actions),
+    enabled: row.enabled !== '0'
+  };
+  const param = parseTriggerParam(row.triggerParam);
+  if (param !== undefined) ev.triggerParam = param;
+  return ev;
+}
+
+export function recordToVariable(row: StudioVariableRecord): VariableDef {
+  return {
+    id: row.id,
+    name: row.name,
+    type: (row.valueType as VariableDef['type']) || 'text',
+    scope: row.scope,
+    defaultValue: parseDefaultValue(row.value, row.valueType)
+  };
+}
+
+/** 收集页内全部事件（页面级 + 各节点） */
+export function collectPageEvents(page: StudioPage): {
+  pageEvents: StudioEvent[];
+  nodeEvents: { nodeId: string; events: StudioEvent[] }[];
+} {
+  const pageEvents = page.events ? [...page.events] : [];
+  const nodeEvents: { nodeId: string; events: StudioEvent[] }[] = [];
+  const walk = (nodes: ComponentSchema[]) => {
+    for (const node of nodes) {
+      if (node.events?.length) {
+        nodeEvents.push({ nodeId: node.id, events: [...node.events] });
+      }
+      if (node.children?.length) walk(node.children);
+    }
+  };
+  walk(page.components);
+  return { pageEvents, nodeEvents };
+}
+
+/** 把独立表行写回页面内存（覆盖 content 内嵌） */
+export function applyEventRecordsToPage(page: StudioPage, rows: StudioEventRecord[]): void {
+  const pageRows = rows.filter(r => r.scope === 'page' || !r.nodeId);
+  const byNode = new Map<string, StudioEvent[]>();
+  for (const row of rows) {
+    if (row.scope === 'page' || !row.nodeId) continue;
+    const list = byNode.get(row.nodeId) ?? [];
+    list.push(recordToEvent(row));
+    byNode.set(row.nodeId, list);
+  }
+  if (pageRows.length > 0) page.events = pageRows.map(recordToEvent);
+  else delete page.events;
+
+  const walk = (nodes: ComponentSchema[]) => {
+    for (const node of nodes) {
+      const list = byNode.get(node.id);
+      if (list?.length) node.events = list;
+      else delete node.events;
+      if (node.children?.length) walk(node.children);
+    }
+  };
+  walk(page.components);
+}
+
+/** 保存后用 tempId→雪花 替换内存 id */
+export function remapEventIds(page: StudioPage, mapping: Map<string, string>): void {
+  if (mapping.size === 0) return;
+  const remapList = (events: StudioEvent[] | undefined): StudioEvent[] | undefined => {
+    if (!events) return events;
+    return events.map(ev => {
+      const next = mapping.get(ev.id);
+      return next ? { ...ev, id: next } : ev;
+    });
+  };
+  if (page.events) page.events = remapList(page.events)!;
+  const walk = (nodes: ComponentSchema[]) => {
+    for (const node of nodes) {
+      if (node.events) node.events = remapList(node.events)!;
+      if (node.children?.length) walk(node.children);
+    }
+  };
+  walk(page.components);
+}
+
+export function remapVariableIds(vars: VariableDef[] | undefined, mapping: Map<string, string>): VariableDef[] | undefined {
+  if (!vars || mapping.size === 0) return vars;
+  return vars.map(v => {
+    const next = mapping.get(v.id);
+    return next ? { ...v, id: next } : v;
+  });
+}
+
+/**
+ * 会话级修订号与已持久化 ID，供增量 deleteIds。
+ * 不进 Pinia：仅 HTTP 会话生命周期使用。
+ */
+export function createEventPersistSession() {
+  const eventRevision = new Map<string, number>();
+  const variableRevision = new Map<string, number>();
+  /** pageId → 已落库事件 id */
+  const persistedEventsByPage = new Map<string, Set<string>>();
+  const persistedVarsByPage = new Map<string, Set<string>>();
+  let persistedGlobalVars = new Set<string>();
+  /** 已迁出独立表的页：serialize 时可省略 events/variables */
+  const externalizedPages = new Set<string>();
+  let globalExternalized = false;
+  /** 已落库行指纹：未变则不 PUT，保证「改 1 条只写 1 行」 */
+  const eventFingerprint = new Map<string, string>();
+  const variableFingerprint = new Map<string, string>();
+
+  function eventFp(
+    scope: string,
+    nodeId: string,
+    ev: StudioEvent,
+    sortNo: number
+  ): string {
+    return JSON.stringify({
+      scope,
+      nodeId,
+      trigger: ev.trigger,
+      triggerParam: ev.triggerParam ?? null,
+      actions: ev.actions ?? [],
+      enabled: ev.enabled !== false,
+      sortNo
+    });
+  }
+
+  function variableFp(v: VariableDef, sortNo: number): string {
+    return JSON.stringify({
+      scope: v.scope,
+      name: v.name,
+      type: v.type,
+      defaultValue: v.defaultValue,
+      sortNo
+    });
+  }
+
+  function rememberEvents(pageId: string, rows: StudioEventRecord[]) {
+    const ids = new Set<string>();
+    for (const row of rows) {
+      ids.add(row.id);
+      eventRevision.set(row.id, row.revision);
+      const ev = recordToEvent(row);
+      eventFingerprint.set(
+        row.id,
+        eventFp(row.scope, row.nodeId || '', ev, row.sortNo)
+      );
+    }
+    persistedEventsByPage.set(pageId, ids);
+    if (rows.length > 0) externalizedPages.add(pageId);
+  }
+
+  function rememberVariables(scopeKey: string, rows: StudioVariableRecord[], isGlobal: boolean) {
+    const ids = new Set<string>();
+    for (const row of rows) {
+      ids.add(row.id);
+      variableRevision.set(row.id, row.revision);
+      variableFingerprint.set(
+        row.id,
+        variableFp(recordToVariable(row), row.sortNo)
+      );
+    }
+    if (isGlobal) {
+      persistedGlobalVars = ids;
+      if (rows.length > 0) globalExternalized = true;
+    } else {
+      persistedVarsByPage.set(scopeKey, ids);
+      if (rows.length > 0) externalizedPages.add(scopeKey);
+    }
+  }
+
+  function buildEventUpserts(
+    projectId: string,
+    pageId: string,
+    page: StudioPage
+  ): { upserts: StudioEventUpsertPayload[]; deleteIds: string[]; localIds: string[] } {
+    const { pageEvents, nodeEvents } = collectPageEvents(page);
+    const upserts: StudioEventUpsertPayload[] = [];
+    const localIds: string[] = [];
+    let sortNo = 0;
+
+    const push = (scope: 'page' | 'component', nodeId: string, ev: StudioEvent) => {
+      localIds.push(ev.id);
+      const snowflake = isSnowflakeId(ev.id);
+      const fp = eventFp(scope, nodeId, ev, sortNo);
+      if (snowflake && eventFingerprint.get(ev.id) === fp) {
+        sortNo += 1;
+        return;
+      }
+      upserts.push({
+        id: snowflake ? ev.id : undefined,
+        tempId: snowflake ? undefined : ev.id,
+        nodeId: scope === 'page' ? '' : nodeId,
+        scope,
+        trigger: ev.trigger,
+        triggerParam: stringifyTriggerParam(ev.triggerParam),
+        actions: stringifyActions(ev.actions),
+        sortNo,
+        enabled: ev.enabled === false ? '0' : '1',
+        revision: snowflake ? eventRevision.get(ev.id) ?? 0 : undefined
+      });
+      sortNo += 1;
+    };
+
+    for (const ev of pageEvents) push('page', '', ev);
+    for (const group of nodeEvents) {
+      for (const ev of group.events) push('component', group.nodeId, ev);
+    }
+
+    const prev = persistedEventsByPage.get(pageId) ?? new Set<string>();
+    const current = new Set(localIds.filter(isSnowflakeId));
+    const deleteIds: string[] = [];
+    prev.forEach(id => {
+      if (!current.has(id)) deleteIds.push(id);
+    });
+    void projectId;
+    return { upserts, deleteIds, localIds };
+  }
+
+  function buildVariableUpserts(
+    vars: VariableDef[] | undefined,
+    scope: 'global' | 'page',
+    prevIds: Set<string>
+  ): { upserts: StudioVariableUpsertPayload[]; deleteIds: string[] } {
+    const list = (vars ?? []).filter(v => v.scope === scope);
+    const upserts: StudioVariableUpsertPayload[] = [];
+    const current = new Set<string>();
+    list.forEach((v, index) => {
+      const snowflake = isSnowflakeId(v.id);
+      if (snowflake) current.add(v.id);
+      const fp = variableFp(v, index);
+      if (snowflake && variableFingerprint.get(v.id) === fp) {
+        return;
+      }
+      upserts.push({
+        id: snowflake ? v.id : undefined,
+        tempId: snowflake ? undefined : v.id,
+        scope,
+        name: v.name,
+        value: stringifyDefaultValue(v.defaultValue),
+        valueType: v.type,
+        sortNo: index,
+        revision: snowflake ? variableRevision.get(v.id) ?? 0 : undefined
+      });
+    });
+    const deleteIds: string[] = [];
+    prevIds.forEach(id => {
+      if (!current.has(id)) deleteIds.push(id);
+    });
+    return { upserts, deleteIds };
+  }
+
+  function applyUpsertResult(
+    rows: StudioEventRecord[],
+    page: StudioPage
+  ): void {
+    const mapping = new Map<string, string>();
+    for (const row of rows) {
+      eventRevision.set(row.id, row.revision);
+      if (row.tempId) mapping.set(row.tempId, row.id);
+    }
+    remapEventIds(page, mapping);
+  }
+
+  function applyVariableUpsertResult(
+    rows: StudioVariableRecord[],
+    target: { list: VariableDef[] | undefined; assign: (next: VariableDef[] | undefined) => void }
+  ): void {
+    const mapping = new Map<string, string>();
+    for (const row of rows) {
+      variableRevision.set(row.id, row.revision);
+      if (row.tempId) mapping.set(row.tempId, row.id);
+    }
+    target.assign(remapVariableIds(target.list, mapping));
+  }
+
+  /**
+   * 载入后：按页拉独立表；空则把 content 内嵌迁出（幂等）。
+   * @returns 是否发生过迁出（供 notice）
+   */
+  async function hydrateDocument(doc: StudioDocument): Promise<boolean> {
+    let migrated = false;
+    const projectId = doc.id;
+
+    const globalRows = await studioVariableHttp.listGlobal(projectId);
+    if (globalRows.length > 0) {
+      doc.variables = globalRows.map(recordToVariable);
+      rememberVariables(projectId, globalRows, true);
+    } else if (doc.variables?.length) {
+      const { upserts } = buildVariableUpserts(doc.variables, 'global', new Set());
+      if (upserts.length > 0) {
+        const saved = await studioVariableHttp.batchSave({ projectId, upserts, deleteIds: [] });
+        applyVariableUpsertResult(saved, {
+          list: doc.variables,
+          assign: next => {
+            if (next?.length) doc.variables = next;
+            else delete doc.variables;
+          }
+        });
+        rememberVariables(projectId, saved, true);
+        migrated = true;
+      }
+    } else {
+      rememberVariables(projectId, [], true);
+    }
+
+    for (const page of doc.pages) {
+      const eventRows = await studioEventHttp.listByPage(page.id);
+      if (eventRows.length > 0) {
+        applyEventRecordsToPage(page, eventRows);
+        rememberEvents(page.id, eventRows);
+        externalizedPages.add(page.id);
+      } else {
+        const { pageEvents, nodeEvents } = collectPageEvents(page);
+        const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
+        if (hasEmbedded) {
+          const { upserts } = buildEventUpserts(projectId, page.id, page);
+          const saved = await studioEventHttp.batchSave({
+            projectId,
+            pageId: page.id,
+            upserts,
+            deleteIds: []
+          });
+          applyUpsertResult(saved, page);
+          // 迁出后以返回行重建，保证 revision 齐全
+          const fresh = await studioEventHttp.listByPage(page.id);
+          applyEventRecordsToPage(page, fresh);
+          rememberEvents(page.id, fresh);
+          externalizedPages.add(page.id);
+          migrated = true;
+        } else {
+          rememberEvents(page.id, []);
+        }
+      }
+
+      const varRows = await studioVariableHttp.listByPage(page.id);
+      if (varRows.length > 0) {
+        page.variables = varRows.map(recordToVariable);
+        rememberVariables(page.id, varRows, false);
+        externalizedPages.add(page.id);
+      } else if (page.variables?.length) {
+        const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
+        if (upserts.length > 0) {
+          const saved = await studioVariableHttp.batchSave({
+            projectId,
+            pageId: page.id,
+            upserts,
+            deleteIds: []
+          });
+          applyVariableUpsertResult(saved, {
+            list: page.variables,
+            assign: next => {
+              if (next?.length) page.variables = next;
+              else delete page.variables;
+            }
+          });
+          rememberVariables(page.id, saved, false);
+          externalizedPages.add(page.id);
+          migrated = true;
+        }
+      } else {
+        rememberVariables(page.id, [], false);
+      }
+    }
+
+    return migrated;
+  }
+
+  /** 保存单页事件 + 页面变量 */
+  async function flushPage(projectId: string, page: StudioPage): Promise<void> {
+    const eventBatch = buildEventUpserts(projectId, page.id, page);
+    if (eventBatch.upserts.length > 0 || eventBatch.deleteIds.length > 0) {
+      const saved = await studioEventHttp.batchSave({
+        projectId,
+        pageId: page.id,
+        upserts: eventBatch.upserts,
+        deleteIds: eventBatch.deleteIds
+      });
+      applyUpsertResult(saved, page);
+      const fresh = await studioEventHttp.listByPage(page.id);
+      rememberEvents(page.id, fresh);
+      externalizedPages.add(page.id);
+    }
+
+    const prevVars = persistedVarsByPage.get(page.id) ?? new Set<string>();
+    const varBatch = buildVariableUpserts(page.variables, 'page', prevVars);
+    if (varBatch.upserts.length > 0 || varBatch.deleteIds.length > 0) {
+      const saved = await studioVariableHttp.batchSave({
+        projectId,
+        pageId: page.id,
+        upserts: varBatch.upserts,
+        deleteIds: varBatch.deleteIds
+      });
+      applyVariableUpsertResult(saved, {
+        list: page.variables,
+        assign: next => {
+          if (next?.length) page.variables = next;
+          else delete page.variables;
+        }
+      });
+      const fresh = await studioVariableHttp.listByPage(page.id);
+      rememberVariables(page.id, fresh, false);
+      externalizedPages.add(page.id);
+    }
+  }
+
+  /** 保存全局变量 */
+  async function flushGlobals(projectId: string, vars: VariableDef[] | undefined): Promise<VariableDef[] | undefined> {
+    const varBatch = buildVariableUpserts(vars, 'global', persistedGlobalVars);
+    if (varBatch.upserts.length === 0 && varBatch.deleteIds.length === 0) {
+      return vars;
+    }
+    const saved = await studioVariableHttp.batchSave({
+      projectId,
+      upserts: varBatch.upserts,
+      deleteIds: varBatch.deleteIds
+    });
+    let next = vars;
+    applyVariableUpsertResult(saved, {
+      list: vars,
+      assign: v => {
+        next = v;
+      }
+    });
+    const fresh = await studioVariableHttp.listGlobal(projectId);
+    rememberVariables(projectId, fresh, true);
+    return next?.length ? next : undefined;
+  }
+
+  function shouldOmitPageRuntime(pageId: string): boolean {
+    return externalizedPages.has(pageId);
+  }
+
+  function shouldOmitGlobalRuntime(): boolean {
+    return globalExternalized;
+  }
+
+  function reset() {
+    eventRevision.clear();
+    variableRevision.clear();
+    persistedEventsByPage.clear();
+    persistedVarsByPage.clear();
+    persistedGlobalVars = new Set();
+    externalizedPages.clear();
+    globalExternalized = false;
+    eventFingerprint.clear();
+    variableFingerprint.clear();
+  }
+
+  return {
+    hydrateDocument,
+    flushPage,
+    flushGlobals,
+    shouldOmitPageRuntime,
+    shouldOmitGlobalRuntime,
+    reset
+  };
+}
+
+export type EventPersistSession = ReturnType<typeof createEventPersistSession>;

@@ -23,11 +23,13 @@
  *      （实测位移只剩 7px），所以必须再 prevent 掉 dragstart。
  */
 
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
+import { PROTOTYPE_OVERRIDE_KEY } from '../../core/event/prototypeContext';
+import { capabilityOf } from '../../core/event/triggers';
 import { canConvertToVector } from '../../core/geom';
 import { subPathsToD } from '../../core/geom/pathSvg';
 import { isVirtualInstanceChildId } from '../../core/component/model';
@@ -191,7 +193,19 @@ const props = defineProps<{
   selectBlocked?: boolean;
   /** 自身或祖先锁定：不可拖放缩。P1-T26-04 */
   dragBlocked?: boolean;
+  /** 预览只读：禁止一切写文档/选中/变换；勿据此设 es-drager.disabled（会 opacity:.4 洗色）。20260923-chenweihua */
+  readonly?: boolean;
 }>();
+
+/** 预览运行期覆写（showHide/opacity/text…）；编辑器无 provide → null */
+const protoOverrides = inject(PROTOTYPE_OVERRIDE_KEY, null);
+
+function runtimeOverride() {
+  if (!props.readonly || !protoOverrides?.value) return undefined;
+  // 读 tick 建立依赖，动作 patch 后重渲染
+  void protoOverrides.value.tick;
+  return protoOverrides.value.get(props.node.id);
+}
 
 const emit = defineEmits<{
   (
@@ -239,22 +253,27 @@ onBeforeUnmount(() => {
 });
 
 function onDragStart() {
+  if (props.readonly) return;
   emit('dragStart', props.node);
 }
 
 function onDrag(payload: DragPayload) {
+  if (props.readonly) return;
   emit('drag', props.node, payload);
 }
 
 function onDragEnd(payload: DragPayload) {
+  if (props.readonly) return;
   emit('dragEnd', props.node, payload);
 }
 
 function onResizeStart(payload: DragPayload) {
+  if (props.readonly) return;
   emit('resizeStart', props.node, payload);
 }
 
 function onResize(payload: DragPayload) {
+  if (props.readonly) return;
   emit('resize', props.node, payload);
 }
 
@@ -263,6 +282,7 @@ function onResize(payload: DragPayload) {
  * 父组件在 resizeEnd 里做吸附收尾并提交几何，两条路都发会让同一次缩放提交两遍。
  */
 function onResizeEnd(payload: DragPayload) {
+  if (props.readonly) return;
   emit('resizeEnd', props.node, payload);
 }
 
@@ -444,6 +464,9 @@ function rawText(): string {
 
 /** 节点文案。与 visualStyle 同理写成普通函数，保证改 props.text 后立即反映 */
 function textContent(): string {
+  // 预览 setText 覆写优先
+  const ovText = runtimeOverride()?.text;
+  if (typeof ovText === 'string') return ovText;
   if (props.node.type === 'badge') {
     const variant = readBadgeVariant(props.node.props?.variant);
     if (variant === 'dot') return '';
@@ -646,7 +669,7 @@ function tableColBorders(): number[] {
 }
 
 function onColResizeDown(border: number, event: PointerEvent) {
-  if (props.dragBlocked || props.node.locked || !props.selected || props.node.type !== 'table') return;
+  if (props.readonly || props.dragBlocked || props.node.locked || !props.selected || props.node.type !== 'table') return;
   if (event.button !== 0) return;
   event.stopPropagation();
   event.preventDefault();
@@ -683,7 +706,7 @@ onBeforeUnmount(() => {
 });
 
 function startCellEdit(row: number, col: number) {
-  if (props.dragBlocked || props.node.locked || props.node.type !== 'table') return;
+  if (props.readonly || props.dragBlocked || props.node.locked || props.node.type !== 'table') return;
   if (tableCellRole(row, col).kind === 'covered') return;
   const grid = tableGrid();
   cellDraft.value = grid[row]?.[col] ?? '';
@@ -700,6 +723,10 @@ function onCellInput(event: Event) {
 }
 
 function commitCellEdit() {
+  if (props.readonly) {
+    editingCell.value = null;
+    return;
+  }
   if (cancelledByEsc) {
     cancelledByEsc = false;
     return;
@@ -715,6 +742,7 @@ function commitCellEdit() {
 }
 
 function startTextEdit() {
+  if (props.readonly) return;
   const stored = rawText();
   textDraft.value = isTextPlaceholder(stored) ? '' : stored;
   editingText.value = true;
@@ -731,6 +759,7 @@ function startTextEdit() {
 }
 
 function onDblClick() {
+  if (props.readonly) return;
   if (props.node.type === 'vector' && !props.dragBlocked && !props.node.locked) {
     emit('enterPathEdit', props.node.id);
     return;
@@ -803,6 +832,11 @@ function onCompositionEnd(event: CompositionEvent) {
 
 /** 失焦提交：有变化才写 store；IME 组合中延后到 compositionend。P1-T26-06 */
 function commitEditing() {
+  if (props.readonly) {
+    editingText.value = false;
+    editHugBox.value = null;
+    return;
+  }
   if (imeRequestCommit(imeGate) === 'defer') return;
   if (cancelledByEsc) {
     cancelledByEsc = false;
@@ -833,6 +867,7 @@ function commitByChord() {
 }
 
 watch(textEditRequest, request => {
+  if (props.readonly) return;
   if (!request || request.id !== props.node.id || !canEditText() || editingText.value) return;
   startTextEdit();
 });
@@ -1238,7 +1273,7 @@ function selectLeavesForMenu(): { text: string; icon?: string }[] {
 }
 
 function onSelectControlPointer(event: Event) {
-  if (!selectExpandEnabled()) return;
+  if (props.readonly || !selectExpandEnabled()) return;
   stopListPointer(event);
   selectMenuOpen.value = !selectMenuOpen.value;
   if (selectMenuOpen.value) listMenuOpen.value = -1;
@@ -1410,6 +1445,7 @@ function onCarouselLeave() {
 function stepCarousel(delta: number, event: Event) {
   event.stopPropagation();
   event.preventDefault();
+  if (props.readonly) return;
   const list = readImageSources(props.node.props);
   if (list.length < 2) return;
   const loop = readBool(props.node.props?.loop, true);
@@ -1424,6 +1460,7 @@ function stepCarousel(delta: number, event: Event) {
 function goCarousel(index: number, event: Event) {
   event.stopPropagation();
   event.preventDefault();
+  if (props.readonly) return;
   const list = readImageSources(props.node.props);
   const next = readCarouselActive(index, list.length);
   carouselIndex.value = next;
@@ -1545,6 +1582,7 @@ function connectorLabelChrome(): { text: string; x: number; y: number } | null {
  * 分开写三个函数只会让「忘了提交 angle」这类疏漏更容易发生。
  */
 function onTransformEnd(data: { left: number; top: number; width: number; height: number; angle: number }) {
+  if (props.readonly) return;
   emit('transformEnd', props.node, data);
 }
 
@@ -1556,6 +1594,7 @@ function nodeChrome(): string {
 }
 
 function onPointerDown(event: PointerEvent) {
+  if (props.readonly) return;
   // 祖先锁定：事件穿透到父容器，本节点不抢选中。P1-T26-04。20260922-chenweihua
   if (props.selectBlocked) return;
   // 页签/导航/下拉展开项与轮播点等：只做内部交互，不选中节点。20260922-chenweihua
@@ -1604,6 +1643,17 @@ function nodeRootStyle(): Record<string, string> {
   if (path) style.clipPath = path;
   if (props.node.type === 'modal' && readBool(props.node.props?.mask, false) && props.node.parentId) {
     style.overflow = 'visible';
+  }
+  // 预览动作覆写：隐藏 / 透明度 / 位移尺寸（文档 34 E5）。20260923-chenweihua
+  const ov = runtimeOverride();
+  if (ov) {
+    if (ov.hidden) style.display = 'none';
+    if (ov.opacity != null) style.opacity = String(ov.opacity);
+    if (ov.x != null) style.left = `${ov.x}px`;
+    if (ov.y != null) style.top = `${ov.y}px`;
+    if (ov.width != null) style.width = `${ov.width}px`;
+    if (ov.height != null) style.height = `${ov.height}px`;
+    if (ov.rotate != null) style.transform = `rotate(${ov.rotate}deg)`;
   }
   return style;
 }
@@ -1809,6 +1859,7 @@ onBeforeUnmount(() => {
 function setListActive(index: number, event: Event) {
   // 捕获阶段拦截，避免 es-drager / 父级选中。20260922-chenweihua
   stopListPointer(event);
+  if (props.readonly) return;
   if (props.node.type !== 'tabs' && props.node.type !== 'nav') return;
   const fallback: SelectOptionItem[] =
     props.node.type === 'nav'
@@ -1882,6 +1933,7 @@ function onListSubEnter(index: number) {
     ]"
     :style="nodeRootStyle()"
     :data-node-id="node.id"
+    :data-interactive="capabilityOf(node) ? '1' : undefined"
     :data-revision="revision"
     draggable="true"
     @dragstart.prevent

@@ -16,13 +16,22 @@ import { MAX_CONTENT_CHARS } from '../core/constants';
 import { createCanvas, ensureDocumentCanvasTree } from '../core/canvas';
 import { parseLibrary } from '../core/component/library';
 import { normalizeGuides } from '../core/guides';
+import { normalizePagePreview } from '../core/previewSettings';
 import type {
   StudioCanvasRecord,
   StudioFolderRecord,
   StudioPageRecord,
   StudioProjectRecord
 } from '../repository/types';
-import type { CanvasBackground, PageContent, StudioCanvas, StudioDocument, StudioFolder, StudioPage } from '../types';
+import type {
+  CanvasBackground,
+  ComponentSchema,
+  PageContent,
+  StudioCanvas,
+  StudioDocument,
+  StudioFolder,
+  StudioPage
+} from '../types';
 
 /** 后端时间字符串 → 毫秒时间戳。解析失败给 0：文档模型需要 number，但不参与任何排序 */
 function toTimestamp(value: string): number {
@@ -67,6 +76,7 @@ function isUsableNode(value: unknown): boolean {
 /**
  * 页面内容反序列化（带自愈统计）。
  * content 是我们自己生成的 JSON，但落库后可能被截断或手工改过。
+ * events/variables/preview：有则保留，无则不写字段（旧文档读默认、不回写）。20260923-chenweihua
  */
 export function parsePageContent(raw: string | null | undefined): PageContentParseResult {
   if (!raw) {
@@ -80,14 +90,20 @@ export function parsePageContent(raw: string | null | undefined): PageContentPar
     const parsed = JSON.parse(raw) as Partial<PageContent>;
     const rawNodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
     const nodes = rawNodes.filter(isUsableNode) as PageContent['nodes'];
+    const content: PageContent = {
+      nodes,
+      comments: Array.isArray(parsed.comments) ? parsed.comments : [],
+      view: normalizeView(parsed.view),
+      background: parsed.background ?? null,
+      guides: normalizeGuides(parsed.guides)
+    };
+    // 仅当落库里已有数组才挂上，避免给旧页制造空 events/variables 并回写
+    if (Array.isArray(parsed.events)) content.events = parsed.events;
+    if (Array.isArray(parsed.variables)) content.variables = parsed.variables;
+    const preview = normalizePagePreview(parsed.preview);
+    if (preview) content.preview = preview;
     return {
-      content: {
-        nodes,
-        comments: Array.isArray(parsed.comments) ? parsed.comments : [],
-        view: normalizeView(parsed.view),
-        background: parsed.background ?? null,
-        guides: normalizeGuides(parsed.guides)
-      },
+      content,
       corrupt: false,
       droppedNodes: rawNodes.length - nodes.length
     };
@@ -218,7 +234,7 @@ export function toDocument(
       heal.droppedNodes += parsed.droppedNodes;
     }
     const content = parsed.content;
-    return {
+    const page: StudioPage = {
       id: record.id,
       // 缺 canvasId 时先空串；有画布列表则 orphans 回填，否则 ensureDocumentCanvasTree 包进默认画布
       canvasId: record.canvasId ?? '',
@@ -230,6 +246,11 @@ export function toDocument(
       background: content.background,
       guides: content.guides ?? []
     };
+    // 页面事件/变量/预览：content 有才挂，旧页保持 undefined
+    if (content.events) page.events = content.events;
+    if (content.variables) page.variables = content.variables;
+    if (content.preview) page.preview = content.preview;
+    return page;
   });
 
   const canvases = canvasRecords.length > 0 ? buildCanvasesFromRecords(canvasRecords, pages) : [];
@@ -264,6 +285,9 @@ export function toDocument(
     componentDefs: library.defs,
     componentSets: library.sets,
     tokenCollections: library.tokens,
+    // 全局运行期变量 / 非画布底色随 libraryJson；无则不写字段
+    ...(library.variables?.length ? { variables: library.variables } : {}),
+    ...(library.workspaceBackground ? { workspaceBackground: library.workspaceBackground } : {}),
     currentCanvasId: firstActive?.id ?? '',
     pages,
     currentPageId: pages[0]?.id ?? '',
@@ -278,8 +302,14 @@ export function toDocument(
 
   return ensureDocumentCanvasTree(doc);
 }
-/** 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读 */
-export function serializePage(page: StudioPage): string {
+/**
+ * 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读。
+ * @param options.omitRuntimeEvents 独立表已接管时省略 events/variables，避免双写。20260923-chenweihua
+ */
+export function serializePage(
+  page: StudioPage,
+  options?: { omitRuntimeEvents?: boolean }
+): string {
   const content: PageContent = {
     nodes: page.components,
     comments: page.comments,
@@ -287,10 +317,34 @@ export function serializePage(page: StudioPage): string {
     background: page.background,
     guides: page.guides ?? []
   };
+  // 有才写：避免旧页首次保存被补上空事件/变量/预览
+  if (!options?.omitRuntimeEvents) {
+    if (page.events) content.events = page.events;
+    if (page.variables) content.variables = page.variables;
+  } else if (page.components.some(hasNodeEvents)) {
+    // 节点事件也要从 content 树摘掉：否则 omit 页级仍把节点 events 双写进 JSON
+    content.nodes = stripNodeEvents(page.components);
+  }
+  if (page.preview) content.preview = page.preview;
   const json = JSON.stringify(content);
   if (json.length > MAX_CONTENT_CHARS) {
     // 后端 StudioPageApplicationService 是同一上限；长度口径一致（都按 UTF-16 码元计）
     throw new Error(`页面「${page.name}」内容 ${json.length} 字符，超过上限 ${MAX_CONTENT_CHARS}，请拆分页面`);
   }
   return json;
+}
+
+function hasNodeEvents(node: ComponentSchema): boolean {
+  if (node.events?.length) return true;
+  return !!node.children?.some(hasNodeEvents);
+}
+
+/** 深拷贝节点树并去掉 events，不改内存里的活对象 */
+function stripNodeEvents(nodes: ComponentSchema[]): ComponentSchema[] {
+  return nodes.map(node => {
+    const next: ComponentSchema = { ...node };
+    delete next.events;
+    if (node.children?.length) next.children = stripNodeEvents(node.children);
+    return next;
+  });
 }

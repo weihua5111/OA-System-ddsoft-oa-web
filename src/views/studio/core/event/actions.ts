@@ -1,17 +1,74 @@
 /**
- * 原型动作执行器（纯函数侧效应经 hooks 注入）。
- * 20260922-chenweihua（P1-T27-04）
+ * 原型动作执行器（文档 34 §5 / §10.4 / E3-T7）。
+ *
+ * 意图：动作只改 runtime 快照 + 经 hooks 抛副作用；targetId 失效跳过不抛。
+ * 兼容：无 runtime 时仍只跑 navigate/back/openUrl/wait（T27-04）。
+ * 20260922-chenweihua（P1-T27-04）；20260923 升文档 34 全集
  */
 
-import type { StudioEventAction } from '../../types/event';
+import type { EventAction, EventTransition } from '../../types/event';
+import type { BuiltinSnapshot } from './builtin';
+import type { EventBus } from './bus';
+import type { EvalContext } from './expression';
+import { pickConditionActions } from './expression';
+
+/** 节点运行期覆写（渲染层订阅；执行器不碰 DOM） */
+export interface NodeRuntimeOverride {
+  hidden?: boolean;
+  opacity?: number;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  rotate?: number;
+  text?: string;
+  imageUrl?: string;
+  enabled?: boolean;
+  selected?: boolean;
+  focused?: boolean;
+  variant?: string;
+  zOrder?: string;
+}
+
+/** 动作可写的运行时子集（与 EventRuntimeState 同形，避免循环 import） */
+export interface ActionRuntimeBag {
+  variables: Map<string, string | number | boolean>;
+  overlays: { nodeId: string; transition?: EventTransition }[];
+  nodeOverrides: Map<string, NodeRuntimeOverride>;
+  builtins?: BuiltinSnapshot;
+  /** 覆写版本号；patch 时 +1，供预览 DomNode 订阅 */
+  overrideTick?: number;
+}
 
 export interface ActionHooks {
-  navigate: (pageId: string) => void;
-  back: () => void;
-  openUrl: (url: string) => void;
+  navigate: (pageId: string, transition?: EventTransition) => void;
+  back: (transition?: EventTransition) => void;
+  openUrl: (url: string, newWindow?: boolean) => void;
   /** 可测：注入假时钟 */
   wait?: (ms: number) => Promise<void>;
+  scrollTo?: (targetId: string, align?: string) => void;
+  focus?: (targetId: string, mode: 'focus' | 'blur') => void;
+  mediaPlay?: (targetId: string, play?: boolean) => void;
+  /** 低代码追加 */
+  toast?: (message: string) => void;
+  openDrawer?: (targetId: string) => void;
+  fetchData?: (action: EventAction) => void | Promise<void>;
+  submitForm?: (action: EventAction) => void | Promise<void>;
+  validateForm?: (action: EventAction) => void | Promise<void>;
+  refreshComponent?: (targetId: string) => void;
+  /** 运行期告警（表达式失败 / 目标丢失） */
+  warn?: (message: string) => void;
 }
+
+export interface ActionRunOptions {
+  runtime?: ActionRuntimeBag;
+  evalContext?: EvalContext;
+  bus?: EventBus;
+  /** capability.lowcode 开门后才执行后 6 项 */
+  lowcode?: boolean;
+}
+
+const OVERLAY_CAP = 5;
 
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => {
@@ -19,26 +76,318 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-/** 顺序执行动作链；未知 type 跳过 */
-export async function runActions(actions: readonly StudioEventAction[], hooks: ActionHooks): Promise<void> {
+function warn(hooks: ActionHooks, msg: string): void {
+  hooks.warn?.(msg);
+}
+
+function requireTarget(action: EventAction, hooks: ActionHooks): string | null {
+  const id = action.targetId?.trim();
+  if (!id) {
+    warn(hooks, `动作 ${action.type} 缺少 targetId，已跳过`);
+    return null;
+  }
+  return id;
+}
+
+function patchNode(
+  runtime: ActionRuntimeBag,
+  nodeId: string,
+  patch: Partial<NodeRuntimeOverride>
+): void {
+  const prev = runtime.nodeOverrides.get(nodeId) ?? {};
+  runtime.nodeOverrides.set(nodeId, { ...prev, ...patch });
+  runtime.overrideTick = (runtime.overrideTick ?? 0) + 1;
+}
+
+function interpolateText(template: string, runtime: ActionRuntimeBag): string {
+  return template.replace(/\{\{\s*([\p{L}_$][\p{L}\p{N}_$]*)\s*\}\}/gu, (_, name: string) => {
+    if (!runtime.variables.has(name)) return '';
+    return String(runtime.variables.get(name));
+  });
+}
+
+function readNumber(params: EventAction['params'], key: string): number | undefined {
+  const v = params?.[key];
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+}
+
+function readString(params: EventAction['params'], key: string): string | undefined {
+  const v = params?.[key];
+  return typeof v === 'string' ? v : undefined;
+}
+
+/**
+ * 顺序执行动作链。未知 type / 缺参 / 低代码未开门 → 跳过。
+ */
+export async function runActions(
+  actions: readonly EventAction[],
+  hooks: ActionHooks,
+  options?: ActionRunOptions
+): Promise<void> {
+  const runtime = options?.runtime;
+  const bus = options?.bus;
+  const lowcode = options?.lowcode === true;
+
   for (const action of actions) {
-    if (action.type === 'navigate') {
+    const type = action.type;
+
+    if (type === 'navigate') {
       const id = action.targetId?.trim();
-      if (id) hooks.navigate(id);
+      if (id) hooks.navigate(id, action.transition);
+      else warn(hooks, 'navigate 缺少 targetId，已跳过');
       continue;
     }
-    if (action.type === 'back') {
-      hooks.back();
+    if (type === 'back') {
+      hooks.back(action.transition);
       continue;
     }
-    if (action.type === 'openUrl') {
+    if (type === 'openUrl') {
       const url = action.url?.trim();
-      if (url) hooks.openUrl(url);
+      if (url) hooks.openUrl(url, action.newWindow);
+      else warn(hooks, 'openUrl 缺少 url，已跳过');
       continue;
     }
-    if (action.type === 'wait') {
+    if (type === 'wait') {
       const ms = Number(action.delayMs) || 0;
       await (hooks.wait ?? sleep)(ms);
+      continue;
     }
+    if (type === 'scrollTo') {
+      const id = requireTarget(action, hooks);
+      if (id) hooks.scrollTo?.(id, readString(action.params, 'align'));
+      continue;
+    }
+
+    // —— 以下依赖 runtime ——
+    if (!runtime) {
+      if (
+        type === 'setVariable' ||
+        type === 'conditional' ||
+        type === 'openOverlay' ||
+        type === 'closeOverlay' ||
+        type === 'swapOverlay'
+      ) {
+        warn(hooks, `动作 ${type} 需要 runtime，已跳过`);
+      }
+      if (type === 'focus') {
+        const id = requireTarget(action, hooks);
+        const mode = action.mode === 'blur' ? 'blur' : 'focus';
+        if (id) hooks.focus?.(id, mode);
+      } else if (type === 'mediaPlay') {
+        const id = requireTarget(action, hooks);
+        if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
+      } else if (lowcode) {
+        await runLowcode(action, hooks);
+      }
+      continue;
+    }
+
+    if (type === 'setVariable') {
+      const key =
+        action.variable?.id?.trim() ||
+        (typeof action.params?.name === 'string' ? action.params.name.trim() : '') ||
+        '';
+      if (!key) {
+        warn(hooks, 'setVariable 缺少变量名，已跳过');
+        continue;
+      }
+      const value = action.variable?.value ?? action.params?.value;
+      if (value === undefined) {
+        warn(hooks, `setVariable ${key} 缺少值，已跳过`);
+        continue;
+      }
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        runtime.variables.set(key, value);
+      }
+      continue;
+    }
+
+    if (type === 'conditional') {
+      const ctx: EvalContext = options?.evalContext ?? {
+        variables: runtime.variables,
+        builtins: runtime.builtins
+      };
+      const next = pickConditionActions(action.conditions, ctx);
+      if (next.length) await runActions(next, hooks, options);
+      continue;
+    }
+
+    if (type === 'openOverlay') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      if (runtime.overlays.length >= OVERLAY_CAP) {
+        warn(hooks, '浮层已达 5 层上限，已跳过 openOverlay');
+        continue;
+      }
+      runtime.overlays.push({ nodeId: id, transition: action.transition });
+      continue;
+    }
+    if (type === 'swapOverlay') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      if (!runtime.overlays.length) {
+        runtime.overlays.push({ nodeId: id, transition: action.transition });
+      } else {
+        runtime.overlays[runtime.overlays.length - 1] = {
+          nodeId: id,
+          transition: action.transition
+        };
+      }
+      continue;
+    }
+    if (type === 'closeOverlay') {
+      runtime.overlays.pop();
+      continue;
+    }
+
+    if (type === 'showHide') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      const cur = runtime.nodeOverrides.get(id)?.hidden ?? false;
+      let hidden = cur;
+      if (action.mode === 'show') hidden = false;
+      else if (action.mode === 'hide') hidden = true;
+      else hidden = !cur;
+      patchNode(runtime, id, { hidden });
+      continue;
+    }
+    if (type === 'changeVariant') {
+      const id = requireTarget(action, hooks);
+      const variant = readString(action.params, 'variant') ?? readString(action.params, 'value');
+      if (id && variant != null) patchNode(runtime, id, { variant });
+      continue;
+    }
+    if (type === 'focus') {
+      const id = requireTarget(action, hooks);
+      const mode = action.mode === 'blur' ? 'blur' : 'focus';
+      if (id) {
+        patchNode(runtime, id, { focused: mode === 'focus' });
+        hooks.focus?.(id, mode);
+      }
+      continue;
+    }
+    if (type === 'resize') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      const width = readNumber(action.params, 'width') ?? readNumber(action.params, 'w');
+      const height = readNumber(action.params, 'height') ?? readNumber(action.params, 'h');
+      patchNode(runtime, id, {
+        ...(width != null ? { width } : {}),
+        ...(height != null ? { height } : {})
+      });
+      continue;
+    }
+    if (type === 'move') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      const x = readNumber(action.params, 'x');
+      const y = readNumber(action.params, 'y');
+      patchNode(runtime, id, {
+        ...(x != null ? { x } : {}),
+        ...(y != null ? { y } : {})
+      });
+      continue;
+    }
+    if (type === 'rotate') {
+      const id = requireTarget(action, hooks);
+      const angle = readNumber(action.params, 'angle') ?? readNumber(action.params, 'rotate');
+      if (id && angle != null) patchNode(runtime, id, { rotate: angle });
+      continue;
+    }
+    if (type === 'zOrder') {
+      const id = requireTarget(action, hooks);
+      const dir = readString(action.params, 'direction') ?? readString(action.params, 'z');
+      if (id && dir) patchNode(runtime, id, { zOrder: dir });
+      continue;
+    }
+    if (type === 'setText') {
+      const id = requireTarget(action, hooks);
+      const raw = readString(action.params, 'text') ?? readString(action.params, 'value') ?? '';
+      if (id) patchNode(runtime, id, { text: interpolateText(raw, runtime) });
+      continue;
+    }
+    if (type === 'setImage') {
+      const id = requireTarget(action, hooks);
+      const url = readString(action.params, 'url') ?? action.url?.trim() ?? '';
+      if (id && url) patchNode(runtime, id, { imageUrl: url });
+      continue;
+    }
+    if (type === 'enableDisable') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      const enabled = action.mode !== 'disable';
+      patchNode(runtime, id, { enabled });
+      continue;
+    }
+    if (type === 'setSelected') {
+      const id = requireTarget(action, hooks);
+      if (!id) continue;
+      const selected = action.mode !== 'unchecked';
+      patchNode(runtime, id, { selected });
+      continue;
+    }
+    if (type === 'setOpacity') {
+      const id = requireTarget(action, hooks);
+      let opacity = readNumber(action.params, 'opacity');
+      if (opacity != null && opacity > 1) opacity = opacity / 100;
+      if (id && opacity != null) {
+        patchNode(runtime, id, { opacity: Math.min(1, Math.max(0, opacity)) });
+      }
+      continue;
+    }
+    if (type === 'mediaPlay') {
+      const id = requireTarget(action, hooks);
+      if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
+      continue;
+    }
+    if (type === 'raiseEvent') {
+      const name = action.eventName?.trim();
+      if (!name) {
+        warn(hooks, 'raiseEvent 缺少 eventName，已跳过');
+        continue;
+      }
+      bus?.raise(name, action.eventParams);
+      continue;
+    }
+
+    if (lowcode) {
+      await runLowcode(action, hooks);
+    }
+  }
+}
+
+async function runLowcode(action: EventAction, hooks: ActionHooks): Promise<void> {
+  switch (action.type) {
+    case 'toast': {
+      const msg = typeof action.params?.message === 'string' ? action.params.message : '';
+      if (msg) hooks.toast?.(msg);
+      break;
+    }
+    case 'openDrawer': {
+      const id = action.targetId?.trim();
+      if (id) hooks.openDrawer?.(id);
+      break;
+    }
+    case 'fetchData':
+      await hooks.fetchData?.(action);
+      break;
+    case 'submitForm':
+      await hooks.submitForm?.(action);
+      break;
+    case 'validateForm':
+      await hooks.validateForm?.(action);
+      break;
+    case 'refreshComponent': {
+      const id = action.targetId?.trim();
+      if (id) hooks.refreshComponent?.(id);
+      break;
+    }
+    default:
+      break;
   }
 }

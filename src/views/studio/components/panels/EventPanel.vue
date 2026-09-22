@@ -1,0 +1,629 @@
+<script setup lang="ts">
+/**
+ * 右栏事件组（文档 34 §9 / E4）。
+ *
+ * 意图：未选中编页面事件；单选编节点事件；多选提示；白板不出现。
+ * 一改一条撤销（走 document.setNodeEvents / setPageEvents）。
+ * 20260923-chenweihua
+ */
+
+import { computed } from 'vue';
+import { nextId } from '../../core/id';
+import {
+  ACTION_GROUPS,
+  actionLabel,
+  isActionIncomplete
+} from '../../core/event/actionCatalog';
+import {
+  TRIGGER_GROUPS,
+  allowedTriggers,
+  capabilityOf,
+  triggerIcon,
+  triggerLabel
+} from '../../core/event/triggers';
+import { useDocumentStore, useSelectionStore, useUiStore } from '../../stores';
+import type {
+  EventAction,
+  EventActionType,
+  EventTrigger,
+  StudioEvent
+} from '../../types/event';
+
+defineOptions({ name: 'StudioEventPanel' });
+
+const document = useDocumentStore();
+const selection = useSelectionStore();
+const ui = useUiStore();
+
+const actionGroups = computed(() =>
+  ui.lowcodeEnabled ? ACTION_GROUPS : ACTION_GROUPS.filter(g => g.id !== 'lowcode')
+);
+
+type PanelMode = 'hidden' | 'page' | 'node' | 'multi';
+
+const view = computed(() => {
+  const ids = [...selection.selectedIds];
+  const page = document.currentPage;
+  if (!page) return { mode: 'hidden' as PanelMode };
+
+  if (ids.length === 0) {
+    return {
+      mode: 'page' as PanelMode,
+      title: '页面事件',
+      events: page.events ?? [],
+      triggers: allowedTriggers('page'),
+      nodeId: null as string | null
+    };
+  }
+  if (ids.length > 1) {
+    return { mode: 'multi' as PanelMode, title: '事件' };
+  }
+
+  const node = document.orderedComponents.find(n => n.id === ids[0]);
+  if (!node || !capabilityOf(node)) {
+    return { mode: 'hidden' as PanelMode };
+  }
+  return {
+    mode: 'node' as PanelMode,
+    title: '事件',
+    events: node.events ?? [],
+    triggers: allowedTriggers('node', node),
+    nodeId: node.id
+  };
+});
+
+const pages = computed(() => document.doc?.pages ?? []);
+
+const triggerOptions = computed(() => {
+  const allowed = new Set(view.value.mode === 'page' || view.value.mode === 'node' ? view.value.triggers : []);
+  return TRIGGER_GROUPS.map(g => ({
+    ...g,
+    triggers: g.triggers.filter(t => allowed.has(t))
+  })).filter(g => g.triggers.length > 0);
+});
+
+function commit(events: StudioEvent[], label: string) {
+  const v = view.value;
+  if (v.mode === 'page') {
+    document.setPageEvents(events, label);
+    return;
+  }
+  if (v.mode === 'node' && v.nodeId) {
+    document.setNodeEvents(v.nodeId, events, label);
+  }
+}
+
+function cloneEvents(): StudioEvent[] {
+  const v = view.value;
+  if (v.mode !== 'page' && v.mode !== 'node') return [];
+  return v.events.map(e => ({
+    ...e,
+    actions: e.actions.map(a => ({ ...a, params: a.params ? { ...a.params } : undefined }))
+  }));
+}
+
+function addEvent() {
+  const v = view.value;
+  if (v.mode !== 'page' && v.mode !== 'node') return;
+  const trigger: EventTrigger = v.mode === 'page' ? 'pageLoad' : 'click';
+  const next = cloneEvents();
+  next.push({
+    id: nextId('ev'),
+    trigger,
+    enabled: true,
+    actions: [{ id: nextId('act'), type: 'navigate' }]
+  });
+  commit(next, '添加事件');
+}
+
+function removeEvent(index: number) {
+  const next = cloneEvents();
+  next.splice(index, 1);
+  commit(next, '删除事件');
+}
+
+function setTrigger(index: number, trigger: EventTrigger) {
+  const next = cloneEvents();
+  const ev = next[index];
+  if (!ev) return;
+  ev.trigger = trigger;
+  commit(next, '改触发器');
+}
+
+function onTriggerChange(index: number, event: Event) {
+  setTrigger(index, (event.target as HTMLSelectElement).value as EventTrigger);
+}
+
+function setActionType(eventIndex: number, actionIndex: number, type: EventActionType) {
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  act.type = type;
+  // 换类型清掉无关字段，避免脏参残留
+  delete act.targetId;
+  delete act.url;
+  delete act.newWindow;
+  delete act.mode;
+  delete act.params;
+  delete act.variable;
+  delete act.conditions;
+  delete act.eventName;
+  delete act.eventParams;
+  delete act.transition;
+  delete act.delayMs;
+  if (type === 'wait') act.delayMs = 300;
+  if (type === 'showHide') act.mode = 'toggle';
+  if (type === 'focus') act.mode = 'focus';
+  if (type === 'conditional') {
+    act.conditions = [
+      { clauses: [{ expression: 'true' }], actions: [] },
+      { clauses: [], actions: [] }
+    ];
+  }
+  commit(next, '改动作');
+}
+
+function onActionTypeChange(eventIndex: number, actionIndex: number, event: Event) {
+  setActionType(eventIndex, actionIndex, (event.target as HTMLSelectElement).value as EventActionType);
+}
+
+function patchAction(eventIndex: number, actionIndex: number, patch: Partial<EventAction>, label: string) {
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  Object.assign(act, patch);
+  commit(next, label);
+}
+
+function addAction(eventIndex: number) {
+  const next = cloneEvents();
+  const ev = next[eventIndex];
+  if (!ev) return;
+  ev.actions.push({ id: nextId('act'), type: 'navigate' });
+  commit(next, '添加动作');
+}
+
+function removeAction(eventIndex: number, actionIndex: number) {
+  const next = cloneEvents();
+  const ev = next[eventIndex];
+  if (!ev || ev.actions.length <= 1) {
+    // 至少留一条空动作位；若只剩一条则整条事件删掉更干净
+    if (ev && ev.actions.length <= 1) {
+      next.splice(eventIndex, 1);
+      commit(next, '删除事件');
+    }
+    return;
+  }
+  ev.actions.splice(actionIndex, 1);
+  commit(next, '删除动作');
+}
+
+function onSelectStr(
+  eventIndex: number,
+  actionIndex: number,
+  field: 'targetId' | 'url' | 'eventName',
+  event: Event,
+  label: string
+) {
+  const value = (event.target as HTMLSelectElement | HTMLInputElement).value;
+  patchAction(eventIndex, actionIndex, { [field]: value }, label);
+}
+
+function onDelay(eventIndex: number, actionIndex: number, event: Event) {
+  const n = Number((event.target as HTMLInputElement).value);
+  patchAction(eventIndex, actionIndex, { delayMs: Number.isFinite(n) ? n : 0 }, '等待时长');
+}
+
+function onMode(
+  eventIndex: number,
+  actionIndex: number,
+  event: Event
+) {
+  patchAction(
+    eventIndex,
+    actionIndex,
+    { mode: (event.target as HTMLSelectElement).value as EventAction['mode'] },
+    '动作模式'
+  );
+}
+
+function onVarName(eventIndex: number, actionIndex: number, event: Event) {
+  const name = (event.target as HTMLInputElement).value.trim();
+  const act = view.value.mode === 'page' || view.value.mode === 'node'
+    ? view.value.events[eventIndex]?.actions[actionIndex]
+    : undefined;
+  const prev = act?.variable?.value ?? '';
+  patchAction(eventIndex, actionIndex, { variable: { id: name, value: prev } }, '变量名');
+}
+
+function onVarValue(eventIndex: number, actionIndex: number, event: Event) {
+  const raw = (event.target as HTMLInputElement).value;
+  const act = view.value.mode === 'page' || view.value.mode === 'node'
+    ? view.value.events[eventIndex]?.actions[actionIndex]
+    : undefined;
+  const id = act?.variable?.id ?? '';
+  let value: string | number | boolean = raw;
+  if (raw === 'true') value = true;
+  else if (raw === 'false') value = false;
+  else if (raw !== '' && Number.isFinite(Number(raw)) && /^-?\d+(\.\d+)?$/.test(raw)) value = Number(raw);
+  patchAction(eventIndex, actionIndex, { variable: { id, value } }, '变量值');
+}
+
+function onCondExpr(eventIndex: number, actionIndex: number, event: Event) {
+  const expr = (event.target as HTMLInputElement).value;
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  const branches = act.conditions?.length
+    ? act.conditions.map(b => ({ ...b, clauses: b.clauses.map(c => ({ ...c })), actions: [...b.actions] }))
+    : [
+        { clauses: [{ expression: 'true' }], actions: [] as EventAction[] },
+        { clauses: [], actions: [] as EventAction[] }
+      ];
+  if (!branches[0]?.clauses[0]) {
+    branches[0] = { clauses: [{ expression: expr }], actions: branches[0]?.actions ?? [] };
+  } else {
+    branches[0].clauses[0].expression = expr;
+  }
+  act.conditions = branches;
+  commit(next, '条件表达式');
+}
+
+function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
+  const message = (event.target as HTMLInputElement).value;
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  act.params = { ...(act.params ?? {}), message };
+  commit(next, '提示文案');
+}
+
+function condExprOf(action: EventAction): string {
+  return action.conditions?.[0]?.clauses?.[0]?.expression ?? '';
+}
+
+function onTriggerParam(eventIndex: number, event: Event) {
+  const n = Number((event.target as HTMLInputElement).value);
+  const next = cloneEvents();
+  const ev = next[eventIndex];
+  if (!ev) return;
+  ev.triggerParam = Number.isFinite(n) ? n : 200;
+  commit(next, '触发参数');
+}
+</script>
+
+<template>
+  <div v-if="view.mode === 'multi'" class="studio-event-panel">
+    <h4 class="studio-group__title">事件</h4>
+    <p class="studio-panel__hint">事件仅支持单个对象编辑</p>
+  </div>
+
+  <div v-else-if="view.mode === 'page' || view.mode === 'node'" class="studio-event-panel">
+    <div class="studio-event-panel__head">
+      <h4 class="studio-group__title">{{ view.title }}</h4>
+      <button
+        type="button"
+        class="studio-event-panel__lowcode"
+        :class="{ 'is-on': ui.lowcodeEnabled }"
+        title="低代码追加动作（文档 34 E8）"
+        @click="ui.toggleLowcode()"
+      >
+        低代码
+      </button>
+      <button type="button" class="studio-icon-btn" title="添加交互" @click="addEvent">
+        <span class="i-lucide-plus" />
+      </button>
+    </div>
+
+    <p v-if="!view.events.length" class="studio-panel__hint">尚未添加交互，点 ＋ 开始</p>
+
+    <div v-for="(ev, ei) in view.events" :key="ev.id" class="studio-event-row">
+      <div class="studio-event-row__main">
+        <select
+          class="studio-select studio-event-row__trigger"
+          :value="ev.trigger"
+          :title="triggerLabel(ev.trigger)"
+          @change="onTriggerChange(ei, $event)"
+        >
+          <optgroup v-for="g in triggerOptions" :key="g.id" :label="g.label">
+            <option v-for="t in g.triggers" :key="t" :value="t">
+              {{ triggerLabel(t) }}
+            </option>
+          </optgroup>
+        </select>
+        <span class="studio-event-row__icon" :class="triggerIcon(ev.trigger)" aria-hidden="true" />
+        <button
+          type="button"
+          class="studio-icon-btn studio-event-row__del"
+          title="删除事件"
+          @click="removeEvent(ei)"
+        >
+          <span class="i-lucide-trash-2" />
+        </button>
+      </div>
+      <div v-if="ev.trigger === 'hover' || ev.trigger === 'delay' || ev.trigger === 'longPress'" class="studio-event-action__params">
+        <span class="studio-prop__label">时长</span>
+        <input
+          class="studio-input studio-input--num"
+          type="number"
+          min="0"
+          :value="typeof ev.triggerParam === 'number' ? ev.triggerParam : 200"
+          @change="onTriggerParam(ei, $event)"
+        />
+        <span class="studio-prop__label">ms</span>
+      </div>
+
+      <div v-for="(act, ai) in ev.actions" :key="act.id ?? ai" class="studio-event-action">
+        <div class="studio-event-action__head">
+          <select
+            class="studio-select"
+            :value="act.type"
+            @change="onActionTypeChange(ei, ai, $event)"
+          >
+            <optgroup v-for="g in actionGroups" :key="g.id" :label="g.label">
+              <option v-for="t in g.actions" :key="t" :value="t">{{ actionLabel(t) }}</option>
+            </optgroup>
+          </select>
+          <span v-if="isActionIncomplete(act)" class="studio-event-unset" title="参数未设置完整">
+            未设置
+            <span class="i-lucide-info" />
+          </span>
+          <button type="button" class="studio-icon-btn" title="删除动作" @click="removeAction(ei, ai)">
+            <span class="i-lucide-trash-2" />
+          </button>
+        </div>
+
+        <!-- 参数行：按动作类型展开 -->
+        <div v-if="act.type === 'navigate'" class="studio-event-action__params">
+          <select
+            class="studio-select"
+            :value="act.targetId ?? ''"
+            @change="onSelectStr(ei, ai, 'targetId', $event, '目标页面')"
+          >
+            <option value="">选择页面</option>
+            <option v-for="p in pages" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </div>
+        <div v-else-if="act.type === 'openUrl'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="url"
+            placeholder="https://"
+            :value="act.url ?? ''"
+            @change="onSelectStr(ei, ai, 'url', $event, '链接')"
+          />
+        </div>
+        <div v-else-if="act.type === 'wait'" class="studio-event-action__params">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            :value="act.delayMs ?? 0"
+            @change="onDelay(ei, ai, $event)"
+          />
+          <span class="studio-prop__label">ms</span>
+        </div>
+        <div
+          v-else-if="
+            act.type === 'showHide' ||
+            act.type === 'scrollTo' ||
+            act.type === 'openOverlay' ||
+            act.type === 'swapOverlay' ||
+            act.type === 'focus' ||
+            act.type === 'setText' ||
+            act.type === 'setImage' ||
+            act.type === 'mediaPlay' ||
+            act.type === 'enableDisable' ||
+            act.type === 'setSelected' ||
+            act.type === 'setOpacity' ||
+            act.type === 'changeVariant' ||
+            act.type === 'resize' ||
+            act.type === 'move' ||
+            act.type === 'rotate' ||
+            act.type === 'zOrder'
+          "
+          class="studio-event-action__params"
+        >
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="目标节点 id"
+            :value="act.targetId ?? ''"
+            @change="onSelectStr(ei, ai, 'targetId', $event, '目标节点')"
+          />
+          <select
+            v-if="act.type === 'showHide'"
+            class="studio-select"
+            :value="act.mode ?? 'toggle'"
+            @change="onMode(ei, ai, $event)"
+          >
+            <option value="show">显示</option>
+            <option value="hide">隐藏</option>
+            <option value="toggle">切换</option>
+          </select>
+          <select
+            v-else-if="act.type === 'focus'"
+            class="studio-select"
+            :value="act.mode ?? 'focus'"
+            @change="onMode(ei, ai, $event)"
+          >
+            <option value="focus">聚焦</option>
+            <option value="blur">失焦</option>
+          </select>
+        </div>
+        <div v-else-if="act.type === 'setVariable'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="变量名"
+            :value="act.variable?.id ?? ''"
+            @change="onVarName(ei, ai, $event)"
+          />
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="值"
+            :value="act.variable?.value ?? ''"
+            @change="onVarValue(ei, ai, $event)"
+          />
+        </div>
+        <div v-else-if="act.type === 'conditional'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="条件表达式"
+            :value="condExprOf(act)"
+            @change="onCondExpr(ei, ai, $event)"
+          />
+        </div>
+        <div v-else-if="act.type === 'raiseEvent'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="事件名"
+            :value="act.eventName ?? ''"
+            @change="onSelectStr(ei, ai, 'eventName', $event, '事件名')"
+          />
+        </div>
+        <div v-else-if="act.type === 'toast'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="提示文案"
+            :value="typeof act.params?.message === 'string' ? act.params.message : ''"
+            @change="onToastMsg(ei, ai, $event)"
+          />
+        </div>
+        <div
+          v-else-if="
+            act.type === 'openDrawer' || act.type === 'refreshComponent' || act.type === 'submitForm'
+          "
+          class="studio-event-action__params"
+        >
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="目标节点 id"
+            :value="act.targetId ?? ''"
+            @change="onSelectStr(ei, ai, 'targetId', $event, '目标节点')"
+          />
+        </div>
+      </div>
+
+      <button type="button" class="studio-event-add-action" @click="addAction(ei)">＋ 添加动作</button>
+    </div>
+
+    <button
+      v-if="view.events.length"
+      type="button"
+      class="studio-event-add"
+      @click="addEvent"
+    >
+      ＋ 添加交互
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.studio-event-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-event-panel__head .studio-group__title {
+  margin: 0;
+  flex: 1;
+}
+.studio-event-panel__lowcode {
+  border: 1px solid var(--studio-border, #e5e7eb);
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+}
+.studio-event-panel__lowcode.is-on {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+.studio-event-row {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--studio-border, #e5e7eb);
+  border-radius: 6px;
+  background: var(--studio-surface-2, transparent);
+}
+.studio-event-row__main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-event-row__trigger {
+  flex: 1;
+  min-width: 0;
+}
+.studio-event-row__icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.studio-event-row__del {
+  opacity: 0;
+}
+.studio-event-row:hover .studio-event-row__del {
+  opacity: 1;
+}
+.studio-event-action {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--studio-border, #e5e7eb);
+}
+.studio-event-action__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-event-action__head .studio-select {
+  flex: 1;
+  min-width: 0;
+}
+.studio-event-action__params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+.studio-event-action__params .studio-input,
+.studio-event-action__params .studio-select {
+  flex: 1;
+  min-width: 80px;
+}
+.studio-event-unset {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: #c2410c;
+  white-space: nowrap;
+}
+.studio-event-add,
+.studio-event-add-action {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--studio-fg-muted, #6b7280);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.studio-event-add:hover,
+.studio-event-add-action:hover {
+  color: var(--studio-fg, #111);
+}
+</style>

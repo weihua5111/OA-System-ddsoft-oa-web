@@ -25,6 +25,8 @@ export type {
   StudioTokenCollectionRecord
 } from './remote/studioLibraryHttp';
 export type { StudioAssetRecord } from './remote/studioCollabHttp';
+export { studioEventHttp, studioVariableHttp } from './remote/studioEventHttp';
+export type { StudioEventRecord, StudioVariableRecord } from './remote/studioEventHttp';
 
 /** 当前生效仓储（测试可直接取） */
 export function getStudioRepository(): StudioRepository {
