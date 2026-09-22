@@ -30,6 +30,15 @@ export function studioEditorPath(projectId: string): string {
   return `${STUDIO_EDITOR_PATH}/${projectId}`;
 }
 
+/** 站内只读预览（P1-T27-01）；高并发读路径，无编辑壳 */
+export const STUDIO_PREVIEW_PATH = '/studio/preview';
+export const STUDIO_PREVIEW_ROUTE_NAME = 'studio_preview';
+
+/** 拼出某个项目的预览地址 */
+export function studioPreviewPath(projectId: string): string {
+  return `${STUDIO_PREVIEW_PATH}/${projectId}`;
+}
+
 /** 页签与菜单标题 */
 export const STUDIO_TITLE = 'Studio 综合设计工具';
 

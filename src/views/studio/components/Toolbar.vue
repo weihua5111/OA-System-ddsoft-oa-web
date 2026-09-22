@@ -52,6 +52,8 @@ const emit = defineEmits<{
   (e: 'togglePerf'): void;
   (e: 'toggleBrowserFullscreen'): void;
   (e: 'share'): void;
+  /** 打开站内只读预览（P1-T27-01） */
+  (e: 'preview'): void;
   /** 双击改名提交；外壳负责落库 */
   (e: 'rename', name: string): void;
 }>();
@@ -326,6 +328,11 @@ function cancelRename() {
       </div>
 
       <div class="studio-topbar__sep" />
+
+      <button type="button" class="studio-text-btn" title="站内预览（只读）" @click="emit('preview')">
+        <span class="i-lucide-play" />
+        预览
+      </button>
 
       <button type="button" class="studio-share-btn" title="分享" @click="emit('share')">
         <span class="i-lucide-share-2" />

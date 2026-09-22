@@ -50,6 +50,8 @@ export const extendedViews: Record<string, RouteComponent | (() => Promise<Route
   // 两个子路由分别引用，缺任何一个都会让对应子路由在 getViewName() 处抛错 → 404。
   studio: () => import('@/views/studio/index.vue'),
   studio_editor: () => import('@/views/studio/editor/index.vue'),
+  // 站内只读预览（P1-T27-01）
+  studio_preview: () => import('@/views/studio/preview/index.vue'),
 
   // 20260809-ChenWeihua-Fix: /system/role 404 修复
   // 角色管理 view key（system_role、system_role_auth_user、system_role_auth-user）

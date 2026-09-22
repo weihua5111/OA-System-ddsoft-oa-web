@@ -22,6 +22,7 @@
  *   7. 20260922-chenweihua：?debug=1 经 useStudioDebug 注入 CanvasDom（P1-T26-19）。
  *   8. 20260922-chenweihua：变换命令 flip/±90° 经 mapNodeRotate（P1-T26-21）。
  *   9. 20260922-chenweihua：StudioErrorBoundary 包壳与画布，崩溃降级不白屏（P1-T26-20）。
+ *  10. 20260922-chenweihua：顶栏「预览」跳转站内只读预览（P1-T27-01）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -64,7 +65,7 @@ import {
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
 import type { ComponentType, NodeBox } from '../types/schema';
-import { STUDIO_HOME_PATH } from '../route';
+import { STUDIO_HOME_PATH, studioPreviewPath } from '../route';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useDocumentSession } from '../composables/useDocumentSession';
@@ -1046,6 +1047,13 @@ function backToHome() {
   router.push(STUDIO_HOME_PATH);
 }
 
+/** 打开站内只读预览（高并发零写路径） */
+function openPreview() {
+  const id = projectId.value;
+  if (!id) return;
+  router.push(studioPreviewPath(id)).catch(() => undefined);
+}
+
 /**
  * 浏览器全屏（文档 11 §7.16 18.19 的 F11 侧）。
  * 与专注模式独立：全屏只占显示器，专注只藏壳；菜单可分别点。
@@ -1092,6 +1100,7 @@ function toggleBrowserFullscreen() {
         @toggle-perf="ui.togglePerfPanel()"
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
         @share="shareOpen = true"
+        @preview="openPreview"
       />
 
       <div class="studio-body">

@@ -2913,6 +2913,15 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'studio_editor',
           i18nKey: 'route.studio_editor'
         }
+      },
+      {
+        name: 'studio_preview',
+        path: '/studio/preview',
+        component: 'view.studio_preview',
+        meta: {
+          title: 'studio_preview',
+          i18nKey: 'route.studio_preview'
+        }
       }
     ]
   },

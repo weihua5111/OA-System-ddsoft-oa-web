@@ -45,6 +45,7 @@ import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
 import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
 import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
+import { applyAspectLockAfterResize } from '../../core/aspectLock';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
   GUIDE_HIT_SCREEN,
@@ -112,8 +113,10 @@ import OverlayCanvas from './OverlayCanvas.vue';
 defineOptions({ name: 'StudioCanvasDom' });
 
 /** 调试模式：由外壳根据 ?debug=1 传入。关时零开销。20260922-chenweihua */
+/** 只读预览：禁投放/右键/选中变换；仍保留滚轮缩放与视口裁剪。20260922-chenweihua（P1-T27-01） */
 const props = defineProps<{
   debug?: boolean;
+  readonly?: boolean;
 }>();
 
 const document = useDocumentStore();
@@ -211,6 +214,8 @@ useCanvasDropTarget({
   canvas: viewportEl,
   getView: () => viewport.peek(),
   onDrop: (materialKey, world) => {
+    // 预览只读：不接投放（高并发读路径零写）
+    if (props.readonly) return;
     const material = getMaterial(materialKey);
     if (!material) return;
     const size = material.defaultSize;
@@ -242,6 +247,7 @@ function onTransformEnd(
 }
 
 function onSelect(id: string, additive: boolean) {
+  if (props.readonly) return;
   // 点画布时收起右栏输入焦点，否则 Delete 被 isTypingTarget 吞掉（表格格尤其明显）
   // 20260919-chenweihua
   const active = window.document.activeElement;
@@ -1086,7 +1092,7 @@ function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
   beginResizeSession(node, resizeStart);
 }
 
-function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
+function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   if (!resizeStart) return;
   const current: Rect = { left: payload.left, top: payload.top, width: payload.width, height: payload.height };
   const side = inferResizeSide(resizeStart, current);
@@ -1102,6 +1108,19 @@ function onNodeResize(_node: ComponentSchema, payload: DragPayload) {
   payload.top = q.top;
   payload.width = q.width;
   payload.height = q.height;
+  // 吸附/取整可能打破 es-drager 的等比；锁定态按起手比再拉回。20260922-chenweihua
+  if (node.aspectLock && resizeStart.width > 0 && resizeStart.height > 0) {
+    const locked = applyAspectLockAfterResize(
+      { left: payload.left, top: payload.top, width: payload.width, height: payload.height },
+      resizeStart,
+      side,
+      resizeStart.width / resizeStart.height
+    );
+    payload.left = Math.round(locked.left);
+    payload.top = Math.round(locked.top);
+    payload.width = Math.max(8, Math.round(locked.width));
+    payload.height = Math.max(8, Math.round(locked.height));
+  }
 }
 
 function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
@@ -1594,6 +1613,7 @@ function hitTopNodeForMenu(world: Point): ComponentSchema | null {
 function onContextMenu(event: MouseEvent) {
   event.preventDefault();
   event.stopPropagation();
+  if (props.readonly) return;
   const el = viewportEl.value;
   if (!el) return;
   const rect = el.getBoundingClientRect();
@@ -1809,6 +1829,14 @@ function handleViewportMove(event: PointerEvent) {
 }
 
 function onPointerDown(event: PointerEvent) {
+  // 预览只读：左/中键一律平移，零选中零绘制（L0；红线 R2）
+  if (props.readonly) {
+    if (event.button === 0 || event.button === 1) {
+      event.preventDefault();
+      beginCanvasPan(event.clientX, event.clientY);
+    }
+    return;
+  }
   // 中键一贯是平移；左键在手型工具下也平移（miro 的手型 = 左键拖画布）
   if (event.button === 1 || (event.button === 0 && tool.tool === 'hand')) {
     event.preventDefault();
@@ -1969,6 +1997,7 @@ function onPointerUp(event: PointerEvent) {
  * 仅选择/文本工具；点在节点上由 DomNode 自己处理。20260922-chenweihua
  */
 function onViewportDblClick(event: MouseEvent) {
+  if (props.readonly) return;
   if (event.button !== 0) return;
   if (tool.tool !== 'select' && tool.tool !== 'text') return;
   if (!isBackground(event.target)) return;
@@ -2091,6 +2120,7 @@ onBeforeUnmount(() => {
   <div
     ref="viewportEl"
     class="studio-viewport"
+    :class="{ 'is-readonly': readonly }"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
     @dblclick="onViewportDblClick"
@@ -2110,12 +2140,12 @@ onBeforeUnmount(() => {
         :key="node.id"
         :node="node"
         :zoom="viewport.view.zoom"
-        :selected="selection.isSelected(node.id)"
-        :marquee-hit="marqueeHits.has(node.id)"
+        :selected="!readonly && selection.isSelected(node.id)"
+        :marquee-hit="!readonly && marqueeHits.has(node.id)"
         :revision="document.version"
-        :path-editing="vectorEdit.nodeId === node.id"
-        :select-blocked="inheritOf(inheritById, node.id).selectBlocked"
-        :drag-blocked="inheritOf(inheritById, node.id).dragBlocked"
+        :path-editing="!readonly && vectorEdit.nodeId === node.id"
+        :select-blocked="readonly || inheritOf(inheritById, node.id).selectBlocked"
+        :drag-blocked="readonly || inheritOf(inheritById, node.id).dragBlocked"
         @transform-end="onTransformEnd"
         @select="onSelect"
         @enter-path-edit="onEnterPathEdit"

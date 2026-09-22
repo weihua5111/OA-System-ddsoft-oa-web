@@ -140,7 +140,8 @@ const customRoutes: CustomRoute[] = [
   //   constant: true → 免登录直接访问，便于开发期与演示期使用。
   //   访问地址：http://localhost:9527/studio                   （文档列表）
   //             http://localhost:9527/studio/editor/:projectId（编辑器）
-  //   视图在 store/modules/route/extended-views.ts 中登记为 'studio' 与 'studio_editor'
+  //             http://localhost:9527/studio/preview/:projectId（只读预览）
+  //   视图在 store/modules/route/extended-views.ts 中登记为 'studio' / 'studio_editor' / 'studio_preview'
   //   （同文件 /system/role 的注释说明了「必须手工登记」的原因）。
   //
   //   20260916-chenweihua：由「单条挂视图」改为「父级只做布局包装 + 两个子路由」。
@@ -193,6 +194,20 @@ const customRoutes: CustomRoute[] = [
           title: '编辑器',
           i18nKey: 'route.studio_editor',
           icon: 'lucide:pen-tool',
+          constant: true,
+          hideInMenu: true
+        }
+      },
+      {
+        // 站内只读预览 + 演示骨架（P1-T27-01）；高并发零写
+        name: 'studio_preview',
+        path: 'preview/:projectId',
+        component: 'view.studio_preview',
+        meta: {
+          title: '预览',
+          // path 进 RouteMap 前先复用 studio，避免 i18n 类型雷
+          i18nKey: 'route.studio',
+          icon: 'lucide:play',
           constant: true,
           hideInMenu: true
         }

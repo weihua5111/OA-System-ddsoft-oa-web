@@ -3443,6 +3443,17 @@ textarea.studio-input,
   overflow: hidden;
 }
 
+/* 预览只读：节点不接指针，平移由 viewport 承接（P1-T27-01） */
+.studio-viewport.is-readonly .studio-node {
+  pointer-events: none;
+  cursor: grab;
+}
+
+.studio-viewport.is-readonly.is-panning,
+.studio-viewport.is-readonly.is-panning .studio-world {
+  cursor: grabbing !important;
+}
+
 /* 空格键临时平移（Figma 行为）：按住空格光标变抓手，左键拖动画布；
    !important 覆盖节点上的 es-drager 光标，保证整画布统一。
    is-space-pan = 空格按住（grab）；is-panning = 拖拽进行中（grabbing），
