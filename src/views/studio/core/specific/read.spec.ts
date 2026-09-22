@@ -283,6 +283,9 @@ describe('read', () => {
     expect(readImageSrc('https://a.com/x.png')).toBe('https://a.com/x.png');
     expect(readImageSrc(data)).toBe(data);
     expect(readImageSrc('data:text/plain;base64,xx')).toBe('');
+    expect(readImageSrc('/filemanager/2026-09/a.png')).toBe('/filemanager/2026-09/a.png');
+    expect(readImageSrc('/dev-api/filemanager/2026-09/a.png')).toBe('/dev-api/filemanager/2026-09/a.png');
+    expect(readImageSrc('/etc/passwd')).toBe('');
     expect(readImageSources({ src: 'https://a.com/1.png' })).toEqual(['https://a.com/1.png']);
     expect(readImageSources({ sources: ['https://a.com/1.png', data] })).toEqual(['https://a.com/1.png', data]);
     expect(clampImageSourcesWrite(Array.from({ length: IMAGE_SLIDE_MAX + 1 }, () => 'https://a.com/x.png'))).toBeNull();
