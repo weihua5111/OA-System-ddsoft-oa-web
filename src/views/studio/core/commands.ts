@@ -69,6 +69,14 @@ export const COMMANDS: CommandDef[] = [
   { id: 'release-component', title: '脱离组件', group: 'edit', keywords: ['release'] },
   { id: 'lock', title: '锁定/解锁', group: 'edit', shortcutId: 'lock' },
   { id: 'hide', title: '隐藏/显示', group: 'edit', shortcutId: 'hide' },
+  {
+    id: 'rename-layer',
+    title: '重命名图层',
+    group: 'edit',
+    shortcutId: 'rename-layer',
+    keywords: ['rename', '重命名', '图层']
+  },
+  { id: 'add-comment', title: '添加评论', group: 'edit', keywords: ['comment', '评论'] },
 
   { id: 'toggle-ruler', title: '显示/隐藏标尺', group: 'view', shortcutId: 'toggle-ruler' },
   { id: 'toggle-guides', title: '显示/隐藏参考线', group: 'view', shortcutId: 'toggle-guides' },
@@ -108,6 +116,20 @@ export const COMMANDS: CommandDef[] = [
   { id: 'convert-vector', title: '转为矢量', group: 'arrange', keywords: ['vector', 'outline'] },
   { id: 'vector-pen', title: '钢笔', group: 'arrange', keywords: ['pen', 'path'] },
   { id: 'refit-vector', title: '重拟合为曲线', group: 'arrange', keywords: ['fit', 'curve'] },
+  { id: 'flip-h', title: '水平翻转', group: 'arrange', keywords: ['flip', 'horizontal', '翻转'] },
+  { id: 'flip-v', title: '垂直翻转', group: 'arrange', keywords: ['flip', 'vertical', '翻转'] },
+  {
+    id: 'rotate-90-cw',
+    title: '顺时针旋转 90°',
+    group: 'arrange',
+    keywords: ['rotate', '旋转', '90']
+  },
+  {
+    id: 'rotate-90-ccw',
+    title: '逆时针旋转 90°',
+    group: 'arrange',
+    keywords: ['rotate', '旋转', '90']
+  },
 
   { id: 'toggle-left', title: '左面板显隐', group: 'panel', shortcutId: 'toggle-left' },
   { id: 'toggle-right', title: '右面板显隐', group: 'panel', shortcutId: 'toggle-right' },

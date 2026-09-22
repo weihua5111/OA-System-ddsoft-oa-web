@@ -1,10 +1,12 @@
 /**
- * 画布右键菜单：开闭、锚点、命中上下文、菜单项可用性（文档 18）。
+ * 画布右键菜单：开闭、锚点、命中上下文、菜单项可用性（文档 18 / P1-T26-21）。
  *
- * 依赖：core/commands|shortcuts、stores selection/document/clipboard/guides
+ * 依赖：core/commands|shortcuts、stores selection/document/clipboard/guides/prefs
  * 被依赖：ContextMenu.vue、CanvasDom、editor
- * 约束：打开时只扫选中集算可用性，不扫全页；菜单态为模块单例（跨 CanvasDom/编辑器共享）。
+ * 约束：打开时只扫选中集算可用性，不扫全页；菜单态为模块单例（跨 CanvasDom/编辑器共享）；
+ *       条件不满足只 disabled，不隐藏（edit-table / mindmap-child 除外，按类型条件插入）。
  * 20260918-chenweihua
+ * 20260922-chenweihua：空白/节点/参考线补变换、粘贴到此处、重命名、视图开关（P1-T26-21）
  */
 
 import { computed, ref } from 'vue';
@@ -16,6 +18,7 @@ import { shortcutById } from '../core/shortcuts';
 import { useClipboardStore } from '../stores/clipboard';
 import { useDocumentStore } from '../stores/document';
 import { useGuidesStore } from '../stores/guides';
+import { usePrefsStore } from '../stores/prefs';
 import { useSelectionStore } from '../stores/selection';
 
 export type ContextMenuKind = 'node' | 'empty' | 'guide';
@@ -77,6 +80,7 @@ export function buildContextMenuItems(kind: ContextMenuKind, guideId: string | n
 
 function buildEmptyItems(): ContextMenuItem[] {
   const clip = useClipboardStore();
+  const prefs = usePrefsStore();
   const empty = !clip.hasContent;
   return [
     { id: 'paste', label: '粘贴', icon: 'i-lucide-clipboard-paste', chord: chordOf('paste'), disabled: empty },
@@ -92,12 +96,37 @@ function buildEmptyItems(): ContextMenuItem[] {
       icon: 'i-lucide-pen-tool',
       dividerBefore: true
     },
-    { id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square', dividerBefore: true }
+    { id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square', dividerBefore: true },
+    {
+      id: 'toggle-ruler',
+      label: prefs.prefs.rulerVisible ? '隐藏标尺' : '显示标尺',
+      icon: 'i-lucide-ruler',
+      chord: chordOf('toggle-ruler'),
+      dividerBefore: true
+    },
+    {
+      id: 'toggle-guides',
+      label: prefs.prefs.guidesVisible ? '隐藏参考线' : '显示参考线',
+      icon: 'i-lucide-separator-vertical',
+      chord: chordOf('toggle-guides')
+    },
+    {
+      id: 'toggle-grid',
+      label: prefs.prefs.showGrid ? '隐藏网格' : '显示网格',
+      icon: 'i-lucide-grid-3x3'
+    },
+    {
+      id: 'zoom-reset',
+      label: '重置缩放 100%',
+      icon: 'i-lucide-scan-search',
+      dividerBefore: true
+    }
   ];
 }
 
 function buildGuideItems(guideId: string | null): ContextMenuItem[] {
   const guides = useGuidesStore();
+  const prefs = usePrefsStore();
   const guide = guideId ? guides.pageGuides.find(g => g.id === guideId) : undefined;
   const locked = Boolean(guide?.locked);
   const hasAny = guides.pageGuides.length > 0;
@@ -120,6 +149,13 @@ function buildGuideItems(guideId: string | null): ContextMenuItem[] {
       label: locked ? '解锁本参考线' : '锁定本参考线',
       icon: locked ? 'i-lucide-lock-open' : 'i-lucide-lock',
       disabled: !guide,
+      dividerBefore: true
+    },
+    {
+      id: 'toggle-guides',
+      label: prefs.prefs.guidesVisible ? '隐藏全部参考线' : '显示全部参考线',
+      icon: 'i-lucide-eye-off',
+      chord: chordOf('toggle-guides'),
       dividerBefore: true
     }
   ];
@@ -190,6 +226,25 @@ function buildNodeItems(): ContextMenuItem[] {
     { id: 'align-bottom', label: '底对齐', chord: chordOf('align-bottom'), disabled: !canAlign },
     { id: 'align-hcenter', label: '水平居中', chord: chordOf('align-hcenter'), disabled: !canAlign },
     { id: 'align-vcenter', label: '垂直居中', chord: chordOf('align-vcenter'), disabled: !canAlign }
+  ];
+
+  /** 变换子菜单：每节点独立映射角度，见 document.mapNodeRotate */
+  const transformChildren: ContextMenuItem[] = [
+    { id: 'flip-h', label: '水平翻转', icon: 'i-lucide-flip-horizontal', disabled: !hasSel },
+    { id: 'flip-v', label: '垂直翻转', icon: 'i-lucide-flip-vertical', disabled: !hasSel },
+    {
+      id: 'rotate-90-cw',
+      label: '顺时针旋转 90°',
+      icon: 'i-lucide-rotate-cw',
+      disabled: !hasSel,
+      dividerBefore: true
+    },
+    {
+      id: 'rotate-90-ccw',
+      label: '逆时针旋转 90°',
+      icon: 'i-lucide-rotate-ccw',
+      disabled: !hasSel
+    }
   ];
 
   const items: ContextMenuItem[] = [
@@ -298,6 +353,14 @@ function buildNodeItems(): ContextMenuItem[] {
       disabled: !canDistribute
     },
     {
+      id: 'transform-menu',
+      label: '变换',
+      icon: 'i-lucide-rotate-cw',
+      disabled: !hasSel,
+      dividerBefore: true,
+      children: transformChildren
+    },
+    {
       id: 'bool-menu',
       label: '布尔运算',
       icon: 'i-lucide-circles-intersect',
@@ -345,6 +408,12 @@ function buildNodeItems(): ContextMenuItem[] {
       disabled: clipEmpty
     },
     {
+      id: 'paste-here',
+      label: '粘贴到此处',
+      icon: 'i-lucide-crosshair',
+      disabled: clipEmpty
+    },
+    {
       id: 'copy-attributes',
       label: '复制属性',
       icon: 'i-lucide-paintbrush',
@@ -374,12 +443,19 @@ function buildNodeItems(): ContextMenuItem[] {
       dividerBefore: true
     },
     {
+      id: 'rename-layer',
+      label: '重命名',
+      icon: 'i-lucide-pencil',
+      chord: chordOf('rename-layer'),
+      disabled: !hasSel,
+      dividerBefore: true
+    },
+    {
       id: 'lock',
       label: allLocked ? '解锁' : '锁定',
       icon: allLocked ? 'i-lucide-lock-open' : 'i-lucide-lock',
       chord: chordOf('lock'),
-      disabled: !hasSel,
-      dividerBefore: true
+      disabled: !hasSel
     },
     {
       id: 'hide',
@@ -395,6 +471,15 @@ function buildNodeItems(): ContextMenuItem[] {
       label: '编辑表格',
       icon: 'i-lucide-table',
       dividerBefore: false
+    });
+  }
+  // 单选便签：露出思维导图生子级（与 Tab 快捷键同一命令）
+  if (single?.type === 'sticky') {
+    items.unshift({
+      id: 'mindmap-child',
+      label: '添加子级便签',
+      icon: 'i-lucide-git-branch',
+      chord: chordOf('mindmap-child')
     });
   }
   items.unshift({ id: 'add-comment', label: '添加评论', icon: 'i-lucide-message-square' });

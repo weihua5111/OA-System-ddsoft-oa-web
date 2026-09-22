@@ -20,6 +20,7 @@
  *   5. 20260922-chenweihua：面板拖宽/浮动/布局记忆由 usePanelLayout 装配（P1-T26-16）。
  *   6. 20260922-chenweihua：性能面板由 usePerfPanel 装配（P1-T26-18）；关闭时零 rAF。
  *   7. 20260922-chenweihua：?debug=1 经 useStudioDebug 注入 CanvasDom（P1-T26-19）。
+ *   8. 20260922-chenweihua：变换命令 flip/±90° 经 mapNodeRotate（P1-T26-21）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -773,6 +774,31 @@ function runArrangeCommand(id: string): boolean {
     case 'refit-vector': {
       const id = selectedIds()[0];
       if (id) document.refitVector(id);
+      return true;
+    }
+    // 变换：每节点独立映射角度（P1-T26-21）
+    case 'flip-h': {
+      const ids = selectedIds();
+      if (ids.length === 0) return false;
+      document.mapNodeRotate(ids, r => -r);
+      return true;
+    }
+    case 'flip-v': {
+      const ids = selectedIds();
+      if (ids.length === 0) return false;
+      document.mapNodeRotate(ids, r => r + 180);
+      return true;
+    }
+    case 'rotate-90-cw': {
+      const ids = selectedIds();
+      if (ids.length === 0) return false;
+      document.mapNodeRotate(ids, r => r + 90);
+      return true;
+    }
+    case 'rotate-90-ccw': {
+      const ids = selectedIds();
+      if (ids.length === 0) return false;
+      document.mapNodeRotate(ids, r => r - 90);
       return true;
     }
     default:

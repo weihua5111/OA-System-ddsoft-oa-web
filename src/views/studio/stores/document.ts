@@ -1690,6 +1690,36 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 按节点各自当前角度映射新旋转（翻转 / ±90°），一次撤销。
+   * 与 setNodeField 不同：多选时每个节点独立算，避免用首个角度盖掉其余。
+   * 20260922-chenweihua（P1-T26-21）
+   */
+  function mapNodeRotate(ids: string[], map: (rotate: number) => number) {
+    runUndoable('变换', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        const next = map(node.rotate ?? 0);
+        if (next === (node.rotate ?? 0)) continue;
+        node.rotate = next;
+        changed = true;
+      }
+      if (!changed) return false;
+      touchMainsContaining(ids);
+      markStruct();
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (!node) continue;
+        emitCollab('node.patch', page.id, { id, fields: { rotate: node.rotate } });
+      }
+      return true;
+    });
+  }
+
+  /**
    * 粘贴属性：整份 style 覆盖 + 顶层 opacity/radius；一次撤销。
    * 不改几何、名称、内容。20260922-chenweihua（P1-T13-02）
    */
@@ -2994,6 +3024,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setBackground,
     setNodeStyle,
     setNodeField,
+    mapNodeRotate,
     pasteNodeAttributes,
     setNodeProps,
     setNodeCells,
