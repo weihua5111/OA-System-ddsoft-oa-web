@@ -4,8 +4,8 @@
  *
  * 依赖：stores/document、selection、types/paint、commons/ColorPicker
  * 被依赖：PanelRight.vue
- * 约束：多选回显第一项，写入整批；行高内部只存倍数。
- * 20260920-chenweihua
+ * 约束：多选回显第一项，写入整批；行高内部只存倍数（面板 %/px 双模式）。
+ * 20260920-chenweihua / 20260922 行高双模式
  */
 
 import { computed, ref } from 'vue';
@@ -17,6 +17,12 @@ import {
   textOverflowForStore,
   type TextOverflowMode
 } from '../../core/text/overflow';
+import {
+  LINE_HEIGHT_UNITS,
+  lineHeightFromDisplay,
+  lineHeightToDisplay,
+  type LineHeightUnit
+} from '../../core/text/lineHeight';
 import {
   TEXT_SIZING_OPTIONS,
   resolveTextSizing,
@@ -45,7 +51,8 @@ const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
-const lineUnit = ref<'x' | 'px'>('x');
+/** 行高面板单位：只影响回显/录入，存盘仍是倍数。P1-T26-09 */
+const lineUnit = ref<LineHeightUnit>('%');
 
 function isTextual(type: string, props?: Record<string, unknown>): boolean {
   if (type === 'badge') {
@@ -80,12 +87,9 @@ const baseline = computed(() => {
   return value === 'super' || value === 'sub' ? value : 'none';
 });
 
-const lineShown = computed(() => {
-  const ratio = style.value.lineHeight ?? 1.5;
-  if (lineUnit.value === 'x') return ratio;
-  const size = style.value.fontSize ?? 14;
-  return Math.round(ratio * size * 10) / 10;
-});
+const lineShown = computed(() =>
+  lineHeightToDisplay(style.value.lineHeight, lineUnit.value, style.value.fontSize ?? 14)
+);
 
 /** 回显归一后的溢出模式（旧 clip → wrap） */
 const overflowMode = computed(() => resolveTextOverflow(style.value.textOverflow));
@@ -169,12 +173,9 @@ function cycleBaseline() {
 function onLine(event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
   if (!Number.isFinite(value)) return;
-  let ratio = value;
-  if (lineUnit.value === 'px') {
-    const size = style.value.fontSize ?? 14;
-    ratio = size > 0 ? value / size : value;
-  }
-  patchStyle({ lineHeight: Math.min(10, Math.max(0.5, ratio)) });
+  patchStyle({
+    lineHeight: lineHeightFromDisplay(value, lineUnit.value, style.value.fontSize ?? 14)
+  });
 }
 
 function onTrack(event: Event) {
@@ -393,14 +394,19 @@ const showContent = computed(() => {
     <div class="studio-prop">
       <span class="studio-prop__label">行高</span>
       <div class="studio-prop__body">
-        <input class="studio-input studio-input--num" type="number" step="0.1" :value="lineShown" @input="onLine" />
+        <input
+          class="studio-input studio-input--num"
+          type="number"
+          :step="lineUnit === '%' ? 1 : 0.1"
+          :value="lineShown"
+          @input="onLine"
+        />
         <select
           class="studio-select"
           :value="lineUnit"
-          @change="lineUnit = ($event.target as HTMLSelectElement).value as 'x' | 'px'"
+          @change="lineUnit = ($event.target as HTMLSelectElement).value as LineHeightUnit"
         >
-          <option value="x">倍数</option>
-          <option value="px">px</option>
+          <option v-for="u in LINE_HEIGHT_UNITS" :key="u.value" :value="u.value">{{ u.label }}</option>
         </select>
       </div>
     </div>
