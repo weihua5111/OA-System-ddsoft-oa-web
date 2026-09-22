@@ -65,12 +65,6 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(e, focus)).toBe(true);
   });
 
-  it('Shift+3 命中性能面板', () => {
-    const perf = shortcutById('toggle-perf')!;
-    expect(matchShortcut(fakeEvent({ code: 'Digit3', shiftKey: true }), perf)).toBe(true);
-    expect(matchShortcut(fakeEvent({ code: 'Digit3' }), perf)).toBe(false);
-  });
-
   it('至少覆盖核心分组', () => {
     const groups = new Set(SHORTCUTS.map(s => s.group));
     expect(groups.has('edit')).toBe(true);

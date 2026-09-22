@@ -64,4 +64,28 @@ describe('composables/usePerfPanel', () => {
     expect(cancelAnimationFrame).toHaveBeenCalled();
     scope.stop();
   });
+
+  it('关闭后在途 tick 不得再预约下一帧', async () => {
+    const scope = effectScope();
+    const enabled = ref(true);
+    const root = ref<HTMLElement | null>(null);
+    scope.run(() =>
+      usePerfPanel({
+        enabled,
+        canvasRoot: root,
+        objectCount: () => 0
+      })
+    );
+    await nextTick();
+    expect(rafCb).not.toBeNull();
+
+    const mid = rafCb!;
+    rafCb = null;
+    // 模拟：tick 已入队，关闭发生在回调执行前
+    enabled.value = false;
+    await nextTick();
+    mid(1100);
+    expect(rafCb).toBeNull();
+    scope.stop();
+  });
 });

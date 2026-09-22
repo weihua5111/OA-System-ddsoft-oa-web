@@ -35,7 +35,7 @@ const memoryText = computed(() => {
 </script>
 
 <template>
-  <aside class="studio-perf" role="status" aria-live="polite" aria-label="性能面板">
+  <aside class="studio-perf" role="status" aria-label="性能面板">
     <header class="studio-perf__head">
       <span class="i-lucide-gauge studio-perf__icon" aria-hidden="true" />
       <span class="studio-perf__title">性能</span>

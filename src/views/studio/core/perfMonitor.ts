@@ -7,13 +7,13 @@
  * 约束：
  *   1. 纯函数 / 无 rAF：开销只在调用方「面板打开」时产生。
  *   2. 环形缓冲定长，push 为 O(1)，禁止 shift/数组扩容。
- *   3. DOM 遍历只扫给定根，不出 document 全树。
+ *   3. DOM 遍历只扫给定根，单次走树，不出 document 全树。
  */
 
 /** 帧耗时环形容量：约 1s@60Hz，够算稳定 FPS */
 export const PERF_FRAME_RING = 60;
 
-/** 重采样间隔（内存 / DOM）：避免 querySelectorAll 每帧跑 */
+/** 重采样间隔（内存 / DOM）：避免走树每帧跑 */
 export const PERF_HEAVY_INTERVAL_MS = 500;
 
 /** 轻量 UI 刷新间隔：FPS 数字不必每帧驱动 Vue */
@@ -103,16 +103,24 @@ export function readJsHeapMb(): number | null {
 }
 
 /**
- * 统计画布世界内 DOM。
- * studioDomNodes：带 data-node-id（与 DomNode 对齐）。
- * domNodes：世界子树全部元素（含装饰层）。
+ * 单次走树统计画布世界 DOM（禁止两次 querySelectorAll）。
+ * studioDomNodes：带 data-node-id；domNodes：全部元素后代。
  */
 export function countCanvasDom(root: ParentNode | null): { domNodes: number; studioDomNodes: number } {
-  if (!root) return { domNodes: 0, studioDomNodes: 0 };
-  return {
-    domNodes: root.querySelectorAll('*').length,
-    studioDomNodes: root.querySelectorAll('[data-node-id]').length
+  if (!root || !(root instanceof Element || root instanceof DocumentFragment)) {
+    return { domNodes: 0, studioDomNodes: 0 };
+  }
+  let domNodes = 0;
+  let studioDomNodes = 0;
+  const walk = (node: Element) => {
+    domNodes += 1;
+    if (node.hasAttribute('data-node-id')) studioDomNodes += 1;
+    const children = node.children;
+    for (let i = 0; i < children.length; i += 1) walk(children[i]!);
   };
+  const list = root.children;
+  for (let i = 0; i < list.length; i += 1) walk(list[i]!);
+  return { domNodes, studioDomNodes };
 }
 
 /** 展示用四舍五入：fps/ms 一位小数，避免面板抖动噪音 */

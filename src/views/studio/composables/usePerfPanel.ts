@@ -5,7 +5,7 @@
  * 依赖：core/perfMonitor.ts
  * 被依赖：editor/index.vue、components/PerfPanel.vue
  * 约束：
- *   1. enabled=false 时必须 cancelAnimationFrame，禁止空转。
+ *   1. enabled=false 时必须 cancelAnimationFrame，禁止空转；tick 末尾再判 running，防关闭竞态复活。
  *   2. 重采样（内存/DOM）节流 PERF_HEAVY_INTERVAL_MS；轻量 FPS 节流 PERF_LIGHT_INTERVAL_MS。
  *   3. 渲染耗时由调用方 markRender 写入，本文件不 watch 文档。
  */
@@ -26,7 +26,7 @@ export interface UsePerfPanelOptions {
   enabled: Ref<boolean>;
   /** 画布世界根（.studio-world）；未挂载时可为 null */
   canvasRoot: Ref<HTMLElement | null | undefined>;
-  /** 文档对象数（O(1)） */
+  /** 文档对象数（O(1)，禁止触发排序/拷贝 computed） */
   objectCount: () => number;
 }
 
@@ -56,11 +56,11 @@ export function usePerfPanel(options: UsePerfPanelOptions): UsePerfPanelResult {
   }
 
   function stopLoop() {
+    running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
-    running = false;
     lastFrameTs = 0;
     lastLightTs = 0;
     lastHeavyTs = 0;
@@ -94,7 +94,11 @@ export function usePerfPanel(options: UsePerfPanelOptions): UsePerfPanelResult {
   }
 
   function tick(now: number) {
-    if (!running) return;
+    // 关闭后若仍有在途回调，直接丢弃，且不得再预约下一帧
+    if (!running) {
+      rafId = 0;
+      return;
+    }
     if (lastFrameTs > 0) ring.push(now - lastFrameTs);
     lastFrameTs = now;
 
@@ -109,6 +113,10 @@ export function usePerfPanel(options: UsePerfPanelOptions): UsePerfPanelResult {
       publish(now, false);
     }
 
+    if (!running) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(tick);
   }
 
