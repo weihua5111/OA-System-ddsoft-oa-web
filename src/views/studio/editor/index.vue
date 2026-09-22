@@ -773,6 +773,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-naming-lint':
       ui.toggleNamingLint();
       return true;
+    case 'toggle-text-overflow-lint':
+      ui.toggleTextOverflowLint();
+      return true;
     default:
       return false;
   }

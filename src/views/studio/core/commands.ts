@@ -100,6 +100,18 @@ export const COMMANDS: CommandDef[] = [
     shortcutId: 'toggle-perf',
     keywords: ['fps', 'perf', 'performance', 'memory', '性能', '帧率']
   },
+  {
+    id: 'toggle-naming-lint',
+    title: '命名规范检查',
+    group: 'view',
+    keywords: ['naming', 'rename', 'lint', '未命名', '默认名', '命名检查']
+  },
+  {
+    id: 'toggle-text-overflow-lint',
+    title: '文字溢出检查',
+    group: 'view',
+    keywords: ['overflow', 'truncate', 'ellipsis', '溢出', '截断', '文字检查']
+  },
 
   { id: 'align-left', title: '左对齐', group: 'arrange', shortcutId: 'align-left' },
   { id: 'align-right', title: '右对齐', group: 'arrange', shortcutId: 'align-right' },
