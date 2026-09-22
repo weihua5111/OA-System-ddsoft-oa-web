@@ -90,36 +90,82 @@ function crossBand(
   return null;
 }
 
+/** 一条轴上的预展开表：建索引时把所有盒子的轴向跨度与交叉两端各算一次，配对循环里只读不建对象 */
+interface AxisTable {
+  n: number;
+  start: Float64Array;
+  end: Float64Array;
+  c0: Float64Array;
+  c1: Float64Array;
+}
+
+function buildAxisTable(sorted: NodeBox[], axis: Axis): AxisTable {
+  const n = sorted.length;
+  const table: AxisTable = {
+    n,
+    start: new Float64Array(n),
+    end: new Float64Array(n),
+    c0: new Float64Array(n),
+    c1: new Float64Array(n)
+  };
+  for (let i = 0; i < n; i += 1) {
+    const box = sorted[i];
+    if (axis === 'x') {
+      table.start[i] = box.left;
+      table.end[i] = box.left + box.width;
+      table.c0[i] = box.top;
+      table.c1[i] = box.top + box.height;
+    } else {
+      table.start[i] = box.top;
+      table.end[i] = box.top + box.height;
+      table.c0[i] = box.left;
+      table.c1[i] = box.left + box.width;
+    }
+  }
+  return table;
+}
+
+/** 与 overlapOf 同判据，只是不建对象：先看两个盒子有没有共用一条交叉带 */
+function sameCrossBand(table: AxisTable, i: number, j: number): boolean {
+  const start = Math.max(table.c0[i], table.c0[j]);
+  const size = Math.min(table.c1[i], table.c1[j]) - start;
+  if (size > 0) return true;
+  // 一个的终点贴着另一个的起点（含半像素误差）也算同一条带
+  return Math.abs(table.c1[i] - table.c0[j]) <= 0.5 || Math.abs(table.c1[j] - table.c0[i]) <= 0.5;
+}
+
+/** 对角情形要判通畅的那段：两个盒子在交叉方向上隔开的那一段 */
+function cornerClearBand(table: AxisTable, i: number, j: number): { start: number; size: number } | null {
+  if (table.c1[i] < table.c0[j]) return { start: table.c1[i], size: table.c0[j] - table.c1[i] };
+  if (table.c1[j] < table.c0[i]) return { start: table.c1[j], size: table.c0[i] - table.c1[j] };
+  return null;
+}
+
 /**
  * 夹缝矩形里有没有别的盒子。
  * 中间段按排序下标扫；身子伸进夹缝的按需算「越过左缘终点」表，避免起手 O(n²) 全预建。
+ * 起手把跨度预展开成定长数组：这里每帧要跑几十万次，靠临时对象解盒子会把 GC 压满。
  * 20260922-chenweihua
  */
 function corridorClear(
-  sorted: NodeBox[],
+  table: AxisTable,
   fromIndex: number,
   toIndex: number,
-  axis: Axis,
   from: number,
   to: number,
-  band: { start: number; size: number },
+  bandStart: number,
+  bandSize: number,
   extenders: ExtenderCache
 ): boolean {
-  const cross0 = band.size > 0 ? band.start : band.start - 0.5;
-  const cross1 = band.size > 0 ? band.start + band.size : band.start + 0.5;
-  const hits = (box: NodeBox): boolean => {
-    const span = spanOf(box, axis);
-    if (!(span.start < to && span.end > from)) return false;
-    const c0 = axis === 'x' ? box.top : box.left;
-    const c1 = axis === 'x' ? box.top + box.height : box.left + box.width;
-    return c0 < cross1 && c1 > cross0;
-  };
+  const cross0 = bandSize > 0 ? bandStart : bandStart - 0.5;
+  const cross1 = bandSize > 0 ? bandStart + bandSize : bandStart + 0.5;
   for (let k = fromIndex + 1; k < toIndex; k += 1) {
-    if (hits(sorted[k])) return false;
+    if (table.start[k] < to && table.end[k] > from && table.c0[k] < cross1 && table.c1[k] > cross0) return false;
   }
   const earlier = extenders.forIndex(fromIndex);
   for (let n = 0; n < earlier.length; n += 1) {
-    if (hits(sorted[earlier[n]])) return false;
+    const k = earlier[n];
+    if (table.start[k] < to && table.end[k] > from && table.c0[k] < cross1 && table.c1[k] > cross0) return false;
   }
   return true;
 }
@@ -187,6 +233,7 @@ function eachEndingNear(ends: EndEntry[], from: number, visit: (index: number) =
  */
 function sameBandReachable(
   sorted: NodeBox[],
+  table: AxisTable,
   leftIndex: number,
   rightIndex: number,
   axis: Axis,
@@ -197,14 +244,15 @@ function sameBandReachable(
   const right = sorted[rightIndex];
   const overlap = overlapOf(left, right, axis);
   if (!overlap) return false;
-  const from = spanOf(left, axis).end;
-  const to = spanOf(right, axis).start;
+  const from = table.end[leftIndex];
+  const to = table.start[rightIndex];
   if (to - from < GAP_MIN_DISPLAY) return false;
-  return corridorClear(sorted, leftIndex, rightIndex, axis, from, to, overlap, extenders);
+  return corridorClear(table, leftIndex, rightIndex, from, to, overlap.start, overlap.size, extenders);
 }
 
 function cornerRedundant(
   sorted: NodeBox[],
+  table: AxisTable,
   leftIndex: number,
   rightIndex: number,
   axis: Axis,
@@ -214,7 +262,7 @@ function cornerRedundant(
 ): boolean {
   return eachEndingNear(ends, from, index => {
     if (index === leftIndex || index === rightIndex) return false;
-    return sameBandReachable(sorted, index, rightIndex, axis, extenders);
+    return sameBandReachable(sorted, table, index, rightIndex, axis, extenders);
   });
 }
 
@@ -303,36 +351,40 @@ export function listEqualGaps(index: SpacingIndex): GapMark[] {
 
 /** 先收同行/同列，再收对角；对角若与已有 from-to 相同或齐边已能量通则跳过。 */
 function collectPairs(sorted: NodeBox[], axis: Axis, byGap: Map<number, StaticPair[]>): void {
+  const table = buildAxisTable(sorted, axis);
   const spans = createGapSpanIndex();
   const ends = buildEnds(sorted, axis);
   const extenders = createExtenderCache(sorted, axis);
-  collectBandPairs(sorted, axis, byGap, spans, extenders);
-  collectCornerPairs(sorted, axis, byGap, spans, ends, extenders);
+  collectBandPairs(sorted, table, axis, byGap, spans, extenders);
+  collectCornerPairs(sorted, table, axis, byGap, spans, ends, extenders);
 }
 
 function collectBandPairs(
   sorted: NodeBox[],
+  table: AxisTable,
   axis: Axis,
   byGap: Map<number, StaticPair[]>,
   spans: GapSpanIndex,
   extenders: ExtenderCache
 ): void {
-  for (let i = 0; i < sorted.length; i += 1) {
+  for (let i = 0; i < table.n; i += 1) {
     const left = sorted[i];
-    const leftEnd = spanOf(left, axis).end;
-    for (let j = i + 1; j < sorted.length; j += 1) {
+    const leftEnd = table.end[i];
+    for (let j = i + 1; j < table.n; j += 1) {
+      // 先不建对象判一次同带：这一层是 O(n²)，绝大多数候选在这里就被否掉
+      if (!sameCrossBand(table, i, j)) continue;
       const right = sorted[j];
-      const overlap = overlapOf(left, right, axis);
-      if (!overlap) continue;
-      const rightStart = spanOf(right, axis).start;
+      const rightStart = table.start[j];
       if (rightStart < leftEnd) {
-        if (spanOf(right, axis).end > leftEnd) break;
+        if (table.end[j] > leftEnd) break;
         continue;
       }
       if (left.groupId && left.groupId === right.groupId) break;
       const gap = rightStart - leftEnd;
       if (gap < GAP_MIN_DISPLAY) continue;
-      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, overlap, extenders)) continue;
+      const overlap = overlapOf(left, right, axis);
+      if (!overlap) continue;
+      if (!corridorClear(table, i, j, leftEnd, rightStart, overlap.start, overlap.size, extenders)) continue;
       pushPair(byGap, spans, axis, leftEnd, rightStart, gap, overlap);
     }
   }
@@ -340,31 +392,33 @@ function collectBandPairs(
 
 function collectCornerPairs(
   sorted: NodeBox[],
+  table: AxisTable,
   axis: Axis,
   byGap: Map<number, StaticPair[]>,
   spans: GapSpanIndex,
   ends: EndEntry[],
   extenders: ExtenderCache
 ): void {
-  for (let i = 0; i < sorted.length; i += 1) {
+  for (let i = 0; i < table.n; i += 1) {
     const left = sorted[i];
-    const leftEnd = spanOf(left, axis).end;
-    for (let j = i + 1; j < sorted.length; j += 1) {
+    const leftEnd = table.end[i];
+    for (let j = i + 1; j < table.n; j += 1) {
       const right = sorted[j];
-      if (overlapOf(left, right, axis)) continue;
-      const band = crossBand(left, right, axis);
-      if (!band || band.paint.size !== 0) continue;
-      const rightStart = spanOf(right, axis).start;
+      // 同带（含半像素贴齐）的对角交给上一轮，这里只看交叉方向真的隔开的两个盒子
+      const clear = sameCrossBand(table, i, j) ? null : cornerClearBand(table, i, j);
+      if (!clear) continue;
+      const rightStart = table.start[j];
       if (rightStart < leftEnd) continue;
       if (left.groupId && left.groupId === right.groupId) continue;
       const gap = rightStart - leftEnd;
       if (gap < GAP_MIN_DISPLAY) continue;
-      if (band.clear.size > gap) continue;
+      if (clear.size > gap) continue;
       if (spans.has(leftEnd, rightStart)) continue;
       // 先判夹缝通畅：挡住的对角不必再做齐边可达（更贵）。20260922-chenweihua
-      if (!corridorClear(sorted, i, j, axis, leftEnd, rightStart, band.clear, extenders)) continue;
-      if (cornerRedundant(sorted, i, j, axis, leftEnd, ends, extenders)) continue;
-      pushPair(byGap, spans, axis, leftEnd, rightStart, gap, band.paint);
+      if (!corridorClear(table, i, j, leftEnd, rightStart, clear.start, clear.size, extenders)) continue;
+      if (cornerRedundant(sorted, table, i, j, axis, leftEnd, ends, extenders)) continue;
+      // 对角缝画在中线上，宽度 0：crossBand 对这种情形给出的 paint 就是这一段的中点
+      pushPair(byGap, spans, axis, leftEnd, rightStart, gap, { start: clear.start + clear.size / 2, size: 0 });
     }
   }
 }
