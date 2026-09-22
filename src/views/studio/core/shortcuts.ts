@@ -254,6 +254,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'global',
     chord: 'Ctrl+]'
   },
+  {
+    id: 'toggle-focus',
+    label: '专注模式',
+    group: 'view',
+    codes: ['Backslash'],
+    ctrlOrMeta: true,
+    when: 'global',
+    chord: 'Ctrl+\\'
+  },
 
   // —— 选择 ——
   { id: 'escape', label: '取消选中', group: 'selection', codes: ['Escape'], bare: true, when: 'global', chord: 'Esc' },

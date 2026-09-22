@@ -37,6 +37,8 @@ const props = defineProps<{
   leftVisible: boolean;
   /** 右面板是否可见 */
   rightVisible: boolean;
+  /** 专注模式（隐藏壳） */
+  focusMode?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -44,6 +46,8 @@ const emit = defineEmits<{
   (e: 'update:theme', value: ThemeMode): void;
   (e: 'toggleLeftPanel'): void;
   (e: 'toggleRightPanel'): void;
+  (e: 'toggleFocus'): void;
+  (e: 'toggleBrowserFullscreen'): void;
   (e: 'share'): void;
   /** 双击改名提交；外壳负责落库 */
   (e: 'rename', name: string): void;
@@ -302,6 +306,28 @@ function cancelRename() {
             <span>显示右侧面板</span>
             <span class="studio-shortcut">Ctrl + ]</span>
           </label>
+          <label
+            class="studio-dropdown__item"
+            @click="
+              emit('toggleFocus');
+              panelMenuOpen = false;
+            "
+          >
+            <input type="checkbox" :checked="focusMode" @click.stop />
+            <span>专注模式</span>
+            <span class="studio-shortcut">Ctrl + \</span>
+          </label>
+          <button
+            type="button"
+            class="studio-dropdown__item"
+            @click="
+              emit('toggleBrowserFullscreen');
+              panelMenuOpen = false;
+            "
+          >
+            <span>浏览器全屏</span>
+            <span class="studio-shortcut">F11</span>
+          </button>
         </div>
       </div>
 

@@ -1836,6 +1836,46 @@
   min-height: 0;
 }
 
+/* 专注模式：藏顶栏/底栏/左右面板，画布吃满。20260922-chenweihua */
+.studio-app.is-focus .studio-topbar,
+.studio-app.is-focus .studio-statusbar,
+.studio-app.is-focus .studio-panel {
+  display: none;
+}
+
+.studio-focus-exit {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.studio-focus-exit:hover {
+  background: var(--st-bg-hover);
+}
+
+.studio-focus-exit kbd {
+  margin-left: 4px;
+  padding: 1px 5px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--st-text-2);
+  background: var(--st-bg-active);
+  border-radius: 3px;
+}
+
 .studio-panel {
   position: relative;
   display: flex;

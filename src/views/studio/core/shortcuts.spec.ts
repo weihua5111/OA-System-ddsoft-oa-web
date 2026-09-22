@@ -51,6 +51,12 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(e, copy)).toBe(false);
   });
 
+  it('Ctrl+\\ 命中专注模式', () => {
+    const focus = shortcutById('toggle-focus')!;
+    const e = fakeEvent({ code: 'Backslash', ctrlKey: true });
+    expect(matchShortcut(e, focus)).toBe(true);
+  });
+
   it('至少覆盖核心分组', () => {
     const groups = new Set(SHORTCUTS.map(s => s.group));
     expect(groups.has('edit')).toBe(true);

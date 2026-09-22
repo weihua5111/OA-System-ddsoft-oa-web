@@ -78,6 +78,13 @@ export const COMMANDS: CommandDef[] = [
   { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
   { id: 'zoom-out', title: '缩小', group: 'view' },
   { id: 'zoom-reset', title: '重置缩放 100%', group: 'view' },
+  {
+    id: 'toggle-focus',
+    title: '专注模式（隐藏 UI）',
+    group: 'view',
+    shortcutId: 'toggle-focus',
+    keywords: ['focus', 'fullscreen', 'chrome', '专注', '全屏']
+  },
 
   { id: 'align-left', title: '左对齐', group: 'arrange', shortcutId: 'align-left' },
   { id: 'align-right', title: '右对齐', group: 'arrange', shortcutId: 'align-right' },

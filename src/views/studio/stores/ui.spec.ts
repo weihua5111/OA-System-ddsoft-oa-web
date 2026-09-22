@@ -68,4 +68,16 @@ describe('stores/ui', () => {
     expect(prefs.prefs.leftFloating).toBe(true);
     expect(prefs.prefs.leftCollapsed).toBe(false);
   });
+
+  it('专注模式可切换且不落 prefs', async () => {
+    const store = useUiStore();
+    expect(store.focusMode).toBe(false);
+    store.toggleFocusMode();
+    expect(store.focusMode).toBe(true);
+    await nextTick();
+    const raw = JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}') as Record<string, unknown>;
+    expect(raw.focusMode).toBeUndefined();
+    store.setFocusMode(false);
+    expect(store.focusMode).toBe(false);
+  });
 });

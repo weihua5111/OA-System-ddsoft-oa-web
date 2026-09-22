@@ -105,7 +105,7 @@ const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed } = storeToRefs(ui);
+const { leftTab, leftCollapsed, rightCollapsed, focusMode } = storeToRefs(ui);
 
 const {
   appStyle,
@@ -673,6 +673,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-right':
       ui.toggleRightCollapse();
       return true;
+    case 'toggle-focus':
+      ui.toggleFocusMode();
+      return true;
     default:
       return false;
   }
@@ -868,6 +871,7 @@ useShortcuts({
     'shortcut-sheet': onShortcut,
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
+    'toggle-focus': onShortcut,
     escape: onShortcut,
     'bring-front': onShortcut,
     'send-back': onShortcut,
@@ -968,20 +972,41 @@ onBeforeUnmount(() => {
 function backToHome() {
   router.push(STUDIO_HOME_PATH);
 }
+
+/**
+ * 浏览器全屏（文档 11 §7.16 18.19 的 F11 侧）。
+ * 与专注模式独立：全屏只占显示器，专注只藏壳；菜单可分别点。
+ * 20260922-chenweihua
+ */
+async function toggleBrowserFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // 用户拒绝或浏览器不支持：静默，专注模式仍可用
+  }
+}
+
 </script>
 
 <template>
-  <div class="studio-app" :data-theme="resolvedTheme" :style="appStyle">
+  <div class="studio-app" :class="{ 'is-focus': focusMode }" :data-theme="resolvedTheme" :style="appStyle">
     <Toolbar
       :theme="theme"
       :doc-name="docName"
       :left-visible="!leftCollapsed"
       :right-visible="!rightCollapsed"
+      :focus-mode="focusMode"
       @update:theme="prefs.setTheme($event)"
       @back="backToHome"
       @rename="name => renameProject(name).catch(() => undefined)"
       @toggle-left-panel="ui.toggleLeftCollapse()"
       @toggle-right-panel="ui.toggleRightCollapse()"
+      @toggle-focus="ui.toggleFocusMode()"
+      @toggle-browser-fullscreen="toggleBrowserFullscreen"
       @share="shareOpen = true"
     />
 
@@ -1067,6 +1092,18 @@ function backToHome() {
       <StatusCanvasSize />
       <StatusZoom />
     </footer>
+
+    <button
+      v-if="focusMode"
+      type="button"
+      class="studio-focus-exit"
+      title="退出专注模式 Ctrl+\\"
+      @click="ui.toggleFocusMode()"
+    >
+      <span class="i-lucide-panel-top" />
+      退出专注
+      <kbd>Ctrl+\</kbd>
+    </button>
 
     <CommandPalette @run="runCommand" />
     <ContextMenu @run="runCommand" />

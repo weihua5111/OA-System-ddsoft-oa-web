@@ -33,6 +33,8 @@ export const useUiStore = defineStore('studio-ui', () => {
   const rightCollapsed = ref(prefsStore.prefs.rightCollapsed);
   const leftFloating = ref(prefsStore.prefs.leftFloating);
   const rightFloating = ref(prefsStore.prefs.rightFloating);
+  /** 专注模式：隐藏顶栏/底栏/左右面板，画布占满（Ctrl+\）。不落盘。20260922-chenweihua */
+  const focusMode = ref(false);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -77,6 +79,14 @@ export const useUiStore = defineStore('studio-ui', () => {
     prefsStore.updatePrefs({ rightFloating: next });
   }
 
+  function toggleFocusMode() {
+    focusMode.value = !focusMode.value;
+  }
+
+  function setFocusMode(on: boolean) {
+    focusMode.value = on;
+  }
+
   function setCommandPaletteOpen(open: boolean) {
     commandPaletteOpen.value = open;
     if (open) {
@@ -104,6 +114,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     rightCollapsed,
     leftFloating,
     rightFloating,
+    focusMode,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
@@ -112,6 +123,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     toggleRightCollapse,
     toggleLeftFloat,
     toggleRightFloat,
+    toggleFocusMode,
+    setFocusMode,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen
