@@ -62,6 +62,7 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
 
   function clearUiState() {
     selection.clear();
+    selection.clearDepth();
     guides.clearSelection();
     guides.setTransient(null);
   }

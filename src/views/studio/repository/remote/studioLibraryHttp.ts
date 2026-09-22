@@ -5,6 +5,7 @@
  */
 
 import { request } from '@/service/request';
+import { asCreatedId } from './asCreatedId';
 import type { Flag } from '../types';
 
 /** 扁平请求结果：拦截器已把 R<T> 解包 */
@@ -111,10 +112,10 @@ export const studioComponentHttp = {
   async create(
     data: Partial<StudioComponentRecord> & { projectId: string; componentName: string; mainNodeId: string }
   ): Promise<string> {
-    const id = await unwrap<string>(
+    const id = await unwrap<unknown>(
       request({ url: `${BASE}/component`, method: 'post', headers: WRITE_HEADERS, data })
     );
-    return String(id);
+    return asCreatedId(id);
   },
 
   async update(data: Partial<StudioComponentRecord> & { id: string }): Promise<void> {
@@ -141,10 +142,10 @@ export const studioComponentHttp = {
   async createSet(
     data: Partial<StudioComponentSetRecord> & { projectId: string; setName: string; variantAxes: string }
   ): Promise<string> {
-    const id = await unwrap<string>(
+    const id = await unwrap<unknown>(
       request({ url: `${BASE}/component/set`, method: 'post', headers: WRITE_HEADERS, data })
     );
-    return String(id);
+    return asCreatedId(id);
   },
 
   async updateSet(data: Partial<StudioComponentSetRecord> & { id: string }): Promise<void> {
@@ -178,8 +179,8 @@ export const studioTokenHttp = {
       tokens: string;
     }
   ): Promise<string> {
-    const id = await unwrap<string>(request({ url: `${BASE}/token`, method: 'post', headers: WRITE_HEADERS, data }));
-    return String(id);
+    const id = await unwrap<unknown>(request({ url: `${BASE}/token`, method: 'post', headers: WRITE_HEADERS, data }));
+    return asCreatedId(id);
   },
 
   async update(data: Partial<StudioTokenCollectionRecord> & { id: string }): Promise<void> {

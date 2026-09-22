@@ -18,6 +18,7 @@ import { formatUnitLabel } from '../../core/unit';
 import type { StudioUnit } from '../../core/unit';
 import { worldToScreenX, worldToScreenY } from '../../core/coords';
 import { useDocumentStore, useGuidesStore, usePrefsStore, useSelectionStore, useViewportStore } from '../../stores';
+import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import type { Rect } from '../../types/geometry';
 
 const props = defineProps<{
@@ -95,9 +96,10 @@ function selectionUnion(): Rect | null {
   let top = Infinity;
   let right = -Infinity;
   let bottom = -Infinity;
+  const inherit = buildInheritMap(docStore.orderedComponents);
   for (const id of ids) {
     const node = docStore.orderedComponents.find(n => n.id === id);
-    if (node && !node.hidden) {
+    if (node && !inheritOf(inherit, node.id).effectiveHidden) {
       left = Math.min(left, node.left);
       top = Math.min(top, node.top);
       right = Math.max(right, node.left + node.width);

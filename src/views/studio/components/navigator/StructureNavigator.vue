@@ -6,12 +6,14 @@
  * 依赖：useCanvasActions、useFolderActions、PageNavigator、LayerTree、CanvasRecycleBin
  * 被依赖：PanelLeft（structure 页签）
  * 约束：文件夹一层不嵌套；删夹画布回根；顶栏切页下拉已退役（Q3）。
+ * 20260922-chenweihua：画布名旁页数 name(n)；HTML5 拖拽移入/移出文件夹。
  */
 
 import { computed, nextTick, ref, watch } from 'vue';
 import { useCanvasActions } from '../../composables/useCanvasActions';
 import { useFolderActions } from '../../composables/useFolderActions';
 import { structureSubTabIntent } from '../../core/structureNavIntent';
+import { useDocumentStore } from '../../stores';
 import type { StudioCanvas, StudioFolder } from '../../types';
 import CanvasRecycleBin from './CanvasRecycleBin.vue';
 import LayerTree from './LayerTree.vue';
@@ -20,6 +22,8 @@ import PageNavigator from './PageNavigator.vue';
 defineOptions({ name: 'StudioStructureNavigator' });
 
 type SubTab = 'pages' | 'layers';
+
+const documentStore = useDocumentStore();
 
 const {
   canvases,
@@ -62,6 +66,14 @@ const showTrash = ref(false);
 const collapsedFolders = ref<Set<string>>(new Set());
 const moveMenuCanvasId = ref<string | null>(null);
 
+/** HTML5 画布拖入/出文件夹；与图层 vuedraggable / pragmatic 隔离。20260922-chenweihua */
+const CANVAS_DND = 'application/x-studio-canvas-id';
+const draggingCanvasId = ref<string | null>(null);
+/** `folder:<id>` | `root` | null */
+const dropTargetKey = ref<string | null>(null);
+/** 拖过之后吞掉紧随的 click，避免误切画布 */
+let suppressCanvasClick = false;
+
 const errorText = computed(() => canvasError.value || folderError.value);
 
 const filteredCanvases = computed(() => {
@@ -77,6 +89,84 @@ const rootCanvases = computed(() => filteredCanvases.value.filter(c => !c.folder
 
 function canvasesInFolder(folderId: string): StudioCanvas[] {
   return filteredCanvases.value.filter(c => c.folderId === folderId);
+}
+
+/** 画布名称旁页数，格式 name(n)；读 version 以跟上增删页。20260922-chenweihua */
+function pageCountOf(canvas: StudioCanvas): number {
+  void documentStore.version;
+  return canvas.pages?.length ?? 0;
+}
+
+function canDragCanvas(canvasId: string): boolean {
+  return !multiSelect.value && !(editingId.value === canvasId && editingKind.value === 'canvas');
+}
+
+function onCanvasDragStart(event: DragEvent, canvasId: string) {
+  if (!canDragCanvas(canvasId)) {
+    event.preventDefault();
+    return;
+  }
+  suppressCanvasClick = false;
+  draggingCanvasId.value = canvasId;
+  const dt = event.dataTransfer;
+  if (dt) {
+    dt.setData(CANVAS_DND, canvasId);
+    dt.setData('text/plain', canvasId);
+    dt.effectAllowed = 'move';
+  }
+}
+
+function onCanvasDrag() {
+  if (draggingCanvasId.value) suppressCanvasClick = true;
+}
+
+function onCanvasDragEnd() {
+  draggingCanvasId.value = null;
+  dropTargetKey.value = null;
+}
+
+function readDragCanvasId(event: DragEvent): string | null {
+  const fromDt = event.dataTransfer?.getData(CANVAS_DND) || event.dataTransfer?.getData('text/plain');
+  return (fromDt && fromDt.trim()) || draggingCanvasId.value;
+}
+
+function onFolderDragOver(event: DragEvent, folderId: string) {
+  if (!draggingCanvasId.value) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  dropTargetKey.value = `folder:${folderId}`;
+  if (collapsedFolders.value.has(folderId)) {
+    const next = new Set(collapsedFolders.value);
+    next.delete(folderId);
+    collapsedFolders.value = next;
+  }
+}
+
+function onRootDragOver(event: DragEvent) {
+  if (!draggingCanvasId.value) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  dropTargetKey.value = 'root';
+}
+
+function onDragLeaveTarget(event: DragEvent, key: string) {
+  const related = event.relatedTarget as Node | null;
+  const current = event.currentTarget as Node | null;
+  if (related && current?.contains(related)) return;
+  if (dropTargetKey.value === key) dropTargetKey.value = null;
+}
+
+function onDropCanvas(event: DragEvent, folderId: string | null) {
+  event.preventDefault();
+  event.stopPropagation();
+  const canvasId = readDragCanvasId(event);
+  dropTargetKey.value = null;
+  draggingCanvasId.value = null;
+  if (!canvasId) return;
+  const canvas = canvases.value.find(c => c.id === canvasId);
+  if (!canvas) return;
+  if ((canvas.folderId ?? null) === folderId) return;
+  onMoveToFolder(canvasId, folderId);
 }
 
 function onCreateCanvas() {
@@ -126,6 +216,10 @@ function move(id: string, delta: -1 | 1) {
 }
 
 function onCanvasClick(id: string, event: MouseEvent) {
+  if (suppressCanvasClick) {
+    suppressCanvasClick = false;
+    return;
+  }
   if (multiSelect.value) {
     toggleSelect(id);
     return;
@@ -293,7 +387,11 @@ watch(
         <div v-for="folder in sortedFolders" :key="folder.id" class="studio-nav__folder">
           <div
             class="studio-nav__row studio-nav__row--folder"
+            :class="{ 'is-drop-over': dropTargetKey === `folder:${folder.id}` }"
             @dblclick.stop="!multiSelect && startRename('folder', folder.id, folder.name)"
+            @dragover="onFolderDragOver($event, folder.id)"
+            @dragleave="onDragLeaveTarget($event, `folder:${folder.id}`)"
+            @drop="onDropCanvas($event, folder.id)"
           >
             <button
               type="button"
@@ -326,17 +424,32 @@ watch(
               </button>
             </div>
           </div>
-          <ul v-show="!collapsedFolders.has(folder.id)" class="studio-nav__folder-kids" role="list">
+          <ul
+            v-show="!collapsedFolders.has(folder.id)"
+            class="studio-nav__folder-kids"
+            :class="{ 'is-drop-over': dropTargetKey === `folder:${folder.id}` }"
+            role="list"
+            @dragover="onFolderDragOver($event, folder.id)"
+            @dragleave="onDragLeaveTarget($event, `folder:${folder.id}`)"
+            @drop="onDropCanvas($event, folder.id)"
+          >
             <li
               v-for="canvas in canvasesInFolder(folder.id)"
               :key="canvas.id"
               class="studio-nav__row"
               :class="{
                 'is-active': !multiSelect && canvas.id === currentCanvasId,
-                'is-selected': multiSelect && selectedCanvasIds.includes(canvas.id)
+                'is-selected': multiSelect && selectedCanvasIds.includes(canvas.id),
+                'is-dragging': draggingCanvasId === canvas.id
               }"
+              :draggable="canDragCanvas(canvas.id)"
               @click="onCanvasClick(canvas.id, $event)"
               @dblclick.stop="!multiSelect && startRename('canvas', canvas.id, canvas.name)"
+              @dragstart="onCanvasDragStart($event, canvas.id)"
+              @drag="onCanvasDrag"
+              @dragend="onCanvasDragEnd"
+              @dragover="onFolderDragOver($event, folder.id)"
+              @drop="onDropCanvas($event, folder.id)"
             >
               <span
                 v-if="multiSelect"
@@ -354,7 +467,10 @@ watch(
                 @keydown.esc.prevent="editingId = null"
                 @blur="commitRename"
               />
-              <span v-else class="studio-nav__row-name">{{ canvas.name }}</span>
+              <template v-else>
+                <span class="studio-nav__row-name">{{ canvas.name }}</span>
+                <span class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+              </template>
               <span v-if="!multiSelect && canvas.id === currentCanvasId" class="studio-nav__dot" />
               <div v-if="!multiSelect" class="studio-nav__row-ops" @click.stop>
                 <div class="studio-nav__menu-wrap">
@@ -403,18 +519,32 @@ watch(
           </ul>
         </div>
 
-        <!-- 根级画布 -->
-        <ul class="studio-nav__root" role="list">
+        <!-- 根级画布：拖放到此处移出文件夹。20260922-chenweihua -->
+        <ul
+          class="studio-nav__root"
+          :class="{ 'is-drop-over': dropTargetKey === 'root' }"
+          role="list"
+          @dragover="onRootDragOver"
+          @dragleave="onDragLeaveTarget($event, 'root')"
+          @drop="onDropCanvas($event, null)"
+        >
           <li
             v-for="canvas in rootCanvases"
             :key="canvas.id"
             class="studio-nav__row"
             :class="{
               'is-active': !multiSelect && canvas.id === currentCanvasId,
-              'is-selected': multiSelect && selectedCanvasIds.includes(canvas.id)
+              'is-selected': multiSelect && selectedCanvasIds.includes(canvas.id),
+              'is-dragging': draggingCanvasId === canvas.id
             }"
+            :draggable="canDragCanvas(canvas.id)"
             @click="onCanvasClick(canvas.id, $event)"
             @dblclick.stop="!multiSelect && startRename('canvas', canvas.id, canvas.name)"
+            @dragstart="onCanvasDragStart($event, canvas.id)"
+            @drag="onCanvasDrag"
+            @dragend="onCanvasDragEnd"
+            @dragover="onRootDragOver"
+            @drop="onDropCanvas($event, null)"
           >
             <span
               v-if="multiSelect"
@@ -432,7 +562,10 @@ watch(
               @keydown.esc.prevent="editingId = null"
               @blur="commitRename"
             />
-            <span v-else class="studio-nav__row-name">{{ canvas.name }}</span>
+            <template v-else>
+              <span class="studio-nav__row-name">{{ canvas.name }}</span>
+              <span class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+            </template>
             <span v-if="!multiSelect && canvas.id === currentCanvasId" class="studio-nav__dot" />
             <div v-if="!multiSelect" class="studio-nav__row-ops" @click.stop>
               <div v-if="sortedFolders.length > 0" class="studio-nav__menu-wrap">
@@ -475,6 +608,12 @@ watch(
           </li>
           <li v-if="filteredCanvases.length === 0 && sortedFolders.length === 0" class="studio-panel__empty">
             暂无画布
+          </li>
+          <li
+            v-else-if="draggingCanvasId && canvases.find(c => c.id === draggingCanvasId)?.folderId"
+            class="studio-nav__root-hint"
+          >
+            拖放到此处移出文件夹
           </li>
         </ul>
       </div>

@@ -11,6 +11,7 @@ import { computed, ref } from 'vue';
 import { findDefByMain } from '../core/component/model';
 import { resolveComponentRoot } from '../core/component/ops';
 import { canConvertToVector } from '../core/geom';
+import { canWrapInFrame } from '../core/wrapInFrame';
 import { shortcutById } from '../core/shortcuts';
 import { useClipboardStore } from '../stores/clipboard';
 import { useDocumentStore } from '../stores/document';
@@ -132,9 +133,11 @@ function buildNodeItems(): ContextMenuItem[] {
   const hasSel = ids.length > 0;
   // O(k) 走页面 id 索引，不扫全页
   const nodes = hasSel ? document.getComponentsByIds(ids) : [];
+  const pageNodes = document.orderedComponents;
   const allLocked = nodes.length > 0 && nodes.every(n => n.locked);
   const allHidden = nodes.length > 0 && nodes.every(n => n.hidden);
   const canGroup = nodes.length >= 2;
+  const canWrap = canWrapInFrame(pageNodes, ids);
   const canUngroup = nodes.some(n => Boolean(n.groupId));
   const canAlign = nodes.length >= 2;
   const canDistribute = nodes.length >= 3;
@@ -143,7 +146,6 @@ function buildNodeItems(): ContextMenuItem[] {
   const canRefit = nodes.some(n => n.type === 'vector');
   const clipEmpty = !clip.hasContent;
   const styleEmpty = !clip.hasStyleContent;
-  const pageNodes = document.orderedComponents;
   const componentRoot = resolveComponentRoot(pageNodes, ids);
   const canCreate =
     Boolean(componentRoot) &&
@@ -224,6 +226,13 @@ function buildNodeItems(): ContextMenuItem[] {
       chord: chordOf('group'),
       disabled: !canGroup,
       dividerBefore: true
+    },
+    {
+      id: 'wrap-in-frame',
+      label: '容器化',
+      icon: 'i-lucide-frame',
+      chord: chordOf('wrap-in-frame'),
+      disabled: !canWrap
     },
     {
       id: 'ungroup',

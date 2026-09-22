@@ -151,6 +151,15 @@ import {
 } from '../../core/connector/route';
 import { type TableFrame, buildTableFrame, dragColWidths, setCell } from '../../core/table/cells';
 import { textEditRequest } from '../../core/text/intent';
+import {
+  createImeEditGate,
+  imeCancel,
+  imeComposeEnd,
+  imeComposeStart,
+  imeRequestCommit,
+  imeReset
+} from '../../core/text/imeEdit';
+import { resolveTextOverflow } from '../../core/text/overflow';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
@@ -175,6 +184,10 @@ const props = defineProps<{
   revision: number;
   /** 路径编辑中：关掉 es-drager，避免和锚点抢指针（文档 07 §1.2.4） */
   pathEditing?: boolean;
+  /** 祖先锁定：画布不可选，pointer-events 穿透。P1-T26-04 */
+  selectBlocked?: boolean;
+  /** 自身或祖先锁定：不可拖放缩。P1-T26-04 */
+  dragBlocked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -525,14 +538,14 @@ const editingCell = ref<{ row: number; col: number } | null>(null);
 const cellDraft = ref('');
 /** 按 Esc 后 textarea 随之失焦，blur 处理器要用这个标志区分「取消」与「正常失焦提交」 */
 let cancelledByEsc = false;
-/** 中文输入法组合期间不提交，避免把拼音写进节点 */
-let composing = false;
+/** IME 组合门闩：组合期不写 store，失焦延后到 compositionend。P1-T26-06。20260922-chenweihua */
+const imeGate = createImeEditGate();
 const textAreaRef = ref<HTMLTextAreaElement | null>(null);
 const cellInputRef = ref<HTMLInputElement | null>(null);
 
 /** 哪些类型允许双击输入文字：文本类组件 + 白板参数化形状（miro 的形状都带文字） */
 function canEditText(): boolean {
-  if (props.node.locked) return false;
+  if (props.dragBlocked || props.node.locked) return false;
   if (props.node.type === 'badge' && readBadgeVariant(props.node.props?.variant) !== 'text') return false;
   // 标签、多选项勾选类文案在专属面板改，不在画布双击
   if (props.node.type === 'tag') return false;
@@ -625,7 +638,7 @@ function tableColBorders(): number[] {
 }
 
 function onColResizeDown(border: number, event: PointerEvent) {
-  if (props.node.locked || !props.selected || props.node.type !== 'table') return;
+  if (props.dragBlocked || props.node.locked || !props.selected || props.node.type !== 'table') return;
   if (event.button !== 0) return;
   event.stopPropagation();
   event.preventDefault();
@@ -662,7 +675,7 @@ onBeforeUnmount(() => {
 });
 
 function startCellEdit(row: number, col: number) {
-  if (props.node.locked || props.node.type !== 'table') return;
+  if (props.dragBlocked || props.node.locked || props.node.type !== 'table') return;
   if (tableCellRole(row, col).kind === 'covered') return;
   const grid = tableGrid();
   cellDraft.value = grid[row]?.[col] ?? '';
@@ -698,7 +711,7 @@ function startTextEdit() {
   textDraft.value = isTextPlaceholder(stored) ? '' : stored;
   editingText.value = true;
   cancelledByEsc = false;
-  composing = false;
+  imeReset(imeGate);
   void nextTick(() => {
     const el = textAreaRef.value;
     if (el) {
@@ -709,7 +722,7 @@ function startTextEdit() {
 }
 
 function onDblClick() {
-  if (props.node.type === 'vector' && !props.node.locked) {
+  if (props.node.type === 'vector' && !props.dragBlocked && !props.node.locked) {
     emit('enterPathEdit', props.node.id);
     return;
   }
@@ -732,21 +745,22 @@ function onEditInput(event: Event) {
 /** Esc：回滚草稿、退出编辑；置 cancelledByEsc 防 blur 处理器重复提交 */
 function cancelEditing() {
   cancelledByEsc = true;
+  imeCancel(imeGate);
   editingText.value = false;
 }
 
 function onCompositionStart() {
-  composing = true;
+  imeComposeStart(imeGate);
 }
 
 function onCompositionEnd(event: CompositionEvent) {
-  composing = false;
   textDraft.value = (event.target as HTMLTextAreaElement).value;
+  if (imeComposeEnd(imeGate)) commitEditing();
 }
 
-/** 失焦提交：有变化才写 store（值没动不触发 markStruct，白省一次全量版本号推进） */
+/** 失焦提交：有变化才写 store；IME 组合中延后到 compositionend。P1-T26-06 */
 function commitEditing() {
-  if (composing) return;
+  if (imeRequestCommit(imeGate) === 'defer') return;
   if (cancelledByEsc) {
     cancelledByEsc = false;
     return;
@@ -767,6 +781,7 @@ function commitEditing() {
 }
 
 function commitByChord() {
+  if (imeGate.composing) return;
   const el = textAreaRef.value;
   el?.blur();
   commitEditing();
@@ -777,17 +792,20 @@ watch(textEditRequest, request => {
   startTextEdit();
 });
 
-function textOverflowMode(): 'clip' | 'ellipsis' | 'middle' {
-  return props.node.style?.textOverflow ?? 'ellipsis';
+function textOverflowMode() {
+  return resolveTextOverflow(props.node.style?.textOverflow);
 }
 
 function textSpanClass(): Record<string, boolean> {
   const mode = textOverflowMode();
   const baseline = props.node.props?.baseline;
+  const hug = props.node.sizeH === 'hug' || props.node.sizeV === 'hug';
   return {
-    'is-hug-wrap': props.node.sizeH === 'hug' || props.node.sizeV === 'hug',
-    'is-clip': mode === 'clip',
-    'is-ellipsis-middle': mode === 'middle',
+    'is-hug-wrap': hug,
+    'is-wrap': !hug && mode === 'wrap',
+    'is-cut': !hug && mode === 'cut',
+    'is-visible': !hug && mode === 'visible',
+    'is-ellipsis-middle': !hug && mode === 'middle',
     'is-justify': props.node.style?.textAlign === 'justify',
     'is-super': baseline === 'super',
     'is-sub': baseline === 'sub'
@@ -1488,6 +1506,8 @@ function nodeChrome(): string {
 }
 
 function onPointerDown(event: PointerEvent) {
+  // 祖先锁定：事件穿透到父容器，本节点不抢选中。P1-T26-04。20260922-chenweihua
+  if (props.selectBlocked) return;
   // 页签/导航/下拉展开项与轮播点等：只做内部交互，不选中节点。20260922-chenweihua
   if (
     event.target instanceof Element &&
@@ -1782,6 +1802,7 @@ function onListSubEnter(index: number) {
     :snap-threshold="SNAP_THRESHOLD_SCREEN / zoom"
     :boundary="true"
     :disabled="
+      Boolean(dragBlocked) ||
       node.locked ||
       pathEditing ||
       editingText ||
@@ -1796,7 +1817,10 @@ function onListSubEnter(index: number) {
     :class="[
       {
         'is-selected': selected,
-        'is-locked': node.locked,
+        'is-locked': node.locked || dragBlocked,
+        'is-select-blocked': selectBlocked,
+        'is-editing-text': editingText,
+        'is-text-overflow-visible': textOverflowMode() === 'visible',
         'is-marquee-hit': marqueeHit,
         'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
         'is-frame-label': Boolean(frameLabelChrome())
@@ -2400,7 +2424,7 @@ function onListSubEnter(index: number) {
         <!-- 选中时列缝可拖；stop 防止 es-drager 抢走。20260921-chenweihua -->
         <i
           v-for="border in tableColBorders()"
-          v-show="selected && !node.locked"
+          v-show="selected && !node.locked && !dragBlocked"
           :key="border"
           class="studio-node__col-handle"
           :style="{ left: colHandleLeft(border) }"

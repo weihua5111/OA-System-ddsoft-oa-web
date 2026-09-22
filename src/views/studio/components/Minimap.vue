@@ -8,6 +8,7 @@ import { onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useDocumentStore, useViewportStore } from '../stores';
 import { contentBounds, minimapPointToWorld, minimapTransform, unionBounds, worldViewport } from '../core/minimap/map';
+import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
 import type { ComponentSchema } from '../types/schema';
 
 defineOptions({ name: 'StudioMinimap' });
@@ -32,7 +33,8 @@ function fillOf(node: ComponentSchema): string {
 }
 
 function visibleNodes(): ComponentSchema[] {
-  return document.displayComponents.filter(node => !node.hidden);
+  const inherit = buildInheritMap(document.displayComponents);
+  return document.displayComponents.filter(node => !inheritOf(inherit, node.id).effectiveHidden);
 }
 
 function draw() {

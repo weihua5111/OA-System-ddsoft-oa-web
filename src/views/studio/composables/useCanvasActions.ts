@@ -61,6 +61,7 @@ export function useCanvasActions(options: UseCanvasActionsOptions = {}): UseCanv
 
   function clearUiState() {
     selection.clear();
+    selection.clearDepth();
     guides.clearSelection();
     guides.setTransient(null);
   }

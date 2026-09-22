@@ -1,0 +1,162 @@
+/**
+ * 20260922-chenweihua
+ * PanelRight 冒烟测试：验证「能力注册表 → 分组渲染」链路。
+ *
+ * 为什么要有这个测试：
+ *   PanelRight 从「硬编码 8 个面板」改为按 sectionsForSelection 动态渲染后，
+ *   分组可见性的唯一真源移到了 core/attributeRegistry.ts。本测试钉死两条关键不变式：
+ *   1. 注册表推导出的分组能真实挂载对应面板组件（组件注册表装订正确）；
+ *   2. 空能力类型只出恒显组；text/table/connector 各自命中才挂载对应面板。
+ *   这样既能证明接入没写错，又能防回归（比如某天有人把注册表分组 id 改错
+ *   导致面板静默消失）。
+ *
+ * 不覆盖：面板内部业务行为（由各 panels/*.spec.ts 负责）。
+ */
+
+import { nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
+import { createPage, useDocumentStore } from '../stores/document';
+import PanelRight from './PanelRight.vue';
+import ComponentInspector from './panels/ComponentInspector.vue';
+import SpecificPanel from './panels/SpecificPanel.vue';
+import TextPanel from './panels/TextPanel.vue';
+import ConnectorPanel from './panels/ConnectorPanel.vue';
+import TablePanel from './panels/TablePanel.vue';
+import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
+import ConstraintPanel from './panels/ConstraintPanel.vue';
+import StylePanel from './panels/StylePanel.vue';
+import type { ComponentType } from '../types/schema';
+
+function makeNode(id: string, type: ComponentType): ComponentSchema {
+  return {
+    id,
+    type,
+    left: 10,
+    top: 20,
+    width: 40,
+    height: 24,
+    rotate: 0,
+    name: '节点',
+    zIndex: 1,
+    locked: false,
+    hidden: false,
+    groupId: null,
+    parentId: null,
+    style: {},
+    radius: 0,
+    opacity: 1,
+    props: {}
+  };
+}
+
+function makeDocument(pages: StudioPage[], currentPageId: string): StudioDocument {
+  return {
+    id: '100',
+    docNo: 'ST202609220001',
+    name: '测试文档',
+    mode: 'design',
+    width: 1440,
+    height: 900,
+    background: { type: 'solid', color: '#ffffff' },
+    canvases: [],
+    folders: [],
+    componentDefs: [],
+    componentSets: [],
+    tokenCollections: [],
+    currentCanvasId: '',
+    pages,
+    currentPageId,
+    thumbnail: '',
+    starred: false,
+    ownerId: null,
+    pageCount: pages.length,
+    componentCount: 0,
+    createdAt: 0,
+    updatedAt: 0
+  };
+}
+
+/** 挂载 PanelRight：props 只注入「选中集」相关，行为无关的锁定/隐藏开关给假值 */
+function mountPanel(types: ComponentType[], hasParent = false) {
+  const page = createPage('页');
+  page.components = types.map((type, i) => makeNode(`n${i}`, type));
+  useDocumentStore().load({ document: makeDocument([page], page.id) });
+  return mount(PanelRight, {
+    props: {
+      collapsed: false,
+      selectedCount: types.length,
+      selectedType: types[0],
+      selectedTypes: types,
+      hasParent,
+      allLocked: false,
+      allHidden: false
+    }
+  });
+}
+
+describe('PanelRight 按能力注册表渲染', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('无独有能力类型（group）：只挂载恒显组，不挂载 text/table/connector', async () => {
+    const wrapper = mountPanel(['group']);
+    await nextTick();
+    expect(wrapper.findComponent(ComponentInspector).exists()).toBe(true);
+    expect(wrapper.findComponent(SpecificPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(AutoLayoutPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(ConstraintPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(StylePanel).exists()).toBe(true);
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(false);
+    expect(wrapper.findComponent(TablePanel).exists()).toBe(false);
+    expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('text 选中：挂载 TextPanel', async () => {
+    const wrapper = mountPanel(['text']);
+    await nextTick();
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(TablePanel).exists()).toBe(false);
+    expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('table 选中：挂载 TablePanel；table 同时具备 textual 能力（文档10§4.5），text 组外壳也在但内部空', async () => {
+    const wrapper = mountPanel(['table']);
+    await nextTick();
+    expect(wrapper.findComponent(TablePanel).exists()).toBe(true);
+    // table 的能力为 fi st ef tx tb —— textual 是其独有能力之一，
+    // 故 text 分组外壳同样命中（与原恒显 8 面板行为一致，内部 visible=false 空白）
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
+    expect(wrapper.find('.studio-text-panel').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('connector 选中：挂载 ConnectorPanel', async () => {
+    const wrapper = mountPanel(['connector']);
+    await nextTick();
+    expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('多选并集：text + table 同时挂载两组', async () => {
+    const wrapper = mountPanel(['text', 'table']);
+    await nextTick();
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(TablePanel).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('hasParent 不影响恒显组挂载（约束组始终存在，内部自判禁用）', async () => {
+    const wrapper = mountPanel(['rect'], true);
+    await nextTick();
+    expect(wrapper.findComponent(ConstraintPanel).exists()).toBe(true);
+    expect(wrapper.findComponent(StylePanel).exists()).toBe(true);
+    wrapper.unmount();
+  });
+});

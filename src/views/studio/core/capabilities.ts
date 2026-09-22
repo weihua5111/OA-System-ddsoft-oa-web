@@ -1,0 +1,147 @@
+/**
+ * 对象能力定义与 51 种组件类型 → 能力集合的静态映射。
+ *
+ * 意图：
+ *   这是「什么对象有什么属性」的唯一真源（文档 10 §4.3）。
+ *   右面板显示哪些分组、素材库如何归类，都从这里推导，
+ *   面板自身不得再写散落的类型/形态判断。
+ * 20260922-chenweihua
+ */
+import type { ComponentType } from '../types/schema';
+
+/**
+ * 对象能力。由「组件类型」推导，不由「当前形态」决定。
+ * 与文档 10 §4.3.1 的定义逐项对应。
+ */
+export type CapabilityId =
+  // —— 通用能力（几乎所有对象都具备）——
+  | 'identity' // 有名称/锁定/隐藏（所有对象）
+  | 'arrange' // 可对齐分布（所有对象；多选时增强）
+  | 'geometry' // 有位置尺寸（所有对象）
+  | 'appearance' // 有不透明度/混合模式/圆角（所有对象）
+  // —— 外观能力 ——
+  | 'fillable' // 可填充
+  | 'strokeable' // 可描边
+  | 'effectable' // 可加效果（阴影/模糊）
+  // —— 结构能力 ——
+  | 'container' // 能做容器（自动布局/布局网格）
+  | 'childOfContainer' // 有父容器（约束）
+  | 'scrollable' // 可滚动溢出
+  // —— 内容能力 ——
+  | 'textual' // 含文本（有排版属性）
+  | 'imageBearing' // 含图片
+  | 'iconLike' // 是图标
+  | 'parametric' // 有形状参数（边数/角数/内径比）
+  | 'linear' // 是线性元素（端点/箭头/粗细）
+  | 'tabular' // 是表格
+  | 'vectorPath' // 是矢量路径（节点编辑）
+  | 'stickyOwned' // 是白板便签
+  | 'commentable' // 是评论钉
+  | 'formControl' // 是表单控件（有状态/校验）
+  // —— 行为能力 ——
+  | 'interactive' // 可挂交互事件
+  | 'bindable' // 可绑数据（低代码能力开关开启时才有）
+  | 'componentized'; // 是组件/实例
+
+/** 多选时的特殊能力（不属于任何单个对象） */
+export type SelectionCapabilityId = 'multiSelection';
+
+/** 所有对象都具备的基础能力。与文档 10 §4.5 的「隐含项」一致。 */
+const BASE_CAPABILITIES: readonly CapabilityId[] = ['identity', 'arrange', 'geometry', 'appearance'];
+
+/** 类型 → 独有能力（除隐含基础能力外）。文档 10 §4.5 的完整映射表。 */
+const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
+  // 设计/原型类 —— 基础形状
+  rect: ['fillable', 'strokeable', 'effectable'],
+  ellipse: ['fillable', 'strokeable', 'effectable'],
+  line: ['strokeable', 'effectable', 'linear'],
+  polygon: ['fillable', 'strokeable', 'effectable', 'parametric'],
+  star: ['fillable', 'strokeable', 'effectable', 'parametric'],
+  // 文本与表单控件
+  text: ['textual', 'fillable', 'strokeable', 'effectable'],
+  button: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  input: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  textarea: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  select: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  checkbox: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  radio: ['textual', 'fillable', 'strokeable', 'effectable', 'formControl'],
+  switch: ['fillable', 'strokeable', 'effectable', 'formControl'],
+  // 媒体与展示
+  image: ['fillable', 'strokeable', 'effectable', 'imageBearing'],
+  icon: ['fillable', 'strokeable', 'effectable', 'iconLike'],
+  divider: ['strokeable', 'effectable', 'linear'],
+  avatar: ['fillable', 'strokeable', 'effectable', 'imageBearing'],
+  badge: ['fillable', 'strokeable', 'effectable', 'textual'],
+  tag: ['fillable', 'strokeable', 'effectable', 'textual'],
+  progress: ['fillable', 'strokeable', 'effectable'],
+  table: ['fillable', 'strokeable', 'effectable', 'textual', 'tabular'],
+  // 容器与结构
+  frame: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
+  group: [],
+  scroll: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
+  modal: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
+  tabs: ['fillable', 'strokeable', 'effectable', 'textual', 'container'],
+  nav: ['fillable', 'strokeable', 'effectable', 'textual', 'container'],
+  card: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
+  // 矢量路径（转曲后）
+  vector: ['fillable', 'strokeable', 'effectable', 'vectorPath'],
+  // 白板类 —— 对象
+  sticky: ['textual', 'fillable', 'strokeable', 'effectable', 'stickyOwned', 'container'],
+  pen: ['strokeable', 'effectable', 'linear'],
+  connector: ['strokeable', 'effectable', 'linear'],
+  // comment 必须含 textual：TextPanel 的 TEXTUAL 集合含 comment（评论钉的正文可编辑字号/颜色）
+  comment: ['commentable', 'textual'],
+  // 白板类 —— 16 种流程图形状
+  shapeRect: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeRound: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeEllipse: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeTriangle: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeDiamond: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeHexagon: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapePentagon: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeStar: ['fillable', 'strokeable', 'effectable', 'textual', 'parametric'],
+  shapeCross: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeArrow: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeTerminator: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeParallelogram: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeDocument: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeDatabase: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeCallout: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeCloud: ['fillable', 'strokeable', 'effectable', 'textual'],
+  // 白板类 —— 框架与文本
+  frameBoard: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
+  textBoard: ['textual', 'fillable', 'strokeable', 'effectable']
+};
+
+/**
+ * 类型 → 能力集合的构建结果缓存。启动时构建一次，
+ * 能力判定不进入每帧渲染路径（文档 10 §4.3.5）。
+ */
+const cache = new Map<ComponentType, ReadonlySet<CapabilityId>>();
+
+/**
+ * 由组件类型推导能力集合（含隐含基础能力）。
+ * 纯函数、结果按类型缓存。这是「什么对象有什么属性」的唯一答案。
+ * 20260922-chenweihua
+ */
+export function capabilitiesOf(type: ComponentType): ReadonlySet<CapabilityId> {
+  const hit = cache.get(type);
+  if (hit) return hit;
+  const specific = TYPE_SPECIFIC[type] ?? [];
+  const set = new Set<CapabilityId>(BASE_CAPABILITIES);
+  for (const cap of specific) set.add(cap);
+  cache.set(type, set);
+  return set;
+}
+
+/**
+ * 类型 → 能力全集的只读表（单测用，避免反复走缓存判定）。
+ * 20260922-chenweihua
+ */
+export function capabilityTable(): ReadonlyMap<ComponentType, ReadonlySet<CapabilityId>> {
+  const table = new Map<ComponentType, ReadonlySet<CapabilityId>>();
+  for (const type of Object.keys(TYPE_SPECIFIC) as ComponentType[]) {
+    table.set(type, capabilitiesOf(type));
+  }
+  return table;
+}

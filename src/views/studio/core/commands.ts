@@ -54,6 +54,13 @@ export const COMMANDS: CommandDef[] = [
     keywords: ['paste', 'style', '属性']
   },
   { id: 'group', title: '编组', group: 'edit', shortcutId: 'group' },
+  {
+    id: 'wrap-in-frame',
+    title: '容器化（包进画框）',
+    group: 'edit',
+    shortcutId: 'wrap-in-frame',
+    keywords: ['frame', '容器', '画框', 'wrap']
+  },
   { id: 'ungroup', title: '解组', group: 'edit', shortcutId: 'ungroup' },
   { id: 'create-component', title: '创建组件', group: 'edit', shortcutId: 'create-component', keywords: ['component'] },
   { id: 'create-instance', title: '创建实例', group: 'edit', keywords: ['instance'] },

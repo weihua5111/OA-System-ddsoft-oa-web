@@ -1,6 +1,6 @@
 /**
- * 选中文本后按 Enter 进入就地编辑。只传节点 id，不写文档。
- * 20260920-chenweihua
+ * 选中文本后按 Enter / 双击空白新建 进入就地编辑。只传节点 id，不写文档。
+ * 20260920-chenweihua；P1-T26-06 双击空白复用。20260922-chenweihua
  */
 
 import { ref } from 'vue';

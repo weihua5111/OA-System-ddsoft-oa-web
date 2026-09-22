@@ -70,11 +70,10 @@ export type ResolvedTheme = 'light' | 'dark';
  * 「文档创建时的起始倾向」，用于决定默认画布背景与首屏素材分类，不做任何能力限制。
  */
 
-/** 左面板页签。structure=文档17结构导航器；素材默认；图层并入 structure（N2） */
+/** 左面板页签。structure=文档17结构导航器（内含页面/图层）；素材默认 */
 export type LeftPanelTab =
   | 'structure'
   | 'materials'
-  | 'layers'
   | 'components'
   | 'variables'
   | 'assets'

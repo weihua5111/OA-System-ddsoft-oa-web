@@ -20,6 +20,7 @@
  */
 
 import { request } from '@/service/request';
+import { asCreatedId, asPathId } from './asCreatedId';
 import type {
   Flag,
   StudioCanvasCreate,
@@ -40,6 +41,8 @@ import type {
   StudioProjectUpdate,
   StudioRepository
 } from '../types';
+
+export { asCreatedId } from './asCreatedId';
 
 /** 扁平请求结果：拦截器已把 R<T> 解包，`error` 非空即失败 */
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
@@ -119,6 +122,8 @@ function normalizeCanvas(raw: unknown): StudioCanvasRecord {
   const folderRaw = source.folderId;
   return {
     ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
     folderId: folderRaw === undefined || folderRaw === null || folderRaw === '' ? null : String(folderRaw),
     sortOrder: toNumber(source.sortOrder),
     width: toNumber(source.width),
@@ -162,9 +167,10 @@ async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPag
 }
 
 async function getProject(id: string): Promise<StudioProjectRecord> {
+  const pathId = asPathId(id, '项目');
   const raw = await unwrap<unknown>(
     request({
-      url: `${BASE}/project/${encodeURIComponent(id)}`,
+      url: `${BASE}/project/${encodeURIComponent(pathId)}`,
       method: 'get'
     })
   );
@@ -172,7 +178,7 @@ async function getProject(id: string): Promise<StudioProjectRecord> {
 }
 
 async function createProject(data: StudioProjectCreate): Promise<string> {
-  const id = await unwrap<string>(
+  const id = await unwrap<unknown>(
     request({
       url: `${BASE}/project`,
       method: 'post',
@@ -180,7 +186,7 @@ async function createProject(data: StudioProjectCreate): Promise<string> {
       data
     })
   );
-  return String(id);
+  return asCreatedId(id);
 }
 
 async function updateProject(data: StudioProjectUpdate): Promise<number> {
@@ -248,9 +254,10 @@ async function listPages(projectId: string): Promise<StudioPageRecord[]> {
 }
 
 async function getPage(id: string): Promise<StudioPageRecord> {
+  const pathId = asPathId(id, '页面');
   const raw = await unwrap<unknown>(
     request({
-      url: `${BASE}/page/${encodeURIComponent(id)}`,
+      url: `${BASE}/page/${encodeURIComponent(pathId)}`,
       method: 'get'
     })
   );
@@ -258,7 +265,7 @@ async function getPage(id: string): Promise<StudioPageRecord> {
 }
 
 async function createPage(data: StudioPageCreate): Promise<string> {
-  const id = await unwrap<string>(
+  const id = await unwrap<unknown>(
     request({
       url: `${BASE}/page`,
       method: 'post',
@@ -266,7 +273,7 @@ async function createPage(data: StudioPageCreate): Promise<string> {
       data
     })
   );
-  return String(id);
+  return asCreatedId(id);
 }
 
 async function savePage(data: StudioPageSave): Promise<number> {
@@ -325,9 +332,10 @@ async function listTrashCanvases(projectId: string): Promise<StudioCanvasRecord[
 }
 
 async function getCanvas(id: string): Promise<StudioCanvasRecord> {
+  const pathId = asPathId(id, '画布');
   const raw = await unwrap<unknown>(
     request({
-      url: `${BASE}/canvas/${encodeURIComponent(id)}`,
+      url: `${BASE}/canvas/${encodeURIComponent(pathId)}`,
       method: 'get'
     })
   );
@@ -335,7 +343,7 @@ async function getCanvas(id: string): Promise<StudioCanvasRecord> {
 }
 
 async function createCanvas(data: StudioCanvasCreate): Promise<string> {
-  const id = await unwrap<string>(
+  const id = await unwrap<unknown>(
     request({
       url: `${BASE}/canvas`,
       method: 'post',
@@ -343,7 +351,7 @@ async function createCanvas(data: StudioCanvasCreate): Promise<string> {
       data
     })
   );
-  return String(id);
+  return asCreatedId(id);
 }
 
 async function updateCanvas(data: StudioCanvasUpdate): Promise<number> {
@@ -424,9 +432,10 @@ async function listFolders(projectId: string): Promise<StudioFolderRecord[]> {
 }
 
 async function getFolder(id: string): Promise<StudioFolderRecord> {
+  const pathId = asPathId(id, '文件夹');
   const raw = await unwrap<unknown>(
     request({
-      url: `${BASE}/folder/${encodeURIComponent(id)}`,
+      url: `${BASE}/folder/${encodeURIComponent(pathId)}`,
       method: 'get'
     })
   );
@@ -434,7 +443,7 @@ async function getFolder(id: string): Promise<StudioFolderRecord> {
 }
 
 async function createFolder(data: StudioFolderCreate): Promise<string> {
-  const id = await unwrap<string>(
+  const id = await unwrap<unknown>(
     request({
       url: `${BASE}/folder`,
       method: 'post',
@@ -442,7 +451,7 @@ async function createFolder(data: StudioFolderCreate): Promise<string> {
       data
     })
   );
-  return String(id);
+  return asCreatedId(id);
 }
 
 async function updateFolder(data: StudioFolderUpdate): Promise<void> {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 20260916-chenweihua（20260917 视觉重构：rail 独立化 + 分类折叠 + 2 列网格卡片）
- * 左面板：结构（画布/页面/图层）/ 素材 / 图层(跳转) / 组件 / 变量 / 资源 / 插件。
+ * 左面板：结构（画布/页面/图层）/ 素材 / 组件 / 变量 / 资源 / 插件。
  *
  * 依赖：route.ts（LeftPanelTab）、materials/index.ts、composables/useDragFromPanel.ts、navigator/StructureNavigator
  * 被依赖：editor/index.vue
@@ -10,7 +10,7 @@
  *   2. 素材不做模式过滤：设计 / 原型 / 白板融合。
  *   3. rail 独立于内容区常驻；折叠按钮随 rail。
  *   4. 分类折叠是纯 UI 态，不进 store。
- *   5. 「图层」rail 点进 structure（N2 图层 Tab 同壳）；资源仍占位。
+ *   5. 图层树在「结构」导航器内切换，不再单独占 rail 位。20260922-chenweihua
  *   20260918-chenweihua: 增 structure 页签（文档 17 N1）。
  *   20260919-chenweihua: 组件库与变量页接入 M10 面板。
  *   20260919-chenweihua: 插件页接入 M11。
@@ -23,7 +23,6 @@ import type { LeftPanelTab } from '../route';
 import { MATERIALS, MATERIAL_GROUPS } from '../materials';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
-import { requestStructureSubTab } from '../core/structureNavIntent';
 import StructureNavigator from './navigator/StructureNavigator.vue';
 import ComponentLibraryPanel from './panels/ComponentLibraryPanel.vue';
 import TokenLibraryPanel from './panels/TokenLibraryPanel.vue';
@@ -45,7 +44,6 @@ const emit = defineEmits<{
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
   { value: 'structure', label: '结构', icon: 'i-lucide-panel-left', hint: '' },
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
-  { value: 'layers', label: '图层', icon: 'i-lucide-layers', hint: '图层树在「结构」导航器 · 图层 Tab。' },
   { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '' },
   { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: '' },
   { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在后续里程碑接入。' },
@@ -97,11 +95,6 @@ function isCollapsed(category: MaterialCategory): boolean {
 }
 
 function onSelectTab(value: LeftPanelTab) {
-  if (value === 'layers') {
-    requestStructureSubTab('layers');
-    emit('update:activeTab', 'structure');
-    return;
-  }
   emit('update:activeTab', value);
 }
 </script>
@@ -114,7 +107,7 @@ function onSelectTab(value: LeftPanelTab) {
         :key="tab.value"
         type="button"
         class="studio-icon-btn"
-        :class="[{ 'is-active': tab.value === activeTab || (tab.value === 'layers' && activeTab === 'structure') }]"
+        :class="[{ 'is-active': tab.value === activeTab }]"
         :title="tab.label"
         @click="onSelectTab(tab.value)"
       >

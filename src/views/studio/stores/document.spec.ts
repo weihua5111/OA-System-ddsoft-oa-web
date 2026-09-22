@@ -315,6 +315,33 @@ describe('stores/document', () => {
     expect(page.components.every(node => node.groupId === null)).toBe(true);
   });
 
+  it('wrapInFrame 包进画框并挂 parentId，一条历史', () => {
+    const { store, page } = pageWith(['a', 'b']);
+    const a = page.components.find(n => n.id === 'a')!;
+    const b = page.components.find(n => n.id === 'b')!;
+    a.left = 10;
+    a.top = 10;
+    a.width = 40;
+    a.height = 40;
+    b.left = 70;
+    b.top = 30;
+    b.width = 40;
+    b.height = 40;
+    const before = store.version;
+
+    const frameId = store.wrapInFrame(['a', 'b']);
+    expect(frameId).toBeTruthy();
+    const frame = page.components.find(n => n.id === frameId);
+    expect(frame?.type).toBe('frame');
+    expect(frame?.left).toBe(10);
+    expect(frame?.top).toBe(10);
+    expect(frame?.width).toBe(100);
+    expect(frame?.height).toBe(60);
+    expect(a.parentId).toBe(frameId);
+    expect(b.parentId).toBe(frameId);
+    expect(store.version).toBe(before + 1);
+  });
+
   it('removeComponents 批量删除；没有命中时不推进 version', () => {
     const store = useDocumentStore();
     const page = createPage('页面 1');

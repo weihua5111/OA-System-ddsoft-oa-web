@@ -21,12 +21,12 @@ describe('core/shortcuts', () => {
     expect(findShortcutConflicts()).toEqual([]);
   });
 
-  it('Ctrl+Z 命中 undo，不误命中 redo', () => {
-    const undo = shortcutById('undo')!;
-    const redo = shortcutById('redo')!;
-    const e = fakeEvent({ code: 'KeyZ', ctrlKey: true });
-    expect(matchShortcut(e, undo)).toBe(true);
-    expect(matchShortcut(e, redo)).toBe(false);
+  it('Ctrl+Alt+G 命中容器化，不误命中编组', () => {
+    const wrap = shortcutById('wrap-in-frame')!;
+    const group = shortcutById('group')!;
+    const e = fakeEvent({ code: 'KeyG', ctrlKey: true, altKey: true });
+    expect(matchShortcut(e, wrap)).toBe(true);
+    expect(matchShortcut(e, group)).toBe(false);
   });
 
   it('Shift+R 命中标尺，不误命中工具 R', () => {

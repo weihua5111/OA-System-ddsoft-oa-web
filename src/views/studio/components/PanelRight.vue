@@ -23,8 +23,10 @@
  *      分组可见性的完整设计见文档 10 §3.3 / §4.3 / §10.1。
  */
 
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
+import type { ComponentType } from '../types/schema';
+import { sectionsForSelection, type AttrSectionId } from '../core/attributeRegistry';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
@@ -40,6 +42,10 @@ const props = defineProps<{
   selectedCount: number;
   /** 第一个选中对象的类型，用于标题展示中文类型名 */
   selectedType: string;
+  /** 全部选中对象的类型（能力注册表据此推导可见分组） */
+  selectedTypes: ComponentType[];
+  /** 选中对象是否处于父容器内（约束面板是否激活） */
+  hasParent: boolean;
   /** 选中对象是否全部处于锁定态（全锁才显示「已锁定」） */
   allLocked: boolean;
   /** 选中对象是否全部隐藏 */
@@ -135,6 +141,30 @@ const panelTitle = computed(() => {
   if (props.selectedCount > 1) return `${props.selectedCount} 个对象`;
   return TYPE_NAMES[props.selectedType] ?? '对象';
 });
+
+/**
+ * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
+ * 渲染层不做能力判断，只按 sectionsForSelection 的结果映射组件：
+ * 「什么类型显示什么面板」的唯一真源在注册表，此处只是装订。
+ */
+const REGISTRY: Record<AttrSectionId, Component> = {
+  inspector: ComponentInspector,
+  specific: SpecificPanel,
+  text: TextPanel,
+  connector: ConnectorPanel,
+  table: TablePanel,
+  autoLayout: AutoLayoutPanel,
+  constraint: ConstraintPanel,
+  style: StylePanel
+};
+
+/**
+ * 当前选中集对应的可见分组：由注册表推导，含多选并集 / 多选能力位 / 父容器标记。
+ * 分组面板仍保留各自的内部 v-if 兜底，二者叠加不会出现回归。
+ */
+const visibleSections = computed(() =>
+  sectionsForSelection(props.selectedTypes, { hasParent: props.hasParent })
+);
 </script>
 
 <template>
@@ -219,14 +249,7 @@ const panelTitle = computed(() => {
         </div>
         <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
 
-        <ComponentInspector />
-        <SpecificPanel />
-        <TextPanel />
-        <ConnectorPanel />
-        <TablePanel />
-        <AutoLayoutPanel />
-        <ConstraintPanel />
-        <StylePanel />
+        <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
       </template>
 
       <BackgroundPanel v-else />

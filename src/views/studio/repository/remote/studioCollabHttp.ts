@@ -4,6 +4,7 @@
  */
 
 import { request } from '@/service/request';
+import { asCreatedId } from './asCreatedId';
 
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
 
@@ -85,8 +86,8 @@ export const studioAssetHttp = {
     width?: number;
     height?: number;
   }): Promise<string> {
-    const id = await unwrap<string>(request({ url: `${BASE}/asset`, method: 'post', headers: WRITE_HEADERS, data }));
-    return String(id);
+    const id = await unwrap<unknown>(request({ url: `${BASE}/asset`, method: 'post', headers: WRITE_HEADERS, data }));
+    return asCreatedId(id);
   },
 
   async remove(ids: string[]): Promise<void> {

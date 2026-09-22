@@ -11,6 +11,8 @@
 import { nextTick, ref, watch } from 'vue';
 import Draggable from 'vuedraggable';
 import { useLayerActions } from '../../composables/useLayerActions';
+import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
+import { useDocumentStore } from '../../stores';
 import type { ComponentType } from '../../types';
 
 defineOptions({ name: 'StudioLayerTree' });
@@ -28,13 +30,24 @@ const {
   scrollRowIntoView
 } = useLayerActions();
 
+const document = useDocumentStore();
+
 const editingId = ref<string | null>(null);
 const editName = ref('');
 const editInput = ref<HTMLInputElement | null>(null);
 const searchOpen = ref(false);
 /** 拖拽中的列表副本；结束时写回 store */
 const dragList = ref<
-  { id: string; depth: number; name: string; type: ComponentType; hidden: boolean; locked: boolean }[]
+  {
+    id: string;
+    depth: number;
+    name: string;
+    type: ComponentType;
+    hidden: boolean;
+    locked: boolean;
+    inheritHidden: boolean;
+    inheritLocked: boolean;
+  }[]
 >([]);
 
 const TYPE_ICON: Partial<Record<ComponentType, string>> = {
@@ -48,14 +61,21 @@ const TYPE_ICON: Partial<Record<ComponentType, string>> = {
 };
 
 function syncDragList() {
-  dragList.value = filteredRows.value.map(row => ({
-    id: row.id,
-    depth: row.depth,
-    name: row.node.name || row.node.type,
-    type: row.node.type,
-    hidden: row.node.hidden,
-    locked: row.node.locked
-  }));
+  void document.version;
+  const inherit = buildInheritMap(document.orderedComponents);
+  dragList.value = filteredRows.value.map(row => {
+    const st = inheritOf(inherit, row.id);
+    return {
+      id: row.id,
+      depth: row.depth,
+      name: row.node.name || row.node.type,
+      type: row.node.type,
+      hidden: row.node.hidden,
+      locked: row.node.locked,
+      inheritHidden: st.effectiveHidden && !row.node.hidden,
+      inheritLocked: st.selectBlocked
+    };
+  });
 }
 
 watch(filteredRows, syncDragList, { immediate: true });
@@ -146,7 +166,11 @@ defineExpose({ onCreate, toggleSearch });
         <div
           :id="`studio-layer-${element.id}`"
           class="studio-nav__row studio-layer-tree__row"
-          :class="{ 'is-active': selectedSet.has(element.id) }"
+          :class="{
+            'is-active': selectedSet.has(element.id),
+            'is-inherit-hidden': element.inheritHidden,
+            'is-inherit-locked': element.inheritLocked
+          }"
           :style="{ paddingLeft: `${8 + element.depth * 12}px` }"
           @click="onRowClick(element.id, $event)"
           @dblclick.stop="startRename(element.id, element.name)"
@@ -167,20 +191,32 @@ defineExpose({ onCreate, toggleSearch });
             <button
               type="button"
               class="studio-icon-btn"
-              :title="element.hidden ? '显示' : '隐藏'"
-              :class="{ 'is-on': element.hidden }"
+              :title="
+                element.inheritHidden ? '被父级隐藏' : element.hidden ? '显示' : '隐藏'
+              "
+              :class="{ 'is-on': element.hidden || element.inheritHidden }"
               @click="toggleHidden(element.id)"
             >
-              <span :class="element.hidden ? 'i-lucide-eye-off' : 'i-lucide-eye'" />
+              <span
+                :class="
+                  element.hidden || element.inheritHidden ? 'i-lucide-eye-off' : 'i-lucide-eye'
+                "
+              />
             </button>
             <button
               type="button"
               class="studio-icon-btn"
-              :title="element.locked ? '解锁' : '锁定'"
-              :class="{ 'is-on': element.locked }"
+              :title="
+                element.inheritLocked ? '被父级锁定' : element.locked ? '解锁' : '锁定'
+              "
+              :class="{ 'is-on': element.locked || element.inheritLocked }"
               @click="toggleLocked(element.id)"
             >
-              <span :class="element.locked ? 'i-lucide-lock' : 'i-lucide-unlock'" />
+              <span
+                :class="
+                  element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-unlock'
+                "
+              />
             </button>
           </div>
         </div>

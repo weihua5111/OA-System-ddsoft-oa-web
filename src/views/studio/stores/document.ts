@@ -38,6 +38,7 @@ import { reverseCollabOps } from '../core/collab/reverse';
 import { type CollabOp, applyCollabOp } from '../core/collab/apply';
 import { collabAllows } from '../core/collab/role';
 import { applyLayerFlatDrag } from '../core/layerTree';
+import { planWrapInFrame } from '../core/wrapInFrame';
 import {
   applyParentResizeConstraints,
   listDirectChildren,
@@ -1131,8 +1132,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 批量设置锁定。锁定的节点仍可选中（Figma 行为），但不能拖拽/缩放/旋转 ——
-   * 是否可拖由 DomNode 的 `disabled` 决定，store 只负责记录状态。
+   * 批量设置锁定。自身 locked：仍可选中，不可拖放缩。
+   * 祖先 locked 的画布不可选语义见 lockHideInherit（P1-T26-04），不在此写子字段。
    */
   function setLocked(ids: string[], locked: boolean) {
     runUndoable('锁定', () => {
@@ -1154,7 +1155,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     });
   }
 
-  /** 批量设置隐藏。隐藏的节点不渲染、不参与框选与对齐候选（需求第 9 条） */
+  /** 批量设置隐藏。祖先 hidden 时子树 effectiveHidden 见 lockHideInherit（P1-T26-04），不改写子字段 */
   function setHidden(ids: string[], hidden: boolean) {
     runUndoable('隐藏', () => {
       const page = currentPage.value;
@@ -2051,6 +2052,43 @@ export const useDocumentStore = defineStore('studio-document', () => {
       markStruct();
       return true;
     });
+  }
+
+  /**
+   * 容器化：选中对象包进新 Frame（文档 11 P1-T26-05）。
+   * 一条撤销；成功返回 frame id，失败 null。
+   * 20260922-chenweihua
+   */
+  function wrapInFrame(ids: string[]): string | null {
+    let frameId: string | null = null;
+    runUndoable('容器化', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const plan = planWrapInFrame(page.components, ids);
+      if (!plan) return false;
+
+      const frame = plan.frame;
+      // 子节点抬到 frame 之上，相对序不变
+      const ordered = [...plan.childIds]
+        .map(id => page.components.find(c => c.id === id)!)
+        .filter(Boolean)
+        .sort((a, b) => a.zIndex - b.zIndex);
+      ordered.forEach((child, index) => {
+        child.parentId = frame.id;
+        child.zIndex = frame.zIndex + 1 + index;
+      });
+
+      page.components.push(frame);
+      frameId = frame.id;
+
+      const touchIds = [frame.id, ...plan.childIds];
+      reflowFromIds(page.components, touchIds);
+      markStruct();
+      emitCollab('node.upsert', page.id, { node: frame });
+      emitLive(page.id, plan.childIds, ['parentId', 'zIndex']);
+      return true;
+    });
+    return frameId;
   }
 
   /**
@@ -2976,6 +3014,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     moveLayer,
     groupSelected,
     ungroupSelected,
+    wrapInFrame,
     convertToVector,
     booleanSelected,
     commitVectorPaths,

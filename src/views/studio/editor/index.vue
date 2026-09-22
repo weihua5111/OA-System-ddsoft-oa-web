@@ -38,6 +38,8 @@ import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
 import { requestTableEdit } from '../core/table/intent';
 import { requestTextEdit } from '../core/text/intent';
+import { planEnter } from '../core/selectionDepth';
+import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
 import { focusComment } from '../core/comment/focus';
 import {
   useClipboardStore,
@@ -50,6 +52,7 @@ import {
   useViewportStore
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
+import type { ComponentType } from '../types/schema';
 import { STUDIO_HOME_PATH } from '../route';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
@@ -181,12 +184,31 @@ const allHidden = computed(() => selectedNodes.value.length > 0 && selectedNodes
 /** 第一个选中节点的类型，传给右面板标题显示中文类型名 */
 const selectedType = computed(() => selectedNodes.value[0]?.type ?? '');
 
+/**
+ * 全部选中节点的类型（去重）。右面板按能力注册表推导可见分组，
+ * 多选并集语义需要「全部选中类型」而非仅第一个。
+ */
+const selectedTypes = computed(() => {
+  const types = new Set<ComponentType>();
+  for (const node of selectedNodes.value) types.add(node.type);
+  return [...types];
+});
+
+/** 选中节点是否处于某父容器内（右面板约束分组据此决定启用态） */
+const hasParent = computed(() => selectedNodes.value.some(node => node.parentId != null));
+
 function selectedIds(): string[] {
   return [...selection.selectedIds];
 }
 
 function onSetLocked(locked: boolean) {
-  document.setLocked(selectedIds(), locked);
+  const ids = selectedIds();
+  document.setLocked(ids, locked);
+  // 锁父后剔除选中集里被 selectBlocked 的子孙，避免幽灵选中。P1-T26-04。20260922-chenweihua
+  if (!locked) return;
+  const inherit = buildInheritMap(document.orderedComponents);
+  const kept = selection.selectedIds.filter(id => !inheritOf(inherit, id).selectBlocked);
+  if (kept.length !== selection.selectedIds.length) selection.set(kept);
 }
 
 function onSetHidden(hidden: boolean) {
@@ -542,6 +564,11 @@ function runEditCommand(id: string): boolean {
     case 'group':
       document.groupSelected(selectedIds());
       return true;
+    case 'wrap-in-frame': {
+      const id = document.wrapInFrame(selectedIds());
+      if (id) selection.set([id]);
+      return true;
+    }
     case 'ungroup':
       document.ungroupSelected(selectedIds());
       return true;
@@ -692,8 +719,13 @@ function runSelectionCommand(id: string): boolean {
         vectorEdit.exit();
         return true;
       }
-      selection.clear();
-      guidesStore.clearSelection();
+      // Esc 逐级：清选中 → 退容器（文档 11 §7.1 2.33）。20260922-chenweihua
+      if (selection.selectedIds.length > 0 || guidesStore.selectedIds.length > 0) {
+        selection.clear();
+        guidesStore.clearSelection();
+        return true;
+      }
+      if (selection.exitDepth()) return true;
       return true;
     case 'bring-front':
       document.moveLayer(selectedIds(), 'front');
@@ -803,6 +835,7 @@ useShortcuts({
     paste: onShortcut,
     duplicate: onShortcut,
     group: onShortcut,
+    'wrap-in-frame': onShortcut,
     ungroup: onShortcut,
     lock: onShortcut,
     hide: onShortcut,
@@ -854,7 +887,8 @@ useShortcuts({
     if (ui.commandPaletteOpen || ui.shortcutSheetOpen || ui.helpMenuOpen || contextMenu.open.value) {
       return true;
     }
-    // 选中单个可编辑文本时 Enter 进入就地编辑（文档 10 §6.11.4）
+    // 选中单个可编辑文本时 Enter 进入就地编辑（文档 10 §6.11.4）；
+    // 否则 Enter 进容器 / 扩编组（P1-T26-03）。20260922-chenweihua
     if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
       const ids = selection.selectedIds;
       if (ids.length === 1) {
@@ -862,6 +896,7 @@ useShortcuts({
         const textual =
           node &&
           !node.locked &&
+          !inheritOf(buildInheritMap(document.orderedComponents), node.id).dragBlocked &&
           (['text', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio'].includes(node.type) ||
             node.type.startsWith('shape'));
         if (textual) {
@@ -869,6 +904,17 @@ useShortcuts({
           event.preventDefault();
           return true;
         }
+      }
+      const plan = planEnter(ids, document.orderedComponents);
+      if (plan?.kind === 'depth') {
+        selection.enterDepth(plan.containerId);
+        event.preventDefault();
+        return true;
+      }
+      if (plan?.kind === 'group') {
+        selection.set(plan.ids);
+        event.preventDefault();
+        return true;
       }
     }
     return handleNudgeKey(event);
@@ -955,6 +1001,8 @@ function backToHome() {
         :collapsed="rightCollapsed"
         :selected-count="selectedNodes.length"
         :selected-type="selectedType"
+        :selected-types="selectedTypes"
+        :has-parent="hasParent"
         :all-locked="allLocked"
         :all-hidden="allHidden"
         @toggle-collapse="ui.toggleRightCollapse()"

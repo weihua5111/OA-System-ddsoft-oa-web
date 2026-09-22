@@ -156,8 +156,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 18px;
+  height: 18px;
   color: var(--st-accent);
 }
 
@@ -3251,7 +3251,11 @@ textarea.studio-input,
   overflow: hidden;
 }
 
-/* 双击编辑浮层：铺满节点、透明底（能看到形状路径）、继承文本样式 */
+/* 双击编辑浮层：铺满节点；虚线强调编辑态（P1-T26-06 §4.36）。20260922-chenweihua */
+.studio-node.is-editing-text {
+  cursor: text;
+}
+
 .studio-node__editor {
   position: absolute;
   inset: 0;
@@ -3261,15 +3265,17 @@ textarea.studio-input,
   height: 100%;
   margin: 0;
   padding: 4px 6px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--st-bg, #fff) 88%, transparent);
   border: none;
-  outline: 1px solid var(--st-accent);
+  outline: 1.5px dashed var(--st-accent);
+  outline-offset: -1px;
   border-radius: inherit;
   resize: none;
-  overflow: hidden;
+  overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
   text-align: center;
+  caret-color: var(--st-accent);
 }
 
 /* 表格节点：cells 铺满节点盒，双击单元格就地改字。20260919-chenweihua */
@@ -3356,6 +3362,12 @@ textarea.studio-input,
 
 .studio-node.is-locked {
   cursor: not-allowed;
+}
+
+/* 祖先锁定：指针穿透，点到子树即选中锁定父。P1-T26-04。20260922-chenweihua */
+.studio-node.is-select-blocked {
+  pointer-events: none;
+  cursor: inherit;
 }
 
 /* 覆盖层（框选矩形等）：不参与命中，指针事件一律穿透到画布与节点。
@@ -4472,6 +4484,11 @@ textarea.studio-input,
   padding: 4px 0;
   list-style: none;
   overflow: auto;
+}
+
+/* 上区画布列表：限高，把下方留给页面/图层。20260922-chenweihua */
+.studio-nav > .studio-nav__list {
+  flex: 0 1 auto;
   max-height: 40%;
 }
 
@@ -4542,6 +4559,40 @@ textarea.studio-input,
   font-size: var(--st-font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 画布页数：name(n)，不参与省略。20260922-chenweihua */
+.studio-nav__row-count {
+  flex: none;
+  margin-right: 2px;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+}
+
+.studio-nav__row.is-dragging {
+  opacity: 0.45;
+}
+
+.studio-nav__row--folder.is-drop-over,
+.studio-nav__folder-kids.is-drop-over,
+.studio-nav__root.is-drop-over {
+  background: var(--st-accent-weak);
+  box-shadow: inset 0 0 0 1px var(--st-accent);
+}
+
+.studio-nav__root-hint {
+  margin: 4px 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--st-border);
+  border-radius: var(--studio-radius-sm);
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+  text-align: center;
+}
+
+.studio-nav__root.is-drop-over .studio-nav__root-hint {
+  border-color: var(--st-accent);
+  color: var(--st-accent);
 }
 
 .studio-nav__rename {
@@ -4622,7 +4673,14 @@ textarea.studio-input,
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
+}
+
+/* 页面/图层列表吃满下区剩余高度，可滚动。20260922-chenweihua */
+.studio-nav__sub .studio-nav__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .studio-nav__search {
@@ -4646,6 +4704,11 @@ textarea.studio-input,
 
 .studio-layer-tree__row {
   cursor: grab;
+}
+
+.studio-layer-tree__row.is-inherit-hidden .studio-nav__row-name,
+.studio-layer-tree__row.is-inherit-locked .studio-nav__row-name {
+  opacity: 0.55;
 }
 
 .studio-layer-tree__ghost {

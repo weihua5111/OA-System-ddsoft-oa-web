@@ -11,7 +11,8 @@
  *      改动变换顺序必须同步改 coords，否则落点与缩放锚点会同时错。
  *   2. `.world` 必须是 positioned（relative/absolute）且尺寸等于画布逻辑尺寸 ——
  *      es-drager 的 `boundary` 依赖 offsetParent，容器不是定位元素时边界约束会失效。
- *   3. 节点渲染跳过 hidden：隐藏节点既不显示，也不该参与命中与对齐（需求第 9 条）。
+ *   3. 节点渲染跳过 effectiveHidden（含祖先隐藏传播，P1-T26-04）：不显示、不命中、不对齐。
+ *   3b. 祖先锁定 → 子树 pointer-events 穿透、不可画布选中但仍可见（P1-T26-04）。
  *   4. 画布本身是 pragmatic D&D 的投放目标；画布内的节点各自绑 es-drager，
  *      两者不共存于同一元素（DOM 隔离）。
  *   5. 框选矩形画在 `.studio-overlay` 上，**该 canvas 不能放进 `.world`** ——
@@ -21,7 +22,7 @@
  *      去改节点的 el.style 会被库随后那次渲染覆盖回来 —— 表现为「吸住了又弹开」。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   useDocumentStore,
   useGuidesStore,
@@ -42,6 +43,7 @@ import { useMarquee } from '../../composables/useMarquee';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
+import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
 import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import {
   GUIDE_DELETE_NEAR_SCREEN,
@@ -74,6 +76,13 @@ import { isAutoLayoutActive } from '../../types/layout';
 import type { AutoLayout } from '../../types/layout';
 import type { DragMember } from '../../stores/transient';
 import { planAltDragDuplicates } from '../../core/altDragDuplicate';
+import { requestTextEdit } from '../../core/text/intent';
+import {
+  buildParentMap,
+  isHitAllowedInDepth,
+  pruneDepthStack
+} from '../../core/selectionDepth';
+import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
 import { collabPeers, publishCursor } from '../../composables/useCollabSync';
@@ -181,7 +190,11 @@ function scheduleWheelCommit() {
   }, 80);
 }
 
-const visibleNodes = computed(() => document.displayComponents.filter(node => !node.hidden));
+/** 锁定/隐藏继承表；随 version 失效。P1-T26-04。20260922-chenweihua */
+const inheritById = computed(() => {
+  void document.version;
+  return buildInheritMap(document.displayComponents);
+});
 
 // ============================================================
 // 投放
@@ -294,9 +307,10 @@ function isFlowChildOfAutoLayout(node: ComponentSchema): boolean {
 
 /** 自动布局父容器下的流内兄弟（世界坐标快照） */
 function layoutSiblings(parentId: string, ignoreAbsolute: boolean): LayoutSibling[] {
+  const inherit = inheritById.value;
   return document.orderedComponents
     .filter(n => {
-      if (n.parentId !== parentId || n.hidden) return false;
+      if (n.parentId !== parentId || inheritOf(inherit, n.id).effectiveHidden) return false;
       if (ignoreAbsolute && n.absolute) return false;
       return true;
     })
@@ -353,8 +367,9 @@ function beginDropCandidates(excludeIds: string | string[]) {
   const parentOf = new Map<string, string | null>();
   for (const n of nodes) parentOf.set(n.id, n.parentId);
   const out: NonNullable<typeof dropCandidates> = [];
+  const inherit = inheritById.value;
   for (const n of nodes) {
-    if (exclude.has(n.id) || n.hidden || !isAutoLayoutActive(n.autoLayout)) continue;
+    if (exclude.has(n.id) || inheritOf(inherit, n.id).effectiveHidden || !isAutoLayoutActive(n.autoLayout)) continue;
     let walk = n.parentId;
     let intoSelf = false;
     while (walk) {
@@ -745,10 +760,12 @@ let hitZOrder = new Map<string, number>();
 const measure = useMeasureHover({
   getViewportEl: () => viewportEl.value,
   getView: () => viewport.peek(),
-  getNodes: () =>
-    document.orderedComponents
-      .filter(n => !n.hidden)
-      .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height })),
+  getNodes: () => {
+    const inherit = inheritById.value;
+    return document.orderedComponents
+      .filter(n => !inheritOf(inherit, n.id).effectiveHidden)
+      .map(n => ({ id: n.id, left: n.left, top: n.top, width: n.width, height: n.height }));
+  },
   getSharedSpatial: () => ({
     index: hitSpatial,
     byId: hitById,
@@ -772,18 +789,24 @@ function componentBox(node: ComponentSchema): NodeBox {
   return { id: node.id, left: node.left, top: node.top, width: node.width, height: node.height, groupId: node.groupId };
 }
 
-/** 静态候选池：隐藏节点不参与对齐，被拖对象自身也不能当成参照 */
+/** 静态候选池：effectiveHidden 不参与对齐，被拖对象自身也不能当成参照 */
 function staticPool(own: Set<string>): NodeBox[] {
-  return document.orderedComponents.filter(node => !node.hidden && !own.has(node.id)).map(componentBox);
+  const inherit = inheritById.value;
+  return document.orderedComponents
+    .filter(node => !inheritOf(inherit, node.id).effectiveHidden && !own.has(node.id))
+    .map(componentBox);
 }
 
 /**
- * 间距候选：去掉隐藏节点与笔画外框。
+ * 间距候选：去掉 effectiveHidden 与笔画外框。
  * 选中/被拖的**留在池里**——索引因此与选区无关，改选区不必重建；查询时按 id 排除。
  * 20260922-chenweihua
  */
 function spacingPool(): NodeBox[] {
-  return document.orderedComponents.filter(node => !node.hidden && !SPACING_SKIP.has(node.type)).map(componentBox);
+  const inherit = inheritById.value;
+  return document.orderedComponents
+    .filter(node => !inheritOf(inherit, node.id).effectiveHidden && !SPACING_SKIP.has(node.type))
+    .map(componentBox);
 }
 
 /**
@@ -801,9 +824,10 @@ function refreshSelectionGaps() {
   // 微移会话中只更新选中辅助缓存，不动对齐线；松开选区后再画这份。20260922-chenweihua
   if (!nudgeSession) snap.frame.lines = [];
   const own = new Set(selection.selectedIds);
+  const inherit = inheritById.value;
   const selected: { left: number; top: number; width: number; height: number; groupId?: string | null }[] = [];
   for (const node of document.orderedComponents) {
-    if (own.has(node.id) && !node.hidden) {
+    if (own.has(node.id) && !inheritOf(inherit, node.id).effectiveHidden) {
       selected.push({
         left: node.left,
         top: node.top,
@@ -1072,21 +1096,24 @@ function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
 // ============================================================
 
 function rebuildHitSpatial() {
-  // orderedComponents 已按 z 排好且 computed 有缓存；跳过 hidden，节点本身可当 NodeBox
+  // orderedComponents 已按 z 排好且 computed 有缓存；跳过 effectiveHidden / selectBlocked
+  // 进容器后只索引子孙，隔离外层命中（P1-T26-03）。P1-T26-04 继承态。20260922-chenweihua
   const ordered = document.orderedComponents;
+  const depthTop = selection.depthTop;
+  const parentOf = depthTop ? buildParentMap(ordered) : null;
+  const inherit = inheritById.value;
   hitById = new Map();
   hitZOrder = new Map();
   const boxes: HitNodeBox[] = [];
   let order = 0;
   for (const node of ordered) {
-    if (node.hidden) {
-      // skip
-    } else {
-      hitById.set(node.id, node);
-      hitZOrder.set(node.id, order);
-      boxes.push(node);
-      order += 1;
-    }
+    const st = inheritOf(inherit, node.id);
+    if (st.effectiveHidden || st.selectBlocked) continue;
+    if (parentOf && !isHitAllowedInDepth(node.id, depthTop, parentOf)) continue;
+    hitById.set(node.id, node);
+    hitZOrder.set(node.id, order);
+    boxes.push(node);
+    order += 1;
   }
   hitSpatial = buildSpatialIndex(boxes);
 }
@@ -1107,10 +1134,19 @@ function hitTest(world: Point): boolean {
   return hitNodeAt(world, false) !== null;
 }
 
-/** 框选候选：隐藏节点不参与（需求第 9 条） */
+/** 框选候选：effectiveHidden / selectBlocked 不参与；深度内只框子孙。P1-T26-04。20260922-chenweihua */
 function marqueeNodes(): NodeBox[] {
-  return document.orderedComponents
-    .filter(node => !node.hidden)
+  const depthTop = selection.depthTop;
+  const ordered = document.orderedComponents;
+  const parentOf = depthTop ? buildParentMap(ordered) : null;
+  const inherit = inheritById.value;
+  return ordered
+    .filter(node => {
+      const st = inheritOf(inherit, node.id);
+      if (st.effectiveHidden || st.selectBlocked) return false;
+      if (parentOf && !isHitAllowedInDepth(node.id, depthTop, parentOf)) return false;
+      return true;
+    })
     .map(node => ({ id: node.id, left: node.left, top: node.top, width: node.width, height: node.height }));
 }
 
@@ -1129,6 +1165,80 @@ const marquee = useMarquee({
 
 /** 框选命中集合。用 Set 做 O(1) 查询，节点数多时逐节点 includes 会退化成 O(n²) */
 const marqueeHits = computed(() => new Set(marquee.hits.value));
+
+// ============================================================
+// L4 视口裁剪 + 分批装载（文档 11 §7.17 D19.2/19.3/19.4/19.14）
+// ============================================================
+
+/**
+ * 视口世界矩形：由屏幕 view（偏移+缩放）与视口 size 反推，含缓冲带。
+ * 依赖 view 而非 peek：拖拽/平移中不重算，停手 commit 后才跟着新视口走，
+ * 与「拖动中直接写 DOM transform」的既有性能设计保持一致。
+ */
+const viewportWorldRectCulled = computed(() => viewportWorldRect(viewport.view, viewport.size));
+
+/**
+ * 保活集合：交互中的节点必须留在渲染树里，视口裁剪不能裁掉它们。
+ * 覆盖：选中集、批量拖拽成员（主节点+跟随成员）、矢量路径编辑节点、框选命中。
+ */
+const culledKeepIds = computed(() => {
+  const keep = new Set(selection.selectedIds);
+  if (transient.primaryId) keep.add(transient.primaryId);
+  for (const member of transient.members) keep.add(member.id);
+  if (vectorEdit.nodeId) keep.add(vectorEdit.nodeId);
+  for (const id of marquee.hits.value) keep.add(id);
+  return keep;
+});
+
+/** 裁剪后的可见节点：hidden 过滤 → 视口内（含缓冲）∪ 保活集，保持 zIndex 顺序 */
+const visibleNodes = computed(() => {
+  const inherit = inheritById.value;
+  const base = document.displayComponents;
+  return cullVisibleNodes(base, viewportWorldRectCulled.value, culledKeepIds.value, canvasSize.value, node =>
+    !inheritOf(inherit, node.id).effectiveHidden
+  );
+});
+
+/**
+ * 分批装载：一次挂载 DOM 过多会让首帧卡死。超过预算后每帧放行一批，直到全部可见节点到齐。
+ * 预算只增不减：平移/缩放把可见集变小后无需回退（多出的预算不产生多余渲染，
+ * 反而避免「缩小 → 缩放回来」时又是逐帧加载的闪烁）。
+ */
+const RENDER_BATCH_SIZE = 300;
+const renderBatchCount = ref(RENDER_BATCH_SIZE);
+let renderBatchRaf = 0;
+
+function pumpRenderBatch() {
+  if (renderBatchRaf) return;
+  renderBatchRaf = requestAnimationFrame(() => {
+    renderBatchRaf = 0;
+    const total = visibleNodes.value.length;
+    if (total <= renderBatchCount.value) return;
+    renderBatchCount.value = Math.min(renderBatchCount.value + RENDER_BATCH_SIZE, total);
+    pumpRenderBatch();
+  });
+}
+
+function stopRenderBatch() {
+  if (renderBatchRaf) cancelAnimationFrame(renderBatchRaf);
+  renderBatchRaf = 0;
+}
+
+watch(
+  () => visibleNodes.value.length,
+  () => {
+    if (visibleNodes.value.length > renderBatchCount.value) pumpRenderBatch();
+  }
+);
+
+/** 真正交给 v-for 的节点：裁剪结果再按批次截断（保活节点不计入批次，永远渲染）。 */
+const renderNodes = computed(() => {
+  const nodes = visibleNodes.value;
+  if (nodes.length <= renderBatchCount.value) return nodes;
+  const keep = culledKeepIds.value;
+  if (keep.size === 0) return nodes.slice(0, renderBatchCount.value);
+  return nodes.filter((node, index) => keep.has(node.id) || index < renderBatchCount.value);
+});
 
 // ============================================================
 // 覆盖层绘制（框选 + 参考线 + 等间距）
@@ -1245,6 +1355,22 @@ watch(
     rebuildHitSpatial();
   },
   { immediate: true }
+);
+
+// 进退容器 / 图层点选逃出时重建命中并修剪深度栈。20260922-chenweihua
+watch(
+  () => [selection.depthTop, selection.selectedIds] as const,
+  () => {
+    const parentOf = buildParentMap(document.orderedComponents);
+    const pruned = pruneDepthStack(selection.depthStack, selection.selectedIds, parentOf);
+    if (
+      pruned.length !== selection.depthStack.length ||
+      pruned.some((id, i) => id !== selection.depthStack[i])
+    ) {
+      selection.replaceDepth(pruned);
+    }
+    rebuildHitSpatial();
+  }
 );
 
 // ============================================================
@@ -1712,7 +1838,8 @@ function onGuideMove(event: PointerEvent) {
   // Alt = 复制，同时作强制不吸附；否则吸到其它参考线 / 可见对象边中线
   if (!event.altKey && prefs.prefs.snapToGuide && prefs.prefs.guidesVisible) {
     const others = guidesStore.pageGuides.filter(g => g.id !== tr.id && g.axis === tr.axis).map(g => g.position);
-    const nodes = document.orderedComponents.filter(n => !n.hidden);
+    const inherit = inheritById.value;
+    const nodes = document.orderedComponents.filter(n => !inheritOf(inherit, n.id).effectiveHidden);
     const targets = [...others, ...nodeAxisTargets(nodes, tr.axis)];
     position = snapGuidePosition({
       position,
@@ -1768,6 +1895,37 @@ function onPointerUp(event: PointerEvent) {
       selection.clear();
     }
   }
+}
+
+/**
+ * 双击空白：创建文本并进入就地编辑（文档 11 §7.3 4.35 / P1-T26-06）。
+ * 仅选择/文本工具；点在节点上由 DomNode 自己处理。20260922-chenweihua
+ */
+function onViewportDblClick(event: MouseEvent) {
+  if (event.button !== 0) return;
+  if (tool.tool !== 'select' && tool.tool !== 'text') return;
+  if (!isBackground(event.target)) return;
+  if (spaceDown || transient.isDragging) return;
+
+  const material = getMaterial('basic.text');
+  if (!material) return;
+  event.preventDefault();
+  const el = viewportEl.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.peek());
+  const size = material.defaultSize;
+  const box = clampToCanvas(
+    { left: world.x - size.width / 2, top: world.y - size.height / 2, width: size.width, height: size.height },
+    canvasSize.value
+  );
+  const node = material.create(box.left, box.top);
+  // 新建即进编辑：占位文案清空，避免用户先删再打字
+  if (node.props) node.props = { ...node.props, text: '' };
+  document.addComponent(node);
+  selection.select(node.id);
+  tool.setTool('select');
+  void nextTick(() => requestTextEdit(node.id));
 }
 
 function onPanMove(event: PointerEvent) {
@@ -1840,6 +1998,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelPendingRefresh();
   clearPanPaint();
+  stopRenderBatch();
   if (snapRaf) cancelAnimationFrame(snapRaf);
   snapRaf = 0;
   if (wheelCommitTimer) window.clearTimeout(wheelCommitTimer);
@@ -1867,6 +2026,7 @@ onBeforeUnmount(() => {
     class="studio-viewport"
     @pointerdown="onPointerDown"
     @pointerup="onPointerUp"
+    @dblclick="onViewportDblClick"
     @contextmenu="onContextMenu"
   >
     <div ref="worldEl" class="studio-world" :style="worldStyle">
@@ -1879,7 +2039,7 @@ onBeforeUnmount(() => {
       />
 
       <DomNode
-        v-for="node in visibleNodes"
+        v-for="node in renderNodes"
         :key="node.id"
         :node="node"
         :zoom="viewport.view.zoom"
@@ -1887,6 +2047,8 @@ onBeforeUnmount(() => {
         :marquee-hit="marqueeHits.has(node.id)"
         :revision="document.version"
         :path-editing="vectorEdit.nodeId === node.id"
+        :select-blocked="inheritOf(inheritById, node.id).selectBlocked"
+        :drag-blocked="inheritOf(inheritById, node.id).dragBlocked"
         @transform-end="onTransformEnd"
         @select="onSelect"
         @enter-path-edit="onEnterPathEdit"

@@ -128,6 +128,16 @@ export const SHORTCUTS: ShortcutDef[] = [
   },
   { id: 'group', label: '编组', group: 'edit', codes: ['KeyG'], ctrlOrMeta: true, when: 'canvas', chord: 'Ctrl+G' },
   {
+    id: 'wrap-in-frame',
+    label: '容器化（包进画框）',
+    group: 'edit',
+    codes: ['KeyG'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+G'
+  },
+  {
     id: 'ungroup',
     label: '解组',
     group: 'edit',
