@@ -16,6 +16,10 @@ import {
   fetchMenuOptionTree,
   loadMenuTypeOptions
 } from '../../core/specific/optionSource';
+import {
+  StudioImageUploadFailure,
+  uploadStudioImage
+} from '../../core/specific/imageUpload';
 // 值导入与类型导入必须分开：混进 import type 会被构建器整段擦除，面板一渲染就报未定义；
 // 混进值导入又会触发 consistent-type-imports。20260922-chenweihua
 import {
@@ -1441,27 +1445,20 @@ function pickImageFiles() {
   imageFileInput.value?.click();
 }
 
-function readLocalImageFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!/^image\/(png|jpe?g|gif|webp)$/i.test(file.type)) {
-      reject(new Error('type'));
-      return;
-    }
-    // 文件体约 900KB，base64 后仍落在 IMAGE_DATA_URL_MAX 内。20260920-chenweihua
-    if (file.size > 900_000) {
-      reject(new Error('size'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const raw = typeof reader.result === 'string' ? reader.result : '';
-      const src = readImageSrc(raw);
-      if (!src) reject(new Error('invalid'));
-      else resolve(src);
-    };
-    reader.onerror = () => reject(new Error('read'));
-    reader.readAsDataURL(file);
-  });
+/**
+ * 图片文件 → 统一附件上传（filemanager）。
+ * 不再写 dataURL，避免文档膨胀与跨端不可用。20260922-chenweihua
+ */
+async function uploadImageFile(file: File): Promise<string> {
+  return uploadStudioImage(file);
+}
+
+function mapUploadError(err: unknown, fileName: string): string {
+  const code = err instanceof StudioImageUploadFailure ? err.code : err instanceof Error ? err.message : '';
+  if (code === 'size') return `${fileName} 过大（≤8MB）`;
+  if (code === 'type') return `${fileName} 格式不支持`;
+  if (code === 'upload') return `${fileName} 上传失败`;
+  return `${fileName} 上传失败`;
 }
 
 async function onImageFiles(event: Event) {
@@ -1477,27 +1474,33 @@ async function onImageFiles(event: Event) {
   const take = files.slice(0, room);
   const added: string[] = [];
   const errors: string[] = [];
+  imageUploadHint.value = '上传中…';
   for (const file of take) {
     try {
-      added.push(await readLocalImageFile(file));
+      added.push(await uploadImageFile(file));
     } catch (err) {
-      const code = err instanceof Error ? err.message : '';
-      if (code === 'size') errors.push(`${file.name} 过大`);
-      else if (code === 'type') errors.push(`${file.name} 格式不支持`);
-      else errors.push(`${file.name} 读取失败`);
+      errors.push(mapUploadError(err, file.name));
     }
   }
   if (added.length > 0) writeImageSources([...imageSources.value, ...added]);
   if (files.length > room) errors.push(`已截到 ${IMAGE_SLIDE_MAX} 张`);
   imageUploadHint.value =
-    errors.length > 0 ? errors.slice(0, 2).join('；') : added.length > 1 ? `已加入 ${added.length} 张，画布为轮播` : '';
+    errors.length > 0
+      ? errors.slice(0, 2).join('；')
+      : added.length > 1
+        ? `已上传 ${added.length} 张，画布为轮播`
+        : added.length === 1
+          ? ''
+          : imageUploadHint.value === '上传中…'
+            ? ''
+            : imageUploadHint.value;
 }
 
 function addImageUrl() {
   const raw = imageUrlDraft.value.trim().slice(0, 2000);
   const src = readImageSrc(raw);
   if (!src) {
-    imageUploadHint.value = '只接受 http(s) 或已上传的本地图';
+    imageUploadHint.value = '只接受 http(s) 或已上传的附件路径';
     return;
   }
   if (imageSources.value.length >= IMAGE_SLIDE_MAX) {
@@ -2068,7 +2071,7 @@ function onCardCover(event: Event) {
   }
   const src = readImageSrc(raw);
   if (!src) {
-    cardCoverHint.value = '只接受 http(s) 或已上传的本地图';
+    cardCoverHint.value = '只接受 http(s) 或已上传的附件路径';
     return;
   }
   write({ cover: src });
@@ -2084,15 +2087,13 @@ async function onCardCoverFile(event: Event) {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
+  cardCoverHint.value = '上传中…';
   try {
-    const src = await readLocalImageFile(file);
+    const src = await uploadImageFile(file);
     write({ cover: src });
     cardCoverHint.value = '';
   } catch (err) {
-    const code = err instanceof Error ? err.message : '';
-    if (code === 'size') cardCoverHint.value = '图片过大';
-    else if (code === 'type') cardCoverHint.value = '格式不支持';
-    else cardCoverHint.value = '读取失败';
+    cardCoverHint.value = mapUploadError(err, file.name).replace(`${file.name} `, '');
   }
 }
 
@@ -3636,7 +3637,7 @@ function onCardActionText(index: number, event: Event) {
       <div class="studio-prop">
         <span class="studio-prop__label">上传</span>
         <div class="studio-prop__body">
-          <button type="button" class="studio-chip" @click="pickImageFiles">本地图片</button>
+          <button type="button" class="studio-chip" @click="pickImageFiles">上传图片</button>
           <span class="studio-panel__hint">{{ imageSources.length }}/{{ IMAGE_SLIDE_MAX }}</span>
         </div>
       </div>
@@ -5134,7 +5135,7 @@ function onCardActionText(index: number, event: Event) {
             :placeholder="cardCoverMixed ? '混合' : '图片 URL'"
             @change="onCardCover"
           />
-          <button type="button" class="studio-chip" @click="pickCardCoverFile">本地</button>
+          <button type="button" class="studio-chip" @click="pickCardCoverFile">上传</button>
           <button v-if="cardCover && !cardCoverMixed" type="button" class="studio-chip" @click="clearCardCover">
             清除
           </button>

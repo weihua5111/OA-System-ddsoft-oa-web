@@ -140,6 +140,7 @@ import {
   readTagSize,
   selectDisplayFromProps
 } from '../../core/specific/read';
+import { resolveStudioMediaUrl } from '../../core/specific/imageUpload';
 import { findIcon } from '../../core/specific/icons';
 import {
   arrowPathD,
@@ -1369,7 +1370,7 @@ function mediaSrc(): string {
     const list = readImageSources(props.node.props);
     if (list.length === 0) return '';
     const idx = Math.min(carouselIndex.value, list.length - 1);
-    return list[idx] ?? '';
+    return resolveStudioMediaUrl(list[idx] ?? '');
   }
   return readHttpUrl(props.node.props?.src);
 }
@@ -1660,7 +1661,7 @@ function cardChrome(): {
     title,
     extra,
     desc,
-    cover: readCardCover(props.node.props?.cover),
+    cover: resolveStudioMediaUrl(readCardCover(props.node.props?.cover)),
     actions: readCardActions(props.node.props?.actions)
   };
 }

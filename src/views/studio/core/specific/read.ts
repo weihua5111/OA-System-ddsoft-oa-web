@@ -759,9 +759,30 @@ export const IMAGE_SLIDE_MAX = 12;
 export const IMAGE_DATA_URL_MAX = 1_200_000;
 
 /**
- * 图片地址：http(s) 或本地上传的 data:image。
+ * 后端统一附件相对路径（与 im/media-url STATIC_MODULES 对齐的核心子集）。
+ * Studio 只认这些前缀，拒绝任意相对路径以免 XSS/错链。20260922-chenweihua
+ */
+const STUDIO_MEDIA_ROOTS = [
+  'filemanager',
+  'im',
+  'files',
+  'upload',
+  'avatar',
+  'common',
+  'carousel',
+  'form',
+  'onlineform'
+] as const;
+
+function isStudioMediaPath(pathname: string): boolean {
+  const path = pathname.split('?')[0] ?? '';
+  return STUDIO_MEDIA_ROOTS.some(root => path === `/${root}` || path.startsWith(`/${root}/`));
+}
+
+/**
+ * 图片地址：http(s) / 统一附件相对路径 / 历史 data:image。
  * 非法/超长当空。头像不走这里。
- * 20260920-chenweihua
+ * 20260920-chenweihua；20260922：接 filemanager 上传（P1-T26-15）。
  */
 export function readImageSrc(value: unknown): string {
   if (typeof value !== 'string') return '';
@@ -770,6 +791,13 @@ export function readImageSrc(value: unknown): string {
   if (/^https?:\/\//i.test(text)) return text.length <= 2000 ? text : '';
   if (/^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,/i.test(text) && text.length <= IMAGE_DATA_URL_MAX) {
     return text;
+  }
+  // /dev-api/filemanager/... 或 /filemanager/...
+  const bare = text
+    .replace(/^\/(dev-api|prod-api|test-api|api)(?=\/)/, '')
+    .slice(0, 2000);
+  if (bare.startsWith('/') && isStudioMediaPath(bare) && text.length <= 2000) {
+    return text.length <= 2000 ? text : '';
   }
   return '';
 }
