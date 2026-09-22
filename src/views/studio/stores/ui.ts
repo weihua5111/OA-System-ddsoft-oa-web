@@ -39,6 +39,8 @@ export const useUiStore = defineStore('studio-ui', () => {
   const perfPanelOpen = ref(false);
   /** 命名规范检查浮层：会话态，不落盘。20260923-chenweihua（P1-T27-06） */
   const namingLintOpen = ref(false);
+  /** 文字溢出检查浮层：会话态，不落盘。20260923-chenweihua（P1-T27-07） */
+  const textOverflowLintOpen = ref(false);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -101,10 +103,22 @@ export const useUiStore = defineStore('studio-ui', () => {
 
   function toggleNamingLint() {
     namingLintOpen.value = !namingLintOpen.value;
+    if (namingLintOpen.value) textOverflowLintOpen.value = false;
   }
 
   function setNamingLintOpen(on: boolean) {
     namingLintOpen.value = on;
+    if (on) textOverflowLintOpen.value = false;
+  }
+
+  function toggleTextOverflowLint() {
+    textOverflowLintOpen.value = !textOverflowLintOpen.value;
+    if (textOverflowLintOpen.value) namingLintOpen.value = false;
+  }
+
+  function setTextOverflowLintOpen(on: boolean) {
+    textOverflowLintOpen.value = on;
+    if (on) namingLintOpen.value = false;
   }
 
   function setCommandPaletteOpen(open: boolean) {
@@ -137,6 +151,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     focusMode,
     perfPanelOpen,
     namingLintOpen,
+    textOverflowLintOpen,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
@@ -151,6 +166,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     setPerfPanelOpen,
     toggleNamingLint,
     setNamingLintOpen,
+    toggleTextOverflowLint,
+    setTextOverflowLintOpen,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen

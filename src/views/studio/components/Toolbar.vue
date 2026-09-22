@@ -43,6 +43,8 @@ const props = defineProps<{
   perfPanelOpen?: boolean;
   /** 命名规范检查浮层是否打开（P1-T27-06） */
   namingLintOpen?: boolean;
+  /** 文字溢出检查浮层是否打开（P1-T27-07） */
+  textOverflowLintOpen?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -53,6 +55,7 @@ const emit = defineEmits<{
   (e: 'toggleFocus'): void;
   (e: 'togglePerf'): void;
   (e: 'toggleNamingLint'): void;
+  (e: 'toggleTextOverflowLint'): void;
   (e: 'toggleBrowserFullscreen'): void;
   (e: 'share'): void;
   /** 打开站内只读预览（P1-T27-01） */
@@ -161,12 +164,15 @@ function onPanelMenuMouseDown(event: MouseEvent) {
 }
 
 /** 菜单项点选：关菜单并上抛。勾选框勿 stop，否则点方框无效。20260922-chenweihua */
-function onPanelMenuToggle(kind: 'left' | 'right' | 'focus' | 'perf' | 'naming' | 'fullscreen') {
+function onPanelMenuToggle(
+  kind: 'left' | 'right' | 'focus' | 'perf' | 'naming' | 'overflow' | 'fullscreen'
+) {
   if (kind === 'left') emit('toggleLeftPanel');
   else if (kind === 'right') emit('toggleRightPanel');
   else if (kind === 'focus') emit('toggleFocus');
   else if (kind === 'perf') emit('togglePerf');
   else if (kind === 'naming') emit('toggleNamingLint');
+  else if (kind === 'overflow') emit('toggleTextOverflowLint');
   else emit('toggleBrowserFullscreen');
   panelMenuOpen.value = false;
 }
@@ -327,6 +333,10 @@ function cancelRename() {
           <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('naming')">
             <input type="checkbox" :checked="namingLintOpen" tabindex="-1" />
             <span>命名检查</span>
+          </label>
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('overflow')">
+            <input type="checkbox" :checked="textOverflowLintOpen" tabindex="-1" />
+            <span>文字溢出检查</span>
           </label>
           <button type="button" class="studio-dropdown__item" @click="onPanelMenuToggle('fullscreen')">
             <span>浏览器全屏</span>

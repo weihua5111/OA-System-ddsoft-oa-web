@@ -2065,6 +2065,125 @@
   color: var(--st-text-2);
 }
 
+/* 文字溢出检查浮层（与命名检查同左下角，开合互斥）。20260923-chenweihua（P1-T27-07） */
+.studio-text-overflow-lint {
+  position: fixed;
+  left: 16px;
+  bottom: calc(var(--studio-statusbar-h) + 16px);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: min(420px, calc(100vh - var(--studio-statusbar-h) - 48px));
+  padding: 8px 10px 10px;
+  color: var(--st-text);
+  background: color-mix(in srgb, var(--st-bg) 92%, transparent);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.studio-app.is-focus .studio-text-overflow-lint {
+  bottom: 16px;
+}
+
+.studio-text-overflow-lint__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.studio-text-overflow-lint__icon {
+  flex: 0 0 auto;
+  opacity: 0.75;
+}
+
+.studio-text-overflow-lint__title {
+  flex: 1 1 auto;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.studio-text-overflow-lint__count {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--st-text-2);
+  background: var(--st-bg-muted, var(--st-bg-hover));
+  border-radius: 999px;
+}
+
+.studio-text-overflow-lint__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--st-text-2);
+  background: transparent;
+  border: none;
+  border-radius: var(--studio-radius-sm);
+  cursor: pointer;
+}
+
+.studio-text-overflow-lint__close:hover {
+  color: var(--st-text);
+  background: var(--st-bg-hover);
+}
+
+.studio-text-overflow-lint__ok,
+.studio-text-overflow-lint__hint {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--st-text-2);
+}
+
+.studio-text-overflow-lint__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.studio-text-overflow-lint__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: var(--studio-radius-sm);
+  cursor: pointer;
+}
+
+.studio-text-overflow-lint__item:hover {
+  background: var(--st-bg-hover);
+}
+
+.studio-text-overflow-lint__name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-text-overflow-lint__meta {
+  font-size: 10px;
+  color: var(--st-text-2);
+}
+
 .studio-perf__grid {
   display: grid;
   gap: 2px;

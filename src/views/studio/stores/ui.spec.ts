@@ -104,4 +104,16 @@ describe('stores/ui', () => {
     store.setNamingLintOpen(false);
     expect(store.namingLintOpen).toBe(false);
   });
+
+  it('文字溢出检查与命名检查互斥', async () => {
+    const store = useUiStore();
+    store.setNamingLintOpen(true);
+    expect(store.namingLintOpen).toBe(true);
+    store.toggleTextOverflowLint();
+    expect(store.textOverflowLintOpen).toBe(true);
+    expect(store.namingLintOpen).toBe(false);
+    store.toggleNamingLint();
+    expect(store.namingLintOpen).toBe(true);
+    expect(store.textOverflowLintOpen).toBe(false);
+  });
 });

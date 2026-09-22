@@ -36,6 +36,7 @@ import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
 import NamingLintPanel from '../components/NamingLintPanel.vue';
+import TextOverflowLintPanel from '../components/TextOverflowLintPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
@@ -118,7 +119,8 @@ const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen } = storeToRefs(ui);
+const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen, textOverflowLintOpen } =
+  storeToRefs(ui);
 
 const { enabled: studioDebug } = useStudioDebug();
 
@@ -754,6 +756,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-perf':
       ui.togglePerfPanel();
       return true;
+    case 'toggle-naming-lint':
+      ui.toggleNamingLint();
+      return true;
     default:
       return false;
   }
@@ -1122,6 +1127,7 @@ function toggleBrowserFullscreen() {
         :focus-mode="focusMode"
         :perf-panel-open="perfPanelOpen"
         :naming-lint-open="namingLintOpen"
+        :text-overflow-lint-open="textOverflowLintOpen"
         @update:theme="prefs.setTheme($event)"
         @back="backToHome"
         @rename="name => renameProject(name).catch(() => undefined)"
@@ -1130,6 +1136,7 @@ function toggleBrowserFullscreen() {
         @toggle-focus="ui.toggleFocusMode()"
         @toggle-perf="ui.togglePerfPanel()"
         @toggle-naming-lint="ui.toggleNamingLint()"
+        @toggle-text-overflow-lint="ui.toggleTextOverflowLint()"
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
         @share="shareOpen = true"
         @preview="openPreview"
@@ -1234,6 +1241,7 @@ function toggleBrowserFullscreen() {
 
       <PerfPanel v-if="perfPanelOpen" :snapshot="perfSnapshot" @close="ui.setPerfPanelOpen(false)" />
       <NamingLintPanel v-if="namingLintOpen" @close="ui.setNamingLintOpen(false)" />
+      <TextOverflowLintPanel v-if="textOverflowLintOpen" @close="ui.setTextOverflowLintOpen(false)" />
 
       <CommandPalette @run="runCommand" />
       <ContextMenu @run="runCommand" />
