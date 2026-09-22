@@ -41,6 +41,8 @@ const props = defineProps<{
   focusMode?: boolean;
   /** 性能面板是否打开 */
   perfPanelOpen?: boolean;
+  /** 命名规范检查浮层是否打开（P1-T27-06） */
+  namingLintOpen?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -50,6 +52,7 @@ const emit = defineEmits<{
   (e: 'toggleRightPanel'): void;
   (e: 'toggleFocus'): void;
   (e: 'togglePerf'): void;
+  (e: 'toggleNamingLint'): void;
   (e: 'toggleBrowserFullscreen'): void;
   (e: 'share'): void;
   /** 打开站内只读预览（P1-T27-01） */
@@ -158,11 +161,12 @@ function onPanelMenuMouseDown(event: MouseEvent) {
 }
 
 /** 菜单项点选：关菜单并上抛。勾选框勿 stop，否则点方框无效。20260922-chenweihua */
-function onPanelMenuToggle(kind: 'left' | 'right' | 'focus' | 'perf' | 'fullscreen') {
+function onPanelMenuToggle(kind: 'left' | 'right' | 'focus' | 'perf' | 'naming' | 'fullscreen') {
   if (kind === 'left') emit('toggleLeftPanel');
   else if (kind === 'right') emit('toggleRightPanel');
   else if (kind === 'focus') emit('toggleFocus');
   else if (kind === 'perf') emit('togglePerf');
+  else if (kind === 'naming') emit('toggleNamingLint');
   else emit('toggleBrowserFullscreen');
   panelMenuOpen.value = false;
 }
@@ -319,6 +323,10 @@ function cancelRename() {
             <input type="checkbox" :checked="perfPanelOpen" tabindex="-1" />
             <span>性能面板</span>
             <span class="studio-shortcut">Shift + 3</span>
+          </label>
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('naming')">
+            <input type="checkbox" :checked="namingLintOpen" tabindex="-1" />
+            <span>命名检查</span>
           </label>
           <button type="button" class="studio-dropdown__item" @click="onPanelMenuToggle('fullscreen')">
             <span>浏览器全屏</span>

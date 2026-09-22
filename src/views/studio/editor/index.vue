@@ -35,6 +35,7 @@ import Toolbar from '../components/Toolbar.vue';
 import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
+import NamingLintPanel from '../components/NamingLintPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
@@ -117,7 +118,7 @@ const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
 const { theme, resolvedTheme } = storeToRefs(prefs);
-const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen } = storeToRefs(ui);
+const { leftTab, leftCollapsed, rightCollapsed, focusMode, perfPanelOpen, namingLintOpen } = storeToRefs(ui);
 
 const { enabled: studioDebug } = useStudioDebug();
 
@@ -1120,6 +1121,7 @@ function toggleBrowserFullscreen() {
         :right-visible="!rightCollapsed"
         :focus-mode="focusMode"
         :perf-panel-open="perfPanelOpen"
+        :naming-lint-open="namingLintOpen"
         @update:theme="prefs.setTheme($event)"
         @back="backToHome"
         @rename="name => renameProject(name).catch(() => undefined)"
@@ -1127,6 +1129,7 @@ function toggleBrowserFullscreen() {
         @toggle-right-panel="ui.toggleRightCollapse()"
         @toggle-focus="ui.toggleFocusMode()"
         @toggle-perf="ui.togglePerfPanel()"
+        @toggle-naming-lint="ui.toggleNamingLint()"
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
         @share="shareOpen = true"
         @preview="openPreview"
@@ -1230,6 +1233,7 @@ function toggleBrowserFullscreen() {
       </button>
 
       <PerfPanel v-if="perfPanelOpen" :snapshot="perfSnapshot" @close="ui.setPerfPanelOpen(false)" />
+      <NamingLintPanel v-if="namingLintOpen" @close="ui.setNamingLintOpen(false)" />
 
       <CommandPalette @run="runCommand" />
       <ContextMenu @run="runCommand" />

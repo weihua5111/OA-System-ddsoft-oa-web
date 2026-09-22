@@ -92,4 +92,16 @@ describe('stores/ui', () => {
     store.setPerfPanelOpen(false);
     expect(store.perfPanelOpen).toBe(false);
   });
+
+  it('命名检查浮层开合不落 prefs', async () => {
+    const store = useUiStore();
+    expect(store.namingLintOpen).toBe(false);
+    store.toggleNamingLint();
+    expect(store.namingLintOpen).toBe(true);
+    await nextTick();
+    const raw = JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}') as Record<string, unknown>;
+    expect(raw.namingLintOpen).toBeUndefined();
+    store.setNamingLintOpen(false);
+    expect(store.namingLintOpen).toBe(false);
+  });
 });

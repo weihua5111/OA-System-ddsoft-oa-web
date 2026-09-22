@@ -37,6 +37,8 @@ export const useUiStore = defineStore('studio-ui', () => {
   const focusMode = ref(false);
   /** 性能面板（Shift+3）：会话态调试浮层，不落盘。20260922-chenweihua */
   const perfPanelOpen = ref(false);
+  /** 命名规范检查浮层：会话态，不落盘。20260923-chenweihua（P1-T27-06） */
+  const namingLintOpen = ref(false);
   /** 命令面板（Ctrl+K） */
   const commandPaletteOpen = ref(false);
   /** 快捷键总览（? / 帮助菜单） */
@@ -97,6 +99,14 @@ export const useUiStore = defineStore('studio-ui', () => {
     perfPanelOpen.value = on;
   }
 
+  function toggleNamingLint() {
+    namingLintOpen.value = !namingLintOpen.value;
+  }
+
+  function setNamingLintOpen(on: boolean) {
+    namingLintOpen.value = on;
+  }
+
   function setCommandPaletteOpen(open: boolean) {
     commandPaletteOpen.value = open;
     if (open) {
@@ -126,6 +136,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     rightFloating,
     focusMode,
     perfPanelOpen,
+    namingLintOpen,
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
@@ -138,6 +149,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     setFocusMode,
     togglePerfPanel,
     setPerfPanelOpen,
+    toggleNamingLint,
+    setNamingLintOpen,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
     setHelpMenuOpen
