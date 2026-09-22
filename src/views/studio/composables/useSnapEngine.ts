@@ -15,7 +15,7 @@
  */
 
 import { buildAlignIndex } from '../core/align';
-import { buildSpacingIndex, detectSpacing } from '../core/spacing';
+import { detectSpacing } from '../core/spacing';
 import { resolveResizeSnap, resolveSnap } from '../core/snap';
 import type { AlignIndex, ResizeDecision, ResizeSide } from '../core/snap';
 import type { SpacingIndex } from '../core/spacing';
@@ -23,6 +23,7 @@ import { pageMarginMarks } from '../core/pageMargin';
 import { detectSizeMatch } from '../core/sizeMatch';
 import { SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import { guidesToAlignCandidates } from '../core/guides';
+import { spacingIndexOf } from '../core/spacingCache';
 import { unionRects } from '../core/geometry';
 import type { GapMark, GuideLine, Rect, Size } from '../types/geometry';
 import type { Guide, NodeBox, ViewState } from '../types/schema';
@@ -109,7 +110,8 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
     const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
     alignIndex = [...guideIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
-    spacingIndex = options.getPrefs().gridEnabled ? null : buildSpacingIndex(sizePool);
+    // 起手那份池往往与选中态扫的池一致，命中缓存能省掉一次全量建索引。20260922-chenweihua
+    spacingIndex = options.getPrefs().gridEnabled ? null : spacingIndexOf(sizePool);
   }
 
   function clear() {

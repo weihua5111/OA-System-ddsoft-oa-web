@@ -51,7 +51,7 @@ import {
   snapGuidePosition
 } from '../../core/guides';
 import { inferResizeSide } from '../../core/snap';
-import { buildSpacingIndex } from '../../core/spacing';
+import { spacingIndexOf } from '../../core/spacingCache';
 import { composeAssistMarks } from '../../core/assistMarks';
 import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
@@ -776,7 +776,8 @@ function refreshSelectionGaps() {
   };
   const zoom = viewport.peek().zoom || 1;
   selectionGaps = composeAssistMarks({
-    index: buildSpacingIndex(pool),
+    // 走缓存：改选区/松手/version watch 都会跑到这，池没变就不重建索引。20260922-chenweihua
+    index: spacingIndexOf(pool),
     box,
     pool,
     groupId: sharedSelectionGroup(selected),

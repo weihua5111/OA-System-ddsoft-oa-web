@@ -61,7 +61,7 @@ import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
 import { buildAlignIndex } from '../core/align';
-import { buildSpacingIndex } from '../core/spacing';
+import { spacingIndexOf } from '../core/spacingCache';
 import { composeAssistMarks } from '../core/assistMarks';
 import {
   PASTE_OFFSET,
@@ -399,7 +399,7 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
 
   const snapEnabled = prefs.prefs.snapToGuide && !event.altKey;
   const gridEnabled = prefs.prefs.snapToGrid && !event.altKey;
-  const spacingIndex = gridEnabled ? null : buildSpacingIndex(spacingPool);
+  const spacingIndex = gridEnabled ? null : spacingIndexOf(spacingPool);
   const result = resolveNudgeSnap({
     bounds,
     delta,
