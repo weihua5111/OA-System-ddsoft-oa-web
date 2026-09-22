@@ -72,6 +72,26 @@ describe('spacingIndexOf', () => {
     expect(spacingIndexOf([box('a', 0), box('b', 210), box('c', 400)], own)).toBe(index);
   });
 
+  it('拖动期间那份索引不冒充精确键：换成不排除它的查询必须重建', () => {
+    // 拖动 b 起手：按当时几何建一份，b 被排除
+    const start = spacingIndexOf([box('a', 0), box('b', 200), box('c', 400)], new Set(['b']));
+    // 拖到别处：b 的几何变了，但被排除 → 宽松键命中，复用 start 合法（b 不参与）
+    const dragging = spacingIndexOf([box('a', 0), box('b', 900), box('c', 400)], new Set(['b']));
+    expect(dragging).toBe(start);
+    // 改选 a：这回 b 要参与，绝不能拿到 b 还停在 200 的那份
+    const after = spacingIndexOf([box('a', 0), box('b', 900), box('c', 400)], new Set(['a']));
+    expect(after).not.toBe(start);
+  });
+
+  it('排除集不同不共用同一个宽松键', () => {
+    // 建这份时 a 在 900 且被排除
+    const withA = spacingIndexOf([box('a', 900), box('b', 0), box('c', 400)], new Set(['a']));
+    // a 挪回 0（与 b 的几何一模一样），改成排除 b：这次 a 要参与，
+    // 若宽松键只看「没被排除那几位的几何」，就会误命中那份 a 还停在 900 的索引
+    const withB = spacingIndexOf([box('a', 0), box('b', 0), box('c', 400)], new Set(['b']));
+    expect(withB).not.toBe(withA);
+  });
+
   it('没被排除的节点动了必须重建', () => {
     const own = new Set(['b']);
     const index = spacingIndexOf([box('a', 0), box('b', 200), box('c', 400)], own);

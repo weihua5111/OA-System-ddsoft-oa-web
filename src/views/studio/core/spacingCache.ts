@@ -17,6 +17,8 @@
  *   2. 宽松键 = 只算没被排除的那部分，微移一串按键里动的都是被排除的，靠它命中。
  * 宽松键成立的前提是查询结果只由「没被排除的节点」决定——被排除的节点既不出现在
  * 配对里，也不当邻居、不挡夹缝，所以它们的几何进了索引也不影响输出。
+ * 推论：宽松键命中的那份索引里，被排除那几位的坐标可能已经过期，故它只能挂宽松键，
+ * 不能冒充精确键——精确键承诺的是「整池几何与建索引时逐位一致」。
  *
  * 依赖：core/spacing.ts、types/schema.ts
  * 被依赖：CanvasDom、useSnapEngine、editor nudge、stores/document（换页/载入清缓存）
@@ -73,7 +75,12 @@ function fingerprint(pool: NodeBox[], exclude: ReadonlySet<string> | null): stri
     identity = mixText(identity, node.id);
     // 编组变了会改变「同组相邻不标缝」的判定，必须进摘要
     if (node.groupId) identity = mixText(identity, node.groupId);
-    if (exclude === null || !exclude.has(node.id)) {
+    if (exclude !== null && exclude.has(node.id)) {
+      // 被排除的坐标会被查询丢掉，所以几何摘要跳过；但 id 必须计入——
+      // 否则「排除 A」与「排除 B」在 A、B 几何相同时会撞成同一个键，
+      // 而这两次查询要保留的邻居并不一样。20260922-chenweihua
+      geometry = mixText(geometry, node.id);
+    } else {
       kept += 1;
       geometry = mixNumber(geometry, node.left);
       geometry = mixNumber(geometry, node.top);
@@ -89,7 +96,7 @@ function looseKey(pool: NodeBox[], exclude?: ReadonlySet<string> | null): string
   return exclude && exclude.size > 0 ? fingerprint(pool, exclude) : null;
 }
 
-/** 命中也要挪到队尾，顺便把宽松键补挂到这份索引上，下次微移就不用重建 */
+/** 命中也要挪到队尾；alias 非空时把宽松键补挂到这份索引上，下次微移就不用重建 */
 function keep(key: string, alias: string | null, index: SpacingIndex): SpacingIndex {
   cache.delete(key);
   cache.set(key, index);
@@ -114,10 +121,17 @@ export function spacingIndexOf(pool: NodeBox[], exclude?: ReadonlySet<string> | 
   const alias = looseKey(pool, exclude);
   const hit = cache.get(exact);
   if (hit) return keep(exact, alias, hit);
-  // 微移里被排除的节点动了，精确键必然不中；它们的几何不进宽松键，这里还能复用
+  // 微移里被排除的节点动了，精确键必然不中；它们的几何不进宽松键（只留 id），这里还能复用。
+  // 但这份索引里被排除那几位的坐标是旧的，只对「同样排除它们」的查询成立，
+  // 所以只能挂宽松键：一旦挂到精确键上，后续不排除它们的查询就会读到过期坐标。
+  // 20260922-chenweihua
   if (alias !== null) {
     const looseHit = cache.get(alias);
-    if (looseHit) return keep(exact, alias, looseHit);
+    if (looseHit) {
+      cache.delete(alias);
+      cache.set(alias, looseHit);
+      return looseHit;
+    }
   }
   const start = performance.now();
   const index = buildSpacingIndex(pool);
