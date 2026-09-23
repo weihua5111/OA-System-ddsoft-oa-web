@@ -41,6 +41,8 @@ export const useUiStore = defineStore('studio-ui', () => {
   const namingLintOpen = ref(false);
   /** 文字溢出检查浮层：会话态，不落盘。20260923-chenweihua（P1-T27-07） */
   const textOverflowLintOpen = ref(false);
+  /** 质量检查面板（批量扫描+色盲）：会话态。20260923-chenweihua（P2-T37-01） */
+  const qualityPanelOpen = ref(false);
   /**
    * 事件调试浮层（文档 34 E7）：检查器 + 日志。
    * 会话态不落盘。20260923-chenweihua
@@ -64,9 +66,21 @@ export const useUiStore = defineStore('studio-ui', () => {
   const shortcutSheetOpen = ref(false);
   /** 底栏帮助菜单（问号） */
   const helpMenuOpen = ref(false);
+  /** 资产面板搜索聚焦序（Shift+E 递增）。20260923-chenweihua */
+  const assetsSearchFocusTick = ref(0);
 
   function setLeftTab(value: LeftPanelTab) {
     leftTab.value = value;
+  }
+
+  /** 打开资产面板并聚焦搜索（文档 11 §7.59）。 */
+  function openAssetsPanel() {
+    if (leftCollapsed.value) {
+      leftCollapsed.value = false;
+      prefsStore.updatePrefs({ leftCollapsed: false });
+    }
+    leftTab.value = 'assets';
+    assetsSearchFocusTick.value += 1;
   }
 
   function toggleLeftCollapse() {
@@ -120,22 +134,50 @@ export const useUiStore = defineStore('studio-ui', () => {
 
   function toggleNamingLint() {
     namingLintOpen.value = !namingLintOpen.value;
-    if (namingLintOpen.value) textOverflowLintOpen.value = false;
+    if (namingLintOpen.value) {
+      textOverflowLintOpen.value = false;
+      qualityPanelOpen.value = false;
+    }
   }
 
   function setNamingLintOpen(on: boolean) {
     namingLintOpen.value = on;
-    if (on) textOverflowLintOpen.value = false;
+    if (on) {
+      textOverflowLintOpen.value = false;
+      qualityPanelOpen.value = false;
+    }
   }
 
   function toggleTextOverflowLint() {
     textOverflowLintOpen.value = !textOverflowLintOpen.value;
-    if (textOverflowLintOpen.value) namingLintOpen.value = false;
+    if (textOverflowLintOpen.value) {
+      namingLintOpen.value = false;
+      qualityPanelOpen.value = false;
+    }
   }
 
   function setTextOverflowLintOpen(on: boolean) {
     textOverflowLintOpen.value = on;
-    if (on) namingLintOpen.value = false;
+    if (on) {
+      namingLintOpen.value = false;
+      qualityPanelOpen.value = false;
+    }
+  }
+
+  function toggleQualityPanel() {
+    qualityPanelOpen.value = !qualityPanelOpen.value;
+    if (qualityPanelOpen.value) {
+      namingLintOpen.value = false;
+      textOverflowLintOpen.value = false;
+    }
+  }
+
+  function setQualityPanelOpen(on: boolean) {
+    qualityPanelOpen.value = on;
+    if (on) {
+      namingLintOpen.value = false;
+      textOverflowLintOpen.value = false;
+    }
   }
 
   function toggleEventDebug() {
@@ -201,6 +243,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     perfPanelOpen,
     namingLintOpen,
     textOverflowLintOpen,
+    qualityPanelOpen,
     eventDebugOpen,
     eventHitViz,
     eventDebugBreak,
@@ -208,7 +251,9 @@ export const useUiStore = defineStore('studio-ui', () => {
     commandPaletteOpen,
     shortcutSheetOpen,
     helpMenuOpen,
+    assetsSearchFocusTick,
     setLeftTab,
+    openAssetsPanel,
     toggleLeftCollapse,
     toggleRightCollapse,
     toggleLeftFloat,
@@ -221,6 +266,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     setNamingLintOpen,
     toggleTextOverflowLint,
     setTextOverflowLintOpen,
+    toggleQualityPanel,
+    setQualityPanelOpen,
     toggleEventDebug,
     setEventDebugOpen,
     toggleEventHitViz,
@@ -231,6 +278,6 @@ export const useUiStore = defineStore('studio-ui', () => {
     setLowcodeEnabled,
     setCommandPaletteOpen,
     setShortcutSheetOpen,
-    setHelpMenuOpen
+    setHelpMenuOpen,
   };
 });

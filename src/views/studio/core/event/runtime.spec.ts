@@ -149,6 +149,20 @@ describe('event/runtime', () => {
     expect(rt.nodeOverrides.get('n1')?.hidden).toBe(true);
   });
 
+  it('setVariableMode 调 hooks.setTokenMode', async () => {
+    const setTokenMode = vi.fn();
+    await runActions(
+      [{ type: 'setVariableMode', params: { modeId: 'dark' } }],
+      {
+        navigate: () => undefined,
+        back: () => undefined,
+        openUrl: () => undefined,
+        setTokenMode
+      }
+    );
+    expect(setTokenMode).toHaveBeenCalledWith('dark');
+  });
+
   it('浮层最多 5 层', async () => {
     const rt = createEventRuntime('p1');
     const warns: string[] = [];

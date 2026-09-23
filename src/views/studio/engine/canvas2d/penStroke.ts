@@ -2,10 +2,12 @@
  * 画笔折线纯函数：采样 / RDP 简化 / AABB / 段命中（P1-T28-04）。
  *
  * 意图：与 document 解耦；落库坐标与 DOM 模式一致（相对节点左上的扁平 points）。
+ * 命中与绘制共用二次中点路径；smoothing 驱动 RDP ε。
  * 20260923-chenweihua
  */
 
 import { simplify } from '../../core/geom/simplify';
+import { readSmoothing } from '../../core/whiteboard/attrs';
 import type { Point, Rect } from '../../types/geometry';
 
 /** 与素材 whiteboard.pen 默认描边一致 */
@@ -64,8 +66,35 @@ export function distToSegXY(px: number, py: number, ax: number, ay: number, bx: 
 }
 
 /**
- * 画笔命中：局部扁平 points（相对 left/top）+ 半宽容差。
- * 热路径不分配临时 Point。20260923-chenweihua
+ * 与 draw 二次中点平滑同几何：在局部扁平 points 上采样成折线（命中用）。
+ * stepsPerSeg=4 足够命中；热路径仅在命中时分配一次。20260923-chenweihua
+ */
+export function samplePenDrawPolylineLocal(points: readonly number[], stepsPerSeg = 4): number[] {
+  if (!points || points.length < 2) return [];
+  if (points.length === 2) return [points[0]!, points[1]!];
+  const out: number[] = [points[0]!, points[1]!];
+  for (let i = 2; i + 3 < points.length; i += 2) {
+    const x0 = out[out.length - 2]!;
+    const y0 = out[out.length - 1]!;
+    const cx = points[i]!;
+    const cy = points[i + 1]!;
+    const nx = points[i + 2]!;
+    const ny = points[i + 3]!;
+    const ex = (cx + nx) / 2;
+    const ey = (cy + ny) / 2;
+    for (let s = 1; s <= stepsPerSeg; s += 1) {
+      const t = s / stepsPerSeg;
+      const u = 1 - t;
+      out.push(u * u * x0 + 2 * u * t * cx + t * t * ex, u * u * y0 + 2 * u * t * cy + t * t * ey);
+    }
+  }
+  out.push(points[points.length - 2]!, points[points.length - 1]!);
+  return out;
+}
+
+/**
+ * 画笔命中：与绘制同路径（二次中点采样折线）+ 半宽容差。
+ * 20260923-chenweihua
  */
 export function hitPenStroke(
   world: Point,
@@ -82,11 +111,12 @@ export function hitPenStroke(
   if (points.length === 2) {
     return Math.hypot(wx - (nodeLeft + points[0]!), wy - (nodeTop + points[1]!)) <= tol;
   }
-  for (let i = 0; i + 3 < points.length; i += 2) {
-    const ax = nodeLeft + points[i]!;
-    const ay = nodeTop + points[i + 1]!;
-    const bx = nodeLeft + points[i + 2]!;
-    const by = nodeTop + points[i + 3]!;
+  const poly = samplePenDrawPolylineLocal(points, 4);
+  for (let i = 0; i + 3 < poly.length; i += 2) {
+    const ax = nodeLeft + poly[i]!;
+    const ay = nodeTop + poly[i + 1]!;
+    const bx = nodeLeft + poly[i + 2]!;
+    const by = nodeTop + poly[i + 3]!;
     if (distToSegXY(wx, wy, ax, ay, bx, by) <= tol) return true;
   }
   return false;
@@ -135,7 +165,6 @@ export function fitPenStrokeToCanvas(
   else if (bounds.top + bounds.height > canvas.height) {
     dy = canvas.height - (bounds.top + bounds.height);
   }
-  // 比画布还大：贴左上，允许溢出右侧/下侧（框与点仍对齐）
   if (bounds.width > canvas.width) dx = -bounds.left;
   if (bounds.height > canvas.height) dy = -bounds.top;
   if (dx !== 0 || dy !== 0) {
@@ -158,8 +187,41 @@ export function flattenLocalPoints(pts: readonly Point[], originLeft: number, or
   return out;
 }
 
-/** 松手时 RDP；eps 随缩放变细。 */
-export function simplifyPenWorld(pts: readonly Point[], zoom: number): Point[] {
+/**
+ * RDP ε：zoom 越细越小；smoothing∈[0,1] 越大越狠抽稀（文档 10 §9.4）。
+ * eps = (0.25 + 1.2 * smoothing) / zoom
+ * 20260923-chenweihua
+ */
+export function penSimplifyEps(zoom: number, smoothing: unknown = 0.5): number {
+  const s = readSmoothing(smoothing, 0.5);
+  return (0.25 + 1.2 * s) / Math.max(zoom, 0.01);
+}
+
+/** 松手时 RDP；smoothing 控制简化强度。 */
+export function simplifyPenWorld(pts: readonly Point[], zoom: number, smoothing: unknown = 0.5): Point[] {
   if (pts.length <= 2) return pts.map(p => ({ x: p.x, y: p.y }));
-  return simplify(pts as Point[], 0.7 / Math.max(zoom, 0.01));
+  return simplify(pts as Point[], penSimplifyEps(zoom, smoothing));
+}
+
+/**
+ * 草稿触顶：原地 RDP 抽稀再追加，避免前缀冻结。
+ * 返回新数组（可能仍触顶则改末点）。20260923-chenweihua
+ */
+export function appendPenDraftPoint(
+  draft: Point[],
+  next: Point,
+  zoom: number,
+  smoothing: unknown = 0.5
+): Point[] {
+  if (draft.length < PEN_MAX_DRAFT_POINTS) {
+    draft.push({ x: next.x, y: next.y });
+    return draft;
+  }
+  const simplified = simplifyPenWorld(draft, zoom, smoothing);
+  if (simplified.length < PEN_MAX_DRAFT_POINTS) {
+    simplified.push({ x: next.x, y: next.y });
+    return simplified;
+  }
+  simplified[simplified.length - 1] = { x: next.x, y: next.y };
+  return simplified;
 }

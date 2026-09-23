@@ -159,8 +159,27 @@ function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
+/** Rgba → `#rrggbb`。透明度不进 hex：它由独立字段承载（见文件头约束 2） */
+export function toHex(color: Rgba): string {
+  const channel = (value: number) => value.toString(16).padStart(2, '0');
+  return `#${channel(color.r)}${channel(color.g)}${channel(color.b)}`;
+}
+
 /**
- * 归一化用户手输的颜色：`ff0000` / `#F00` / `#ff0000` 都能接受。
+ * Rgba → `#rrggbb` 或 `#rrggbbaa`。
+ * 无独立透明度字段时（画板底色 / 工作区色）用 8 位 hex 把 alpha 写进色串。20260923-chenweihua
+ */
+export function formatCssColor(color: Rgba): string {
+  const base = toHex(color);
+  if (color.a >= 1 - 1e-6) return base;
+  const aa = Math.round(clamp01(color.a) * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return `${base}${aa}`;
+}
+
+/**
+ * 归一化用户手输的颜色：`ff0000` / `#F00` / `#ff0000` / `#rrggbbaa` 都能接受。
  * 返回 null 表示无法识别，调用方应当保留用户原来的输入而不是回写一个空值。
  */
 export function normalizeHex(input: string): string | null {
@@ -168,13 +187,7 @@ export function normalizeHex(input: string): string | null {
   if (!/^[0-9a-fA-F]{3,8}$/.test(value)) return null;
   const parsed = parseHex(`#${value.toLowerCase()}`);
   if (!parsed) return null;
-  return toHex(parsed);
-}
-
-/** Rgba → `#rrggbb`。透明度不进 hex：它由独立字段承载（见文件头约束 2） */
-export function toHex(color: Rgba): string {
-  const channel = (value: number) => value.toString(16).padStart(2, '0');
-  return `#${channel(color.r)}${channel(color.g)}${channel(color.b)}`;
+  return formatCssColor(parsed);
 }
 
 /**
@@ -216,6 +229,12 @@ export function sampleGradient(stops: GradientStop[], pos: number): string {
 export function colorToHex(color: string): string {
   const parsed = parseColor(color);
   return parsed ? toHex(parsed) : color;
+}
+
+/** 取色器输入框回显：保留 alpha（`#rrggbbaa`）。20260923-chenweihua */
+export function colorToDisplayHex(color: string): string {
+  const parsed = parseColor(color);
+  return parsed ? formatCssColor(parsed) : color;
 }
 
 // ============================================================

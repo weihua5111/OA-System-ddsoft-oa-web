@@ -107,4 +107,27 @@ describe('collab/apply', () => {
     );
     expect(outcome.type).toBe('add-page');
   });
+
+  it('page.patch breakpoints 后孤儿画板 rematch', () => {
+    const pages = [page()];
+    pages[0].components[0] = {
+      ...pages[0].components[0],
+      type: 'frame',
+      width: 390,
+      height: 800,
+      responsive: { groupId: 'g1', breakpointId: 'bp_gone' }
+    };
+    applyCollabOp(
+      pages,
+      op('page.patch', {
+        fields: {
+          breakpoints: [
+            { id: 'bp_mobile', name: 'Mobile', minWidth: 0, width: 390 },
+            { id: 'bp_desktop', name: 'Desktop', minWidth: 1280, width: 1440 }
+          ]
+        }
+      })
+    );
+    expect(pages[0].components[0].responsive?.breakpointId).toBe('bp_mobile');
+  });
 });

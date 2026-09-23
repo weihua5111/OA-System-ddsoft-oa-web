@@ -94,6 +94,7 @@ export type EventActionType =
   | 'setText'
   | 'setImage'
   | 'setVariable'
+  | 'setVariableMode'
   | 'conditional'
   | 'wait'
   | 'mediaPlay'

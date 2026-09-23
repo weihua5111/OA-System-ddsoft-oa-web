@@ -9,6 +9,7 @@
 
 import type { ComponentEventConfig, VariableDef } from './event';
 import type { TokenCollection } from './token';
+import type { DataSource } from './datasource';
 
 /** 主组件定义（文档级，不是画布节点） */
 export interface ComponentDef {
@@ -69,6 +70,10 @@ export interface ComponentLibrary {
    * 缺省 []；旧 libraryJson 无此字段。20260923-chenweihua
    */
   variables?: VariableDef[];
+  /**
+   * 项目级数据源（文档 10 §8 / P2-T33-01）。有才写。20260923-chenweihua
+   */
+  dataSources?: DataSource[];
   /**
    * 非画布区域（编辑器工作区 / 预览 letterbox）项目级底色，CSS 颜色字符串。
    * 缺省不写字段，前端用主题 --st-bg-canvas。20260923-chenweihua

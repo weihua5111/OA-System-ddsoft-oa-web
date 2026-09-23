@@ -84,20 +84,27 @@ describe('cullVisibleNodes 裁剪', () => {
     { id: 'c', left: 2000, top: 2000, width: 50, height: 50 }
   ];
 
+  const force = { minCount: 0 };
+
   it('只保留视口内 + 缓冲带节点，且保持原有顺序', () => {
-    const out = cullVisibleNodes(nodes, rect, new Set(), { width: 20000, height: 20000 });
+    const out = cullVisibleNodes(nodes, rect, new Set(), { width: 20000, height: 20000 }, undefined, force);
     expect(out.map(n => n.id)).toEqual(['a', 'b']);
   });
 
   it('保活集中的节点即使远离视口也强制保留', () => {
-    const out = cullVisibleNodes(nodes, rect, new Set(['c']), { width: 20000, height: 20000 });
+    const out = cullVisibleNodes(nodes, rect, new Set(['c']), { width: 20000, height: 20000 }, undefined, force);
     expect(out.map(n => n.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('缓冲带完整覆盖画布时不做裁剪（全量放行，避免大画布整档拷贝）', () => {
     const full = viewportWorldRect({ x: 0, y: 0, zoom: 1 }, { width: 5000, height: 3000 });
-    const out = cullVisibleNodes(nodes, full, new Set(), { width: 5000, height: 3000 });
+    const out = cullVisibleNodes(nodes, full, new Set(), { width: 5000, height: 3000 }, undefined, force);
     expect(out).toEqual(nodes); // 同一引用，走快速返回
+  });
+
+  it('节点数低于阈值时跳过视口求交（只跑谓词）', () => {
+    const out = cullVisibleNodes(nodes, rect, new Set(), { width: 20000, height: 20000 });
+    expect(out.map(n => n.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('谓词过滤（hidden 剔除）在裁剪前生效：视口内亦不渲染', () => {
@@ -106,33 +113,44 @@ describe('cullVisibleNodes 裁剪', () => {
       viewportWorldRect({ x: 0, y: 0, zoom: 1 }, { width: 800, height: 600 }),
       new Set(),
       { width: 20000, height: 20000 },
-      n => n.id !== 'b'
+      n => n.id !== 'b',
+      force
     );
     expect(out.map(n => n.id)).toEqual(['a']);
   });
 
   it('谓词存在时快速返回失效：画布全覆盖也必须剔除 hidden 节点', () => {
     const full = viewportWorldRect({ x: 0, y: 0, zoom: 1 }, { width: 5000, height: 3000 });
-    const out = cullVisibleNodes(nodes, full, new Set(), { width: 5000, height: 3000 }, n => n.id !== 'a');
+    const out = cullVisibleNodes(
+      nodes,
+      full,
+      new Set(),
+      { width: 5000, height: 3000 },
+      n => n.id !== 'a',
+      force
+    );
     // a 被谓词剔除；b、c 都在 5000×3000 视口矩形内，正常保留
     expect(out.map(n => n.id)).toEqual(['b', 'c']);
   });
 });
 
-describe('性能基线：10000 节点裁剪 ≤ 1ms', () => {
-  it('十万节点单次裁剪耗时可控', () => {
-    const many = Array.from({ length: 100_000 }, (_, i) => ({
+describe('性能基线：10000 节点裁剪（P2-T38-01）', () => {
+  it('一万节点单次裁剪耗时可控', () => {
+    const many = Array.from({ length: 10_000 }, (_, i) => ({
       id: `n${i}`,
-      left: (i % 1000) * 100,
-      top: Math.floor(i / 1000) * 100,
+      left: (i % 100) * 200,
+      top: Math.floor(i / 100) * 200,
       width: 80,
       height: 80
     }));
     const rect = { left: 0, top: 0, width: 1920, height: 1080 };
     const start = performance.now();
-    const out = cullVisibleNodes(many, rect, new Set(), { width: 0, height: 0 });
+    const out = cullVisibleNodes(many, rect, new Set(), { width: 20000, height: 20000 }, undefined, {
+      minCount: 0
+    });
     const cost = performance.now() - start;
     expect(out.length).toBeGreaterThan(0);
-    expect(cost).toBeLessThan(50); // 宽松基线：本机实测远低于此
+    expect(out.length).toBeLessThan(many.length);
+    expect(cost).toBeLessThan(16); // 单帧预算内；本机通常远低于此
   });
 });

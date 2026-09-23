@@ -36,10 +36,13 @@ import type { ComponentStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
 import type { TokenBinding } from '../../types/token';
 import TokenBindField from './TokenBindField.vue';
+import { STICKY_FONT_SIZES, snapStickyFontSize } from '../../core/whiteboard/attrs';
 
 defineOptions({ name: 'StudioTextPanel' });
 
-const TEXTUAL = new Set(['text', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio']);
+const TEXTUAL = new Set(['text', 'textBoard', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio']);
+/** 便签/白板文本：只留字号档+对齐+加粗（文档 10 §9.1 / §9.5）。20260923-chenweihua */
+const BOARD_SIMPLE = new Set(['sticky', 'textBoard']);
 
 const FONT_GROUPS: { label: string; fonts: string[] }[] = [
   { label: '系统', fonts: ['PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'system-ui'] },
@@ -66,11 +69,54 @@ function isTextual(type: string, props?: Record<string, unknown>): boolean {
   return TEXTUAL.has(type) || isShapePathType(type as ComponentType);
 }
 
-const selected = computed(() => document.orderedComponents.filter(node => selection.isSelected(node.id)));
+const selected = computed(() => {
+  const map = document.componentById;
+  const out = [];
+  for (const id of selection.selectedIds) {
+    const n = map.get(id);
+    if (n) out.push(n);
+  }
+  return out;
+});
 const first = computed(() => selected.value.find(node => isTextual(node.type, node.props)) ?? null);
 const visible = computed(() => first.value !== null);
 const ids = computed(() => selected.value.filter(node => isTextual(node.type, node.props)).map(node => node.id));
 const style = computed(() => first.value?.style ?? {});
+const whiteboardSimple = computed(() => first.value != null && BOARD_SIMPLE.has(first.value.type));
+const stickySize = computed(() => snapStickyFontSize(style.value.fontSize));
+/** 便签/白板文本简化态混合回显。20260923-chenweihua */
+const boardTextual = computed(() =>
+  selected.value.filter(n => BOARD_SIMPLE.has(n.type) && isTextual(n.type, n.props))
+);
+const stickySizeMixed = computed(() => {
+  const list = boardTextual.value;
+  if (list.length <= 1) return false;
+  const a = snapStickyFontSize(list[0]?.style?.fontSize);
+  for (let i = 1; i < list.length; i += 1) {
+    if (snapStickyFontSize(list[i]?.style?.fontSize) !== a) return true;
+  }
+  return false;
+});
+const boardAlign = computed(() => style.value.textAlign ?? 'left');
+const boardAlignMixed = computed(() => {
+  const list = boardTextual.value;
+  if (list.length <= 1) return false;
+  const a = list[0]?.style?.textAlign ?? 'left';
+  for (let i = 1; i < list.length; i += 1) {
+    if ((list[i]?.style?.textAlign ?? 'left') !== a) return true;
+  }
+  return false;
+});
+const boardBold = computed(() => (style.value.fontWeight ?? 400) >= 600);
+const boardBoldMixed = computed(() => {
+  const list = boardTextual.value;
+  if (list.length <= 1) return false;
+  const a = (list[0]?.style?.fontWeight ?? 400) >= 600;
+  for (let i = 1; i < list.length; i += 1) {
+    if (((list[i]?.style?.fontWeight ?? 400) >= 600) !== a) return true;
+  }
+  return false;
+});
 
 /**
  * 文字色对比底：节点填充 → 父级填充 → 页面背景（P1-T27-05）。
@@ -239,7 +285,7 @@ const showContent = computed(() => {
         />
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">字体</span>
       <div class="studio-prop__body">
         <select
@@ -258,8 +304,59 @@ const showContent = computed(() => {
         </select>
       </div>
     </div>
-    <p v-if="familyHint" class="studio-panel__hint">{{ familyHint }}</p>
-    <div class="studio-prop">
+    <p v-if="familyHint && !whiteboardSimple" class="studio-panel__hint">{{ familyHint }}</p>
+    <template v-if="whiteboardSimple">
+      <div class="studio-prop">
+        <span class="studio-prop__label">字号</span>
+        <div class="studio-prop__body">
+          <button
+            v-for="size in STICKY_FONT_SIZES"
+            :key="size"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !stickySizeMixed && stickySize === size }"
+            @click="patchStyle({ fontSize: size })"
+          >
+            {{ size === 12 ? '小' : size === 14 ? '中' : '大' }}
+          </button>
+          <span v-if="stickySizeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">对齐</span>
+        <div class="studio-prop__body studio-btn-row">
+          <button
+            type="button"
+            class="studio-icon-btn"
+            :class="{ 'is-active': !boardAlignMixed && boardAlign === 'left' }"
+            @click="patchStyle({ textAlign: 'left' })"
+          >
+            <span class="i-lucide-align-left" />
+          </button>
+          <button
+            type="button"
+            class="studio-icon-btn"
+            :class="{ 'is-active': !boardAlignMixed && boardAlign === 'center' }"
+            @click="patchStyle({ textAlign: 'center' })"
+          >
+            <span class="i-lucide-align-center" />
+          </button>
+          <span v-if="boardAlignMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+      <div class="studio-btn-row">
+        <button
+          type="button"
+          class="studio-icon-btn"
+          :class="{ 'is-active': !boardBoldMixed && boardBold }"
+          title="加粗"
+          @click="toggleBold"
+        >
+          <span class="i-lucide-bold" />
+        </button>
+      </div>
+    </template>
+    <div v-else class="studio-prop">
       <span class="studio-prop__label">字号</span>
       <div class="studio-prop__body">
         <input
@@ -284,7 +381,7 @@ const showContent = computed(() => {
         />
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">字重</span>
       <div class="studio-prop__body">
         <select class="studio-select" :value="style.fontWeight ?? 400" @change="onWeight">
@@ -293,7 +390,7 @@ const showContent = computed(() => {
       </div>
     </div>
     <p v-if="weightHint" class="studio-panel__hint">{{ weightHint }}</p>
-    <div class="studio-btn-row">
+    <div v-if="!whiteboardSimple" class="studio-btn-row">
       <button
         type="button"
         class="studio-icon-btn"
@@ -340,7 +437,7 @@ const showContent = computed(() => {
         {{ baseline === 'sub' ? 'A₂' : 'A²' }}
       </button>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">大小写</span>
       <div class="studio-prop__body">
         <select
@@ -355,7 +452,7 @@ const showContent = computed(() => {
         </select>
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">溢出</span>
       <div class="studio-prop__body">
         <select class="studio-select" :value="overflowMode" @change="onOverflow">
@@ -363,7 +460,7 @@ const showContent = computed(() => {
         </select>
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">对齐</span>
       <div class="studio-prop__body studio-btn-row">
         <button
@@ -388,7 +485,7 @@ const showContent = computed(() => {
         </button>
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">垂直</span>
       <div class="studio-prop__body studio-btn-row">
         <button
@@ -417,7 +514,7 @@ const showContent = computed(() => {
         </button>
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">行高</span>
       <div class="studio-prop__body">
         <input
@@ -437,7 +534,7 @@ const showContent = computed(() => {
       </div>
     </div>
     <p v-if="(style.lineHeight ?? 1.5) < 1" class="studio-panel__hint">行高小于 1 时行间会重叠。</p>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">字距</span>
       <div class="studio-prop__body">
         <input
@@ -450,7 +547,7 @@ const showContent = computed(() => {
         />
       </div>
     </div>
-    <div class="studio-prop">
+    <div v-if="!whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">段落</span>
       <div class="studio-prop__body">
         <input
@@ -463,7 +560,7 @@ const showContent = computed(() => {
         />
       </div>
     </div>
-    <div class="studio-btn-row">
+    <div v-if="!whiteboardSimple" class="studio-btn-row">
       <button
         v-for="opt in TEXT_SIZING_OPTIONS"
         :key="opt.value"

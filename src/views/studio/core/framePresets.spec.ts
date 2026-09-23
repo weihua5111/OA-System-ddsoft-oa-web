@@ -29,6 +29,10 @@ describe('framePresets', () => {
     expect(matchFramePreset(100, 100)).toBeNull();
   });
 
+  it('resolveFramePresetSelectValue 横屏仍回预设 id', () => {
+    expect(resolveFramePresetSelectValue([{ width: 852, height: 393 }])).toBe('iphone-16');
+  });
+
   it('groupFramePresetsByCategory 顺序与过滤空组', () => {
     const groups = groupFramePresetsByCategory();
     expect(groups.map(g => g.category)).toEqual([...FRAME_PRESET_CATEGORY_ORDER]);

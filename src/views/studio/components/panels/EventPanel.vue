@@ -292,6 +292,22 @@ function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
   commit(next, '提示文案');
 }
 
+/** params 字符串字段（如 setVariableMode.modeId）。20260923-chenweihua */
+function onParamStr(
+  eventIndex: number,
+  actionIndex: number,
+  key: string,
+  event: Event,
+  label: string
+) {
+  const value = (event.target as HTMLInputElement).value.trim();
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  act.params = { ...(act.params ?? {}), [key]: value };
+  commit(next, label);
+}
+
 /** 导航/浮层过渡参数。20260923-chenweihua */
 function onTransitionField(
   eventIndex: number,
@@ -635,6 +651,15 @@ function onTriggerParam(eventIndex: number, event: Event) {
             placeholder="值"
             :value="act.variable?.value ?? ''"
             @change="onVarValue(ei, ai, $event)"
+          />
+        </div>
+        <div v-else-if="act.type === 'setVariableMode'" class="studio-event-action__params">
+          <input
+            class="studio-input"
+            type="text"
+            placeholder="模式 id（如 light / dark）"
+            :value="typeof act.params?.modeId === 'string' ? act.params.modeId : ''"
+            @change="onParamStr(ei, ai, 'modeId', $event, '变量模式')"
           />
         </div>
         <div

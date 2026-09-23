@@ -200,6 +200,104 @@ export function drawPageGuides(
 }
 
 /**
+ * 画列/行半透明色带（先于格线，世界矩形 → 屏幕）。
+ * 同色批 fill；越界跳过。20260923-chenweihua
+ */
+export function drawLayoutGridFills(
+  target: PaintTarget,
+  fills: readonly { left: number; top: number; width: number; height: number; color: string }[]
+): void {
+  if (fills.length === 0) return;
+  const { ctx, size, view } = target;
+  const zoom = view.zoom > 0 ? view.zoom : 1;
+
+  let i = 0;
+  while (i < fills.length) {
+    const color = fills[i]!.color;
+    let j = i + 1;
+    while (j < fills.length && fills[j]!.color === color) j += 1;
+    ctx.fillStyle = color;
+    for (let k = i; k < j; k += 1) {
+      const f = fills[k]!;
+      const x = Math.round(f.left * zoom + view.x);
+      const y = Math.round(f.top * zoom + view.y);
+      const w = Math.round(f.width * zoom);
+      const h = Math.round(f.height * zoom);
+      if (w <= 0 || h <= 0) continue;
+      if (x + w < -1 || y + h < -1 || x > size.width + 1 || y > size.height + 1) continue;
+      ctx.fillRect(x, y, w, h);
+    }
+    i = j;
+  }
+}
+
+/**
+ * 画容器布局网格 / 基线网格条带（屏幕像素线宽）。
+ * 按轴分抽稀（防同色 xy 误杀）；线段裁在 line.from~to（容器内）。20260923-chenweihua
+ */
+export function drawLayoutGridBands(
+  target: PaintTarget,
+  lines: readonly { axis: 'x' | 'y'; pos: number; color: string; from: number; to: number }[]
+): void {
+  if (lines.length === 0) return;
+  const { ctx, size, view } = target;
+  const zoom = view.zoom > 0 ? view.zoom : 1;
+  const minWorld = 2 / zoom;
+
+  let i = 0;
+  while (i < lines.length) {
+    const color = lines[i]!.color;
+    let j = i + 1;
+    while (j < lines.length && lines[j]!.color === color) j += 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    let prevX = Number.NaN;
+    let prevY = Number.NaN;
+    for (let k = i; k < j; k += 1) {
+      const line = lines[k]!;
+      if (line.axis === 'x') {
+        if (Number.isFinite(prevX) && Math.abs(line.pos - prevX) < minWorld) continue;
+        prevX = line.pos;
+        const x = Math.round(line.pos * zoom + view.x) + 0.5;
+        if (x < -1 || x > size.width + 1) continue;
+        const y0 = Math.round(line.from * zoom + view.y) + 0.5;
+        const y1 = Math.round(line.to * zoom + view.y) + 0.5;
+        ctx.moveTo(x, y0);
+        ctx.lineTo(x, y1);
+      } else {
+        if (Number.isFinite(prevY) && Math.abs(line.pos - prevY) < minWorld) continue;
+        prevY = line.pos;
+        const y = Math.round(line.pos * zoom + view.y) + 0.5;
+        if (y < -1 || y > size.height + 1) continue;
+        const x0 = Math.round(line.from * zoom + view.x) + 0.5;
+        const x1 = Math.round(line.to * zoom + view.x) + 0.5;
+        ctx.moveTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+    }
+    ctx.stroke();
+    i = j;
+  }
+}
+
+/**
+ * 设备安全区参考线（帧本地 insets → 屏幕）。
+ * 复用布局网格线段裁剪口径。20260923-chenweihua（P2-T34-02）
+ */
+export function drawSafeAreaGuides(
+  target: PaintTarget,
+  lines: readonly { axis: 'x' | 'y'; pos: number; from: number; to: number }[],
+  color: string
+): void {
+  if (lines.length === 0) return;
+  drawLayoutGridBands(
+    target,
+    lines.map(line => ({ ...line, color }))
+  );
+}
+
+/**
  * 画间距标记。
  *
  * 拖动：同宽缝按距离取色并铺色带；还没同宽的缝按对面组件取色。数值是白底色字，标在线外侧。

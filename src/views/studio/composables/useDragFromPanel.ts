@@ -1,9 +1,9 @@
 /**
  * 20260917-chenweihua
- * 左侧素材面板 → 画布 的投放链路（pragmatic-drag-and-drop）。
+ * 左侧素材/模板面板 → 画布 的投放链路（pragmatic-drag-and-drop）。
  *
  * 依赖：@atlaskit/pragmatic-drag-and-drop（子路径导入，见约束 1）、core/coords.ts、materials/
- * 被依赖：components/PanelLeft.vue、engine/dom/CanvasDom.vue
+ * 被依赖：components/PanelLeft.vue、panels/TemplatePanel.vue、engine/dom/CanvasDom.vue
  * 约束：
  *   1. **只能从子路径导入**：包的根入口不导出任何内容（源码注释原文
  *      "Not exporting anything from the root entry point"）。`element/adapter`、`/combine`
@@ -12,6 +12,7 @@
  *      **两者绝不绑到同一个 DOM 上** —— DOM 隔离是本项目的硬性纪律。
  *   3. 所有绑定函数返回的 cleanup 必须被调用，否则监听器泄漏，
  *      反复进出编辑器会让内存与监听器数单调增长。
+ *   20260923-chenweihua: 模板与素材共用一套拖源绑定。
  */
 
 import { onBeforeUnmount, watch } from 'vue';
@@ -22,9 +23,12 @@ import { clientToWorld } from '../core/coords';
 import type { MaterialItem } from '../types/material';
 import type { Point } from '../types/geometry';
 import type { ViewState } from '../types/schema';
+import type { TemplateSource } from '../templates/resolve';
 
 /** source data 的判别字段。用它而不是 instanceof，因为数据要跨窗口序列化 */
 const MATERIAL_KIND = 'canvas-material';
+/** 模板面板投放（组件预设 / 页面 / 白板）。20260923-chenweihua */
+const TEMPLATE_KIND = 'canvas-template';
 
 /**
  * 拖拽预览相对光标的偏移（屏幕像素）。
@@ -32,25 +36,37 @@ const MATERIAL_KIND = 'canvas-material';
  */
 const PREVIEW_OFFSET = { x: 8, y: 8 };
 
+/** 模板拖源：声明式预览尺寸，禁止 build 探针。20260923-chenweihua */
+export interface TemplateDragItem {
+  source: TemplateSource;
+  id: string;
+  label: string;
+  previewSize?: { width: number; height: number };
+}
+
+/** 面板拖源统一口径（素材 | 模板）。20260923-chenweihua */
+export type PanelDragSource =
+  | { kind: 'material'; material: MaterialItem }
+  | { kind: 'template'; item: TemplateDragItem };
+
 export interface CanvasDropOptions {
   /** 画布视口元素（用于取容器矩形） */
   canvas: Ref<HTMLElement | null>;
   /** 实时读取当前视图状态。传函数而不是值：缩放会变，闭包捕获旧值会导致落点偏移 */
   getView: () => ViewState;
-  /** 投放到世界坐标的回调 */
+  /** 素材投放到世界坐标的回调 */
   onDrop: (materialKey: string, world: Point) => void;
+  /** 模板投放到世界坐标（左上角）。20260923-chenweihua */
+  onTemplateDrop?: (payload: { source: TemplateSource; id: string }, world: Point) => void;
   /** 预览只读时不注册投放目标。20260923-chenweihua */
   enabled?: () => boolean;
 }
 
 /**
- * 把素材卡片变成可拖拽源。
- *
- * 返回的 bind 用于模板里的函数 ref（`:ref="el => bind(el, item)"`）：
- * 元素挂载时传入 DOM，卸载时传入 null。Vue 不保证传入顺序，
- * 因此内部按素材 key 记录 cleanup，重复绑定会先解绑旧的。
+ * 素材 + 模板共用拖源绑定。
+ * 20260923-chenweihua
  */
-export function useMaterialDrag() {
+export function usePanelDrag() {
   const cleanups = new Map<HTMLElement, () => void>();
 
   function unbind(el: HTMLElement) {
@@ -58,27 +74,26 @@ export function useMaterialDrag() {
     cleanups.delete(el);
   }
 
-  /**
-   * 绑定一个素材卡片。
-   * 按元素而非 key 记录：配合 Vue 指令的 mounted/updated/unmounted 生命周期，
-   * 元素与绑定一一对应，不会因为列表重排而绑错对象。
-   */
-  function bind(el: HTMLElement, material: MaterialItem) {
+  function bind(el: HTMLElement, source: PanelDragSource) {
     unbind(el);
-
     cleanups.set(
       el,
       draggable({
         element: el,
-        // 只放最小必要字段：getInitialData 调用频繁，且要能跨窗口序列化
-        getInitialData: () => ({ kind: MATERIAL_KIND, materialKey: material.key }),
+        getInitialData: () =>
+          source.kind === 'material'
+            ? { kind: MATERIAL_KIND, materialKey: source.material.key }
+            : {
+                kind: TEMPLATE_KIND,
+                templateSource: source.item.source,
+                templateId: source.item.id
+              },
         onGenerateDragPreview({ nativeSetDragImage }) {
           setCustomNativeDragPreview({
             nativeSetDragImage,
             getOffset: () => PREVIEW_OFFSET,
             render: ({ container }) => {
-              const preview = buildPreview(material);
-              container.appendChild(preview);
+              container.appendChild(buildPreview(source));
             }
           });
         }
@@ -86,7 +101,6 @@ export function useMaterialDrag() {
     );
   }
 
-  // 组件卸载时统一解绑：漏掉这一步是本项目反复进出内存增长的头号原因
   onBeforeUnmount(() => {
     cleanups.forEach(cleanup => cleanup());
     cleanups.clear();
@@ -95,14 +109,43 @@ export function useMaterialDrag() {
   return { bind, unbind };
 }
 
-/**
- * 构造拖拽预览。
- * 用真实尺寸的一半做缩略：预览跟着光标走，全尺寸会挡住落点区域。
- */
-function buildPreview(material: MaterialItem): HTMLElement {
+/** @deprecated 用 usePanelDrag；保留薄封装以免旧调用方断裂。20260923-chenweihua */
+export function useMaterialDrag() {
+  const { bind: bindSource, unbind } = usePanelDrag();
+  return {
+    bind(el: HTMLElement, material: MaterialItem) {
+      bindSource(el, { kind: 'material', material });
+    },
+    unbind
+  };
+}
+
+/** @deprecated 用 usePanelDrag；保留薄封装。20260923-chenweihua */
+export function useTemplateDrag() {
+  const { bind: bindSource, unbind } = usePanelDrag();
+  return {
+    bind(el: HTMLElement, item: TemplateDragItem) {
+      bindSource(el, { kind: 'template', item });
+    },
+    unbind
+  };
+}
+
+function buildPreview(source: PanelDragSource): HTMLElement {
+  if (source.kind === 'material') {
+    const m = source.material;
+    return buildChipPreview(m.label, m.icon, m.defaultSize.width, m.defaultSize.height);
+  }
+  const item = source.item;
+  const w = item.previewSize?.width ?? 160;
+  const h = item.previewSize?.height ?? 48;
+  return buildChipPreview(item.label, '', w, h);
+}
+
+function buildChipPreview(label: string, iconClass: string, worldW: number, worldH: number): HTMLElement {
   const el = document.createElement('div');
-  const w = Math.max(material.defaultSize.width / 2, 24);
-  const h = Math.max(material.defaultSize.height / 2, 20);
+  const w = Math.max(Math.min(worldW / 2, 220), 24);
+  const h = Math.max(Math.min(worldH / 2, 120), 20);
   el.style.width = `${w}px`;
   el.style.height = `${h}px`;
   el.style.display = 'flex';
@@ -116,12 +159,17 @@ function buildPreview(material: MaterialItem): HTMLElement {
   el.style.color = '#1d4ed8';
   el.style.fontSize = '12px';
   el.style.pointerEvents = 'none';
+  el.style.overflow = 'hidden';
+  el.style.whiteSpace = 'nowrap';
 
-  const icon = document.createElement('span');
-  icon.className = material.icon;
+  if (iconClass) {
+    const icon = document.createElement('span');
+    icon.className = iconClass;
+    el.appendChild(icon);
+  }
   const text = document.createElement('span');
-  text.textContent = material.label;
-  el.append(icon, text);
+  text.textContent = label;
+  el.appendChild(text);
   return el;
 }
 
@@ -147,10 +195,9 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
 
     cleanup = dropTargetForElements({
       element: canvasEl,
-      canDrop: ({ source }) => source.data.kind === MATERIAL_KIND,
+      canDrop: ({ source }) =>
+        source.data.kind === MATERIAL_KIND || source.data.kind === TEMPLATE_KIND,
       onDrop({ source, location }) {
-        const key = source.data.materialKey;
-        if (typeof key !== 'string') return;
         const input = location.current.input;
         const rect = canvasEl.getBoundingClientRect();
         // 减掉预览偏移：光标在预览内部的 (8,8) 处，落点应当对齐预览左上角
@@ -159,6 +206,19 @@ export function useCanvasDropTarget(options: CanvasDropOptions) {
           rect,
           options.getView()
         );
+        if (source.data.kind === TEMPLATE_KIND) {
+          const templateSource = source.data.templateSource;
+          const templateId = source.data.templateId;
+          if (
+            (templateSource === 'ui' || templateSource === 'page' || templateSource === 'board') &&
+            typeof templateId === 'string'
+          ) {
+            options.onTemplateDrop?.({ source: templateSource, id: templateId }, world);
+          }
+          return;
+        }
+        const key = source.data.materialKey;
+        if (typeof key !== 'string') return;
         options.onDrop(key, world);
       }
     });

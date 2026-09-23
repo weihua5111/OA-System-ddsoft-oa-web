@@ -133,6 +133,8 @@ export const OVERLAY_MAX_REPAINT_PER_FRAME = 1;
 export const VIEWPORT_CULL_MARGIN = 200;
 /** 超过该节点数时启用视口裁剪；小文档全量挂载反而更快（省去每帧求交） */
 export const VIEWPORT_CULL_THRESHOLD = 300;
+/** 页面组件数 ≥ 此值时序列化 JSON.stringify 走 Worker（D19.15）。20260923-chenweihua（P2-T38-01） */
+export const SERIALIZE_WORKER_THRESHOLD = 500;
 
 /**
  * 空间索引的网格边长（世界坐标 px）。
@@ -172,14 +174,14 @@ export const HISTORY_MERGE_WINDOW_MS = 800;
 // 面板布局（文档 10 §6.16 / 11 §7.16 18.17–18.18）
 // ============================================================
 
-/** 左右内容区默认宽度（不含左栏 rail） */
-export const PANEL_WIDTH_DEFAULT = 260;
+/** 左右内容区默认宽度（不含左栏 rail）。右栏属性行需 ≥280 才不换行。20260923-chenweihua */
+export const PANEL_WIDTH_DEFAULT = 280;
 /** 左面板内容区可拖宽度下限 */
 export const PANEL_WIDTH_LEFT_MIN = 200;
 /** 左面板内容区可拖宽度上限 */
 export const PANEL_WIDTH_LEFT_MAX = 320;
-/** 右面板可拖宽度下限 */
-export const PANEL_WIDTH_RIGHT_MIN = 200;
+/** 右面板可拖宽度下限（属性控件单行排布） */
+export const PANEL_WIDTH_RIGHT_MIN = 280;
 /** 右面板可拖宽度上限 */
 export const PANEL_WIDTH_RIGHT_MAX = 360;
 /** 浮动面板默认顶边距（避开顶栏） */

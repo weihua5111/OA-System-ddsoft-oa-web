@@ -102,6 +102,11 @@ describe('normalizeHex / colorToHex / toHex', () => {
     expect(toHex({ r: 1, g: 2, b: 3, a: 0.2 })).toBe('#010203');
   });
 
+  it('normalizeHex 保留 #rrggbbaa；不透明则收成 6 位', () => {
+    expect(normalizeHex('#ff880080')).toBe('#ff880080');
+    expect(normalizeHex('#ff8800ff')).toBe('#ff8800');
+  });
+
   it('colorToHex 对非 hex 输入原样返回，取色器不吞用户的粘贴内容', () => {
     expect(colorToHex('oklch(0.7 0.1 200)')).toBe('oklch(0.7 0.1 200)');
     expect(colorToHex('rgb(255, 0, 0)')).toBe('#ff0000');

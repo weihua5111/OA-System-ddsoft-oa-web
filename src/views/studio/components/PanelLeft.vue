@@ -26,6 +26,7 @@ import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
 import StructureNavigator from './navigator/StructureNavigator.vue';
 import ComponentLibraryPanel from './panels/ComponentLibraryPanel.vue';
+import AssetsPanel from './panels/AssetsPanel.vue';
 import TokenLibraryPanel from './panels/TokenLibraryPanel.vue';
 import PluginPanel from './panels/PluginPanel.vue';
 import TemplatePanel from './panels/TemplatePanel.vue';
@@ -53,7 +54,7 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
   { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '' },
   { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: '' },
-  { value: 'assets', label: '资源', icon: 'i-lucide-image', hint: '图片与素材管理将在后续里程碑接入。' },
+  { value: 'assets', label: '资产', icon: 'i-lucide-folder-open', hint: '' },
   { value: 'templates', label: '模板', icon: 'i-lucide-layout-template', hint: '' },
   { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
   { value: 'versions', label: '版本', icon: 'i-lucide-clock', hint: '' },
@@ -200,6 +201,7 @@ function onSelectTab(value: LeftPanelTab) {
 
         <ComponentLibraryPanel v-else-if="activeTab === 'components'" />
         <TokenLibraryPanel v-else-if="activeTab === 'variables'" />
+        <AssetsPanel v-else-if="activeTab === 'assets'" />
         <TemplatePanel v-else-if="activeTab === 'templates'" />
         <CommentPanel v-else-if="activeTab === 'comments'" />
         <VersionPanel v-else-if="activeTab === 'versions'" />

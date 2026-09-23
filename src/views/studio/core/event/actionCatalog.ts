@@ -26,6 +26,7 @@ export const CORE_ACTION_TYPES: readonly EventActionType[] = [
   'rotate',
   'zOrder',
   'setVariable',
+  'setVariableMode',
   'conditional',
   'wait',
   'mediaPlay',
@@ -50,7 +51,13 @@ export const LOWCODE_ACTION_TYPES: readonly EventActionType[] = [
  * 低代码动作中「预览壳已接线」的子集；其余面板标「未实现」。
  * toast 有 console 回落。20260923-chenweihua（审计 C6）
  */
-export const LOWCODE_IMPLEMENTED: ReadonlySet<EventActionType> = new Set(['toast']);
+export const LOWCODE_IMPLEMENTED: ReadonlySet<EventActionType> = new Set([
+  'toast',
+  'fetchData',
+  'validateForm',
+  'refreshComponent',
+  'openDrawer'
+]);
 
 export function isLowcodeStub(type: EventActionType): boolean {
   return (LOWCODE_ACTION_TYPES as readonly EventActionType[]).includes(type) && !LOWCODE_IMPLEMENTED.has(type);
@@ -72,6 +79,7 @@ export const ACTION_LABELS: Readonly<Record<EventActionType, string>> = {
   rotate: '旋转',
   zOrder: '图层排序',
   setVariable: '设置变量值',
+  setVariableMode: '设置变量模式',
   conditional: '条件判断',
   wait: '等待',
   mediaPlay: '播放/暂停',
@@ -113,7 +121,7 @@ export const ACTION_GROUPS: ReadonlyArray<{
     ]
   },
   { id: 'content', label: '内容', actions: ['setText', 'setImage'] },
-  { id: 'data', label: '数据', actions: ['setVariable', 'conditional'] },
+  { id: 'data', label: '数据', actions: ['setVariable', 'setVariableMode', 'conditional'] },
   { id: 'flow', label: '流程', actions: ['wait'] },
   { id: 'media', label: '媒体', actions: ['mediaPlay'] },
   { id: 'comm', label: '通信', actions: ['raiseEvent'] },
@@ -160,6 +168,11 @@ export function isActionIncomplete(action: EventAction): boolean {
       return action.delayMs == null || !Number.isFinite(Number(action.delayMs));
     case 'setVariable':
       return !action.variable?.id?.trim() || action.variable.value === undefined;
+    case 'setVariableMode':
+      return (
+        (typeof action.params?.modeId !== 'string' || !action.params.modeId.trim()) &&
+        (typeof action.params?.mode !== 'string' || !action.params.mode.trim())
+      );
     case 'conditional':
       return !action.conditions?.length;
     case 'raiseEvent':

@@ -17,7 +17,7 @@ import { capabilitiesOf, capabilityTable } from './capabilities';
 /** 隐含基础能力（文档 10 §4.5）：每个类型都必须具备 */
 const BASE = ['identity', 'arrange', 'geometry', 'appearance'] as const;
 
-/** 全部 51 种组件类型（schema 的 union 成员，编译期与 Record 强制同步） */
+/** 全部组件类型（与 schema ComponentType 同步；P2-T33-02 起 66 种） */
 const ALL_TYPES: ComponentType[] = [
   // 设计/原型类
   'rect',
@@ -33,6 +33,12 @@ const ALL_TYPES: ComponentType[] = [
   'checkbox',
   'radio',
   'switch',
+  'slider',
+  'rate',
+  'date',
+  'upload',
+  'cascader',
+  'treeSelect',
   'image',
   'icon',
   'divider',
@@ -40,14 +46,23 @@ const ALL_TYPES: ComponentType[] = [
   'badge',
   'tag',
   'progress',
+  'steps',
+  'timeline',
+  'notification',
+  'tree',
+  'transfer',
+  'popover',
+  'richText',
   'table',
   'frame',
   'group',
   'scroll',
   'modal',
+  'drawer',
   'tabs',
   'nav',
   'card',
+  'collapse',
   // 矢量路径
   'vector',
   // 白板类
@@ -76,7 +91,7 @@ const ALL_TYPES: ComponentType[] = [
 ];
 
 describe('capabilityTable', () => {
-  it('覆盖全部 51 种组件类型', () => {
+  it('覆盖全部组件类型', () => {
     const table = capabilityTable();
     expect(table.size).toBe(ALL_TYPES.length);
     for (const type of ALL_TYPES) {

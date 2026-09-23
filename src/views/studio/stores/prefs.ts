@@ -37,6 +37,11 @@ export interface StudioPrefs {
   snapToGuide: boolean;
   /** 是否吸附网格。与参考线同时开启时参考线优先，见 core/snap.ts */
   snapToGrid: boolean;
+  /**
+   * 是否吸附容器布局/基线网格。独立于 snapToGuide；
+   * snapToGrid 开启时像素网格独占，本项无效。20260923-chenweihua
+   */
+  snapToLayoutGrid: boolean;
   /** 是否显示标尺 */
   rulerVisible: boolean;
   /** 标尺厚度（CSS px） */
@@ -45,6 +50,10 @@ export interface StudioPrefs {
   unit: StudioUnit;
   /** 是否显示持久参考线 */
   guidesVisible: boolean;
+  /** 是否显示容器布局网格 / 基线网格（Ctrl+Shift+4） */
+  layoutGridsVisible: boolean;
+  /** 是否显示设备安全区参考线（P2-T34-02） */
+  safeAreaGuidesVisible: boolean;
   /** 左面板内容区宽度（不含 rail；文档 10 §6.16 / 11 18.17） */
   leftPanelWidth: number;
   /** 右面板宽度 */
@@ -75,10 +84,13 @@ export const DEFAULT_PREFS: StudioPrefs = {
   gridSize: GRID_DEFAULT_SIZE,
   snapToGuide: true,
   snapToGrid: false,
+  snapToLayoutGrid: true,
   rulerVisible: true,
   rulerThickness: 20,
   unit: 'px',
   guidesVisible: true,
+  layoutGridsVisible: true,
+  safeAreaGuidesVisible: true,
   leftPanelWidth: PANEL_WIDTH_DEFAULT,
   rightPanelWidth: PANEL_WIDTH_DEFAULT,
   leftCollapsed: false,
@@ -205,6 +217,8 @@ export function readPrefs(): StudioPrefs {
     gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
     snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,
     snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid,
+    snapToLayoutGrid:
+      typeof source.snapToLayoutGrid === 'boolean' ? source.snapToLayoutGrid : DEFAULT_PREFS.snapToLayoutGrid,
     rulerVisible: typeof source.rulerVisible === 'boolean' ? source.rulerVisible : DEFAULT_PREFS.rulerVisible,
     rulerThickness:
       typeof source.rulerThickness === 'number' && source.rulerThickness >= 12 && source.rulerThickness <= 40
@@ -212,6 +226,12 @@ export function readPrefs(): StudioPrefs {
         : DEFAULT_PREFS.rulerThickness,
     unit,
     guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible,
+    layoutGridsVisible:
+      typeof source.layoutGridsVisible === 'boolean' ? source.layoutGridsVisible : DEFAULT_PREFS.layoutGridsVisible,
+    safeAreaGuidesVisible:
+      typeof source.safeAreaGuidesVisible === 'boolean'
+        ? source.safeAreaGuidesVisible
+        : DEFAULT_PREFS.safeAreaGuidesVisible,
     leftPanelWidth: readPanelWidth('left', source.leftPanelWidth),
     rightPanelWidth: readPanelWidth('right', source.rightPanelWidth),
     leftCollapsed: typeof source.leftCollapsed === 'boolean' ? source.leftCollapsed : DEFAULT_PREFS.leftCollapsed,

@@ -212,6 +212,19 @@ export interface StudioPageOrderItem {
 }
 
 /**
+ * 预览一次拉齐包（P2-T29-02）。pages 含 content。
+ * 20260923-chenweihua
+ */
+export interface StudioPreviewBundle {
+  project: StudioProjectRecord;
+  pages: StudioPageRecord[];
+  canvases: StudioCanvasRecord[];
+  folders: StudioFolderRecord[];
+  /** 响应 ETag，供下次 If-None-Match */
+  etag?: string;
+}
+
+/**
  * Studio 仓储接口
  *
  * 20260916-chenweihua: 抽接口便于单测与本地/远端切换。
@@ -230,6 +243,12 @@ export interface StudioRepository {
   deleteProjects(ids: string[]): Promise<void>;
   toggleProjectStar(id: string, starred: Flag): Promise<void>;
   countProjectPages(projectId: string): Promise<number>;
+
+  /**
+   * 预览冷路径一次拉齐（含全页 content）。P2-T29-02。
+   * 可选 If-None-Match；304 时返回 null（调用方用 L1 缓存）。
+   */
+  getPreviewBundle(projectId: string, ifNoneMatch?: string | null): Promise<StudioPreviewBundle | null>;
 
   // ---------- 页面 ----------
   listPages(projectId: string): Promise<StudioPageRecord[]>;

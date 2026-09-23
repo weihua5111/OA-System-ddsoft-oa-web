@@ -21,6 +21,7 @@
 import { computed, ref } from 'vue';
 import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
 import { useDocumentStore, useSelectionStore } from '../../stores';
+import { cloneComponentStyle } from '../../core/styleClone';
 import ColorPicker from '../commons/ColorPicker.vue';
 import GradientEditor from '../commons/GradientEditor.vue';
 import type { TokenBinding } from '../../types/token';
@@ -85,20 +86,11 @@ const DEFAULT_STOPS = [
 ];
 
 /**
- * 拷一层 `style` 里的复合字段。
- *
- * 只换 `style` 的引用不够：`fill` / `stroke` / `shadow` 仍指向原对象，
- * 下游 `computed(() => style.fill)` 拿到的还是同一个引用，同样会被 Vue 的
- * `hasChanged` 判定成「没变」而掐断传播。
+ * 拷一层 `style` 里的复合字段（走 core/styleClone，与导图生子同口径）。
+ * 20260923-chenweihua
  */
 function copyStyle(style: ComponentStyle | undefined): ComponentStyle {
-  if (!style) return {};
-  return {
-    ...style,
-    fill: style.fill ? { ...style.fill } : style.fill,
-    stroke: style.stroke ? { ...style.stroke } : style.stroke,
-    shadow: style.shadow ? style.shadow.map(layer => ({ ...layer })) : style.shadow
-  };
+  return cloneComponentStyle(style);
 }
 
 /**
@@ -116,7 +108,14 @@ function copyStyle(style: ComponentStyle | undefined): ComponentStyle {
  * 面板一次最多读十几个节点的几个字段，这点拷贝成本可以忽略。
  */
 const view = computed(() => {
-  const selected = document.orderedComponents.filter(node => selection.isSelected(node.id));
+  const selected = [];
+  const displayMap = document.displayById;
+  const shellMap = document.componentById;
+  for (const id of selection.selectedIds) {
+    // 实例外观以展开结果为准（含 overrides）；几何仍以壳为准由 display 根带出。20260923-chenweihua
+    const n = displayMap.get(id) ?? shellMap.get(id);
+    if (n) selected.push(n);
+  }
   const first = selected[0];
   const style = copyStyle(first?.style);
   return {
@@ -144,16 +143,74 @@ const view = computed(() => {
 const ids = computed(() => view.value.ids);
 
 /** 全体选中都该隐藏时才藏。混选里有矩形就仍显示圆角。20260920-chenweihua */
+/** 选中节点（优先 display，实例才能读到覆盖后的 type/props）。20260923-chenweihua */
+function selectedNodes() {
+  const displayMap = document.displayById;
+  const shellMap = document.componentById;
+  const out = [];
+  for (const id of selection.selectedIds) {
+    const n = displayMap.get(id) ?? shellMap.get(id);
+    if (n) out.push(n);
+  }
+  return out;
+}
+
 const showRadius = computed(() => {
-  const nodes = document.orderedComponents.filter(node => selection.isSelected(node.id));
+  const nodes = selectedNodes();
   if (nodes.length === 0) return true;
   return nodes.some(node => !hidesRadius(node.type, node.props));
 });
 
 const showFill = computed(() => {
-  const nodes = document.orderedComponents.filter(node => selection.isSelected(node.id));
+  const nodes = selectedNodes();
   if (nodes.length === 0) return true;
   return nodes.some(node => !hidesFill(node.type));
+});
+
+/** 便签 / 流程图形状：只暴露无+纯色（文档 10 §9.1 / §9.3）。20260923-chenweihua */
+const SOLID_ONLY_FILL = new Set([
+  "sticky",
+  "shapeRect",
+  "shapeRound",
+  "shapeEllipse",
+  "shapeTriangle",
+  "shapeDiamond",
+  "shapeHexagon",
+  "shapePentagon",
+  "shapeStar",
+  "shapeCross",
+  "shapeArrow",
+  "shapeTerminator",
+  "shapeParallelogram",
+  "shapeDocument",
+  "shapeDatabase",
+  "shapeCallout",
+  "shapeCloud"
+]);
+
+const selectedTypes = computed(() => {
+  const map = document.componentById;
+  const types = [];
+  for (const id of selection.selectedIds) {
+    const n = map.get(id);
+    if (n) types.push(n.type);
+  }
+  return types;
+});
+
+/** 全体选中都属简化填充类型才收窄选项。20260923-chenweihua */
+const fillTypeOptions = computed(() => {
+  const types = selectedTypes.value;
+  if (types.length && types.every(type => SOLID_ONLY_FILL.has(type))) {
+    return FILL_TYPES.filter(item => item.value === "none" || item.value === "solid");
+  }
+  return FILL_TYPES;
+});
+
+/** 全体都是便签才隐藏阴影细调。20260923-chenweihua */
+const hideDetailShadow = computed(() => {
+  const types = selectedTypes.value;
+  return types.length > 0 && types.every(type => type === "sticky");
 });
 
 /** 当前回显节点是否绑了该颜色变量。绑定时取色器让位。 */
@@ -565,6 +622,13 @@ function toggleAspectLock() {
         </template>
       </div>
     </div>
+    <TokenBindField
+      v-if="showRadius"
+      field="radiusTokenId"
+      label="圆角变量"
+      :token-types="['radius', 'number', 'spacing']"
+    />
+    <TokenBindField field="spacingTokenId" label="间距变量" :token-types="['spacing', 'number']" />
     <div class="studio-prop">
       <span class="studio-prop__label">不透明度</span>
       <div class="studio-prop__body">
@@ -585,7 +649,7 @@ function toggleAspectLock() {
       <h4 class="studio-group__title">填充</h4>
       <div class="studio-btn-row">
         <button
-          v-for="item in FILL_TYPES"
+          v-for="item in fillTypeOptions"
           :key="item.value"
           type="button"
           class="studio-chip"
@@ -704,58 +768,60 @@ function toggleAspectLock() {
       />
     </template>
 
-    <!-- ===== 效果（阴影） ===== -->
-    <h4 class="studio-group__title">效果</h4>
-    <div class="studio-btn-row">
-      <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
-        <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
-        <span>投影</span>
-      </button>
-    </div>
-    <template v-if="shadowOn && shadow">
-      <div class="studio-prop">
-        <span class="studio-prop__label">偏移</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            :value="shadow.x"
-            title="水平偏移"
-            @input="patchShadowField('x', $event)"
-          />
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            :value="shadow.y"
-            title="垂直偏移"
-            @input="patchShadowField('y', $event)"
-          />
-        </div>
+    <!-- ===== 效果（阴影）；便签走 StickySection 三档，此处隐藏细调。20260923-chenweihua ===== -->
+    <template v-if="!hideDetailShadow">
+      <h4 class="studio-group__title">效果</h4>
+      <div class="studio-btn-row">
+        <button type="button" class="studio-chip" :class="[{ 'is-active': shadowOn }]" @click="toggleShadow(!shadowOn)">
+          <span :class="shadowOn ? 'i-lucide-check' : 'i-lucide-ban'" />
+          <span>投影</span>
+        </button>
       </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">模糊</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            :value="shadow.blur"
-            @input="patchShadowField('blur', $event)"
-          />
+      <template v-if="shadowOn && shadow">
+        <div class="studio-prop">
+          <span class="studio-prop__label">偏移</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              :value="shadow.x"
+              title="水平偏移"
+              @input="patchShadowField('x', $event)"
+            />
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              :value="shadow.y"
+              title="垂直偏移"
+              @input="patchShadowField('y', $event)"
+            />
+          </div>
         </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">扩散</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            :value="shadow.spread"
-            @input="patchShadowField('spread', $event)"
-          />
+        <div class="studio-prop">
+          <span class="studio-prop__label">模糊</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              :value="shadow.blur"
+              @input="patchShadowField('blur', $event)"
+            />
+          </div>
         </div>
-      </div>
-      <ColorPicker label="" :model-value="shadow.color" @update:model-value="onShadowColor" />
+        <div class="studio-prop">
+          <span class="studio-prop__label">扩散</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              :value="shadow.spread"
+              @input="patchShadowField('spread', $event)"
+            />
+          </div>
+        </div>
+        <ColorPicker label="" :model-value="shadow.color" @update:model-value="onShadowColor" />
+      </template>
     </template>
 
     <!-- ===== 混合模式 ===== -->

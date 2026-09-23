@@ -21,6 +21,8 @@ export const useSelectionStore = defineStore('studio-selection', () => {
   const selectedIds = ref<string[]>([]);
   /** 已进入的容器 id，栈顶为当前隔离层。20260922-chenweihua */
   const depthStack = ref<string[]>([]);
+  /** 画布悬停节点（状态栏悬停信息）；空=无。20260923-chenweihua（P2-T35-03） */
+  const hoverId = ref<string | null>(null);
 
   /** 供高频查询使用的哈希集合。见文件头约束 2 */
   const selectedSet = computed(() => new Set(selectedIds.value));
@@ -61,6 +63,13 @@ export const useSelectionStore = defineStore('studio-selection', () => {
 
   function clear() {
     selectedIds.value = [];
+    // 与选中一并清悬停，切页/清空不会复活底栏。20260923-chenweihua（二次审计 P2）
+    hoverId.value = null;
+  }
+
+  function setHover(id: string | null) {
+    if (hoverId.value === id) return;
+    hoverId.value = id;
   }
 
   /** 进入容器：压栈并清空选中，便于在子树内点选。20260922-chenweihua */
@@ -68,10 +77,12 @@ export const useSelectionStore = defineStore('studio-selection', () => {
     if (!containerId) return;
     if (depthStack.value[depthStack.value.length - 1] === containerId) {
       selectedIds.value = [];
+      hoverId.value = null;
       return;
     }
     depthStack.value = [...depthStack.value, containerId];
     selectedIds.value = [];
+    hoverId.value = null;
   }
 
   /** 退出一层；栈空返回 false。20260922-chenweihua */
@@ -94,6 +105,8 @@ export const useSelectionStore = defineStore('studio-selection', () => {
     const valid = new Set(validIds);
     selectedIds.value = selectedIds.value.filter(id => valid.has(id));
     depthStack.value = depthStack.value.filter(id => valid.has(id));
+    // 切页/删节点后清悬停，避免底栏幽灵。20260923-chenweihua（审计 P2）
+    if (hoverId.value && !valid.has(hoverId.value)) hoverId.value = null;
   }
 
   return {
@@ -101,6 +114,7 @@ export const useSelectionStore = defineStore('studio-selection', () => {
     selectedSet,
     depthStack,
     depthTop,
+    hoverId,
     count,
     isEmpty,
     isSelected,
@@ -108,6 +122,7 @@ export const useSelectionStore = defineStore('studio-selection', () => {
     select,
     toggle,
     clear,
+    setHover,
     enterDepth,
     exitDepth,
     replaceDepth,

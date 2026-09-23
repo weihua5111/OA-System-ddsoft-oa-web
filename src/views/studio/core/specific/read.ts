@@ -1485,3 +1485,132 @@ function clampInt(value: unknown, fallback: number, min: number, max: number): n
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, Math.round(n)));
 }
+
+// —— P2-T33-02 低代码物料读取 ——
+
+/** 滑块值。20260923-chenweihua */
+export function readSliderValue(value: unknown, min = 0, max = 100): number {
+  return clampInt(value, Math.round((min + max) / 2), min, max);
+}
+
+export function readSliderMin(value: unknown): number {
+  return clampInt(value, 0, -1e6, 1e6);
+}
+
+export function readSliderMax(value: unknown): number {
+  return clampInt(value, 100, -1e6, 1e6);
+}
+
+/** 评分 0..count。20260923-chenweihua */
+export function readRateValue(value: unknown, count = 5): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(count, Math.max(0, n));
+}
+
+export function readRateCount(value: unknown): number {
+  return clampInt(value, 5, 1, 10);
+}
+
+/** 步骤条。20260923-chenweihua */
+export function readStepsItems(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length === 0) return ['步骤一', '步骤二', '步骤三'];
+  return value.map(v => (typeof v === 'string' ? v : String(v ?? ''))).filter(Boolean).slice(0, 20);
+}
+
+export function readStepsCurrent(value: unknown, len: number): number {
+  return clampInt(value, 0, 0, Math.max(0, len - 1));
+}
+
+/** 抽屉 placement。20260923-chenweihua */
+export function readDrawerPlacement(value: unknown): 'left' | 'right' | 'top' | 'bottom' {
+  if (value === 'left' || value === 'top' || value === 'bottom') return value;
+  return 'right';
+}
+
+/** 折叠项。20260923-chenweihua */
+export function readCollapseItems(value: unknown): { title: string; content: string }[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return [
+      { title: '面板一', content: '内容一' },
+      { title: '面板二', content: '内容二' }
+    ];
+  }
+  return value.slice(0, 20).map((row, i) => {
+    if (row && typeof row === 'object') {
+      const o = row as { title?: unknown; content?: unknown };
+      return {
+        title: typeof o.title === 'string' ? o.title : `面板${i + 1}`,
+        content: typeof o.content === 'string' ? o.content : ''
+      };
+    }
+    return { title: String(row ?? `面板${i + 1}`), content: '' };
+  });
+}
+
+export function readCollapseActive(value: unknown): number[] {
+  if (!Array.isArray(value)) return [0];
+  return value.map(v => (typeof v === 'number' ? v : Number(v))).filter(n => Number.isInteger(n) && n >= 0);
+}
+
+/** 通知类型色。20260923-chenweihua */
+export function readNotifyType(value: unknown): 'info' | 'success' | 'warning' | 'error' {
+  if (value === 'success' || value === 'warning' || value === 'error') return value;
+  return 'info';
+}
+
+/** 树/级联节点。20260923-chenweihua */
+export interface TreeLabelNode {
+  label: string;
+  children?: TreeLabelNode[];
+}
+
+export function readTreeLabelNodes(value: unknown): TreeLabelNode[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return [{ label: '节点', children: [{ label: '子节点' }] }];
+  }
+  const walk = (row: unknown): TreeLabelNode | null => {
+    if (typeof row === 'string') return { label: row };
+    if (!row || typeof row !== 'object') return null;
+    const o = row as { label?: unknown; children?: unknown };
+    const label = typeof o.label === 'string' ? o.label : String(o.label ?? '节点');
+    const children = Array.isArray(o.children)
+      ? o.children.map(walk).filter((n): n is TreeLabelNode => Boolean(n)).slice(0, 20)
+      : undefined;
+    return { label, ...(children?.length ? { children } : {}) };
+  };
+  return value.map(walk).filter((n): n is TreeLabelNode => Boolean(n)).slice(0, 40);
+}
+
+/** 级联/树选显示值。20260923-chenweihua */
+export function readPathLabels(value: unknown): string {
+  if (Array.isArray(value)) return value.map(v => String(v ?? '')).filter(Boolean).join(' / ');
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  return '';
+}
+
+/** 时间轴项。20260923-chenweihua */
+export function readTimelineItems(value: unknown): { title: string; time: string }[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    return [
+      { title: '事件一', time: '09:00' },
+      { title: '事件二', time: '12:00' }
+    ];
+  }
+  return value.slice(0, 30).map((row, i) => {
+    if (row && typeof row === 'object') {
+      const o = row as { title?: unknown; time?: unknown };
+      return {
+        title: typeof o.title === 'string' ? o.title : `事件${i + 1}`,
+        time: typeof o.time === 'string' ? o.time : ''
+      };
+    }
+    return { title: String(row ?? `事件${i + 1}`), time: '' };
+  });
+}
+
+/** 气泡 placement。20260923-chenweihua */
+export function readPopoverPlacement(value: unknown): 'top' | 'bottom' | 'left' | 'right' {
+  if (value === 'bottom' || value === 'left' || value === 'right') return value;
+  return 'top';
+}

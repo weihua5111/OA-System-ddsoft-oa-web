@@ -37,6 +37,7 @@ const FILL_SURFACE = '#ffffff';
 const FILL_MUTED = '#e5e7eb';
 const STROKE_MUTED = '#9ca3af';
 const TEXT_MAIN = '#111827';
+const TEXT_MUTED = '#6b7280';
 
 /** 素材的展示元信息与目标节点类型 */
 interface MaterialMeta {
@@ -389,6 +390,108 @@ export const MATERIALS: MaterialItem[] = [
     { width: 48, height: 26 },
     { extra: { props: { checked: false, size: 'md', disabled: false } } }
   ),
+  item(
+    { category: 'form', name: 'slider', label: '滑块', icon: 'i-lucide-sliders-horizontal', type: 'slider' },
+    { width: 200, height: 28 },
+    { extra: { props: { value: 40, min: 0, max: 100, step: 1, disabled: false, showValue: true } } }
+  ),
+  item(
+    { category: 'form', name: 'rate', label: '评分', icon: 'i-lucide-star', type: 'rate' },
+    { width: 140, height: 28 },
+    { extra: { props: { value: 3, count: 5, allowHalf: false, disabled: false } } }
+  ),
+  item(
+    { category: 'form', name: 'date', label: '日期', icon: 'i-lucide-calendar', type: 'date' },
+    { width: 180, height: 36 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
+      extra: { radius: 6, props: { value: '2026-09-23', placeholder: '选择日期', disabled: false } }
+    }
+  ),
+  item(
+    { category: 'form', name: 'upload', label: '上传', icon: 'i-lucide-upload', type: 'upload' },
+    { width: 200, height: 100 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MUTED,
+        fontSize: 13
+      },
+      extra: { radius: 8, props: { text: '点击或拖拽上传', tip: '支持常见图片与文档', disabled: false } }
+    }
+  ),
+  item(
+    { category: 'form', name: 'cascader', label: '级联选择', icon: 'i-lucide-list-tree', type: 'cascader' },
+    { width: 200, height: 36 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
+      extra: {
+        radius: 6,
+        props: {
+          value: ['浙江', '杭州'],
+          placeholder: '请选择',
+          options: [
+            { label: '浙江', children: [{ label: '杭州' }, { label: '宁波' }] },
+            { label: '江苏', children: [{ label: '南京' }, { label: '苏州' }] }
+          ]
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'form', name: 'treeSelect', label: '树选择', icon: 'i-lucide-git-branch', type: 'treeSelect' },
+    { width: 200, height: 36 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
+      extra: {
+        radius: 6,
+        props: {
+          value: '设计',
+          placeholder: '请选择',
+          treeData: [
+            { label: '产品', children: [{ label: '设计' }, { label: '研发' }] },
+            { label: '运营' }
+          ]
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'form', name: 'transfer', label: '穿梭框', icon: 'i-lucide-arrow-left-right', type: 'transfer' },
+    { width: 360, height: 160 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 12
+      },
+      extra: {
+        radius: 6,
+        props: {
+          source: ['选项 A', '选项 B', '选项 C', '选项 D'],
+          target: ['已选 1'],
+          titles: ['待选', '已选']
+        }
+      }
+    }
+  ),
 
   // ——— 布局 ———
   item(
@@ -417,6 +520,138 @@ export const MATERIALS: MaterialItem[] = [
         shadow: [{ x: 0, y: 8, blur: 24, spread: 0, color: 'rgb(0 0 0 / 18%)' }]
       },
       extra: { radius: 8, props: { title: '弹窗标题', showClose: true, mask: false } }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'drawer', label: '抽屉', icon: 'i-lucide-panel-right-open', type: 'drawer' },
+    { width: 320, height: 400 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        shadow: [{ x: -4, y: 0, blur: 16, spread: 0, color: 'rgb(0 0 0 / 14%)' }]
+      },
+      extra: { radius: 0, props: { title: '抽屉标题', placement: 'right', showClose: true } }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'steps', label: '步骤条', icon: 'i-lucide-list-ordered', type: 'steps' },
+    { width: 360, height: 56 },
+    {
+      style: { color: TEXT_MAIN, fontSize: 13 },
+      extra: {
+        props: {
+          items: ['填写信息', '确认订单', '完成'],
+          current: 1,
+          direction: 'horizontal'
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'collapse', label: '折叠面板', icon: 'i-lucide-chevrons-down-up', type: 'collapse' },
+    { width: 280, height: 120 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
+      extra: {
+        radius: 6,
+        props: {
+          items: [
+            { title: '面板一', content: '内容一' },
+            { title: '面板二', content: '内容二' }
+          ],
+          active: [0]
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'notification', label: '通知', icon: 'i-lucide-bell', type: 'notification' },
+    { width: 280, height: 72 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        shadow: [{ x: 0, y: 4, blur: 12, spread: 0, color: 'rgb(0 0 0 / 12%)' }],
+        color: TEXT_MAIN,
+        fontSize: 13
+      },
+      extra: { radius: 8, props: { title: '通知标题', description: '这是一条通知描述', type: 'info' } }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'timeline', label: '时间轴', icon: 'i-lucide-history', type: 'timeline' },
+    { width: 240, height: 160 },
+    {
+      style: { color: TEXT_MAIN, fontSize: 12 },
+      extra: {
+        props: {
+          items: [
+            { title: '创建项目', time: '09:00' },
+            { title: '评审通过', time: '11:30' },
+            { title: '上线发布', time: '18:00' }
+          ]
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'tree', label: '树形', icon: 'i-lucide-folder-tree', type: 'tree' },
+    { width: 200, height: 140 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 12
+      },
+      extra: {
+        radius: 6,
+        props: {
+          treeData: [
+            { label: '根节点', children: [{ label: '子节点 A' }, { label: '子节点 B' }] },
+            { label: '叶子' }
+          ],
+          expanded: [0]
+        }
+      }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'popover', label: '气泡卡片', icon: 'i-lucide-message-circle', type: 'popover' },
+    { width: 160, height: 72 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        shadow: [{ x: 0, y: 4, blur: 12, spread: 0, color: 'rgb(0 0 0 / 12%)' }],
+        color: TEXT_MAIN,
+        fontSize: 12
+      },
+      extra: { radius: 8, props: { title: '提示', content: '气泡说明文案', placement: 'top' } }
+    }
+  ),
+  item(
+    { category: 'layout', name: 'richText', label: '富文本', icon: 'i-lucide-file-type', type: 'richText' },
+    { width: 280, height: 120 },
+    {
+      style: {
+        fill: { type: 'solid', color: FILL_SURFACE, opacity: 1 },
+        stroke: { color: STROKE_MUTED, width: 1 },
+        color: TEXT_MAIN,
+        fontSize: 14
+      },
+      extra: {
+        radius: 6,
+        props: {
+          html: '<p><strong>标题</strong></p><p>这是一段富文本展示内容。</p>'
+        }
+      }
     }
   ),
   item(
@@ -488,14 +723,14 @@ export const MATERIALS: MaterialItem[] = [
     { category: 'whiteboard', name: 'sticky', label: '便签', icon: 'i-lucide-sticky-note', type: 'sticky' },
     { width: 160, height: 160 },
     {
-      style: { fill: { type: 'solid', color: '#fde68a', opacity: 1 }, color: TEXT_MAIN, fontSize: 14 },
+      style: { fill: { type: 'solid', color: '#fef08a', opacity: 1 }, color: TEXT_MAIN, fontSize: 14 },
       extra: { props: { text: '便签' } }
     }
   ),
   item(
     { category: 'whiteboard', name: 'pen', label: '画笔', icon: 'i-lucide-pencil', type: 'pen' },
     { width: 160, height: 120 },
-    { style: { stroke: { color: TEXT_MAIN, width: 2 } }, extra: { points: penSamplePoints(160, 120) } }
+    { style: { stroke: { color: TEXT_MAIN, width: 2 } }, extra: { points: penSamplePoints(160, 120), props: { smoothing: 0.5 } } }
   ),
   item(
     { category: 'whiteboard', name: 'connector', label: '连线', icon: 'i-lucide-git-branch', type: 'connector' },

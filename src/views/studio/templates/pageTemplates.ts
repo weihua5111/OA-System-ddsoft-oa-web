@@ -123,3 +123,7 @@ export const PAGE_TEMPLATES: readonly PageTemplate[] = [
     }
   }
 ];
+
+export function findPageTemplate(id: string): PageTemplate | undefined {
+  return PAGE_TEMPLATES.find(item => item.id === id);
+}

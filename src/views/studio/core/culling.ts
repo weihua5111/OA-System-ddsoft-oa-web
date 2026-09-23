@@ -15,7 +15,10 @@
  *      否则拖出视口时 DOM 被卸载，useBatchDrag 的 nodeRegistry.get 拿不到元素，
  *      批量移动的几何就断了。这就是 keep 参数的来源。
  *   3. 本模块只做纯计算，不碰 DOM；filter 保序，不改变 zIndex 层叠顺序。
+ *   4. 20260923-chenweihua（P2-T38-01）：节点数 < VIEWPORT_CULL_THRESHOLD 跳过视口求交。
  */
+
+import { VIEWPORT_CULL_THRESHOLD } from './constants';
 
 /** 视口「可见区域 + 缓冲带」的世界矩形 */
 export interface WorldViewportRect {
@@ -45,6 +48,11 @@ export interface RectNodeLike {
   top: number;
   width: number;
   height: number;
+}
+
+export interface CullOptions {
+  /** 覆盖默认 VIEWPORT_CULL_THRESHOLD；单测可传 0 强制走求交 */
+  minCount?: number;
 }
 
 /**
@@ -98,8 +106,15 @@ export function cullVisibleNodes<T extends RectNodeLike>(
   worldRect: WorldViewportRect,
   keep: ReadonlySet<string>,
   canvas: SizeLike,
-  predicate?: (node: T) => boolean
+  predicate?: (node: T) => boolean,
+  options?: CullOptions
 ): T[] {
+  const minCount = options?.minCount ?? VIEWPORT_CULL_THRESHOLD;
+  // 小文档全量挂载更快：省视口求交。20260923-chenweihua（P2-T38-01）
+  if (nodes.length < minCount) {
+    if (!predicate) return nodes as T[];
+    return nodes.filter(predicate);
+  }
   // 缓冲带已完整包住整个画布且无谓词（无 hidden 等前置过滤）：视口比画布大，
   // 裁剪没有意义，直接全部放行，避免大画布整档判定。
   if (!predicate && keep.size === 0) {

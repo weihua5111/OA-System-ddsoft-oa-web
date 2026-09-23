@@ -7,6 +7,12 @@
 
 import { computed, ref } from 'vue';
 import { parseVariantName } from '../../core/component/variant';
+import {
+  instanceHasOverrides,
+  pathHasOverrides,
+  resolveOverrideWriteTarget
+} from '../../core/component/override';
+import { isVirtualInstanceChildId } from '../../core/component/model';
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import type { ComponentDef, ComponentProp } from '../../types/component';
 import type { ComponentSchema } from '../../types/schema';
@@ -49,11 +55,29 @@ const view = computed(() => {
   const comps = document.orderedComponents;
   const defs = document.doc?.componentDefs ?? [];
   const sets = document.doc?.componentSets ?? [];
-  const selected = comps.filter(node => selection.isSelected(node.id));
-  const instances = selected.filter(node => node.componentId);
-  const mainIds = selected.filter(node => defs.some(def => def.mainNodeId === node.id)).map(node => node.id);
-  const single = selected.length === 1 ? selected[0] : undefined;
-  const instance = single?.componentId ? single : undefined;
+  const selIds = selection.selectedIds;
+
+  /** 选中可能含虚子：归到实例壳，并记路径。20260923-chenweihua */
+  const instanceShells: ComponentSchema[] = [];
+  const shellSeen = new Set<string>();
+  let canResetPath = false;
+  const selectionIdsForReset: string[] = [];
+  for (const id of selIds) {
+    const target = resolveOverrideWriteTarget(id, comps);
+    if (!target || target.kind !== 'override') continue;
+    selectionIdsForReset.push(id);
+    if (pathHasOverrides(target.instance, target.path)) canResetPath = true;
+    if (shellSeen.has(target.instance.id)) continue;
+    shellSeen.add(target.instance.id);
+    instanceShells.push(target.instance);
+  }
+
+  const selectedPlain = comps.filter(node => selIds.includes(node.id) && !node.componentId);
+  const mainIds = selectedPlain.filter(node => defs.some(def => def.mainNodeId === node.id)).map(node => node.id);
+
+  const singleShell = instanceShells.length === 1 && selIds.length === 1 ? instanceShells[0] : undefined;
+  const singlePlain = selectedPlain.length === 1 && selIds.length === 1 ? selectedPlain[0] : undefined;
+  const instance = singleShell;
 
   let variant: {
     instanceId: string;
@@ -81,18 +105,47 @@ const view = computed(() => {
     }
   }
 
-  const expose = single && !single.componentId ? owningMain(single, comps, defs) : undefined;
+  const expose = singlePlain && !singlePlain.componentId ? owningMain(singlePlain, comps, defs) : undefined;
+  const canReset = instanceShells.some(node => instanceHasOverrides(node));
+  const overrideCount = instanceShells.reduce((n, node) => {
+    const ov = node.overrides;
+    if (!ov) return n;
+    return n + Object.keys(ov).filter(k => ov[k] && Object.keys(ov[k]!).length > 0).length;
+  }, 0);
+  const editingDeep = selIds.some(id => isVirtualInstanceChildId(id));
+
   return {
-    empty: instances.length === 0 && mainIds.length === 0 && !expose,
-    instanceIds: instances.map(node => node.id),
+    empty: instanceShells.length === 0 && mainIds.length === 0 && !expose,
+    instanceIds: instanceShells.map(node => node.id),
+    /** 原选中 id（含虚子），供本层复位 */
+    selectionIds: selectionIdsForReset,
     mainIds,
     variant,
     defs,
-    exposeNodeId: expose && single ? single.id : '',
+    canReset,
+    canResetPath,
+    editingDeep,
+    overrideCount,
+    exposeNodeId: expose && singlePlain ? singlePlain.id : '',
     exposeMainId: expose?.mainNodeId ?? '',
     exposeProps: expose?.properties ?? []
   };
 });
+
+const mainDefName = computed(() => {
+  const mainId = view.value.mainIds[0];
+  if (!mainId) return '';
+  const def = (document.doc?.componentDefs ?? []).find(item => item.mainNodeId === mainId);
+  return def?.name ?? '';
+});
+
+function onRenameMain(event: Event) {
+  const mainId = view.value.mainIds[0];
+  if (!mainId) return;
+  const def = (document.doc?.componentDefs ?? []).find(item => item.mainNodeId === mainId);
+  if (!def) return;
+  document.renameComponentDef(def.id, (event.target as HTMLInputElement).value);
+}
 
 function propRaw(prop: ComponentProp): unknown {
   if (prop.type === 'variant') return prop.default;
@@ -167,7 +220,31 @@ function onExpose() {
 
 <template>
   <div v-if="!view.empty" class="studio-component-inspector">
-    <h4 class="studio-group__title">组件</h4>
+    <p v-if="document.componentNotice" class="studio-panel__hint" role="status">{{ document.componentNotice }}</p>
+    <h4 class="studio-group__title">
+      组件
+      <span
+        v-if="view.overrideCount > 0"
+        class="studio-panel__hint"
+        title="实例上有相对主组件的覆盖"
+      >
+        · {{ view.overrideCount }} 处覆盖
+      </span>
+      <span v-if="view.editingDeep" class="studio-panel__hint" title="正在编辑实例内层">· 内层</span>
+    </h4>
+
+    <div v-if="view.mainIds.length === 1" class="studio-prop">
+      <span class="studio-prop__label">组件名</span>
+      <div class="studio-prop__body">
+        <input
+          class="studio-input"
+          type="text"
+          :value="mainDefName"
+          title="重命名主组件（未改名的实例会跟随）"
+          @change="onRenameMain"
+        />
+      </div>
+    </div>
 
     <template v-if="view.variant">
       <p class="studio-panel__hint">{{ view.variant.defName }}</p>
@@ -269,9 +346,21 @@ function onExpose() {
         v-if="view.instanceIds.length"
         type="button"
         class="studio-chip"
+        :disabled="!view.canResetPath"
+        title="清除当前选中层的覆盖（虚子=该路径）"
+        @click="document.resetInstancePath(view.selectionIds)"
+      >
+        复位本层
+      </button>
+      <button
+        v-if="view.instanceIds.length"
+        type="button"
+        class="studio-chip"
+        :disabled="!view.canReset"
+        title="清除实例全部覆盖，恢复主组件外观"
         @click="document.resetInstance(view.instanceIds)"
       >
-        复位
+        复位全部
       </button>
       <button
         v-if="view.mainIds.length"

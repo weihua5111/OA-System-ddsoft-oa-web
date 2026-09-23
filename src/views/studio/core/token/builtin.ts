@@ -21,6 +21,23 @@ function num(value: number) {
 
 export const BUILTIN_COLLECTION_ID = 'col_builtin';
 
+/** 内置 token 固定 id，禁止删除。20260923-chenweihua */
+export const BUILTIN_TOKEN_IDS: ReadonlySet<string> = new Set([
+  'tok_bg_default',
+  'tok_bg_surface',
+  'tok_text_primary',
+  'tok_text_secondary',
+  'tok_accent',
+  'tok_danger',
+  'tok_radius_sm',
+  'tok_radius_md',
+  'tok_spacing_base'
+]);
+
+export function isBuiltinTokenId(tokenId: string): boolean {
+  return BUILTIN_TOKEN_IDS.has(tokenId);
+}
+
 export function builtinTokenCollection(): TokenCollection {
   return {
     id: BUILTIN_COLLECTION_ID,

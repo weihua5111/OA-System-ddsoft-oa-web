@@ -11,21 +11,9 @@ import type { ComponentDef, ComponentLibrary } from '../../types/component';
 import type { ComponentSchema } from '../../types/schema';
 import { cloneValue } from '../historySnapshot';
 import { cloneNodePlain, collectSubtree, findDef, overridesHash, sortedChildrenOf, virtualNodeId } from './model';
+import { OVERRIDE_KEYS } from './override';
 import { applyInstanceProps } from './props';
 import { resolveVariantDef } from './variant';
-
-/** 允许写入 override 的字段（文档 07 §3.2） */
-const OVERRIDE_KEYS = new Set([
-  'width',
-  'height',
-  'radius',
-  'opacity',
-  'hidden',
-  'name',
-  'style',
-  'props',
-  'componentId'
-]);
 
 export interface ExpandResult {
   /** 含实例根（已叠主外观）+ 虚拟子孙，扁平；坐标已平移到实例位置 */

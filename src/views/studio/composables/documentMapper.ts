@@ -12,7 +12,7 @@
  *      改契约先改这里，别让组件层出现「猜默认值」的散落逻辑。
  */
 
-import { MAX_CONTENT_CHARS } from '../core/constants';
+import { MAX_CONTENT_CHARS, SERIALIZE_WORKER_THRESHOLD } from '../core/constants';
 import { createCanvas, ensureDocumentCanvasTree } from '../core/canvas';
 import { parseLibrary } from '../core/component/library';
 import { normalizeGuides } from '../core/guides';
@@ -104,6 +104,12 @@ export function parsePageContent(raw: string | null | undefined): PageContentPar
     if (preview) content.preview = preview;
     if (typeof parsed.workspaceBackground === 'string' && parsed.workspaceBackground.trim()) {
       content.workspaceBackground = parsed.workspaceBackground.trim();
+    }
+    if (Array.isArray(parsed.breakpoints) && parsed.breakpoints.length > 0) {
+      content.breakpoints = parsed.breakpoints as PageContent['breakpoints'];
+    }
+    if (typeof parsed.activeBreakpointId === 'string' && parsed.activeBreakpointId.trim()) {
+      content.activeBreakpointId = parsed.activeBreakpointId.trim();
     }
     return {
       content,
@@ -254,6 +260,8 @@ export function toDocument(
     if (content.variables) page.variables = content.variables;
     if (content.preview) page.preview = content.preview;
     if (content.workspaceBackground) page.workspaceBackground = content.workspaceBackground;
+    if (content.breakpoints?.length) page.breakpoints = content.breakpoints;
+    if (content.activeBreakpointId) page.activeBreakpointId = content.activeBreakpointId;
     return page;
   });
 
@@ -297,8 +305,9 @@ export function toDocument(
     componentDefs: library.defs,
     componentSets: library.sets,
     tokenCollections: library.tokens,
-    // 全局运行期变量 / 非画布底色随 libraryJson；无则不写字段
+    // 全局运行期变量 / 数据源 / 非画布底色随 libraryJson；无则不写字段
     ...(library.variables?.length ? { variables: library.variables } : {}),
+    ...(library.dataSources?.length ? { dataSources: library.dataSources } : {}),
     ...(library.workspaceBackground ? { workspaceBackground: library.workspaceBackground } : {}),
     currentCanvasId: firstActive?.id ?? '',
     pages,
@@ -315,10 +324,10 @@ export function toDocument(
   return ensureDocumentCanvasTree(doc);
 }
 /**
- * 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读。
- * @param options.omitRuntimeEvents 独立表已接管时省略 events/variables，避免双写。20260923-chenweihua
+ * 页面 → PageContent 对象（尚未 stringify）。
+ * 供同步/异步序列化共用。20260923-chenweihua（P2-T38-01）
  */
-export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): string {
+export function buildPageContent(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): PageContent {
   const content: PageContent = {
     nodes: page.components,
     comments: page.comments,
@@ -336,12 +345,42 @@ export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: 
   }
   if (page.preview) content.preview = page.preview;
   if (page.workspaceBackground) content.workspaceBackground = page.workspaceBackground;
-  const json = JSON.stringify(content);
+  if (page.breakpoints?.length) content.breakpoints = page.breakpoints;
+  if (page.activeBreakpointId) content.activeBreakpointId = page.activeBreakpointId;
+  return content;
+}
+
+function assertContentLength(json: string, pageName: string): string {
   if (json.length > MAX_CONTENT_CHARS) {
     // 后端 StudioPageApplicationService 是同一上限；长度口径一致（都按 UTF-16 码元计）
-    throw new Error(`页面「${page.name}」内容 ${json.length} 字符，超过上限 ${MAX_CONTENT_CHARS}，请拆分页面`);
+    throw new Error(`页面「${pageName}」内容 ${json.length} 字符，超过上限 ${MAX_CONTENT_CHARS}，请拆分页面`);
   }
   return json;
+}
+
+/**
+ * 页面 → 落库 JSON。超限在这里先拦，提示比后端的通用报错可读。
+ * @param options.omitRuntimeEvents 独立表已接管时省略 events/variables，避免双写。20260923-chenweihua
+ */
+export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): string {
+  return assertContentLength(JSON.stringify(buildPageContent(page, options)), page.name);
+}
+
+/**
+ * 大页异步序列化：组件数 ≥ SERIALIZE_WORKER_THRESHOLD 时 stringify 走 Worker。
+ * 小页仍同步路径，避免 Worker 创建/克隆开销。20260923-chenweihua（P2-T38-01）
+ */
+export async function serializePageAsync(
+  page: StudioPage,
+  options?: { omitRuntimeEvents?: boolean }
+): Promise<string> {
+  const content = buildPageContent(page, options);
+  if (page.components.length < SERIALIZE_WORKER_THRESHOLD) {
+    return assertContentLength(JSON.stringify(content), page.name);
+  }
+  const { stringifyOffthread } = await import('../core/worker/serializeClient');
+  const json = await stringifyOffthread(content);
+  return assertContentLength(json, page.name);
 }
 
 function hasNodeEvents(node: ComponentSchema): boolean {

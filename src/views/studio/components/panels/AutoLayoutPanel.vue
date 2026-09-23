@@ -96,13 +96,14 @@ function patchLayout(patch: Partial<AutoLayout>) {
 
 function onGap(event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || value < 0) return;
+  // 文档 10 §6.5：负 gap 允许（重叠）；求解侧再钳总尺寸。20260923-chenweihua（T31-02）
+  if (!Number.isFinite(value) || value < -1000 || value > 1000) return;
   patchLayout({ gap: value });
 }
 
 function onGapCross(event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || value < 0) return;
+  if (!Number.isFinite(value) || value < -1000 || value > 1000) return;
   patchLayout({ gapCross: value });
 }
 
@@ -184,7 +185,8 @@ function toggleAbsolute() {
           <input
             class="studio-input studio-input--num"
             type="number"
-            min="0"
+            min="-1000"
+            max="1000"
             step="1"
             :value="view.gap"
             @input="onGap"
@@ -197,7 +199,8 @@ function toggleAbsolute() {
           <input
             class="studio-input studio-input--num"
             type="number"
-            min="0"
+            min="-1000"
+            max="1000"
             step="1"
             :value="view.gapCross"
             @input="onGapCross"

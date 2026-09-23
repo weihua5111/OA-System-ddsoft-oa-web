@@ -1,13 +1,14 @@
 /**
- * 预览只读会话：并行拉数 → 装入 document store；零写路径。
+ * 预览只读会话：探 revision → L1 缓存命中则零全量；未命中走 preview-bundle 一次拉齐。
  *
  * 相对 useDocumentSession：
  *   - 无 autosave / 无草稿恢复 / 无协作写 / 无版本点
  *   - 命中 previewCache 则跳过二次全量拉（高并发多标签）
+ *   - 冷路径 `getPreviewBundle` 替代 N× getPage（P2-T29-02）
  *   - 可选 pageId：切到指定页（永久预览链）；换页不重拉项目
  *
  * 性能归属：L9 首屏；红线 R2（预览过程不写脏）。
- * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链 + 并发世代号
+ * 20260922-chenweihua（P1-T27-01）/ 20260923 页级永久链 + 并发世代号 + preview-bundle
  */
 
 import { computed, ref, watch } from 'vue';
@@ -21,7 +22,6 @@ import {
   putPreviewSnapshot
 } from '../core/previewCache';
 import { studioRepository } from '../repository';
-import type { StudioPageRecord } from '../repository/types';
 import {
   useClipboardStore,
   useDocumentStore,
@@ -144,30 +144,17 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
         return;
       }
 
-      const [pageRecords, canvasRecords, folderRecords] = await Promise.all([
-        studioRepository.listPages(id),
-        studioRepository.listCanvases(id),
-        studioRepository.listFolders(id)
-      ]);
+      // 冷路径一次拉齐，避免 N× getPage。20260923-chenweihua（P2-T29-02）
+      const bundle = await studioRepository.getPreviewBundle(id);
       if (seq !== loadSeq) return;
-
-      const detailed: StudioPageRecord[] = [];
-      let skippedFetches = 0;
-      const settled = await Promise.all(
-        pageRecords.map(record =>
-          studioRepository.getPage(record.id).then(
-            page => ({ ok: true as const, page }),
-            () => ({ ok: false as const })
-          )
-        )
-      );
-      if (seq !== loadSeq) return;
-
-      for (const item of settled) {
-        if (item.ok) detailed.push(item.page);
-        else skippedFetches += 1;
+      if (!bundle) {
+        errorText.value = '预览包为空';
+        return;
       }
-      detailed.sort((a, b) => a.sortOrder - b.sortOrder);
+
+      const detailed = bundle.pages.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+      const canvasRecords = bundle.canvases;
+      const folderRecords = bundle.folders;
 
       const pageRevisions: PageRevisionMap = {};
       for (const record of detailed) {
@@ -179,14 +166,14 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
       }
 
       const heal = createHealStats();
-      const document = toDocument(project, detailed, canvasRecords, folderRecords, heal);
+      const document = toDocument(bundle.project, detailed, canvasRecords, folderRecords, heal);
       if (seq !== loadSeq) return;
 
       documentStore.load({
         document,
         pageRevisions,
         canvasRevisions,
-        projectRevision: project.revision
+        projectRevision: bundle.project.revision
       });
 
       await hydrateRuntimeEvents();
@@ -196,14 +183,10 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
         document: documentStore.doc ?? document,
         pageRevisions,
         canvasRevisions,
-        projectRevision: project.revision
+        projectRevision: bundle.project.revision
       });
 
       applyTargetPage();
-
-      if (skippedFetches > 0) {
-        noticeText.value = `${skippedFetches} 页拉取失败已跳过`;
-      }
     } catch (error) {
       if (seq !== loadSeq) return;
       errorText.value = toMessage(error, '加载预览失败');

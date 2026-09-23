@@ -1,5 +1,5 @@
 /**
- * Canvas2D 命中检测：空间索引粗筛 + AABB / 画笔段精判（P1-T28-01 / T28-04）。
+ * Canvas2D 命中检测：空间索引粗筛 + AABB / 画笔段 / 连线段精判（P1-T28-01 / T28-04 / T28-05）。
  *
  * 复用 core/spatial；不 import vue/store。
  * HitIndex 自带 byId/order，避免每次 hit 全量建 Map；同 z 按文档序决胜。
@@ -10,6 +10,7 @@ import { type SpatialIndex, buildSpatialIndex } from '../../core/spatial';
 import { boxRect, rectContainsPoint } from '../../core/geometry';
 import type { Point } from '../../types/geometry';
 import type { ComponentSchema, NodeBox } from '../../types/schema';
+import { hitConnectorStroke } from './connectorGeom';
 import { hitPenStroke } from './penStroke';
 
 export interface HitOptions {
@@ -21,6 +22,8 @@ export interface HitOptions {
   skipFrame?: boolean;
   /** 世界坐标命中容差（默认 0；橡皮用 6/zoom） */
   padWorld?: number;
+  /** 跳过这些 id（橡皮 pending，免每次重建索引）。20260923-chenweihua */
+  skipIds?: ReadonlySet<string>;
 }
 
 /** 命中索引：空间格 + id→节点 + 文档序（同 z 决胜）。20260923-chenweihua */
@@ -64,7 +67,12 @@ export function buildHitIndex(nodes: readonly ComponentSchema[]): HitIndex {
   };
 }
 
-function nodeHitsPoint(n: ComponentSchema, world: Point, padWorld: number): boolean {
+function nodeHitsPoint(
+  n: ComponentSchema,
+  world: Point,
+  padWorld: number,
+  byId: ReadonlyMap<string, ComponentSchema>
+): boolean {
   const box = boxRect(n);
   if (padWorld > 0) {
     const expanded = {
@@ -80,6 +88,10 @@ function nodeHitsPoint(n: ComponentSchema, world: Point, padWorld: number): bool
   if (n.type === 'pen') {
     const sw = n.style?.stroke?.width ?? 2;
     return hitPenStroke(world, n.left, n.top, n.points, sw, padWorld);
+  }
+  // 连线：AABB 粗筛后按路径段精判。20260923-chenweihua（T28-05）
+  if (n.type === 'connector') {
+    return hitConnectorStroke(world, n, byId, padWorld);
   }
   return true;
 }
@@ -97,6 +109,7 @@ export function hitNodeAt(
   const skipHidden = opts?.skipHidden !== false;
   const skipFrame = opts?.skipFrame === true;
   const padWorld = opts?.padWorld ?? 0;
+  const skipIds = opts?.skipIds;
   // 容差时扩查询点为小矩形，避免画笔细线落在格外
   const cand =
     padWorld > 0
@@ -118,7 +131,8 @@ export function hitNodeAt(
     if (skipHidden && n.hidden) continue;
     if (skipLocked && n.locked) continue;
     if (skipFrame && (n.type === 'frame' || n.type === 'frameBoard')) continue;
-    if (!nodeHitsPoint(n, world, padWorld)) continue;
+    if (skipIds?.has(id)) continue;
+    if (!nodeHitsPoint(n, world, padWorld, index.byId)) continue;
     const z = n.zIndex ?? 0;
     const ord = index.order.get(id) ?? -1;
     if (z > bestZ || (z === bestZ && ord > bestOrd)) {

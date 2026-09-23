@@ -64,6 +64,25 @@ describe('canvas2d/hit', () => {
     expect(hitNodeAt({ x: 50, y: 40 }, [pen], idx)).toBeNull();
   });
 
+  it('connector 段命中', () => {
+    const c = node({
+      id: 'c1',
+      type: 'connector',
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 40,
+      from: { x: 0, y: 20 },
+      to: { x: 100, y: 20 },
+      style: { stroke: { color: '#000', width: 2 } },
+      props: { route: 'straight' },
+      zIndex: 2
+    });
+    const idx = buildHitIndex([c]);
+    expect(hitNodeAt({ x: 50, y: 21 }, [c], idx)?.id).toBe('c1');
+    expect(hitNodeAt({ x: 50, y: 38 }, [c], idx)).toBeNull();
+  });
+
   it('skipFrame + padWorld 橡皮口径；同 z 按文档序', () => {
     const fr = node({ id: 'f1', type: 'frame', left: 0, top: 0, width: 200, height: 200, zIndex: 1 });
     const sticky = node({ id: 's1', type: 'sticky', left: 10, top: 10, width: 40, height: 40, zIndex: 2 });

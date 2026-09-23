@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * 左栏模板库：组件预设 + 页面模板（P1-T26-13）+ 白板模板（M12）。
- * 插入当前页视口附近，可撤销。20260922-chenweihua
+ * 与素材同口径：可拖入画布；点击则视口居中插入并钳画布（不 fit zoom）。
+ * 20260922-chenweihua；T28-08 白板钳画布。20260923-chenweihua
  */
 
+import type { ObjectDirective } from 'vue';
 import { useDocumentStore, useSelectionStore, useViewportStore } from '../../stores';
 import { BOARD_TEMPLATES, type BoardTemplate } from '../../templates/catalog';
 import { PAGE_TEMPLATES, type PageTemplate } from '../../templates/pageTemplates';
@@ -11,7 +13,17 @@ import {
   groupUiComponentPresets,
   type UiComponentPreset
 } from '../../templates/uiPresets';
-import { layoutTemplateConnectors, nodesBounds, templateOrigin } from '../../templates/apply';
+import { nodesBounds, prepareTemplateAtViewCenter } from '../../templates/apply';
+import {
+  resolveTemplateBuild,
+  templateInsertLabel,
+  type TemplateSource
+} from '../../templates/resolve';
+import {
+  usePanelDrag,
+  type PanelDragSource,
+  type TemplateDragItem
+} from '../../composables/useDragFromPanel';
 import type { ComponentSchema } from '../../types/schema';
 
 defineOptions({ name: 'StudioTemplatePanel' });
@@ -23,34 +35,93 @@ const viewport = useViewportStore();
 /** 分组一次算完；预设表静态，无需响应式深追踪。20260922-chenweihua */
 const uiGroups = groupUiComponentPresets();
 
-function insertNodes(nodes: ComponentSchema[], label: string) {
+const { bind, unbind } = usePanelDrag();
+
+const vTemplateDrag: ObjectDirective<HTMLElement, PanelDragSource> = {
+  mounted(el, binding) {
+    bind(el, binding.value);
+  },
+  unmounted(el) {
+    unbind(el);
+  }
+};
+
+/** 声明式预览尺寸：不 build 探针，打开面板零分配。20260923-chenweihua */
+const PREVIEW_BY_SOURCE: Record<TemplateSource, { width: number; height: number }> = {
+  ui: { width: 160, height: 40 },
+  page: { width: 200, height: 56 },
+  board: { width: 220, height: 64 }
+};
+
+function makeDragSource(
+  source: TemplateSource,
+  id: string,
+  label: string
+): PanelDragSource {
+  const item: TemplateDragItem = {
+    source,
+    id,
+    label,
+    previewSize: PREVIEW_BY_SOURCE[source]
+  };
+  return { kind: 'template', item };
+}
+
+/** 静态目录 → 稳定拖源对象。20260923-chenweihua */
+const uiDragById = new Map(
+  uiGroups.flatMap(g =>
+    g.items.map(item => [item.id, makeDragSource('ui', item.id, item.label)] as const)
+  )
+);
+const pageDragById = new Map(
+  PAGE_TEMPLATES.map(item => [item.id, makeDragSource('page', item.id, item.name)] as const)
+);
+const boardDragById = new Map(
+  BOARD_TEMPLATES.map(item => [item.id, makeDragSource('board', item.id, item.name)] as const)
+);
+
+function canvasSize() {
+  const canvas = document.currentCanvas;
+  return {
+    width: canvas?.width ?? document.doc?.width ?? 1920,
+    height: canvas?.height ?? document.doc?.height ?? 1080
+  };
+}
+
+function commitNodes(nodes: ComponentSchema[], label: string) {
   if (!document.currentPage || nodes.length === 0) return;
-  layoutTemplateConnectors(nodes);
   document.addComponents(nodes, label);
   selection.set(nodes.map(n => n.id));
-  const box = nodesBounds(nodes);
-  if (box) viewport.fitToRect(box);
+  // 仅平移确保可见，不改 zoom。20260923-chenweihua
+  const box = nodesBounds(nodes.filter(n => n.type !== 'connector'));
+  if (box) viewport.ensureWorldRectVisible(box);
 }
 
-function insertBoard(template: BoardTemplate) {
-  const origin = templateOrigin(viewport.view, viewport.size);
-  insertNodes(template.build(origin.left, origin.top), '插入模板');
-}
-
-function insertPage(template: PageTemplate) {
-  const origin = templateOrigin(viewport.view, viewport.size);
-  insertNodes(template.build(origin.left, origin.top), '插入页面模板');
+function insertBySource(source: TemplateSource, id: string) {
+  const build = resolveTemplateBuild(source, id);
+  if (!build) return;
+  commitNodes(
+    prepareTemplateAtViewCenter(build, viewport.view, viewport.size, canvasSize()),
+    templateInsertLabel(source)
+  );
 }
 
 function insertUiPreset(preset: UiComponentPreset) {
-  const origin = templateOrigin(viewport.view, viewport.size);
-  insertNodes(preset.build(origin.left, origin.top), '插入组件预设');
+  insertBySource('ui', preset.id);
+}
+
+function insertPage(template: PageTemplate) {
+  insertBySource('page', template.id);
+}
+
+function insertBoard(template: BoardTemplate) {
+  insertBySource('board', template.id);
 }
 </script>
 
 <template>
   <div class="studio-templates">
-    <p class="studio-panel__hint">插入到当前页视口附近，可撤销。</p>
+    <p class="studio-panel__hint">拖到画布放置；点击则插入到视口中心，可撤销。</p>
 
     <h4 class="studio-templates__section">组件预设</h4>
     <section v-for="group in uiGroups" :key="group.group" class="studio-templates__group">
@@ -59,6 +130,7 @@ function insertUiPreset(preset: UiComponentPreset) {
         <button
           v-for="item in group.items"
           :key="item.id"
+          v-template-drag="uiDragById.get(item.id)!"
           type="button"
           class="studio-chip studio-templates__chip"
           :title="item.desc"
@@ -71,21 +143,31 @@ function insertUiPreset(preset: UiComponentPreset) {
     </section>
 
     <h4 class="studio-templates__section">页面模板</h4>
-    <article v-for="item in PAGE_TEMPLATES" :key="item.id" class="studio-template-card">
+    <article
+      v-for="item in PAGE_TEMPLATES"
+      :key="item.id"
+      v-template-drag="pageDragById.get(item.id)!"
+      class="studio-template-card"
+    >
       <div class="studio-template-card__body">
         <h4 class="studio-template-card__title">{{ item.name }}</h4>
         <p class="studio-template-card__desc">{{ item.desc }}</p>
       </div>
-      <button type="button" class="studio-chip" @click="insertPage(item)">插入</button>
+      <button type="button" class="studio-chip" @click.stop="insertPage(item)">插入</button>
     </article>
 
     <h4 class="studio-templates__section">白板模板</h4>
-    <article v-for="item in BOARD_TEMPLATES" :key="item.id" class="studio-template-card">
+    <article
+      v-for="item in BOARD_TEMPLATES"
+      :key="item.id"
+      v-template-drag="boardDragById.get(item.id)!"
+      class="studio-template-card"
+    >
       <div class="studio-template-card__body">
         <h4 class="studio-template-card__title">{{ item.name }}</h4>
         <p class="studio-template-card__desc">{{ item.desc }}</p>
       </div>
-      <button type="button" class="studio-chip" @click="insertBoard(item)">插入</button>
+      <button type="button" class="studio-chip" @click.stop="insertBoard(item)">插入</button>
     </article>
   </div>
 </template>
@@ -130,6 +212,11 @@ function insertUiPreset(preset: UiComponentPreset) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  cursor: grab;
+}
+
+.studio-templates__chip:active {
+  cursor: grabbing;
 }
 
 .studio-templates__chip-icon {
@@ -144,6 +231,11 @@ function insertUiPreset(preset: UiComponentPreset) {
   background: var(--st-bg);
   border: 1px solid var(--st-border);
   border-radius: 8px;
+  cursor: grab;
+}
+
+.studio-template-card:active {
+  cursor: grabbing;
 }
 
 .studio-template-card__body {

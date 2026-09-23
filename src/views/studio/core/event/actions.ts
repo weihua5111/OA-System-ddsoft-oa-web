@@ -63,6 +63,8 @@ export interface ActionHooks {
   refreshComponent?: (targetId: string) => void;
   /** 运行期告警（表达式失败 / 目标丢失） */
   warn?: (message: string) => void;
+  /** Design Token 模式切换（预览/编辑器共用 store）。20260923-chenweihua（P2-T36-02） */
+  setTokenMode?: (modeId: string) => void;
 }
 
 export interface ActionRunOptions {
@@ -205,6 +207,21 @@ export async function runActions(
       if (type === 'wait') {
         const ms = Number(action.delayMs) || 0;
         await (hooks.wait ?? sleep)(ms);
+        continue;
+      }
+      if (type === 'setVariableMode') {
+        const modeId =
+          (typeof action.params?.modeId === 'string' ? action.params.modeId.trim() : '') ||
+          (typeof action.params?.mode === 'string' ? action.params.mode.trim() : '');
+        if (!modeId) {
+          warn(hooks, 'setVariableMode 缺少 modeId，已跳过');
+          continue;
+        }
+        if (!hooks.setTokenMode) {
+          warn(hooks, 'setVariableMode 未接线 setTokenMode，已跳过');
+          continue;
+        }
+        hooks.setTokenMode(modeId);
         continue;
       }
       if (type === 'scrollTo') {

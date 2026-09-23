@@ -12,6 +12,7 @@ import { createPage, useDocumentStore } from '../../stores/document';
 import { useSelectionStore } from '../../stores/selection';
 import ComponentInspector from './ComponentInspector.vue';
 import ComponentLibraryPanel from './ComponentLibraryPanel.vue';
+import AssetsPanel from './AssetsPanel.vue';
 import TokenLibraryPanel from './TokenLibraryPanel.vue';
 
 function makeNode(id: string): ComponentSchema {
@@ -86,6 +87,17 @@ describe('M10 panels', () => {
     useDocumentStore().load({ document: makeDocument([page], page.id) });
     const wrapper = mount(ComponentLibraryPanel);
     expect(wrapper.text()).toContain('还没有组件');
+    wrapper.unmount();
+  });
+
+  it('资产面板含组件/变量/样式入口', () => {
+    const page = createPage('页');
+    useDocumentStore().load({ document: makeDocument([page], page.id) });
+    const wrapper = mount(AssetsPanel);
+    expect(wrapper.text()).toContain('组件');
+    expect(wrapper.text()).toContain('变量');
+    expect(wrapper.text()).toContain('样式');
+    expect(wrapper.find('[data-assets-search]').exists()).toBe(true);
     wrapper.unmount();
   });
 

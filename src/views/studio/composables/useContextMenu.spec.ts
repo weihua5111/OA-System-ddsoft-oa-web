@@ -166,6 +166,7 @@ describe('useContextMenu buildContextMenuItems', () => {
     useSelectionStore().set(['s1']);
     const items = buildContextMenuItems('node', null);
     expect(items.find(i => i.id === 'mindmap-child')).toBeTruthy();
+    expect(items.find(i => i.id === 'mindmap-sibling')).toBeTruthy();
   });
 
   it('mapNodeRotate：多选各角独立翻转', () => {

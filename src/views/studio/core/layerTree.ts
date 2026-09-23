@@ -96,7 +96,7 @@ export function isLayerDescendant(components: ComponentSchema[], ancestorId: str
 }
 
 /** 根据上一行与 Alt 语义解析新 parentId */
-function resolveDragParent(
+export function resolveDragParent(
   components: ComponentSchema[],
   movedId: string,
   opts: { prev?: ComponentSchema; nestIntoPrev: boolean }

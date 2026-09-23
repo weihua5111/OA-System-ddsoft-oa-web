@@ -12,7 +12,10 @@ import {
   penPathLength,
   shouldDiscardPenStroke,
   shouldSamplePenPoint,
-  simplifyPenWorld
+  appendPenDraftPoint,
+  penSimplifyEps,
+  simplifyPenWorld,
+  PEN_MAX_DRAFT_POINTS
 } from './penStroke';
 
 describe('canvas2d/penStroke', () => {
@@ -50,17 +53,29 @@ describe('canvas2d/penStroke', () => {
     expect(flattenLocalPoints(pts, b.left, b.top)).toEqual([2, 2, 22, 22]);
   });
 
-  it('simplifyPenWorld 保留端点', () => {
+  it('simplifyPenWorld 保留端点；smoothing 越大越狠', () => {
     const pts = [
       { x: 0, y: 0 },
       { x: 1, y: 0.01 },
       { x: 2, y: 0 },
       { x: 10, y: 0 }
     ];
-    const out = simplifyPenWorld(pts, 1);
-    expect(out[0]).toEqual({ x: 0, y: 0 });
-    expect(out[out.length - 1]).toEqual({ x: 10, y: 0 });
-    expect(out.length).toBeLessThan(pts.length);
+    const lo = simplifyPenWorld(pts, 1, 0);
+    const hi = simplifyPenWorld(pts, 1, 1);
+    expect(lo[0]).toEqual({ x: 0, y: 0 });
+    expect(lo[lo.length - 1]).toEqual({ x: 10, y: 0 });
+    expect(penSimplifyEps(1, 1)).toBeGreaterThan(penSimplifyEps(1, 0));
+    expect(hi.length).toBeLessThanOrEqual(lo.length);
+  });
+
+  it('appendPenDraftPoint 触顶后抽稀再追加', () => {
+    const draft: { x: number; y: number }[] = [];
+    for (let i = 0; i < PEN_MAX_DRAFT_POINTS; i += 1) {
+      draft.push({ x: i, y: Math.sin(i) * 0.01 });
+    }
+    const next = appendPenDraftPoint(draft, { x: PEN_MAX_DRAFT_POINTS + 10, y: 0 }, 1, 0.8);
+    expect(next.length).toBeLessThanOrEqual(PEN_MAX_DRAFT_POINTS);
+    expect(next[next.length - 1]!.x).toBe(PEN_MAX_DRAFT_POINTS + 10);
   });
 
   it('路径总长丢弃误点击，闭环不丢', () => {

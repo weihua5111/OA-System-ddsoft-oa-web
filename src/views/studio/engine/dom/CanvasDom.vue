@@ -33,7 +33,6 @@ import {
   useUiStore,
   useViewportStore
 } from '../../stores';
-import { SHAPE_TO_COMPONENT } from '../../stores/tool';
 import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { useBatchDrag } from '../../composables/useBatchDrag';
 import type { DragPayload } from '../../composables/useBatchDrag';
@@ -43,7 +42,24 @@ import { useMarquee } from '../../composables/useMarquee';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
+import { createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
+import { nodesBounds } from '../../templates/apply';
+import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
+import {
+  beginBandCollect,
+  collectBaselineLines,
+  collectLayoutGridFills,
+  collectLayoutGridLines,
+  collectPageLayoutGridCandidates,
+  hostHasVisibleGrids,
+  hostIntersectsView,
+  MAX_BANDS_PAGE,
+  MAX_FILLS_PAGE
+} from '../../core/layoutGrid/bands';
+import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
 import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
+import { buildDataRoots } from '../../core/data/buildContext';
+import { expandRepeatsForPreview } from '../../core/data/expandRepeat';
 import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import { applyAspectLockAfterResize } from '../../core/aspectLock';
 import {
@@ -61,6 +77,7 @@ import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import type { HitNodeBox, SpatialDebugCell, SpatialIndex } from '../../core/spatial';
 import { drawDebugCullRect, drawDebugSnapCandidates, drawDebugSpatialCells } from '../../core/debugPaint';
 import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/connector/route';
+import { getConnToolRoute, setConnToolRoute } from '../../core/connector/toolRoute';
 import { getMaterial } from '../../materials';
 import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
@@ -74,13 +91,13 @@ import {
   isOutsideParent,
   layoutOrdersAfterInsertMany
 } from '../../core/layout/reorder';
-import { instanceIdFromVirtual, isVirtualInstanceChildId } from '../../core/component/model';
 import { isAutoLayoutActive } from '../../types/layout';
 import type { AutoLayout } from '../../types/layout';
 import type { DragMember } from '../../stores/transient';
 import { planAltDragDuplicates } from '../../core/altDragDuplicate';
 import { requestTextEdit } from '../../core/text/intent';
 import { buildParentMap, isHitAllowedInDepth, pruneDepthStack } from '../../core/selectionDepth';
+import { planCtrlSelectTarget } from '../../core/selectionOps';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
@@ -93,13 +110,21 @@ import {
   drawGuides,
   drawLaser,
   drawLayoutDropTarget,
+  drawLayoutGridBands,
+  drawLayoutGridFills,
   drawLayoutInsert,
   drawMarquee,
   drawPageGuides,
   drawPeerCursors,
-  drawPolyline
+  drawPolyline,
+  drawSafeAreaGuides
 } from './overlayPainter';
 import type { OverlayPalette, PaintTarget } from './overlayPainter';
+import {
+  collectSafeAreaGuideLines,
+  safeAreaGuideColor,
+  type SafeAreaGuideLine
+} from '../../core/deviceSafeArea';
 import DomNode from './DomNode.vue';
 import CanvasBackground from './CanvasBackground.vue';
 // 模板里的组件由插件自动导入，但脚本里取组件类型必须显式 import，
@@ -214,7 +239,27 @@ function scheduleWheelCommit() {
 /** 锁定/隐藏继承表；随 version 失效。P1-T26-04。20260922-chenweihua */
 const inheritById = computed(() => {
   void document.version;
-  return buildInheritMap(document.displayComponents);
+  return buildInheritMap(canvasDisplayComponents.value);
+});
+
+/** 预览数据求值根（readonly 路径专用）。20260923-chenweihua */
+function buildPreviewDataRoots() {
+  return buildDataRoots({
+    dataSources: document.doc?.dataSources ?? [],
+    variables: [...(document.doc?.variables ?? []), ...(document.currentPage?.variables ?? [])],
+    editor: false
+  });
+}
+
+/**
+ * 画布显示源：编辑器 = displayComponents；预览只读再叠列表展开。
+ * 只算一次，供继承表与裁剪共用。20260923-chenweihua
+ */
+const canvasDisplayComponents = computed(() => {
+  void document.version;
+  const base = document.displayComponents;
+  if (!props.readonly) return base;
+  return expandRepeatsForPreview(base, buildPreviewDataRoots());
 });
 
 // ============================================================
@@ -228,17 +273,20 @@ useCanvasDropTarget({
   onDrop: (materialKey, world) => {
     // 预览只读：不接投放（高并发读路径零写）
     if (props.readonly) return;
-    const material = getMaterial(materialKey);
-    if (!material) return;
-    const size = material.defaultSize;
-    // 边界约束：投放点可能在画布外，直接落库会得到负坐标节点（需求第 8 条）
-    const rect = clampToCanvas(
-      { left: world.x, top: world.y, width: size.width, height: size.height },
-      canvasSize.value
-    );
-    const node = material.create(rect.left, rect.top);
+    const node = createPlacedNode(materialKey, world, canvasSize.value, 'topLeft');
+    if (!node) return;
     document.addComponent(node);
     selection.select(node.id);
+  },
+  // 模板面板投放：与素材同落点口径（左上角 + 钳画布）；钳后跟视口。20260923-chenweihua
+  onTemplateDrop: (payload, world) => {
+    if (props.readonly) return;
+    const nodes = placeTemplateAtWorld(payload.source, payload.id, world, canvasSize.value);
+    if (!nodes || nodes.length === 0) return;
+    document.addComponents(nodes, templateInsertLabel(payload.source));
+    selection.set(nodes.map(n => n.id));
+    const box = nodesBounds(nodes.filter(n => n.type !== 'connector'));
+    if (box) viewport.ensureWorldRectVisible(box);
   }
 });
 
@@ -259,7 +307,7 @@ function onTransformEnd(
   document.commitGeometry(node.id, { ...rect, rotate: data.angle });
 }
 
-function onSelect(id: string, additive: boolean) {
+function onSelect(id: string, additive: boolean, ctrlDeepReverse = false) {
   if (props.readonly) return;
   // 点画布时收起右栏输入焦点，否则 Delete 被 isTypingTarget 吞掉（表格格尤其明显）
   // 20260919-chenweihua
@@ -268,9 +316,16 @@ function onSelect(id: string, additive: boolean) {
     active.blur();
   }
 
-  // 点到实例展开出的虚拟子：选中实例根，不把虚拟 id 写进选区
-  const target = isVirtualInstanceChildId(id) ? instanceIdFromVirtual(id) : id;
-  const ids = document.expandToGroups([target]);
+  // Ctrl/Cmd：深度选择反向 → 选父级（文档 11 §7.1 2.16）。20260923-chenweihua
+  let targetId = id;
+  if (ctrlDeepReverse && !additive) {
+    const node = document.findComponent(id);
+    targetId = planCtrlSelectTarget(id, node?.parentId);
+  }
+
+  // 虚子进选区：属性写入该路径 override（M10 二期 / P2-T32-01）。拖拽仍禁用。
+  // 20260923-chenweihua
+  const ids = document.expandToGroups([targetId]);
 
   // 按下**已在选中集内**的对象（未按 Shift）时，保持多选不变 ——
   // 这是批量拖动的关键：框选了好几个对象后，按下其中任意一个拖动，
@@ -1027,7 +1082,8 @@ function beginDragSession() {
     spacingPool: spacingPool(),
     viewSize: viewport.size,
     // 起手快照：吸附只读这份，不读标尺；标尺只负责拖出线
-    pageGuides: snapshotPageGuidesForSnap()
+    pageGuides: snapshotPageGuidesForSnap(),
+    layoutGridCandidates: snapshotLayoutGridCandidatesForSnap()
   });
   requestSnapDraw();
 }
@@ -1044,7 +1100,8 @@ function beginResizeSession(node: ComponentSchema, box: Rect) {
     pool: staticPool(new Set([node.id])),
     spacingPool: spacingPool(),
     viewSize: viewport.size,
-    pageGuides: snapshotPageGuidesForSnap()
+    pageGuides: snapshotPageGuidesForSnap(),
+    layoutGridCandidates: snapshotLayoutGridCandidatesForSnap()
   });
   requestSnapDraw();
 }
@@ -1053,6 +1110,61 @@ function beginResizeSession(node: ComponentSchema, box: Rect) {
 function snapshotPageGuidesForSnap(): Guide[] {
   if (!prefs.prefs.guidesVisible || !prefs.prefs.snapToGuide) return [];
   return [...guidesStore.pageGuides];
+}
+
+/**
+ * 布局/基线网格吸附候选。像素网格开启时 resolveSnap 独占。
+ * 起手建一次，拖中只读；跳过 effectiveHidden。
+ * 开关：layoutGridsVisible + snapToLayoutGrid（独立于 snapToGuide）。20260923-chenweihua
+ */
+function snapshotLayoutGridCandidatesForSnap() {
+  if (!prefs.prefs.layoutGridsVisible || !prefs.prefs.snapToLayoutGrid || prefs.prefs.snapToGrid) return [];
+  const inherit = inheritById.value;
+  const hosts = [];
+  for (const n of document.orderedComponents) {
+    if (inheritOf(inherit, n.id).effectiveHidden) continue;
+    if (!hostHasVisibleGrids(n)) continue;
+    hosts.push(n);
+  }
+  return collectPageLayoutGridCandidates(hosts);
+}
+
+/** 覆盖层画布局/基线网格（色带→格线；池化 + 视口 cull + effectiveHidden）。20260923-chenweihua */
+const layoutGridDrawBuf: GridBandLine[] = [];
+const layoutGridFillBuf: GridBandFill[] = [];
+
+function paintLayoutGrids(target: PaintTarget) {
+  if (!prefs.prefs.layoutGridsVisible) return;
+  beginBandCollect();
+  layoutGridDrawBuf.length = 0;
+  layoutGridFillBuf.length = 0;
+  const inherit = inheritById.value;
+  const viewRect = viewportWorldRect(viewport.peek(), target.size);
+  for (const n of document.orderedComponents) {
+    if (layoutGridDrawBuf.length >= MAX_BANDS_PAGE && layoutGridFillBuf.length >= MAX_FILLS_PAGE) break;
+    if (inheritOf(inherit, n.id).effectiveHidden) continue;
+    if (!hostHasVisibleGrids(n)) continue;
+    if (!hostIntersectsView(n, viewRect)) continue;
+    if (layoutGridFillBuf.length < MAX_FILLS_PAGE) {
+      collectLayoutGridFills(n, layoutGridFillBuf, MAX_FILLS_PAGE - layoutGridFillBuf.length);
+    }
+    if (layoutGridDrawBuf.length < MAX_BANDS_PAGE) {
+      collectLayoutGridLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
+      collectBaselineLines(n, layoutGridDrawBuf, MAX_BANDS_PAGE - layoutGridDrawBuf.length);
+    }
+  }
+  drawLayoutGridFills(target, layoutGridFillBuf);
+  drawLayoutGridBands(target, layoutGridDrawBuf);
+}
+
+/** 设备安全区参考线缓冲。20260923-chenweihua（P2-T34-02） */
+const safeAreaDrawBuf: SafeAreaGuideLine[] = [];
+
+function paintSafeAreaGuides(target: PaintTarget) {
+  if (!prefs.prefs.safeAreaGuidesVisible) return;
+  safeAreaDrawBuf.length = 0;
+  collectSafeAreaGuideLines(document.orderedComponents, safeAreaDrawBuf);
+  drawSafeAreaGuides(target, safeAreaDrawBuf, safeAreaGuideColor());
 }
 
 function onNodeDragStart(node: ComponentSchema) {
@@ -1273,7 +1385,7 @@ const culledKeepIds = computed(() => {
 /** 裁剪后的可见节点：hidden 过滤 → 视口内（含缓冲）∪ 保活集，保持 zIndex 顺序 */
 const visibleNodes = computed(() => {
   const inherit = inheritById.value;
-  const base = document.displayComponents;
+  const base = canvasDisplayComponents.value;
   return cullVisibleNodes(
     base,
     viewportWorldRectCulled.value,
@@ -1374,6 +1486,11 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
     drawPageGuides(target, { guides: drawList, transient: transientDraw, snapHitIds });
   }
 
+  // 容器布局网格 / 基线网格（在参考线之上、框选之下）。20260923-chenweihua
+  paintLayoutGrids(target);
+  // 设备安全区（命中预设的画板）。20260923-chenweihua（P2-T34-02）
+  paintSafeAreaGuides(target);
+
   drawMarquee(target, marquee.rect.value);
   // 对齐线和间距在 studio-snap 上画，这里不重画网格。20260921-chenweihua
   drawGaps(target, measure.frame.gaps);
@@ -1420,6 +1537,8 @@ function paintSceneMarks(target: PaintTarget) {
       transient: null
     });
   }
+  paintLayoutGrids(target);
+  paintSafeAreaGuides(target);
   drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
   drawPeerCursors(target, collabPeers.value);
 }
@@ -1433,6 +1552,8 @@ watch(
     () => prefs.prefs.showGrid,
     () => prefs.prefs.gridSize,
     () => prefs.prefs.guidesVisible,
+    () => prefs.prefs.layoutGridsVisible,
+    () => prefs.prefs.safeAreaGuidesVisible,
     () => document.version,
     () => guidesStore.transient,
     () => guidesStore.selectedIds.length,
@@ -1516,7 +1637,7 @@ function handleWheel(event: WheelEvent) {
   event.preventDefault();
   const el = viewportEl.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const localX = event.clientX - rect.left;
   const localY = event.clientY - rect.top;
 
@@ -1602,7 +1723,7 @@ function readonlyLongPressMs(nodeId: string | null): number | null {
 function hitReadonlyAt(clientX: number, clientY: number): string | null {
   const el = viewportEl.value;
   if (!el) return null;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const world = clientToWorld({ x: clientX, y: clientY }, rect, viewport.view);
   return hitNodeAt(world, true)?.id ?? null;
 }
@@ -1663,7 +1784,7 @@ function onReadonlyUp(event: PointerEvent) {
 function emitReadonlyHover(clientX: number, clientY: number) {
   const el = viewportEl.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const world = clientToWorld({ x: clientX, y: clientY }, rect, viewport.view);
   const hit = hitNodeAt(world, true);
   const id = hit?.id ?? null;
@@ -1824,7 +1945,7 @@ function isBackground(target: EventTarget | null): boolean {
 function eventWorld(event: PointerEvent): Point {
   const el = viewportEl.value;
   if (!el) return { x: 0, y: 0 };
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   return clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.peek());
 }
 
@@ -1856,7 +1977,7 @@ function onContextMenu(event: MouseEvent) {
   }
   const el = viewportEl.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
 
   if (prefs.prefs.guidesVisible) {
@@ -1909,47 +2030,15 @@ function onContextMenu(event: MouseEvent) {
 // ============================================================
 
 /**
- * 创建类工具 → 素材 key。
- * 素材注册表（materials/）与图形子类型共用同一套命名，shape 走 SHAPE_TO_COMPONENT 映射。
- * 返回 null 表示当前工具不是「点击放置」类（select / hand / eraser / laser / pen / connector）。
- */
-function materialKeyForTool(): string | null {
-  switch (tool.tool) {
-    case 'sticky':
-      return 'whiteboard.sticky';
-    case 'text':
-      return 'basic.text';
-    case 'shape':
-      return `whiteboard.${SHAPE_TO_COMPONENT[tool.shape]}`;
-    case 'table':
-      return 'layout.table';
-    case 'frame':
-      return 'layout.frame';
-    case 'image':
-      return 'basic.image';
-    case 'comment':
-      return 'whiteboard.comment';
-    default:
-      return null;
-  }
-}
-
-/**
  * 点击空白处放置一个素材节点（默认尺寸、以落点为中心）。
- * 返回 true 表示已创建并选中。素材缺失（如尚未注册的形状）时返回 false，
- * 调用方按「未创建」处理（保留原有「点空白清空选中」的行为）。
+ * 返回 true 表示已创建并选中。素材缺失时返回 false。
+ * 落点走 core/toolPlace，与 Canvas2D 同口径。20260923-chenweihua
  */
 function placeFromTool(world: Point): boolean {
-  const key = materialKeyForTool();
+  const key = materialKeyForTool(tool.tool, tool.shape);
   if (!key) return false;
-  const material = getMaterial(key);
-  if (!material) return false;
-  const size = material.defaultSize;
-  const rect = clampToCanvas(
-    { left: world.x - size.width / 2, top: world.y - size.height / 2, width: size.width, height: size.height },
-    canvasSize.value
-  );
-  const node = material.create(rect.left, rect.top);
+  const node = createPlacedNode(key, world, canvasSize.value, 'center');
+  if (!node) return false;
   document.addComponent(node);
   selection.select(node.id);
   return true;
@@ -2027,9 +2116,10 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
     if (hitTo && hitTo.id !== hitFrom?.id) {
       node.to = { ...node.to, id: hitTo.id, port: nearestPort(hitTo, first) };
     }
-    if (node.from?.id || node.to?.id) {
-      layoutConnector(node, new Map(nodes.map(item => [item.id, item])));
-    }
+    // 与 Canvas2D 同口径：写入工具路由；自由/挂端口均收盒。20260923-chenweihua（T28-05）
+    node.props = { ...(node.props ?? {}), route: getConnToolRoute() };
+    layoutConnector(node, new Map(nodes.map(item => [item.id, item])));
+    setConnToolRoute(node.props?.route);
   }
   document.addComponent(node);
   selection.select(node.id);
@@ -2040,15 +2130,34 @@ function commitDrawing(draft: { kind: 'pen' | 'connector'; pts: Point[] }) {
  * 轨迹画在覆盖层上（drawLaser），850ms 无新点则整段清空 —— 与 miro 的激光衰减一致。
  * drawing / laserPts 已在上方提前声明。
  */
+/** 视口 rect 帧内缓存，避免每 pointermove 强制布局。20260923-chenweihua（审计 P1） */
+let viewportRectCache: DOMRect | null = null;
+let viewportRectCacheAt = 0;
+function peekViewportRect(el: HTMLElement): DOMRect {
+  const now = performance.now();
+  if (viewportRectCache && now - viewportRectCacheAt < 16) return viewportRectCache;
+  viewportRectCache = el.getBoundingClientRect();
+  viewportRectCacheAt = now;
+  return viewportRectCache;
+}
+function invalidateViewportRectCache() {
+  viewportRectCache = null;
+}
+
 function handleViewportMove(event: PointerEvent) {
   if (props.readonly) return;
   // 平移时不要量布局，也不要发光标。getBoundingClientRect 会把整页节点强制重排。20260921-chenweihua
-  if (panning || spaceDown || viewport.isPreviewing()) return;
+  if (panning || spaceDown || viewport.isPreviewing()) {
+    selection.setHover(null);
+    return;
+  }
   const el = viewportEl.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.view);
   publishCursor(world.x, world.y);
+  // 悬停信息：与激光无关，rAF 合帧写 hoverId。20260923-chenweihua（P2-T35-03）
+  scheduleHoverHit(world);
   // 空格平移期间不收集激光轨迹（Figma：平移与绘制互斥）
   if (spaceDown) return;
   if (tool.tool !== 'laser') return;
@@ -2067,6 +2176,31 @@ function handleViewportMove(event: PointerEvent) {
     laserPts.length = 0;
     overlayRef.value?.requestDraw();
   }, 850);
+}
+
+/** 悬停命中合帧，避免每 pointermove 扫空间索引。20260923-chenweihua */
+let hoverHitRaf = 0;
+let hoverHitWorld: Point | null = null;
+function scheduleHoverHit(world: Point) {
+  hoverHitWorld = world;
+  if (hoverHitRaf) return;
+  hoverHitRaf = window.requestAnimationFrame(() => {
+    hoverHitRaf = 0;
+    const pt = hoverHitWorld;
+    hoverHitWorld = null;
+    if (!pt) return;
+    const hit = hitNodeAt(pt, true);
+    selection.setHover(hit?.id ?? null);
+  });
+}
+
+function onViewportPointerLeave() {
+  hoverHitWorld = null;
+  if (hoverHitRaf) {
+    window.cancelAnimationFrame(hoverHitRaf);
+    hoverHitRaf = 0;
+  }
+  selection.setHover(null);
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -2198,7 +2332,7 @@ function onGuideUp(event: PointerEvent) {
   const el = viewportEl.value;
   let nearRuler = false;
   if (el) {
-    const rect = el.getBoundingClientRect();
+    const rect = peekViewportRect(el);
     const localX = event.clientX - rect.left;
     const localY = event.clientY - rect.top;
     if (tr.axis === 'x' && localX < GUIDE_DELETE_NEAR_SCREEN) nearRuler = true;
@@ -2256,7 +2390,7 @@ function onViewportDblClick(event: MouseEvent) {
   event.preventDefault();
   const el = viewportEl.value;
   if (!el) return;
-  const rect = el.getBoundingClientRect();
+  const rect = peekViewportRect(el);
   const world = clientToWorld({ x: event.clientX, y: event.clientY }, rect, viewport.peek());
   const size = material.defaultSize;
   const box = clampToCanvas(
@@ -2321,6 +2455,7 @@ onMounted(() => {
     const height = rect && rect.height > 0 ? rect.height : el.clientHeight;
     viewport.setSize({ width, height });
     snapCss = { width, height };
+    invalidateViewportRectCache();
     if (props.readonly) return;
     overlayRef.value?.requestDraw();
     requestSnapDraw();
@@ -2333,6 +2468,7 @@ onMounted(() => {
   }
   el.addEventListener('pointerdown', onCanvasPointerDownCapture, true);
   el.addEventListener('pointermove', handleViewportMove);
+  el.addEventListener('pointerleave', onViewportPointerLeave);
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
   window.addEventListener('keydown', onSnapModifierKey);
@@ -2357,6 +2493,12 @@ onBeforeUnmount(() => {
   viewportEl.value?.removeEventListener('wheel', handleWheel);
   viewportEl.value?.removeEventListener('pointerdown', onCanvasPointerDownCapture, true);
   viewportEl.value?.removeEventListener('pointermove', handleViewportMove);
+  viewportEl.value?.removeEventListener('pointerleave', onViewportPointerLeave);
+  selection.setHover(null);
+  if (hoverHitRaf) {
+    window.cancelAnimationFrame(hoverHitRaf);
+    hoverHitRaf = 0;
+  }
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('keyup', handleKeyUp);
   window.removeEventListener('keydown', onSnapModifierKey);

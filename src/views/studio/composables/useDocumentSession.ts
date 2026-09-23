@@ -16,6 +16,8 @@
  *   4. 20260918-chenweihua（T21-04）：单页拉取失败跳过；坏 content 自愈并 notice。
  *   5. 20260923-chenweihua（P1-T27-08）：HTTP 可重试失败时 enterLocalDraftMode 再载；
  *      本地模式横幅由外壳订 studioStorageMode，不塞进可关闭 notice。
+ *   6. 20260923-chenweihua（P2-T35-02）：保存成功 BroadcastChannel 广播 revision；
+ *      对端较新且本机无脏 → peerSaveNotice；内容仍走服务端，不经频道。
  */
 
 import { computed, onScopeDispose, ref, watch } from 'vue';
@@ -38,11 +40,13 @@ import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { readViewSession, setViewportPersistHook } from '../core/viewSession';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
-import { createHealStats, parsePageContent, serializePage, toDocument } from './documentMapper';
+import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
 import { collabConnected, useOnlineCollab } from './useOnlineCollab';
+import { useTabSync } from './useTabSync';
+import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
@@ -51,6 +55,8 @@ export interface UseDocumentSessionReturn {
   errorText: Ref<string>;
   /** 非阻断提示（自愈 / 草稿恢复） */
   noticeText: Ref<string>;
+  /** 其他标签页已保存提示（P2-T35-02）；空 = 无 */
+  peerSaveNotice: Ref<string>;
   /** 保存失败文案（底栏）；空串表示无失败 */
   saveErrorText: Ref<string>;
   /** 自动保存句柄（saving / lastSavedAt 供状态栏） */
@@ -65,8 +71,12 @@ export interface UseDocumentSessionReturn {
   renameProject: (name: string) => Promise<boolean>;
   /** 手动重试保存（底栏「保存失败」点击） */
   retrySave: () => Promise<void>;
-  /** 重新加载（失败重试用） */
+  /** 重新加载（失败重试 / 多标签同步） */
   reload: () => void;
+  /** 关闭多标签保存提示 */
+  dismissPeerSaveNotice: () => void;
+  /** 本机是否有未落库页/库改动（对端刷新 / PWA 更新前校验） */
+  hasLocalDirty: () => boolean;
   /** 是否处于本地草稿模式（P1-T27-08） */
   localDraftMode: Ref<boolean>;
 }
@@ -101,10 +111,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const loading = ref(false);
   const errorText = ref('');
   const noticeText = ref('');
+  const peerSaveNotice = ref('');
   const saveErrorText = ref('');
 
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
+  /** 本机脏时暂存对端 docSaved，落库后再提示。20260923-chenweihua（审计 P1） */
+  let pendingPeerSaved: TabDocSavedMessage | null = null;
+  /** 最近一次成功落库的页 revision（供 BC 只广播本次涉及页）。20260923-chenweihua */
+  let lastSavedPageRevs: Record<string, number> = {};
 
   /**
    * HTTP 事件/变量独立表会话。
@@ -203,10 +218,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
     dirtyPageIds.clear();
+    pendingPeerSaved = null;
     eventPersist.reset();
     loading.value = true;
     errorText.value = '';
     noticeText.value = '';
+    peerSaveNotice.value = '';
     saveErrorText.value = '';
 
     try {
@@ -301,7 +318,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 协作会话期间整页只由服务端压实写入。20260920-chenweihua
     if (collabConnected.value) return undefined;
     const doc = documentStore.doc;
-    if (!doc || dirtyPageIds.size === 0) return undefined;
+    if (!doc) return undefined;
+    lastSavedPageRevs = {};
+
+    // 无脏页时仅可能落库；皆空则勿触发 onSaved 广播。20260923-chenweihua（审计 P2）
+    if (dirtyPageIds.size === 0) {
+      if (!documentStore.isLibraryDirty()) return undefined;
+      await persistLibrary();
+      return documentStore.projectRevision;
+    }
 
     const revisions: PageRevisionMap = { ...documentStore.pageRevisions };
     const pending: StudioPage[] = [];
@@ -317,8 +342,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     });
 
     if (pending.length === 0) {
+      if (!documentStore.isLibraryDirty()) return undefined;
       await persistLibrary();
-      return undefined;
+      return documentStore.projectRevision;
     }
 
     const saved = await saveInOrder(pending, 0, async page => {
@@ -331,14 +357,15 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       const nextRevision = await studioRepository.savePage({
         id: page.id,
         revision,
-        content: serializePage(page, { omitRuntimeEvents })
+        content: await serializePageAsync(page, { omitRuntimeEvents })
       });
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
+      lastSavedPageRevs[page.id] = nextRevision;
       return nextRevision;
     });
     await persistLibrary();
-    return saved;
+    return saved ?? documentStore.projectRevision;
   }
 
   /** 组件库与页内容分开落库；失败时把脏标记放回去，交给自动保存重试。 */
@@ -367,12 +394,71 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
   }
 
+  // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
+  useCollabSync(projectId);
+  useOnlineCollab(projectId);
+
+  /** 本机脏时暂存对端较新消息，落库后再提示。20260923-chenweihua（审计 P1） */
+
+  function hasLocalDirty(): boolean {
+    return dirtyPageIds.size > 0 || documentStore.isLibraryDirty();
+  }
+
+  function applyPeerSavedNotice(message: TabDocSavedMessage): void {
+    const localProj = documentStore.projectRevision;
+    const remoteNewer =
+      message.projectRevision > 0 && message.projectRevision > localProj;
+    let pageNewer = false;
+    for (const [pageId, rev] of Object.entries(message.pageRevisions)) {
+      const local = documentStore.pageRevisions[pageId];
+      if (local !== undefined && rev > local) {
+        pageNewer = true;
+        break;
+      }
+      if (local === undefined && rev > 0) {
+        pageNewer = true;
+        break;
+      }
+    }
+    if (!remoteNewer && !pageNewer) return;
+    peerSaveNotice.value = '其他标签页已保存较新版本，刷新可同步';
+  }
+
+  function flushPendingPeerNotice(): void {
+    if (!pendingPeerSaved) return;
+    const message = pendingPeerSaved;
+    pendingPeerSaved = null;
+    if (hasLocalDirty()) {
+      pendingPeerSaved = message;
+      return;
+    }
+    applyPeerSavedNotice(message);
+  }
+
+  // 多标签：须在 autosave 前拿到 broadcast。20260923-chenweihua（P2-T35-02）
+  const { broadcastDocSaved } = useTabSync(projectId, message => {
+    // 本标签有未落库改动时先 stash，避免丢提示。20260923-chenweihua
+    if (hasLocalDirty()) {
+      pendingPeerSaved = message;
+      return;
+    }
+    applyPeerSavedNotice(message);
+  });
+
   const autosave = useAutoSave({
     save: saveDirtyPages,
-    onSaved: () => {
+    onSaved: revision => {
       saveErrorText.value = '';
       const id = projectId.value;
       if (id) clearSaveDraft(id);
+      // 仅真实落库才广播；pageRevisions 只含本次写出的页。20260923-chenweihua
+      if (revision !== undefined) {
+        broadcastDocSaved({
+          projectRevision: documentStore.projectRevision,
+          pageRevisions: { ...lastSavedPageRevs }
+        });
+      }
+      flushPendingPeerNotice();
       // 自动保存成功后打版本点（3 分钟内不重复）
       const current = documentStore.doc;
       if (current && shouldAutoVersion(current.id)) {
@@ -395,9 +481,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   });
   onScopeDispose(() => setViewportPersistHook(null));
 
-  // 同机感知；内容不经 BroadcastChannel。20260920-chenweihua
-  useCollabSync(projectId);
-  useOnlineCollab(projectId);
+  function dismissPeerSaveNotice(): void {
+    peerSaveNotice.value = '';
+  }
 
   async function retrySave(): Promise<void> {
     saveErrorText.value = '';
@@ -484,6 +570,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     errorText,
     noticeText,
     saveErrorText,
+    peerSaveNotice,
+    dismissPeerSaveNotice,
+    hasLocalDirty,
     autosave,
     docName,
     pageLabel,

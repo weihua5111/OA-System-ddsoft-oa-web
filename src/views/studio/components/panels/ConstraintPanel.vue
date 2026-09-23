@@ -45,8 +45,21 @@ const view = computed(() => {
   const selected = document.orderedComponents.filter(node => selection.isSelected(node.id));
   const first = selected[0];
   const c = first?.constraints ?? defaultConstraints();
-  const parent = first?.parentId ? document.orderedComponents.find(n => n.id === first.parentId) : null;
-  const parentHasLayout = Boolean(parent?.autoLayout && parent.autoLayout.mode !== 'none');
+  // 文档 10 §6.4：无父或父为 group 时整组隐藏（非禁用）。20260923-chenweihua（T31-03）
+  let hasParent = selected.length > 0;
+  let parentHasLayout = false;
+  for (const node of selected) {
+    if (!node.parentId) {
+      hasParent = false;
+      break;
+    }
+    const parent = document.orderedComponents.find(n => n.id === node.parentId);
+    if (!parent || parent.type === 'group') {
+      hasParent = false;
+      break;
+    }
+    if (parent.autoLayout && parent.autoLayout.mode !== 'none') parentHasLayout = true;
+  }
   let mixedH = false;
   let mixedV = false;
   if (selected.length > 1) {
@@ -66,7 +79,7 @@ const view = computed(() => {
     hPins: hPinState(c.horizontal),
     vPins: vPinState(c.vertical),
     parentHasLayout,
-    empty: selected.length === 0,
+    empty: selected.length === 0 || !hasParent,
     disabled: parentHasLayout
   };
 });

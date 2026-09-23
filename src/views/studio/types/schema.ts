@@ -13,10 +13,12 @@
 
 import type { ComponentDef, ComponentSetDef } from './component';
 import type { TokenBinding, TokenCollection } from './token';
-import type { AutoLayout, Constraints, SizeMode } from './layout';
+import type { AutoLayout, BaselineGrid, Constraints, LayoutGrid, SizeMode } from './layout';
 import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
 import type { StudioEvent, VariableDef } from './event';
+import type { DataBinding, DataSource, RenderCondition, RepeatConfig } from './datasource';
+import type { DesignBreakpoint, FrameResponsiveMeta } from './breakpoints';
 
 /** 事件类型 re-export，避免调用方散落 import（文档 34 §12） */
 export type {
@@ -77,6 +79,12 @@ export type ComponentType =
   | 'checkbox'
   | 'radio'
   | 'switch'
+  | 'slider'
+  | 'rate'
+  | 'date'
+  | 'upload'
+  | 'cascader'
+  | 'treeSelect'
   | 'image'
   | 'icon'
   | 'divider'
@@ -84,14 +92,23 @@ export type ComponentType =
   | 'badge'
   | 'tag'
   | 'progress'
+  | 'steps'
+  | 'timeline'
   | 'table'
   | 'frame'
   | 'group'
   | 'scroll'
   | 'modal'
+  | 'drawer'
   | 'tabs'
   | 'nav'
   | 'card'
+  | 'collapse'
+  | 'notification'
+  | 'tree'
+  | 'transfer'
+  | 'popover'
+  | 'richText'
   // —— 矢量路径（转曲后） ——
   | 'vector'
   // —— 白板类 ——
@@ -173,6 +190,15 @@ export interface ComponentSchema {
   layoutOrder?: number;
   /** 父无 autoLayout 时，父 resize 的子项约束 */
   constraints?: Constraints;
+  /** 容器级布局网格（可叠多条；P2-T31-01） */
+  layoutGrids?: LayoutGrid[];
+  /** 容器级基线网格（P2-T31-01） */
+  baselineGrid?: BaselineGrid;
+  /**
+   * 响应式画板组标记（P2-T34-01）。仅 frame / frameBoard 根使用。
+   * 20260923-chenweihua
+   */
+  responsive?: FrameResponsiveMeta;
 
   // —— 组件实例（文档 07 §3；缺省 = 普通节点）——
   /** 指向 ComponentDef.id；有值则为实例根 */
@@ -185,6 +211,14 @@ export interface ComponentSchema {
   overrides?: Record<string, Record<string, unknown>>;
   /** 变量绑定。渲染时解析，不把色值写回 style */
   tokenBindings?: TokenBinding;
+
+  // —— 低代码数据层（文档 10 §8 / P2-T33-01；缺省兼容旧文档）——
+  /** 数据绑定列表 */
+  bindings?: DataBinding[];
+  /** 条件渲染 */
+  condition?: RenderCondition;
+  /** 循环渲染（编辑器不展开） */
+  repeat?: RepeatConfig;
 
   // —— 外观 ——
   style: ComponentStyle;
@@ -368,6 +402,16 @@ export interface StudioPage {
    * 落库进 PageContent。20260923-chenweihua
    */
   workspaceBackground?: string;
+  /**
+   * 页级设计断点表（P2-T34-01）。缺省用内置 Mobile/Tablet/Desktop。
+   * 20260923-chenweihua
+   */
+  breakpoints?: DesignBreakpoint[];
+  /**
+   * 当前编辑断点 id（会话可持久）。缺省按选中画板宽匹配。
+   * 20260923-chenweihua
+   */
+  activeBreakpointId?: string;
 }
 
 /**
@@ -407,6 +451,11 @@ export interface StudioDocument {
    * 缺省视为 []。20260923-chenweihua
    */
   variables?: VariableDef[];
+  /**
+   * 项目级数据源（文档 10 §8.2 / P2-T33-01；落 libraryJson）。
+   * 缺省 []；编辑态只用 mock/static。20260923-chenweihua
+   */
+  dataSources?: DataSource[];
   currentCanvasId: string;
   /**
    * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。
@@ -461,6 +510,12 @@ export interface PageContent {
    * 非画布区域底色（仅本页）。有才落库。20260923-chenweihua
    */
   workspaceBackground?: string;
+  /**
+   * 页级设计断点。有才落库。20260923-chenweihua（P2-T34-01）
+   */
+  breakpoints?: DesignBreakpoint[];
+  /** 当前断点 id。有才落库。20260923-chenweihua */
+  activeBreakpointId?: string;
 }
 
 /**

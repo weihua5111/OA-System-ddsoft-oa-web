@@ -8,7 +8,7 @@
 
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
-import { type ActionHooks, applyNodeOverridesBatch, runActions } from '../core/event/actions';
+import { type ActionHooks, applyNodeOverridesBatch, type NodeRuntimeOverride, runActions } from '../core/event/actions';
 import { createEventBus } from '../core/event/bus';
 import { actionTypeList, pushEventLog, snapshotVariables } from '../core/event/debugLog';
 import { type EventIndex, buildEventIndex } from '../core/event/eventIndex';
@@ -33,6 +33,10 @@ import {
 import type { EventAction, EventTransition, EventTrigger, VariableDef } from '../types/event';
 import { useDocumentStore } from '../stores/document';
 import { useUiStore } from '../stores/ui';
+import { buildDataRoots } from '../core/data/buildContext';
+import { resolvePageDataOverrides } from '../core/data/resolveBinding';
+import { fetchDataSource } from '../core/data/fetchSource';
+import { validateFormTree } from '../core/data/validateField';
 
 const HOVER_DEFAULT_MS = 200;
 
@@ -64,6 +68,8 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
   let geometryFlushScheduled = false;
   let scrollIo: IntersectionObserver | null = null;
   const scrollSeen = new Set<string>();
+  /** 预览数据源运行态缓存（fetchData 写入）。20260923-chenweihua */
+  const dataRuntime = new Map<string, unknown>();
   /** 页切换视觉过渡（dissolve/slide/scale）。20260923-chenweihua */
   const pageFx = ref<{
     transition: EventTransition;
@@ -202,8 +208,116 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     },
     toast(message) {
       console.info('[studio-toast]', message);
+    },
+    async fetchData(action) {
+      await runFetchData(action);
+    },
+    async validateForm(action) {
+      runValidateForm(action);
+    },
+    openDrawer(targetId) {
+      const id = targetId.trim();
+      if (!id) return;
+      const rt = state.value;
+      if (rt.overlays.some(o => o.nodeId === id)) return;
+      if (rt.overlays.length >= 5) {
+        console.warn('[studio] 浮层已达上限，openDrawer 已跳过');
+        return;
+      }
+      rt.overlays.push({ nodeId: id });
+      rt.overrideTick = (rt.overrideTick ?? 0) + 1;
+    },
+    refreshComponent() {
+      applyDataBindings();
+    },
+    setTokenMode(modeId) {
+      document.setTokenMode(modeId);
     }
   };
+
+  /** 把变量 Map + 数据源合成 roots，写绑定/条件覆写。20260923-chenweihua */
+  function applyDataBindings(): void {
+    if (!ui.lowcodeEnabled) return;
+    const sources = document.doc?.dataSources ?? [];
+    const rootsRecord: Record<string, unknown> = {
+      ...buildDataRoots({
+        dataSources: sources,
+        variables: collectVariableDefs(),
+        runtimeSnapshot: dataRuntime,
+        editor: false
+      })
+    };
+    for (const [name, value] of state.value.variables) {
+      if (!(name in rootsRecord)) rootsRecord[name] = value;
+    }
+    const map = resolvePageDataOverrides(document.orderedComponents, rootsRecord);
+    if (map.size === 0) return;
+    const frame: Record<string, Partial<NodeRuntimeOverride>> = {};
+    for (const [id, ov] of map) frame[id] = ov;
+    applyNodeOverridesBatch(state.value, frame);
+  }
+
+  async function runFetchData(action: EventAction): Promise<void> {
+    const key = (action.targetId || String(action.params?.sourceId ?? '')).trim();
+    if (!key) {
+      console.warn('[studio] fetchData 缺少数据源 id');
+      return;
+    }
+    const sources = document.doc?.dataSources ?? [];
+    const source = sources.find(s => s.id === key || s.name === key);
+    if (!source) {
+      console.warn('[studio] fetchData 找不到数据源', key);
+      return;
+    }
+    try {
+      const payload = await fetchDataSource(source);
+      dataRuntime.set(source.id, payload);
+      applyDataBindings();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[studio] fetchData 失败', msg);
+      hooks.toast?.(`请求失败：${msg}`);
+    }
+  }
+
+  function runValidateForm(action: EventAction): void {
+    const rootId = (action.targetId || '').trim();
+    if (!rootId) {
+      console.warn('[studio] validateForm 缺少表单容器 id');
+      return;
+    }
+    const nodes = document.orderedComponents.map(n => ({
+      id: n.id,
+      parentId: n.parentId,
+      props: n.props,
+      type: n.type
+    }));
+    const result = validateFormTree(nodes, rootId, id => state.value.nodeOverrides.get(id)?.text);
+    if (result.ok) {
+      hooks.toast?.('校验通过');
+      return;
+    }
+    const first = result.failures[0];
+    hooks.toast?.(first ? first.message : '校验失败');
+    if (first) {
+      const prev = state.value.nodeOverrides.get(first.nodeId) ?? {};
+      state.value.nodeOverrides.set(first.nodeId, { ...prev, focused: true });
+      state.value.overrideTick = (state.value.overrideTick ?? 0) + 1;
+    }
+  }
+
+  async function autoFetchSources(): Promise<void> {
+    const sources = document.doc?.dataSources ?? [];
+    for (const source of sources) {
+      if (!source.auto) continue;
+      try {
+        const payload = await fetchDataSource(source);
+        dataRuntime.set(source.id, payload);
+      } catch (err) {
+        console.warn('[studio] auto fetch 失败', source.id, err);
+      }
+    }
+  }
 
   function scheduleGeometryFlush() {
     if (geometryFlushScheduled) return;
@@ -349,9 +463,14 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     const keepRuntime = !opts?.forceNew && prev.currentPageId === pageId;
     if (!keepRuntime) {
       state.value = createEventRuntime(pageId, collectVariableDefs());
+      dataRuntime.clear();
     }
     eventIndex.value = buildEventIndex(document.orderedComponents);
     registerCustomListeners();
+    if (ui.lowcodeEnabled) {
+      await autoFetchSources();
+      applyDataBindings();
+    }
     const page = document.currentPage;
     const phases: EventTrigger[] = ['pageLoad', 'pageReady', 'pageShow'];
     for (const phase of phases) {

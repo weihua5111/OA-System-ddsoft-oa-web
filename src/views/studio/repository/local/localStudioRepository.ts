@@ -309,6 +309,25 @@ async function countProjectPages(projectId: string): Promise<number> {
   return db.pages.filter(p => p.projectId === projectId && p.canvasId && live.has(p.canvasId)).length;
 }
 
+/** 本地：拼出与 HTTP preview-bundle 同形。20260923-chenweihua（P2-T29-02） */
+async function getPreviewBundle(
+  projectId: string,
+  _ifNoneMatch?: string | null
+): Promise<import('../types').StudioPreviewBundle | null> {
+  const project = await getProject(projectId);
+  const metas = await listPages(projectId);
+  const pages = await Promise.all(metas.map(p => getPage(p.id)));
+  const canvases = await listCanvases(projectId);
+  const folders = await listFolders(projectId);
+  return {
+    project,
+    pages,
+    canvases,
+    folders,
+    etag: `"proj-${projectId}-${project.revision}"`
+  };
+}
+
 async function listPages(projectId: string): Promise<StudioPageRecord[]> {
   return loadDb()
     .pages.filter(p => p.projectId === projectId)
@@ -599,6 +618,7 @@ export const localStudioRepository: StudioRepository = {
   deleteProjects,
   toggleProjectStar,
   countProjectPages,
+  getPreviewBundle,
   listPages,
   getPage,
   createPage,

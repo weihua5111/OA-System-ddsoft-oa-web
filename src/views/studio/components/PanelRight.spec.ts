@@ -26,6 +26,7 @@ import ComponentInspector from './panels/ComponentInspector.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
 import TextPanel from './panels/TextPanel.vue';
 import ConnectorPanel from './panels/ConnectorPanel.vue';
+import StickySection from './panels/StickySection.vue';
 import TablePanel from './panels/TablePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
 import ConstraintPanel from './panels/ConstraintPanel.vue';
@@ -163,6 +164,21 @@ describe('PanelRight 按能力注册表渲染', () => {
     await nextTick();
     expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(true);
     expect(wrapper.findComponent(TextPanel).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('sticky 选中：挂载 StickySection + TextPanel', async () => {
+    const wrapper = mountPanel(['sticky']);
+    await nextTick();
+    expect(wrapper.findComponent(StickySection).exists()).toBe(true);
+    expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('pen 选中：挂载 ConnectorPanel（画笔线性组）', async () => {
+    const wrapper = mountPanel(['pen']);
+    await nextTick();
+    expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(true);
     wrapper.unmount();
   });
 

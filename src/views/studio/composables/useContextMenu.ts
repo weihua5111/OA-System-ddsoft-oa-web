@@ -4,7 +4,7 @@
  * 依赖：core/commands|shortcuts、stores selection/document/clipboard/guides/prefs
  * 被依赖：ContextMenu.vue、CanvasDom、editor
  * 约束：打开时只扫选中集算可用性，不扫全页；菜单态为模块单例（跨 CanvasDom/编辑器共享）；
- *       条件不满足只 disabled，不隐藏（edit-table / mindmap-child 除外，按类型条件插入）。
+ *       条件不满足只 disabled，不隐藏（edit-table / mindmap-child / mindmap-sibling 除外，按类型条件插入）。
  * 20260918-chenweihua
  * 20260922-chenweihua：空白/节点/参考线补变换、粘贴到此处、重命名、视图开关（P1-T26-21）
  */
@@ -20,6 +20,7 @@ import { useDocumentStore } from '../stores/document';
 import { useGuidesStore } from '../stores/guides';
 import { usePrefsStore } from '../stores/prefs';
 import { useSelectionStore } from '../stores/selection';
+import { planSelectParent, planSelectSameType } from '../core/selectionOps';
 
 export type ContextMenuKind = 'node' | 'empty' | 'guide';
 
@@ -89,6 +90,13 @@ function buildEmptyItems(): ContextMenuItem[] {
       label: '粘贴到此处',
       icon: 'i-lucide-crosshair',
       disabled: empty
+    },
+    {
+      id: 'select-all',
+      label: '全选',
+      icon: 'i-lucide-box-select',
+      chord: chordOf('select-all'),
+      dividerBefore: true
     },
     {
       id: 'vector-pen',
@@ -249,11 +257,46 @@ function buildNodeItems(): ContextMenuItem[] {
 
   const items: ContextMenuItem[] = [
     {
+      id: 'select-parent',
+      label: '选择父级',
+      icon: 'i-lucide-corner-left-up',
+      chord: chordOf('select-parent'),
+      disabled: !planSelectParent(pageNodes, ids)
+    },
+    {
+      id: 'select-siblings',
+      label: '选择同父',
+      icon: 'i-lucide-layout-list',
+      chord: chordOf('select-siblings'),
+      disabled: !hasSel
+    },
+    {
+      id: 'select-same-type',
+      label: '选择同类型',
+      icon: 'i-lucide-boxes',
+      chord: chordOf('select-same-type'),
+      disabled: !hasSel || planSelectSameType(pageNodes, ids, selection.depthTop).length <= ids.length
+    },
+    {
+      id: 'select-all',
+      label: '全选',
+      icon: 'i-lucide-box-select',
+      chord: chordOf('select-all'),
+      dividerBefore: true
+    },
+    {
+      id: 'invert-selection',
+      label: '反选',
+      icon: 'i-lucide-flip-horizontal-2',
+      chord: chordOf('invert-selection')
+    },
+    {
       id: 'bring-front',
       label: '置于顶层',
       icon: 'i-lucide-chevrons-up',
       chord: chordOf('bring-front'),
-      disabled: !hasSel
+      disabled: !hasSel,
+      dividerBefore: true
     },
     {
       id: 'bring-forward',
@@ -473,8 +516,14 @@ function buildNodeItems(): ContextMenuItem[] {
       dividerBefore: false
     });
   }
-  // 单选便签：露出思维导图生子级（与 Tab 快捷键同一命令）
-  if (single?.type === 'sticky') {
+  // 单选可编辑便签：子级 / 同级（锁定/隐藏不出现）。20260923-chenweihua
+  if (single?.type === 'sticky' && !single.locked && !single.hidden) {
+    items.unshift({
+      id: 'mindmap-sibling',
+      label: '添加同级便签',
+      icon: 'i-lucide-git-commit',
+      chord: chordOf('mindmap-sibling')
+    });
     items.unshift({
       id: 'mindmap-child',
       label: '添加子级便签',

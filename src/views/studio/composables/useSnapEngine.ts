@@ -52,6 +52,8 @@ export interface SnapSession {
   viewSize: Size;
   /** 页面持久参考线（优先级高于元素，低于网格） */
   pageGuides?: Guide[];
+  /** 容器布局/基线网格吸附候选（起手建好，拖中只读） */
+  layoutGridCandidates?: AlignIndex;
 }
 
 /** 一帧要绘制的内容。**刻意不是响应式对象** —— 见文件头约束 1 */
@@ -114,9 +116,10 @@ export function useSnapEngine(options: UseSnapEngineOptions): UseSnapEngineRetur
       dragBox: bounds ?? { left: 0, top: 0, width: 0, height: 0 },
       viewSize: next.viewSize
     });
-    // 参考线候选排在元素之前：等距时 prefer 靠前（网格仍由 resolveSnap 整体优先）
+    // 参考线 + 布局网格候选排在元素之前；像素网格仍由 resolveSnap 独占优先
     const guideIndex = next.pageGuides?.length ? guidesToAlignCandidates(next.pageGuides) : [];
-    alignIndex = [...guideIndex, ...elementIndex];
+    const layoutIndex = next.layoutGridCandidates?.length ? next.layoutGridCandidates : [];
+    alignIndex = [...guideIndex, ...layoutIndex, ...elementIndex];
     // 等间距只在参考线模式下才需要：网格模式下连标记都不画，建了也白建
     // 池按整页候选全量建、查询时排除被拖的，所以这份索引与选中态是同一份，命中缓存。
     // 20260922-chenweihua

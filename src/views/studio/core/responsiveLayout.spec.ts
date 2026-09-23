@@ -31,10 +31,10 @@ describe('responsiveLayout', () => {
   });
 
   it('档位托管宽 vs 用户自定义', () => {
-    expect(isTierManagedWidth(260, 260)).toBe(true);
-    expect(isTierManagedWidth(240, 260)).toBe(true);
-    expect(isTierManagedWidth(280, 260)).toBe(true);
-    expect(isTierManagedWidth(250, 260)).toBe(false);
+    expect(isTierManagedWidth(280, 280)).toBe(true);
+    expect(isTierManagedWidth(240, 280)).toBe(true);
+    expect(isTierManagedWidth(260, 280)).toBe(true);
+    expect(isTierManagedWidth(250, 280)).toBe(false);
   });
 
   it('不支持文案', () => {

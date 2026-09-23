@@ -23,10 +23,12 @@ import type { WorkspaceBackgroundScope } from '../../types/schema';
 import { useDocumentStore, usePrefsStore } from '../../stores';
 import GradientEditor from '../commons/GradientEditor.vue';
 import ColorPicker from '../commons/ColorPicker.vue';
+import PanelTitleHint from '../commons/PanelTitleHint.vue';
 
 defineOptions({ name: 'StudioBackgroundPanel' });
 
-const document = useDocumentStore();
+/** 不用 document 作变量名，避免模板里与原生 document 混淆。20260923-chenweihua */
+const docStore = useDocumentStore();
 const prefs = usePrefsStore();
 
 /** 非画布底色写入范围；默认仅本页面。20260923-chenweihua */
@@ -60,34 +62,34 @@ const FIT_OPTIONS: { value: ImageBackground['fit']; label: string }[] = [
 ];
 
 /** 当前页是否设了覆盖。用于提示与「恢复继承」按钮 */
-const pageOverride = computed(() => document.currentPage?.background ?? null);
-const current = computed<CanvasBackground>(() => document.effectiveBackground);
+const pageOverride = computed(() => docStore.currentPage?.background ?? null);
+const current = computed<CanvasBackground>(() => docStore.effectiveBackground);
 const currentType = computed<BackgroundType>(() => current.value.type);
 
 /** 当前生效色（页→画布→项目）；取色器展示用。20260923-chenweihua */
 const workspaceBg = computed(() => {
-  void document.version;
-  return document.effectiveWorkspaceBackground ?? '#e8e8e8';
+  void docStore.version;
+  return docStore.effectiveWorkspaceBackground ?? '#e8e8e8';
 });
 
 /** 当前写入范围内是否已有自定义色（「恢复默认」可点）。20260923-chenweihua */
 const hasWorkspaceBgAtScope = computed(() => {
-  void document.version;
-  const value = document.doc;
+  void docStore.version;
+  const value = docStore.doc;
   if (!value) return false;
   if (workspaceScope.value === 'project') return Boolean(value.workspaceBackground);
   if (workspaceScope.value === 'canvas') {
-    return Boolean(document.currentCanvas?.workspaceBackground);
+    return Boolean(docStore.currentCanvas?.workspaceBackground);
   }
-  return Boolean(document.currentPage?.workspaceBackground);
+  return Boolean(docStore.currentPage?.workspaceBackground);
 });
 
 function onWorkspaceBg(color: string) {
-  document.setWorkspaceBackground(color, workspaceScope.value);
+  docStore.setWorkspaceBackground(color, workspaceScope.value);
 }
 
 function clearWorkspaceBg() {
-  document.setWorkspaceBackground(null, workspaceScope.value);
+  docStore.setWorkspaceBackground(null, workspaceScope.value);
 }
 
 /**
@@ -96,8 +98,8 @@ function clearWorkspaceBg() {
  */
 function setWorkspaceScope(scope: WorkspaceBackgroundScope) {
   workspaceScope.value = scope;
-  const color = document.effectiveWorkspaceBackground;
-  if (color) document.setWorkspaceBackground(color, scope);
+  const color = docStore.effectiveWorkspaceBackground;
+  if (color) docStore.setWorkspaceBackground(color, scope);
 }
 
 /** 新建渐变时的默认色标。用画布底衬到强调色的过渡，比纯黑白更容易看出方向 */
@@ -106,8 +108,28 @@ const DEFAULT_STOPS = [
   { pos: 1, color: '#a5d8ff' }
 ];
 
+/**
+ * 按当前分段写入：有本页覆盖 → page，否则 → document。
+ * 以前一律写 page，在「全部页」下改色会偷偷变成本页覆盖。20260923-chenweihua
+ */
 function set(background: CanvasBackground) {
-  document.setBackground(background, 'page');
+  const scope = pageOverride.value !== null ? 'page' : 'document';
+  docStore.setBackground(background, scope);
+}
+
+/** 分段「本页」：把当前生效背景落到页面覆盖。20260923-chenweihua */
+function applyPageScope() {
+  docStore.setBackground(current.value, 'page');
+}
+
+/** 分段「全部页」：升到文档并清本页覆盖，选中态才会切过去。20260923-chenweihua */
+function applyDocumentScope() {
+  docStore.applyBackgroundToAllPages(current.value);
+}
+
+/** 仅清本页覆盖，文档背景不动。20260923-chenweihua */
+function clearPageOverride() {
+  docStore.setBackground(null, 'page');
 }
 
 /**
@@ -241,20 +263,35 @@ function toggleSnapToGrid() {
   }
   prefs.updatePrefs({ snapToGrid: true, snapToGuide: false });
 }
+
+/** 布局网格吸附独立开关（像素网格独占时本项无效）。20260923-chenweihua */
+function toggleSnapToLayoutGrid() {
+  prefs.updatePrefs({ snapToLayoutGrid: !prefs.prefs.snapToLayoutGrid });
+}
 </script>
 
 <template>
   <div class="studio-bg-panel">
-    <h4 class="studio-group__title">画板背景作用域</h4>
-    <div class="studio-scope">
-      <button type="button" class="studio-chip" :class="[{ 'is-active': pageOverride !== null }]" @click="set(current)">
+    <h4 class="studio-group__title">
+      画板背景作用域
+      <PanelTitleHint
+        text="「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。"
+      />
+    </h4>
+    <div class="studio-seg">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': pageOverride !== null }]"
+        @click="applyPageScope"
+      >
         本页
       </button>
       <button
         type="button"
         class="studio-chip"
         :class="[{ 'is-active': pageOverride === null }]"
-        @click="document.setBackground(current, 'document')"
+        @click="applyDocumentScope"
       >
         全部页
       </button>
@@ -262,15 +299,12 @@ function toggleSnapToGrid() {
         v-if="pageOverride !== null"
         type="button"
         class="studio-chip"
-        title="恢复成跟随文档背景"
-        @click="document.setBackground(null, 'page')"
+        title="恢复成跟随文档背景（不清空文档背景）"
+        @click="clearPageOverride"
       >
         恢复继承
       </button>
     </div>
-    <p class="studio-panel__hint">
-      「全部页」写入文档画板背景，作为所有未单独设置的页面兜底；「本页」只影响当前页画板内底色。
-    </p>
 
     <h4 class="studio-group__title">画板背景类型</h4>
     <div class="studio-bg-types">
@@ -399,12 +433,13 @@ function toggleSnapToGrid() {
       <p class="studio-panel__hint">图片透明区域会露出底色。</p>
     </template>
 
-    <h4 class="studio-group__title">非画布区域</h4>
-    <p class="studio-panel__hint">
-      编辑器画板外的工作区底色，以及预览时画板外的 letterbox 区域（与上方「画板背景」无关）。
-      点选生效范围会把当前底色提升到该层；同画布/同项目会清掉更下层的覆盖，切页才能一致。
-    </p>
-    <div class="studio-btn-row studio-chip-row--wrap">
+    <h4 class="studio-group__title">
+      非画布区域
+      <PanelTitleHint
+        text="编辑器画板外的工作区底色，以及预览时画板外的 letterbox 区域（与上方「画板背景」无关）。点选生效范围会把当前底色提升到该层；同画布/同项目会清掉更下层的覆盖，切页才能一致。"
+      />
+    </h4>
+    <div class="studio-seg">
       <button
         v-for="item in WORKSPACE_SCOPE_OPTIONS"
         :key="item.value"
@@ -430,8 +465,13 @@ function toggleSnapToGrid() {
       </button>
     </div>
 
-    <h4 class="studio-group__title">网格与吸附</h4>
-    <div class="studio-btn-row">
+    <h4 class="studio-group__title">
+      网格与吸附
+      <PanelTitleHint
+        text="辅助网格吸附与参考线互斥；布局网格吸附独立。开启吸附辅助网格后只吸像素格，布局网格暂不参与。"
+      />
+    </h4>
+    <div class="studio-prop studio-prop--grid-toggle">
       <button
         type="button"
         class="studio-chip"
@@ -442,20 +482,19 @@ function toggleSnapToGrid() {
         <span class="i-lucide-grid-3x3" />
         <span>辅助网格</span>
       </button>
-    </div>
-    <div class="studio-prop">
-      <span class="studio-prop__label">网格间距</span>
-      <div class="studio-prop__body">
+      <template v-if="prefs.prefs.showGrid">
+        <span class="studio-prop__label studio-prop__label--inline">网格间距</span>
         <input
           class="studio-input studio-input--num"
           type="number"
           min="1"
           :value="prefs.prefs.gridSize"
+          title="辅助网格间距（像素）"
           @input="onGridGapSize"
         />
-      </div>
+      </template>
     </div>
-    <div class="studio-btn-row">
+    <div class="studio-seg">
       <button
         type="button"
         class="studio-chip"
@@ -477,6 +516,37 @@ function toggleSnapToGrid() {
         <span>吸附网格</span>
       </button>
     </div>
-    <p class="studio-panel__hint">参考线与网格互斥：开启吸附网格后只吸网格，不再产生参考线。</p>
+    <div class="studio-chip-row studio-chip-row--wrap">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.layoutGridsVisible }]"
+        title="显示容器布局网格 / 基线网格（Ctrl+Shift+4）"
+        @click="prefs.updatePrefs({ layoutGridsVisible: !prefs.prefs.layoutGridsVisible })"
+      >
+        <span class="i-lucide-layout-grid" />
+        <span>布局网格</span>
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.safeAreaGuidesVisible }]"
+        title="显示设备安全区参考线（命中手机/平板预设的画板）"
+        @click="prefs.updatePrefs({ safeAreaGuidesVisible: !prefs.prefs.safeAreaGuidesVisible })"
+      >
+        <span class="i-lucide-smartphone" />
+        <span>安全区</span>
+      </button>
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.snapToLayoutGrid }]"
+        title="对齐时吸附布局/基线网格（独立于参考线；辅助网格吸附开启时无效）"
+        @click="toggleSnapToLayoutGrid"
+      >
+        <span class="i-lucide-columns-2" />
+        <span>吸附布局网格</span>
+      </button>
+    </div>
   </div>
 </template>

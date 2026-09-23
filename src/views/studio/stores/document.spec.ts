@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { createPage, useDocumentStore } from './document';
 import { useHistoryStore } from './history';
+import { defaultAutoLayout } from '../types/layout';
 
 /** 造一个字段齐全的节点。样式全部可选，因此取空对象即可 */
 function makeNode(id: string, zIndex = 0): ComponentSchema {
@@ -358,6 +359,25 @@ describe('stores/document', () => {
     expect(store.version).toBe(before);
   });
 
+  it('removeComponents 级联删除挂在节点上的连线', () => {
+    const store = useDocumentStore();
+    const page = createPage('页面 1');
+    const a = makeNode('a');
+    const b = makeNode('b');
+    b.left = 200;
+    const edge: ComponentSchema = {
+      ...makeNode('cn'),
+      type: 'connector',
+      from: { id: 'a', port: 'right' },
+      to: { id: 'b', port: 'left' },
+      props: { route: 'elbow' }
+    };
+    store.load({ document: makeDocument([page], page.id) });
+    page.components = [a, b, edge];
+    store.removeComponents(['a']);
+    expect(page.components.map(n => n.id)).toEqual(['b']);
+  });
+
   it('setCurrentPage 切页；目标页不存在时保持原状', () => {
     const store = useDocumentStore();
     const first = createPage('页面 1');
@@ -451,6 +471,32 @@ describe('stores/document', () => {
       expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#ff0000' });
       store.setBackground(null, 'page');
       expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#00ff00' });
+    });
+
+    it('applyBackgroundToAllPages：写入文档并清本页覆盖', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.setBackground({ type: 'solid', color: '#ff0000' }, 'page');
+
+      store.applyBackgroundToAllPages({ type: 'solid', color: '#00ff00' });
+
+      expect(store.currentPage?.background ?? null).toBeNull();
+      expect(store.doc?.background).toEqual({ type: 'solid', color: '#00ff00' });
+      expect(store.effectiveBackground).toEqual({ type: 'solid', color: '#00ff00' });
+    });
+
+    it('本页写入 clone，不与文档背景共享引用', () => {
+      const store = useDocumentStore();
+      const page = createPage('页面 1');
+      store.load({ document: makeDocument([page], page.id) });
+      store.setBackground({ type: 'solid', color: '#ff0000' }, 'document');
+      store.setBackground(store.effectiveBackground, 'page');
+      const pageBg = store.currentPage?.background;
+      expect(pageBg).toBeTruthy();
+      expect(pageBg).not.toBe(store.doc?.background);
+      if (pageBg && pageBg.type === 'solid') pageBg.color = '#111111';
+      expect(store.doc?.background).toEqual({ type: 'solid', color: '#ff0000' });
     });
 
     it('文档背景不接受 null，避免画布失去兜底', () => {
@@ -866,6 +912,88 @@ describe('stores/document', () => {
       expect(entry?.label).toBe('添加页面事件');
       if (entry) store.applyPageEdit(entry.pageId, entry.before);
       expect(store.currentPage?.events).toBeUndefined();
+    });
+  });
+
+  describe('P2-T32-03 命名联动与循环', () => {
+    it('renameComponentDef 联动同名实例与主节点，不改自定义名', () => {
+      const store = useDocumentStore();
+      const page = createPage('p1');
+      const main = makeNode('main1');
+      main.name = 'Button';
+      page.components.push(main);
+      store.load({ document: makeDocument([page], page.id) });
+      expect(store.createMainComponent(['main1'])).toBe(true);
+      const def = store.doc!.componentDefs![0]!;
+      expect(def.name).toBe('Button');
+      const instId = store.createInstance(['main1']);
+      expect(instId).toBeTruthy();
+      const inst = store.currentPage!.components.find(c => c.id === instId)!;
+      expect(inst.name).toBe('Button');
+
+      expect(store.renameComponentDef(def.id, 'Primary')).toBe(true);
+      expect(def.name).toBe('Primary');
+      expect(main.name).toBe('Primary');
+      expect(inst.name).toBe('Primary');
+
+      inst.name = 'My Button';
+      expect(store.renameComponentDef(def.id, 'Secondary')).toBe(true);
+      expect(def.name).toBe('Secondary');
+      expect(main.name).toBe('Secondary');
+      expect(inst.name).toBe('My Button');
+      expect(store.renameComponentDef(def.id, '   ')).toBe(false);
+    });
+
+    it('自嵌套实例进主树被拦截并写入 componentNotice', () => {
+      const store = useDocumentStore();
+      const page = createPage('p1');
+      const main = makeNode('mainA');
+      main.type = 'frame';
+      main.name = 'A';
+      main.autoLayout = defaultAutoLayout('horizontal');
+      page.components.push(main);
+      store.load({ document: makeDocument([page], page.id) });
+      expect(store.createMainComponent(['mainA'])).toBe(true);
+      const instId = store.createInstance(['mainA']);
+      expect(instId).toBeTruthy();
+      expect(store.joinAutoLayout(instId!, 'mainA', 0)).toBe(false);
+      expect(store.componentNotice).toMatch(/循环引用/);
+      const inst = store.currentPage!.components.find(c => c.id === instId)!;
+      expect(inst.parentId).toBeNull();
+    });
+  });
+
+  describe('P2-T33-01 数据源与绑定', () => {
+    it('setDocumentDataSources / setNodeBinding 可撤销', () => {
+      const store = useDocumentStore();
+      const history = useHistoryStore();
+      const page = createPage('p1');
+      const text = makeNode('t1');
+      text.type = 'text';
+      text.props = { text: 'raw' };
+      page.components.push(text);
+      store.load({ document: makeDocument([page], page.id) });
+
+      store.setDocumentDataSources([
+        { id: 'ds1', name: 'demo', type: 'static', staticData: { title: 'Hi' }, mock: { title: 'Hi' } }
+      ]);
+      expect(store.doc?.dataSources).toHaveLength(1);
+
+      expect(
+        store.setNodeBinding(['t1'], {
+          bindings: [{ target: 'content', key: 'text', expression: '{{ demo.title }}' }],
+          condition: { expression: 'true', fallback: 'hide' }
+        })
+      ).toBe(true);
+      expect(store.currentPage!.components.find(c => c.id === 't1')!.bindings?.[0]?.expression).toContain(
+        'demo.title'
+      );
+      expect(store.currentPage!.components.find(c => c.id === 't1')!.condition?.fallback).toBe('hide');
+
+      const entry = history.popPast();
+      expect(entry?.label).toBe('数据绑定');
+      if (entry) store.applyPageEdit(entry.pageId, entry.before);
+      expect(store.currentPage!.components.find(c => c.id === 't1')!.bindings).toBeUndefined();
     });
   });
 });

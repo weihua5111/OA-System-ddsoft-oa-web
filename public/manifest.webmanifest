@@ -1,0 +1,19 @@
+{
+  "name": "Studio 综合设计工具",
+  "short_name": "Studio",
+  "description": "OA Studio 设计 / 原型 / 白板",
+  "start_url": "/studio",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#2080f0",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

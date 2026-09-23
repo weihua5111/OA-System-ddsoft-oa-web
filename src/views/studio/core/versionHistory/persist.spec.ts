@@ -11,10 +11,12 @@ import {
   VERSION_MAX,
   capturePageSlices,
   decodeVersionData,
+  deleteVersion,
   encodeVersionData,
   findVersion,
   listVersions,
   pushVersion,
+  renameVersion,
   shouldAutoVersion
 } from './persist';
 
@@ -90,5 +92,22 @@ describe('versionHistory/persist', () => {
     const slices = capturePageSlices([page('p1', 3)]);
     const again = decodeVersionData(encodeVersionData(slices));
     expect(again?.[0].components[0].left).toBe(3);
+  });
+
+  it('命名标签原样落库', () => {
+    const entry = pushVersion('prj', [page('p1', 1)], '上线前备份');
+    expect(entry?.label).toBe('上线前备份');
+    expect(listVersions('prj')[0].label).toBe('上线前备份');
+  });
+
+  it('renameVersion 改名；空串失败；删除后列表空', () => {
+    const entry = pushVersion('prj', [page('p1', 1)], '旧名');
+    expect(entry).toBeTruthy();
+    expect(renameVersion('prj', entry!.id, '  新名  ')?.label).toBe('新名');
+    expect(renameVersion('prj', entry!.id, '   ')).toBeNull();
+    expect(listVersions('prj')[0].label).toBe('新名');
+    expect(deleteVersion('prj', entry!.id)).toBe(true);
+    expect(listVersions('prj')).toHaveLength(0);
+    expect(deleteVersion('prj', entry!.id)).toBe(false);
   });
 });

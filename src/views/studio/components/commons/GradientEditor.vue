@@ -20,6 +20,7 @@
 import { computed, ref } from 'vue';
 import type { GradientStop } from '../../types/paint';
 import { sampleGradient, stopsToCss } from '../../core/paint';
+import { GRADIENT_PRESETS, type GradientPreset } from '../../core/gradientPresets';
 import ColorPicker from './ColorPicker.vue';
 
 const props = defineProps<{
@@ -138,10 +139,37 @@ function onAngleInput(event: Event) {
 function angleValue(): number {
   return Math.round(props.angle ?? 0);
 }
+
+/** 当前模式可用的预设（线性/径向分开，避免误切类型）。20260923-chenweihua */
+const visiblePresets = computed(() => GRADIENT_PRESETS.filter(item => item.mode === props.mode));
+
+function presetCss(preset: GradientPreset): string {
+  const stops = stopsToCss(preset.stops);
+  if (preset.mode === 'radial') return `radial-gradient(circle, ${stops})`;
+  return `linear-gradient(${preset.angle}deg, ${stops})`;
+}
+
+function applyPreset(preset: GradientPreset) {
+  commit(preset.stops.map(stop => ({ ...stop })));
+  if (preset.mode === 'linear') emit('update:angle', preset.angle);
+  activeIndex.value = 0;
+}
 </script>
 
 <template>
   <div class="studio-gradient">
+    <div v-if="visiblePresets.length" class="studio-gradient__presets" aria-label="渐变预设">
+      <button
+        v-for="preset in visiblePresets"
+        :key="preset.id"
+        type="button"
+        class="studio-gradient__preset"
+        :style="{ background: presetCss(preset) }"
+        :title="preset.label"
+        @click="applyPreset(preset)"
+      />
+    </div>
+
     <div class="studio-gradient__bar" :style="{ background: previewCss }" title="点击此处新增色标" @click="onBarClick">
       <button
         v-for="(stop, index) in sortedStops"

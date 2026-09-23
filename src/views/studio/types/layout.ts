@@ -62,3 +62,65 @@ export function defaultConstraints(): Constraints {
 export function isAutoLayoutActive(layout: AutoLayout | undefined | null): boolean {
   return Boolean(layout && layout.mode !== 'none');
 }
+
+// —— 布局网格 / 基线网格（文档 10 §6.6 / 11 §4.6 / P2-T31-01）——
+
+/** 列 / 行 / 双向网格（grid = 跨列跨行） */
+export type LayoutGridPattern = 'columns' | 'rows' | 'grid';
+
+/**
+ * stretch：跨满容器均分（跨列/跨行）；
+ * min/center/max：按 size 固定段宽，贴起/中/末。
+ */
+export type LayoutGridAlign = 'stretch' | 'min' | 'center' | 'max';
+
+/** 容器级布局网格条目；一容器可叠多条（列+行+格） */
+export interface LayoutGrid {
+  id: string;
+  pattern: LayoutGridPattern;
+  /** columns/rows 段数；grid 忽略 */
+  count: number;
+  gutter: number;
+  margin: number;
+  /** grid 单元格边长；columns/rows 在非 stretch 时为段宽 */
+  size: number;
+  alignment: LayoutGridAlign;
+  /** 含 alpha，默认 Figma 红 10% */
+  color: string;
+  visible: boolean;
+}
+
+/** 容器级文本基线网格 */
+export interface BaselineGrid {
+  enabled: boolean;
+  spacing: number;
+  offset: number;
+  color: string;
+}
+
+export const DEFAULT_LAYOUT_GRID_COLOR = 'rgba(255, 0, 0, 0.1)';
+export const DEFAULT_BASELINE_GRID_COLOR = 'rgba(255, 0, 255, 0.12)';
+
+/** 新建一条布局网格（默认 12 列 stretch） */
+export function defaultLayoutGrid(pattern: LayoutGridPattern = 'columns'): LayoutGrid {
+  return {
+    id: `lg_${Math.random().toString(36).slice(2, 10)}`,
+    pattern,
+    count: pattern === 'grid' ? 0 : 12,
+    gutter: pattern === 'grid' ? 0 : 20,
+    margin: 0,
+    size: pattern === 'grid' ? 10 : 0,
+    alignment: pattern === 'grid' ? 'min' : 'stretch',
+    color: DEFAULT_LAYOUT_GRID_COLOR,
+    visible: true
+  };
+}
+
+export function defaultBaselineGrid(): BaselineGrid {
+  return {
+    enabled: false,
+    spacing: 8,
+    offset: 0,
+    color: DEFAULT_BASELINE_GRID_COLOR
+  };
+}

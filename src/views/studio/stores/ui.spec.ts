@@ -36,6 +36,16 @@ describe('stores/ui', () => {
     expect(store.leftTab).toBe('assets');
   });
 
+  it('openAssetsPanel 展开左栏并切到资产、递增搜索聚焦序', () => {
+    const store = useUiStore();
+    store.leftCollapsed = true;
+    const tick = store.assetsSearchFocusTick;
+    store.openAssetsPanel();
+    expect(store.leftCollapsed).toBe(false);
+    expect(store.leftTab).toBe('assets');
+    expect(store.assetsSearchFocusTick).toBe(tick + 1);
+  });
+
   it('面板开合可切换并写入 prefs', async () => {
     const store = useUiStore();
     const prefs = usePrefsStore();
@@ -115,5 +125,16 @@ describe('stores/ui', () => {
     store.toggleNamingLint();
     expect(store.namingLintOpen).toBe(true);
     expect(store.textOverflowLintOpen).toBe(false);
+  });
+
+  it('质量检查与命名/溢出互斥', () => {
+    const store = useUiStore();
+    store.setNamingLintOpen(true);
+    store.toggleQualityPanel();
+    expect(store.qualityPanelOpen).toBe(true);
+    expect(store.namingLintOpen).toBe(false);
+    store.toggleTextOverflowLint();
+    expect(store.textOverflowLintOpen).toBe(true);
+    expect(store.qualityPanelOpen).toBe(false);
   });
 });

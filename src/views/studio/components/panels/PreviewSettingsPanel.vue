@@ -19,6 +19,7 @@ import type {
 } from '../../types/schema';
 import { isFixedSizeLayout, resolvePagePreview } from '../../core/previewSettings';
 import { useDocumentStore } from '../../stores';
+import PanelTitleHint from '../commons/PanelTitleHint.vue';
 
 defineOptions({ name: 'StudioPreviewSettingsPanel' });
 
@@ -104,39 +105,50 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
 
 <template>
   <section class="studio-group studio-preview-settings">
-    <h4 class="studio-group__title">预览设置</h4>
-    <p class="studio-panel__hint">本页永久预览链生效；改完后打开预览即可验证。</p>
+    <h4 class="studio-group__title">
+      预览设置
+      <PanelTitleHint text="本页永久预览链生效；改完后打开预览即可验证。" />
+    </h4>
 
     <div class="studio-prop studio-prop--stack">
-      <span class="studio-prop__label">内容</span>
-      <div class="studio-prop__body studio-choice-stack">
-        <button
-          v-for="item in CONTENT_OPTIONS"
-          :key="item.value"
-          type="button"
-          class="studio-choice-card"
-          :class="{ 'is-active': current.contentMode === item.value }"
-          @click="setContentMode(item.value)"
-        >
-          <span class="studio-choice-card__title">{{ item.label }}</span>
-          <span class="studio-choice-card__hint">{{ item.hint }}</span>
-        </button>
+      <span class="studio-prop__label">
+        内容
+        <PanelTitleHint
+          text="「仅预览画布」整块画板 fit 进屏幕；「预览页面」沿用编辑时 page.view（绝对缩放）。"
+        />
+      </span>
+      <div class="studio-prop__body">
+        <div class="studio-seg studio-seg--nowrap">
+          <button
+            v-for="item in CONTENT_OPTIONS"
+            :key="item.value"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': current.contentMode === item.value }"
+            :title="item.hint"
+            @click="setContentMode(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="studio-prop studio-prop--stack">
       <span class="studio-prop__label">布局</span>
-      <div class="studio-prop__body studio-chip-row studio-chip-row--wrap">
-        <button
-          v-for="item in LAYOUT_OPTIONS"
-          :key="item.value"
-          type="button"
-          class="studio-chip"
-          :class="{ 'is-active': item.value === 'fixedSize' ? showFixedSize : current.layout === item.value }"
-          @click="setLayout(item.value)"
-        >
-          {{ item.label }}
-        </button>
+      <div class="studio-prop__body">
+        <div class="studio-seg studio-seg--nowrap">
+          <button
+            v-for="item in LAYOUT_OPTIONS"
+            :key="item.value"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': item.value === 'fixedSize' ? showFixedSize : current.layout === item.value }"
+            @click="setLayout(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -191,37 +203,25 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
 <style scoped>
 .studio-prop--stack {
   align-items: flex-start;
+  margin-bottom: 4px;
 }
-.studio-choice-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+
+.studio-prop__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 一行两列强制不换行，文案完整露出。20260923-chenweihua */
+.studio-seg--nowrap {
+  flex-wrap: nowrap;
   width: 100%;
 }
-.studio-choice-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-  border: 1px solid var(--studio-border, #e5e7eb);
-  border-radius: 8px;
-  background: var(--studio-surface, #fff);
-  cursor: pointer;
-  color: inherit;
-}
-.studio-choice-card.is-active {
-  border-color: #2563eb;
-  box-shadow: inset 0 0 0 1px #2563eb;
-}
-.studio-choice-card__title {
-  font-size: 12px;
-  font-weight: 600;
-}
-.studio-choice-card__hint {
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--studio-text-muted, #6b7280);
+
+.studio-seg--nowrap .studio-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 6px;
+  white-space: nowrap;
 }
 </style>

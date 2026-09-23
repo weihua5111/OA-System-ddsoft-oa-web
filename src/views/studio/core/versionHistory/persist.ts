@@ -14,6 +14,8 @@ export const VERSION_MAX = 30;
 export const VERSION_OVERFLOW = 6;
 /** 自动打点最短间隔（ms），与 miro 3 分钟一致 */
 export const AUTO_VERSION_GAP_MS = 3 * 60_000;
+/** 版本显示名上限（与面板 maxlength 对齐）。20260923-chenweihua */
+export const VERSION_LABEL_MAX = 40;
 
 export interface PageVersionSlice {
   id: string;
@@ -111,7 +113,7 @@ export function pushVersion(
   const entry: VersionEntry = {
     id: nextId('ver'),
     at: Date.now(),
-    label,
+    label: label.trim().slice(0, VERSION_LABEL_MAX) || '手动保存',
     data,
     by
   };
@@ -124,6 +126,46 @@ export function pushVersion(
 export function findVersion(projectId: string, versionId: string): VersionEntry | null {
   const arr = readStore()[projectId] || [];
   return arr.find(item => item.id === versionId) ?? null;
+}
+
+/**
+ * 重命名版本标签（12.24）。空串 / 超长截断后仍空 → 失败不写库。
+ * 返回更新后的条目；找不到或不变更返回 null。20260923-chenweihua
+ */
+export function renameVersion(
+  projectId: string,
+  versionId: string,
+  label: string
+): VersionEntry | null {
+  if (!projectId || !versionId) return null;
+  const next = label.trim().slice(0, VERSION_LABEL_MAX);
+  if (!next) return null;
+  const store = readStore();
+  const arr = store[projectId];
+  if (!arr?.length) return null;
+  const entry = arr.find(item => item.id === versionId);
+  if (!entry) return null;
+  if (entry.label === next) return entry;
+  entry.label = next;
+  writeStore(store);
+  return entry;
+}
+
+/**
+ * 删除单条版本（12.24）。不存在返回 false。
+ * 20260923-chenweihua
+ */
+export function deleteVersion(projectId: string, versionId: string): boolean {
+  if (!projectId || !versionId) return false;
+  const store = readStore();
+  const arr = store[projectId];
+  if (!arr?.length) return false;
+  const index = arr.findIndex(item => item.id === versionId);
+  if (index < 0) return false;
+  arr.splice(index, 1);
+  if (arr.length === 0) delete store[projectId];
+  writeStore(store);
+  return true;
 }
 
 /** 3 分钟内已有自动点则跳过。手动保存不走这里。 */

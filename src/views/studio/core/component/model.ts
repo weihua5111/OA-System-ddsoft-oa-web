@@ -129,3 +129,13 @@ export function instanceIdFromVirtual(id: string): string {
   const i = id.indexOf('::');
   return i < 0 ? id : id.slice(0, i);
 }
+
+/**
+ * 虚拟 id → 实例根 + override 路径（根自身 path=''）。
+ * 20260923-chenweihua
+ */
+export function pathFromVirtualId(id: string): { instanceId: string; path: string } {
+  const i = id.indexOf('::');
+  if (i < 0) return { instanceId: id, path: '' };
+  return { instanceId: id.slice(0, i), path: id.slice(i + 2) };
+}

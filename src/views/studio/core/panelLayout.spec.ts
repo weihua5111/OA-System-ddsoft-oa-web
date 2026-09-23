@@ -32,7 +32,7 @@ describe('clampPanelWidth / readPanelWidth', () => {
   it('非法落盘回默认', () => {
     expect(readPanelWidth('left', 'x')).toBe(PANEL_WIDTH_DEFAULT);
     expect(readPanelWidth('left', 10)).toBe(PANEL_WIDTH_DEFAULT);
-    expect(readPanelWidth('right', 260)).toBe(260);
+    expect(readPanelWidth('right', 280)).toBe(280);
   });
 });
 

@@ -133,6 +133,10 @@ export const UI_COMPONENT_PRESETS: readonly UiComponentPreset[] = [
   }
 ];
 
+export function findUiComponentPreset(id: string): UiComponentPreset | undefined {
+  return UI_COMPONENT_PRESETS.find(item => item.id === id);
+}
+
 /** 按分组输出，供面板渲染（O(n)，n 为预设条数） */
 export function groupUiComponentPresets(
   presets: readonly UiComponentPreset[] = UI_COMPONENT_PRESETS

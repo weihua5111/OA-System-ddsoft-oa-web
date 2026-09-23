@@ -29,7 +29,6 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
       cols.forEach((col, i) => {
         const cx = x + i * 460;
         out.push(makeFrame(col.t, cx, y + 70, 400, 620));
-        out.push(makeText(col.t, cx + 20, y + 82, 360, 18, '#4c6fff'));
         col.items.forEach((it, k) => {
           out.push(makeSticky(it, cx + 34, y + 120 + k * 190, 330, 150, col.c, 16));
         });
@@ -71,7 +70,6 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
       rows.forEach((r, ri) => {
         const ry = y + 110 + ri * 210;
         out.push(makeFrame(r.t, x, ry - 10, 1600, 190, r.accent));
-        out.push(makeText(r.t, x + 16, ry, 140, 16, r.accent));
         r.items.forEach((it, i) => {
           out.push(makeSticky(it, x + 200 + i * 240, ry, 220, 150, r.c, 15));
         });
@@ -93,7 +91,6 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
       const out: ComponentSchema[] = [makeText('SWOT 分析', x, y, 520, 32)];
       q.forEach(g => {
         out.push(makeFrame(g.t, x + g.ox, y + 60 + g.oy, 480, 420));
-        out.push(makeText(g.t, x + g.ox + 20, y + 72 + g.oy, 440, 18, '#4c6fff'));
         g.items.forEach((it, i) => {
           out.push(makeSticky(it, x + g.ox + 40, y + 120 + g.oy + i * 170, 400, 140, g.c, 16));
         });
@@ -116,7 +113,6 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
       cols.forEach((c, i) => {
         const cx = x + i * 380;
         out.push(makeFrame(c.t, cx, y + 70, 340, 700));
-        out.push(makeText(c.t, cx + 16, y + 82, 300, 18, '#4c6fff'));
         c.items.forEach((it, k) => {
           out.push(makeSticky(it, cx + 30, y + 120 + k * 170, 280, 140, c.c, 16));
         });
@@ -170,7 +166,6 @@ export const BOARD_TEMPLATES: BoardTemplate[] = [
       lanes.forEach((l, li) => {
         const ly = y + 80 + li * 200;
         out.push(makeFrame(l.t, x, ly - 14, 1500, 176));
-        out.push(makeText(l.t, x + 16, ly, 120, 16, '#4c6fff'));
         l.steps.forEach((s, si) => {
           const n = makeSticky(s, x + 40 + si * 300, ly + 10, 220, 120, l.c, 16);
           out.push(n);

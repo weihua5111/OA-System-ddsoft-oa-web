@@ -34,4 +34,8 @@ export interface TokenBinding {
   fillTokenId?: string;
   strokeTokenId?: string;
   textTokenId?: string;
+  /** 圆角（radius / number / spacing 类型）。20260923-chenweihua（P2-T36-02） */
+  radiusTokenId?: string;
+  /** 内边距（spacing / number）。20260923-chenweihua */
+  spacingTokenId?: string;
 }

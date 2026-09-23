@@ -37,6 +37,7 @@ import ContextMenu from '../components/ContextMenu.vue';
 import PerfPanel from '../components/PerfPanel.vue';
 import NamingLintPanel from '../components/NamingLintPanel.vue';
 import TextOverflowLintPanel from '../components/TextOverflowLintPanel.vue';
+import QualityPanel from '../components/QualityPanel.vue';
 import EventDebugPanel from '../components/EventDebugPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
@@ -47,7 +48,9 @@ import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import ShareDialog from '../components/ShareDialog.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
+import StatusBreakpoint from '../components/StatusBreakpoint.vue';
 import StatusZoom from '../components/StatusZoom.vue';
+import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import StudioCanvas2D from '../engine/canvas2d/Canvas2D.vue';
 import Minimap from '../components/Minimap.vue';
@@ -56,6 +59,13 @@ import { requestTableEdit } from '../core/table/intent';
 import { requestTextEdit } from '../core/text/intent';
 import { requestLayerRename } from '../core/structureNavIntent';
 import { planEnter } from '../core/selectionDepth';
+import {
+  planInvertSelection,
+  planSelectAll,
+  planSelectParent,
+  planSelectSameType,
+  planSelectSiblings
+} from '../core/selectionOps';
 import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
 import { focusComment } from '../core/comment/focus';
 import {
@@ -77,7 +87,9 @@ import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
+import { pickScreenColor } from '../core/eyedropper';
 import { useDocumentSession } from '../composables/useDocumentSession';
+import { useStudioPwaUpdate } from '../composables/useStudioPwaUpdate';
 import { useHistoryActions } from '../composables/useHistoryActions';
 import { useShortcuts } from '../composables/useShortcuts';
 import type { ShortcutHandler } from '../composables/useShortcuts';
@@ -134,6 +146,7 @@ const {
   perfPanelOpen,
   namingLintOpen,
   textOverflowLintOpen,
+  qualityPanelOpen,
   eventDebugOpen
 } = storeToRefs(ui);
 
@@ -238,6 +251,9 @@ const {
   loading,
   errorText,
   noticeText,
+  peerSaveNotice,
+  dismissPeerSaveNotice,
+  hasLocalDirty,
   saveErrorText,
   autosave,
   docName,
@@ -249,8 +265,58 @@ const {
 } = useDocumentSession(projectId);
 const { saving, lastSavedAt } = autosave;
 
+const { pwaUpdateNotice, applyPwaUpdate, dismissPwaUpdate } = useStudioPwaUpdate();
+
 function dismissNotice() {
   noticeText.value = '';
+}
+
+/**
+ * 吸管：EyeDropper 取屏上色，写入选中节点纯色填充；无选中只记最近色。
+ * I 仍为图片工具，故用 Shift+I。20260923-chenweihua（P2-T37-02）
+ */
+async function runEyedropper() {
+  const result = await pickScreenColor();
+  if (!result.ok) {
+    if (result.reason === 'unsupported') {
+      noticeText.value = '当前浏览器不支持吸管取色，请用取色器内吸管按钮或系统拾色';
+    }
+    return;
+  }
+  const ids = selectedIds();
+  if (ids.length === 0) {
+    prefs.pushRecentColor(result.color);
+    noticeText.value = `已取色 ${result.color}（无选中，已记入最近使用）`;
+    return;
+  }
+  document.setNodeStyle(ids, { fill: { type: 'solid', color: result.color, opacity: 1 } });
+  prefs.pushRecentColor(result.color);
+}
+
+/**
+ * 对端刷新：先 flush；仍脏则确认，拒绝静默 reset。20260923-chenweihua（审计 P0）
+ */
+async function onPeerSaveReload() {
+  await autosave.flush();
+  if (hasLocalDirty()) {
+    const ok = window.confirm('本地仍有未保存改动，刷新将丢失。仍要刷新？');
+    if (!ok) return;
+  }
+  dismissPeerSaveNotice();
+  reload();
+}
+
+/**
+ * PWA 更新：先 flush；无 waiting 不挂监听。20260923-chenweihua（审计 P1）
+ */
+async function onApplyPwaUpdate() {
+  await autosave.flush();
+  if (hasLocalDirty()) {
+    const ok = window.confirm('本地仍有未保存改动，更新刷新将丢失。仍要更新？');
+    if (!ok) return;
+  }
+  const activated = await applyPwaUpdate();
+  if (!activated) dismissPwaUpdate();
 }
 
 /** 本地草稿无服务端分享（P1-T27-08） */
@@ -301,8 +367,15 @@ function zoomReset() {
 // 选中对象的操作（锁定 / 隐藏 / 层级）
 // ============================================================
 
-/** 当前选中的节点，用于判断「是否全部锁定/隐藏」 */
-/** 当前选中的节点，O(k) 走 id 索引 */
+const hoverLabel = computed(() => {
+  const id = selection.hoverId;
+  if (!id) return '';
+  const node = document.findComponent(id);
+  if (!node) return '';
+  const name = (node.name || '').trim() || node.type;
+  return `${name} · ${node.type}`;
+});
+
 const selectedNodes = computed(() => document.getComponentsByIds(selection.selectedIds));
 
 /** 全锁才显示「已锁定」：部分锁定按未锁定处理，此时点击即把其余的一并锁定 */
@@ -687,6 +760,9 @@ function runEditCommand(id: string): boolean {
     case 'copy-attributes':
       onCopyAttributes();
       return true;
+    case 'eyedropper':
+      void runEyedropper();
+      return true;
     case 'paste-attributes':
       onPasteAttributes();
       return true;
@@ -757,6 +833,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-guides':
       prefs.updatePrefs({ guidesVisible: !prefs.prefs.guidesVisible });
       return true;
+    case 'toggle-layout-grids':
+      prefs.updatePrefs({ layoutGridsVisible: !prefs.prefs.layoutGridsVisible });
+      return true;
     case 'toggle-grid':
       prefs.updatePrefs({ showGrid: !prefs.prefs.showGrid });
       return true;
@@ -787,6 +866,9 @@ function runViewCommand(id: string): boolean {
     case 'toggle-right':
       ui.toggleRightCollapse();
       return true;
+    case 'open-assets':
+      ui.openAssetsPanel();
+      return true;
     case 'toggle-focus':
       ui.toggleFocusMode();
       return true;
@@ -798,6 +880,9 @@ function runViewCommand(id: string): boolean {
       return true;
     case 'toggle-text-overflow-lint':
       ui.toggleTextOverflowLint();
+      return true;
+    case 'toggle-quality-panel':
+      ui.toggleQualityPanel();
       return true;
     case 'toggle-event-debug':
       ui.toggleEventDebug();
@@ -922,10 +1007,71 @@ function runSelectionCommand(id: string): boolean {
       document.moveLayer(selectedIds(), 'down');
       return true;
     case 'mindmap-child': {
+      // Tab 生子后进编辑；视口跟进子便签，避免贴边落在屏外。20260923-chenweihua（T28-06）
       const ids = selectedIds();
       if (ids.length !== 1) return true;
       const childId = document.spawnMindmapChild(ids[0]);
-      if (childId) selection.set([childId]);
+      if (childId) {
+        selection.set([childId]);
+        const child = document.findComponent(childId);
+        if (child) {
+          viewport.ensureWorldRectVisible({
+            left: child.left,
+            top: child.top,
+            width: child.width,
+            height: child.height
+          });
+        }
+        void nextTick(() => requestTextEdit(childId));
+      }
+      return true;
+    }
+    case 'mindmap-sibling': {
+      // Enter 同级（无父则回退生子）；与 Tab 同后续：选中、视口、进编辑。20260923-chenweihua
+      const ids = selectedIds();
+      if (ids.length !== 1) return true;
+      const childId = document.spawnMindmapSibling(ids[0]);
+      if (childId) {
+        selection.set([childId]);
+        const child = document.findComponent(childId);
+        if (child) {
+          viewport.ensureWorldRectVisible({
+            left: child.left,
+            top: child.top,
+            width: child.width,
+            height: child.height
+          });
+        }
+        void nextTick(() => requestTextEdit(childId));
+      }
+      return true;
+    }
+    case 'select-all': {
+      // 全选可选节点（深度内）。20260923-chenweihua（P2-T35-03）
+      selection.set(planSelectAll(document.orderedComponents, selection.depthTop));
+      return true;
+    }
+    case 'invert-selection': {
+      selection.set(
+        planInvertSelection(document.orderedComponents, selection.selectedIds, selection.depthTop)
+      );
+      return true;
+    }
+    case 'select-parent': {
+      const parentId = planSelectParent(document.orderedComponents, selection.selectedIds);
+      if (parentId) selection.set([parentId]);
+      return true;
+    }
+    case 'select-siblings': {
+      selection.set(
+        planSelectSiblings(document.orderedComponents, selection.selectedIds, selection.depthTop)
+      );
+      return true;
+    }
+    case 'select-same-type': {
+      selection.set(
+        planSelectSameType(document.orderedComponents, selection.selectedIds, selection.depthTop)
+      );
       return true;
     }
     case 'edit-table':
@@ -965,14 +1111,14 @@ const onArrangeShortcut: ShortcutHandler = (event, def) => {
 };
 
 /**
- * Tab 生子级：只在单选便签时吞键，其它时候把 Tab 留给焦点系统。
- * 20260919-chenweihua
+ * Tab 子级 / Enter 同级：只在单选可编辑便签时吞键。
+ * 20260919-chenweihua；锁定/隐藏不吞。Enter 同级 20260923-chenweihua
  */
 const onMindmapShortcut: ShortcutHandler = (event, def) => {
   const ids = selectedIds();
   if (ids.length !== 1) return;
   const node = document.findComponent(ids[0]);
-  if (!node || node.type !== 'sticky') return;
+  if (!node || node.type !== 'sticky' || node.locked || node.hidden) return;
   event.preventDefault();
   runCommand(def.id);
 };
@@ -1024,6 +1170,7 @@ useShortcuts({
     'rename-layer': onShortcut,
     'toggle-ruler': onShortcut,
     'toggle-guides': onShortcut,
+    'toggle-layout-grids': onShortcut,
     'command-palette': onShortcut,
     'shortcut-sheet': onShortcut,
     'toggle-left': onShortcut,
@@ -1033,7 +1180,14 @@ useShortcuts({
     escape: onShortcut,
     'bring-front': onShortcut,
     'send-back': onShortcut,
+    'select-all': onShortcut,
+    'invert-selection': onShortcut,
+    'select-parent': onShortcut,
+    'select-siblings': onShortcut,
+    'select-same-type': onShortcut,
+    eyedropper: onShortcut,
     'mindmap-child': onMindmapShortcut,
+    'mindmap-sibling': onMindmapShortcut,
     'align-left': onArrangeShortcut,
     'align-right': onArrangeShortcut,
     'align-top': onArrangeShortcut,
@@ -1073,6 +1227,7 @@ useShortcuts({
       return true;
     }
     // 选中单个可编辑文本时 Enter 进入就地编辑（文档 10 §6.11.4）；
+    // sticky 除外：Enter 走思维导图同级（快捷键 mindmap-sibling / miro 口径）。20260923-chenweihua
     // 否则 Enter 进容器 / 扩编组（P1-T26-03）。20260922-chenweihua
     if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
       const ids = selection.selectedIds;
@@ -1080,9 +1235,10 @@ useShortcuts({
         const node = document.orderedComponents.find(item => item.id === ids[0]);
         const textual =
           node &&
+          node.type !== 'sticky' &&
           !node.locked &&
           !inheritOf(buildInheritMap(document.orderedComponents), node.id).dragBlocked &&
-          (['text', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio'].includes(node.type) ||
+          (['text', 'button', 'badge', 'tag', 'comment', 'checkbox', 'radio'].includes(node.type) ||
             node.type.startsWith('shape'));
         if (textual) {
           requestTextEdit(ids[0]);
@@ -1189,6 +1345,7 @@ function toggleBrowserFullscreen() {
         :perf-panel-open="perfPanelOpen"
         :naming-lint-open="namingLintOpen"
         :text-overflow-lint-open="textOverflowLintOpen"
+        :quality-panel-open="qualityPanelOpen"
         @update:theme="prefs.setTheme($event)"
         @back="backToHome"
         @rename="name => renameProject(name).catch(() => undefined)"
@@ -1198,6 +1355,7 @@ function toggleBrowserFullscreen() {
         @toggle-perf="ui.togglePerfPanel()"
         @toggle-naming-lint="ui.toggleNamingLint()"
         @toggle-text-overflow-lint="ui.toggleTextOverflowLint()"
+        @toggle-quality-panel="ui.toggleQualityPanel()"
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
         @share="onShare"
         @preview="openPreview"
@@ -1240,6 +1398,18 @@ function toggleBrowserFullscreen() {
               {{ noticeText }}
               <button class="studio-text-btn" type="button" @click="dismissNotice">知道了</button>
             </p>
+            <p v-if="peerSaveNotice" class="studio-canvas__notice is-peer-save" role="status">
+              <span class="i-lucide-refresh-cw" />
+              {{ peerSaveNotice }}
+              <button class="studio-text-btn" type="button" @click="onPeerSaveReload().catch(() => undefined)">刷新</button>
+              <button class="studio-text-btn" type="button" @click="dismissPeerSaveNotice">稍后</button>
+            </p>
+            <p v-if="pwaUpdateNotice" class="studio-canvas__notice is-pwa-update" role="status">
+              <span class="i-lucide-download" />
+              {{ pwaUpdateNotice }}
+              <button class="studio-text-btn" type="button" @click="onApplyPwaUpdate().catch(() => undefined)">更新</button>
+              <button class="studio-text-btn" type="button" @click="dismissPwaUpdate">稍后</button>
+            </p>
             <StudioErrorBoundary title="画布遇到问题">
               <RulerArea>
                 <StudioCanvas2D v-if="useCanvas2d" ref="canvas2dRef" />
@@ -1276,6 +1446,9 @@ function toggleBrowserFullscreen() {
 
       <footer v-show="!viewportBlocked" class="studio-statusbar">
         <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
+        <span v-if="hoverLabel" class="studio-statusbar__slot studio-statusbar__hover" :title="hoverLabel">
+          {{ hoverLabel }}
+        </span>
         <span v-if="saving" class="studio-statusbar__slot">{{ localDraftMode ? '本地保存中…' : '保存中…' }}</span>
         <button
           v-else-if="saveErrorText"
@@ -1291,6 +1464,8 @@ function toggleBrowserFullscreen() {
         </span>
         <span class="studio-statusbar__spacer" />
         <HelpMenu />
+        <TokenModeSwitch />
+        <StatusBreakpoint />
         <StatusCanvasSize />
         <StatusZoom />
       </footer>
@@ -1308,6 +1483,7 @@ function toggleBrowserFullscreen() {
       </button>
 
       <PerfPanel v-if="perfPanelOpen" :snapshot="perfSnapshot" @close="ui.setPerfPanelOpen(false)" />
+      <QualityPanel v-if="qualityPanelOpen" @close="ui.setQualityPanelOpen(false)" />
       <NamingLintPanel v-if="namingLintOpen" @close="ui.setNamingLintOpen(false)" />
       <TextOverflowLintPanel v-if="textOverflowLintOpen" @close="ui.setTextOverflowLintOpen(false)" />
       <EventDebugPanel v-if="eventDebugOpen" @close="ui.setEventDebugOpen(false)" />

@@ -38,7 +38,8 @@ import type {
   StudioProjectQuery,
   StudioProjectRecord,
   StudioProjectUpdate,
-  StudioRepository
+  StudioRepository,
+  StudioPreviewBundle
 } from '../types';
 import { asCreatedId, asPathId } from './asCreatedId';
 
@@ -239,6 +240,45 @@ async function countProjectPages(projectId: string): Promise<number> {
     })
   );
   return toNumber(count);
+}
+
+/**
+ * 预览冷路径一次拉齐。304 时返回 null（调用方走 L1）。
+ * 20260923-chenweihua（P2-T29-02）
+ */
+async function getPreviewBundle(
+  projectId: string,
+  ifNoneMatch?: string | null
+): Promise<StudioPreviewBundle | null> {
+  const pathId = asPathId(projectId, '项目');
+  const headers: Record<string, string> = {};
+  if (ifNoneMatch) headers['If-None-Match'] = ifNoneMatch;
+  const result = await request({
+    url: `${BASE}/project/${encodeURIComponent(pathId)}/preview-bundle`,
+    method: 'get',
+    headers
+  });
+  const { data, error, response } = result as {
+    data: unknown;
+    error: unknown;
+    response?: { status?: number; headers?: Record<string, string> };
+  };
+  if (response?.status === 304) return null;
+  if (error) throw error;
+  const raw = (data ?? {}) as {
+    project?: unknown;
+    pages?: unknown;
+    canvases?: unknown;
+    folders?: unknown;
+  };
+  const etagHeader = response?.headers?.etag ?? response?.headers?.ETag;
+  return {
+    project: normalizeProject(raw.project),
+    pages: normalizeList(raw.pages, normalizePage),
+    canvases: normalizeList(raw.canvases, normalizeCanvas),
+    folders: normalizeList(raw.folders, normalizeFolder),
+    etag: typeof etagHeader === 'string' ? etagHeader : undefined
+  };
 }
 
 // ===================== 页面 =====================
@@ -484,6 +524,7 @@ export const studioRepository: StudioRepository = {
   deleteProjects,
   toggleProjectStar,
   countProjectPages,
+  getPreviewBundle,
   listPages,
   getPage,
   createPage,

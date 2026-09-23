@@ -19,8 +19,8 @@
 import { computed, ref, shallowRef } from 'vue';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
-import { syncConnectors } from '../core/connector/route';
-import { spawnMindmapPair } from '../core/mindmap/spawn';
+import { expandDeleteWithConnectors, syncConnectors } from '../core/connector/route';
+import { spawnMindmapPair, spawnMindmapSiblingPair } from '../core/mindmap/spawn';
 import {
   type CellGrid,
   cellSize,
@@ -37,7 +37,7 @@ import { collabRole, emitCollab, isCollabApplying, runCollabRemote } from '../co
 import { reverseCollabOps } from '../core/collab/reverse';
 import { type CollabOp, applyCollabOp } from '../core/collab/apply';
 import { collabAllows } from '../core/collab/role';
-import { applyLayerFlatDrag } from '../core/layerTree';
+import { applyLayerFlatDrag, resolveDragParent } from '../core/layerTree';
 import { planWrapInFrame } from '../core/wrapInFrame';
 import {
   applyParentResizeConstraints,
@@ -47,7 +47,8 @@ import {
 } from '../core/layout/reflow';
 import { companionSize } from '../core/aspectLock';
 import { defaultAutoLayout, isAutoLayoutActive } from '../core/layout/types';
-import type { AutoLayout } from '../types/layout';
+import { sameBaselineGrid, sameLayoutGrids } from '../core/layoutGrid/bands';
+import type { AutoLayout, BaselineGrid, LayoutGrid } from '../types/layout';
 import { booleanOperate, canConvertToVector, toVector, worldToLocalPoint } from '../core/geom';
 import { estimateBoolPoints, shouldOffloadBool } from '../core/geom/boolCost';
 import { cubicsToSubPath, fitCubic } from '../core/geom/fit';
@@ -60,6 +61,7 @@ import {
   clearExpandCache,
   materializeDetach
 } from '../core/component/expand';
+import { nestCycleMessage } from '../core/component/cycle';
 import { normalizeWorkspaceColor, serializeLibrary } from '../core/component/library';
 import { collectSubtree, findDefByMain, pathFromRoot } from '../core/component/model';
 import {
@@ -69,9 +71,29 @@ import {
   resolveComponentRoot,
   swapInstanceComponent
 } from '../core/component/ops';
+import {
+  clearOverrideFields,
+  clearOverridePath,
+  mergeInstanceOverride,
+  pathHasOverrides,
+  resolveOverrideWriteTarget
+} from '../core/component/override';
 import { buildComponentSet, parseVariantName, resolveVariantDef } from '../core/component/variant';
 import { BUILTIN_COLLECTION_ID, builtinTokenCollection } from '../core/token/builtin';
 import { clearTokenCache } from '../core/token/resolve';
+import {
+  addModeToCollection,
+  addTokenToCollection,
+  createToken,
+  createTokenCollection,
+  removeTokenCollection as removeTokenCollectionMut,
+  removeTokenFromCollection,
+  renameTokenCollection as renameTokenCollectionMut,
+  renameTokenInCollection,
+  scrubDocumentTokenBindings,
+  setTokenAliasValue,
+  tokenIdsInCollection
+} from '../core/token/mutate';
 import { resetSpacingIndexCache } from '../core/spacingCache';
 import type { AttributeClipboardPayload } from '../core/styleClipboard';
 import { type PageEditSnapshot, cloneValue, snapshotPageEdit } from '../core/historySnapshot';
@@ -81,7 +103,9 @@ import type {
   CanvasBackground,
   ComponentSchema,
   ComponentStyle,
+  DataSource,
   Guide,
+  NodeBindingPatch,
   PagePreviewSettings,
   StudioCanvas,
   StudioDocument,
@@ -94,8 +118,16 @@ import type {
   WorkspaceBackgroundScope
 } from '../types';
 import { normalizePagePreview } from '../core/previewSettings';
+import {
+  buildResponsiveArtboards,
+  findBreakpoint,
+  normalizeBreakpoints,
+  rematchOrphanFrameBreakpoints,
+  syncFrameBreakpointId
+} from '../core/designBreakpoints';
+import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
-import type { TokenBinding, TokenCollection } from '../types/token';
+import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
 import { useHistoryStore } from './history';
 
 /** 从画布树收成 libraryJson 用的 canvasId→色 map；空则 undefined。20260923-chenweihua */
@@ -181,6 +213,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
   const pageRevisions = ref<PageRevisionMap>({});
   const canvasRevisions = ref<CanvasRevisionMap>({});
   const projectRevision = ref(0);
+  /** 组件操作提示（循环引用等）；面板短时展示。20260923-chenweihua */
+  const componentNotice = ref('');
+  let componentNoticeTimer = 0;
+
+  function flashComponentNotice(message: string) {
+    componentNotice.value = message;
+    if (typeof window === 'undefined') return;
+    if (componentNoticeTimer) window.clearTimeout(componentNoticeTimer);
+    componentNoticeTimer = window.setTimeout(() => {
+      componentNotice.value = '';
+      componentNoticeTimer = 0;
+    }, 4000);
+  }
 
   const currentPage = computed<StudioPage | null>(() => {
     const value = doc.value;
@@ -237,6 +282,18 @@ export const useDocumentStore = defineStore('studio-document', () => {
     const page = value.pages.find(item => item.id === value.currentPageId);
     if (!page) return map;
     for (const node of page.components) {
+      map.set(node.id, node);
+    }
+    return map;
+  });
+
+  /**
+   * 展开后的显示节点索引（含实例根同 id + 虚拟子）。
+   * 属性面板读外观须走这里，才能看到 overrides 叠结果。20260923-chenweihua
+   */
+  const displayById = computed(() => {
+    const map = new Map<string, ComponentSchema>();
+    for (const node of displayComponents.value) {
       map.set(node.id, node);
     }
     return map;
@@ -340,6 +397,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return true;
   }
 
+  /** 只读：多标签对端刷新前判断本机库是否未落库。20260923-chenweihua（P2-T35-02） */
+  function isLibraryDirty(): boolean {
+    return libraryDirty;
+  }
+
   function librarySnapshot(value: StudioDocument): ComponentLibrary {
     const canvasMap = collectCanvasWorkspaceBackground(value.canvases);
     return {
@@ -347,6 +409,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       sets: cloneValue(value.componentSets ?? []),
       tokens: cloneValue(value.tokenCollections ?? []),
       ...(value.variables?.length ? { variables: cloneValue(value.variables) } : {}),
+      ...(value.dataSources?.length ? { dataSources: cloneValue(value.dataSources) } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {})
     };
@@ -361,6 +424,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       sets: value.componentSets ?? [],
       tokens: value.tokenCollections ?? [],
       ...(value.variables?.length ? { variables: value.variables } : {}),
+      ...(value.dataSources?.length ? { dataSources: value.dataSources } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {})
     });
@@ -371,6 +435,85 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (page.components.some(c => c.id === mainNodeId)) return page.components;
     }
     return [];
+  }
+
+  /** 组件库主树解析（嵌套展开 / 环检测共用）。20260923-chenweihua */
+  function resolveMainPageForDef(def: { mainNodeId: string }) {
+    const current = doc.value;
+    if (!current) return [] as ComponentSchema[];
+    return componentsHosting(current, def.mainNodeId);
+  }
+
+  /**
+   * 若把 childIds 挂到 parentId 下会成组件环，返回提示并 flash；否则 null。
+   * 20260923-chenweihua
+   */
+  function blockIfNestCycle(childIds: readonly string[], parentId: string): string | null {
+    const current = doc.value;
+    const page = currentPage.value;
+    if (!current || !page) return null;
+    const library = ensureLibrary(current);
+    for (const childId of childIds) {
+      const child = page.components.find(c => c.id === childId);
+      if (!child) continue;
+      const msg = nestCycleMessage(library, page.components, child, parentId, resolveMainPageForDef);
+      if (msg) {
+        flashComponentNotice(msg);
+        return msg;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 同步组件定义名 + 仍用旧名的实例壳（主节点由调用方已改可不重复）。
+   * 20260923-chenweihua
+   */
+  function applyComponentRenameSync(
+    current: StudioDocument,
+    def: { id: string; name: string; updatedAt: number; mainNodeId: string },
+    oldName: string,
+    nextName: string
+  ): void {
+    def.name = nextName;
+    def.updatedAt = Date.now();
+    for (const page of current.pages) {
+      for (const n of page.components) {
+        if (n.id === def.mainNodeId && n.name === oldName) n.name = nextName;
+        if (n.componentId === def.id && n.name === oldName) n.name = nextName;
+      }
+    }
+    markLibraryDirty();
+    clearExpandCache();
+  }
+
+  /**
+   * 重命名组件定义，并联动仍跟随旧名的实例（文档 11 §7.63）。
+   * 20260923-chenweihua
+   */
+  function renameComponentDef(defId: string, name: string): boolean {
+    const next = name.trim();
+    if (!next) return false;
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '重命名组件',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const def = (current.componentDefs ?? []).find(d => d.id === defId);
+        if (!def || def.name === next) return false;
+        const old = def.name;
+        applyComponentRenameSync(current, def, old, next);
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
   }
 
   /**
@@ -405,7 +548,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
   function snapPage(page: StudioPage): PageEditSnapshot {
     return snapshotPageEdit(page.components, page.background, page.guides ?? [], page.comments ?? [], {
       events: page.events ?? [],
-      variables: page.variables ?? []
+      variables: page.variables ?? [],
+      breakpoints: page.breakpoints ?? [],
+      activeBreakpointId: page.activeBreakpointId ?? ''
     });
   }
 
@@ -533,6 +678,15 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (snapshot.variables !== undefined) {
       if (snapshot.variables.length === 0) delete page.variables;
       else page.variables = cloneValue(snapshot.variables);
+    }
+    // 断点：旧快照无字段不碰。20260923-chenweihua（P2-T34-01）
+    if (snapshot.breakpoints !== undefined) {
+      if (snapshot.breakpoints.length === 0) delete page.breakpoints;
+      else page.breakpoints = cloneValue(snapshot.breakpoints);
+    }
+    if (snapshot.activeBreakpointId !== undefined) {
+      if (!snapshot.activeBreakpointId) delete page.activeBreakpointId;
+      else page.activeBreakpointId = snapshot.activeBreakpointId;
     }
     if (documentBackground !== undefined) {
       value.background = cloneValue(documentBackground);
@@ -1046,13 +1200,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const page = currentPage.value;
       if (!page) return false;
       const moved = page.components.find(c => c.id === movedId);
-      const oldParent = moved?.parentId ?? null;
+      if (!moved) return false;
+      const oldParent = moved.parentId ?? null;
+      const movedIdx = orderedIds.indexOf(movedId);
+      const prevId = movedIdx > 0 ? orderedIds[movedIdx - 1] : null;
+      const prev = prevId ? page.components.find(c => c.id === prevId) : undefined;
+      const nextParent = resolveDragParent(page.components, movedId, {
+        prev,
+        nestIntoPrev: Boolean(nestIntoPrev)
+      });
+      if (nextParent && blockIfNestCycle([movedId], nextParent)) return false;
       changed = applyLayerFlatDrag(page.components, orderedIds, { movedId, nestIntoPrev });
       if (changed) {
         const seeds = [movedId];
         if (oldParent) seeds.push(oldParent);
-        const nowParent = page.components.find(c => c.id === movedId)?.parentId;
-        if (nowParent) seeds.push(nowParent);
+        if (nextParent) seeds.push(nextParent);
         reflowFromIds(page.components, seeds);
         markStruct();
       }
@@ -1107,13 +1269,36 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   /**
    * 选中便签按 Tab：右侧生子便签 + 折线连上。一条撤销。
-   * 返回子便签 id；父不是 sticky 或找不到返回 null。
-   * 20260919-chenweihua
+   * 返回子便签 id；父不是 sticky / 锁定 / 隐藏或找不到返回 null。
+   * 20260919-chenweihua；T28-06 锁定父跳过 / 落点钳画布。20260923-chenweihua
    */
   function spawnMindmapChild(parentId: string): string | null {
     const page = currentPage.value;
     if (!page) return null;
-    const pair = spawnMindmapPair(parentId, page.components);
+    const canvas = currentCanvas.value;
+    const size = {
+      width: canvas?.width ?? doc.value?.width ?? 1920,
+      height: canvas?.height ?? doc.value?.height ?? 1080
+    };
+    const pair = spawnMindmapPair(parentId, page.components, size);
+    if (!pair) return null;
+    addComponents([pair.child, pair.connector], '思维导图');
+    return pair.child.id;
+  }
+
+  /**
+   * 选中便签按 Enter：同级（挂到导图父下）；根便签无父则回退生子。
+   * 与 Tab 同撤销标签。20260923-chenweihua
+   */
+  function spawnMindmapSibling(nodeId: string): string | null {
+    const page = currentPage.value;
+    if (!page) return null;
+    const canvas = currentCanvas.value;
+    const size = {
+      width: canvas?.width ?? doc.value?.width ?? 1920,
+      height: canvas?.height ?? doc.value?.height ?? 1080
+    };
+    const pair = spawnMindmapSiblingPair(nodeId, page.components, size);
     if (!pair) return null;
     addComponents([pair.child, pair.connector], '思维导图');
     return pair.child.id;
@@ -1123,7 +1308,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
     runUndoable('删除', () => {
       const page = currentPage.value;
       if (!page || ids.length === 0) return false;
-      const removing = new Set(ids);
+      // 挂在被删节点上的连线一并删，避免导图/连线孤儿。20260923-chenweihua
+      const expanded = expandDeleteWithConnectors(ids, page.components);
+      const removing = new Set(expanded);
       const parentSeeds: string[] = [];
       for (const node of page.components) {
         if (removing.has(node.id) && node.parentId) parentSeeds.push(node.parentId);
@@ -1131,8 +1318,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const kept = page.components.filter(node => !removing.has(node.id));
       if (kept.length === page.components.length) return false;
       page.components = kept;
-      emitCollab('node.delete', page.id, { ids });
-      touchMainsContaining(ids);
+      emitCollab('node.delete', page.id, { ids: expanded });
+      touchMainsContaining(expanded);
       reflowFromIds(page.components, parentSeeds);
       markStruct();
       return true;
@@ -1164,6 +1351,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
           width: node.width,
           height: node.height
         });
+        // 响应式画板拖拽改宽 → 同步断点标记。20260923-chenweihua
+        if (oldBox.width !== node.width) {
+          syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
+        }
       }
       reflowFromIds(page.components, [id]);
       touchMainsContaining([id]);
@@ -1171,7 +1362,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
       markStruct();
       emitCollab('node.patch', page.id, {
         id,
-        fields: { left: node.left, top: node.top, width: node.width, height: node.height, rotate: node.rotate }
+        fields: {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height,
+          rotate: node.rotate,
+          ...(node.responsive ? { responsive: node.responsive } : {})
+        }
       });
       return true;
     });
@@ -1365,6 +1563,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
           width: node.width,
           height: node.height
         });
+        if (oldBox.width !== node.width) {
+          syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
+        }
       }
       reflowFromIds(
         page.components,
@@ -1378,7 +1579,14 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!node) continue;
         emitCollab('node.patch', page.id, {
           id: node.id,
-          fields: { left: node.left, top: node.top, width: node.width, height: node.height, rotate: node.rotate }
+          fields: {
+            left: node.left,
+            top: node.top,
+            width: node.width,
+            height: node.height,
+            rotate: node.rotate,
+            ...(node.responsive ? { responsive: node.responsive } : {})
+          }
         });
       }
       return true;
@@ -1418,6 +1626,55 @@ export const useDocumentStore = defineStore('studio-document', () => {
       reflowFromIds(page.components, ids);
       markStruct();
       emitLive(page.id, ids, ['autoLayout']);
+      return true;
+    });
+  }
+
+  /**
+   * 批量写布局网格列表（整表替换；空数组清掉字段）。
+   * 20260923-chenweihua（P2-T31-01）
+   */
+  function setLayoutGrids(ids: string[], grids: LayoutGrid[] | null) {
+    runUndoable('布局网格', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      const next = grids && grids.length > 0 ? grids : null;
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        if (sameLayoutGrids(node.layoutGrids, next)) continue;
+        if (next) node.layoutGrids = next.map(g => ({ ...g }));
+        else delete node.layoutGrids;
+        changed = true;
+      }
+      if (!changed) return false;
+      markStruct();
+      emitLive(page.id, ids, ['layoutGrids']);
+      return true;
+    });
+  }
+
+  /**
+   * 写基线网格；null 删除字段。无变更不进撤销。
+   * 20260923-chenweihua（P2-T31-01）
+   */
+  function setBaselineGrid(ids: string[], grid: BaselineGrid | null) {
+    runUndoable('基线网格', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        if (sameBaselineGrid(node.baselineGrid, grid)) continue;
+        if (grid) node.baselineGrid = { ...grid };
+        else delete node.baselineGrid;
+        changed = true;
+      }
+      if (!changed) return false;
+      markStruct();
+      emitLive(page.id, ids, ['baselineGrid']);
       return true;
     });
   }
@@ -1550,6 +1807,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
         }
       }
 
+      if (blockIfNestCycle(ids, parentId)) return false;
+
       const ignoreAbsolute = parent.autoLayout!.ignoreAbsolute;
       const oldParents: string[] = [];
       for (const childId of ids) {
@@ -1626,14 +1885,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (scope === 'document') {
       const value = doc.value;
       if (!value || !background) return;
+      const next = cloneValue(background);
       const docBgBefore = cloneValue(value.background);
       runUndoable(
         '背景',
         () => {
           const current = doc.value;
-          if (!current || !background) return false;
-          current.background = background;
+          if (!current) return false;
+          current.background = cloneValue(next);
           markStruct();
+          // 文档级背景：用 document.patch，避免与页覆盖 page.patch 混淆。20260923-chenweihua
+          emitCollab('document.patch', current.currentPageId, {
+            fields: { background: cloneValue(next) }
+          });
           return true;
         },
         { documentBackgroundBefore: docBgBefore }
@@ -1645,11 +1909,44 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!value) return false;
       const page = value.pages.find(item => item.id === value.currentPageId);
       if (!page) return false;
-      page.background = background;
+      // 写入必 clone：effectiveBackground 可能直接指向文档背景对象。20260923-chenweihua
+      const next = background === null ? null : cloneValue(background);
+      page.background = next;
       markStruct();
-      emitCollab('page.patch', page.id, { fields: { background } });
+      emitCollab('page.patch', page.id, { fields: { background: next } });
       return true;
     });
+  }
+
+  /**
+   * 分段「全部页」：写入文档背景并清掉本页覆盖（一次撤销）。
+   * 与 setBackground(bg,'document') 不同：后者故意保留页覆盖（页仍优先）。
+   * 不升档清覆盖时，分段会一直停在「本页」，看起来像点不了。20260923-chenweihua
+   */
+  function applyBackgroundToAllPages(background: CanvasBackground) {
+    const value = doc.value;
+    if (!value || !background) return;
+    const next = cloneValue(background);
+    const docBgBefore = cloneValue(value.background);
+    runUndoable(
+      '背景',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        current.background = cloneValue(next);
+        markStruct();
+        emitCollab('document.patch', current.currentPageId, {
+          fields: { background: cloneValue(next) }
+        });
+        const currentPage = current.pages.find(item => item.id === current.currentPageId);
+        if (currentPage && currentPage.background != null) {
+          currentPage.background = null;
+          emitCollab('page.patch', currentPage.id, { fields: { background: null } });
+        }
+        return true;
+      },
+      { documentBackgroundBefore: docBgBefore }
+    );
   }
 
   /**
@@ -1657,6 +1954,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    *
    * 用「合并」而不是「覆盖」：属性面板每次只改一个字段（比如只调填充色），
    * 覆盖式写入会把同一时刻的描边、阴影一起清掉。
+   * 实例 / 虚子：写入对应路径 overrides（P2-T32-01）。20260923-chenweihua
    */
   function setNodeStyle(ids: string[], patch: Partial<ComponentStyle>) {
     runUndoable('外观', () => {
@@ -1665,24 +1963,34 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const clean = withoutUndefined(patch);
       if (Object.keys(clean).length === 0) return false;
 
-      const target = new Set(ids);
+      const touchedShells = new Map<string, ComponentSchema>();
       let changed = false;
-      for (const node of page.components) {
-        if (target.has(node.id)) {
-          node.style = { ...node.style, ...clean };
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target) continue;
+        if (target.kind === 'override') {
+          if (!mergeInstanceOverride(target.instance, target.path, { style: clean })) continue;
+          touchedShells.set(target.instance.id, target.instance);
+          changed = true;
+        } else {
+          target.node.style = { ...target.node.style, ...clean };
+          touchedShells.set(target.node.id, target.node);
           changed = true;
         }
       }
       if (!changed) return false;
       // 仅字号/行高等影响 hug 与 baseline 时回流；改填充不该整页重排
       if (stylePatchNeedsLayoutReflow(clean as Record<string, unknown>)) {
-        reflowFromIds(page.components, ids);
+        reflowFromIds(page.components, [...touchedShells.keys()]);
       }
-      touchMainsContaining(ids);
+      touchMainsContaining([...touchedShells.keys()]);
       markStruct();
-      for (const id of ids) {
-        const node = page.components.find(item => item.id === id);
-        if (node) emitCollab('node.patch', page.id, { id, fields: { style: node.style } });
+      for (const [id, node] of touchedShells) {
+        if (node.componentId) {
+          emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+        } else {
+          emitCollab('node.patch', page.id, { id, fields: { style: node.style } });
+        }
       }
       return true;
     });
@@ -1694,6 +2002,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 与 setNodeStyle 分开是因为这三项在数据模型里与 `style` 平级（types/schema.ts），
    * 混进同一个 patch 会让调用方以为它们也在 style 里。
    * M8：改宽高时跑约束 + 自动布局回流。
+   * 虚子：只写路径 overrides（宽高/圆角/透明/名）；禁止改 left/top（拖拽已禁）。20260923-chenweihua
    */
   function setNodeField(
     ids: string[],
@@ -1710,7 +2019,6 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const clean = withoutUndefined(patch);
       if (Object.keys(clean).length === 0) return false;
 
-      const target = new Set(ids);
       const sizePatch = clean.width !== undefined || clean.height !== undefined;
       const oldBoxes = sizePatch
         ? new Map<string, { left: number; top: number; width: number; height: number }>()
@@ -1718,9 +2026,48 @@ export const useDocumentStore = defineStore('studio-document', () => {
       // 只改宽或高时：已锁定比例的节点按自身当前比补另一边（多选各自算，不互相盖）。20260922-chenweihua
       const aspectCompanion =
         (clean.width !== undefined) !== (clean.height !== undefined) && clean.aspectLock !== false;
+      const touchedShells = new Map<string, ComponentSchema>();
+      const layoutShellIds: string[] = [];
       let changed = false;
-      for (const node of page.components) {
-        if (!target.has(node.id)) continue;
+
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target) continue;
+
+        if (target.kind === 'override' && target.path !== '') {
+          // 虚子：外观/尺寸进路径 override；位置旋转忽略
+          const disp = displayById.value.get(id);
+          const baseW = disp?.width ?? 0;
+          const baseH = disp?.height ?? 0;
+          const next: Record<string, unknown> = {};
+          if (clean.radius !== undefined) next.radius = clean.radius;
+          if (clean.opacity !== undefined) next.opacity = clean.opacity;
+          if (clean.name !== undefined) next.name = clean.name;
+          let w = clean.width;
+          let h = clean.height;
+          if (aspectCompanion && baseW > 0 && baseH > 0) {
+            const ratio = baseW / baseH;
+            if (w !== undefined && h === undefined) {
+              const sized = companionSize('width', w, ratio);
+              w = sized.width;
+              h = sized.height;
+            } else if (h !== undefined && w === undefined) {
+              const sized = companionSize('height', h, ratio);
+              w = sized.width;
+              h = sized.height;
+            }
+          }
+          if (w !== undefined) next.width = w;
+          if (h !== undefined) next.height = h;
+          if (Object.keys(next).length === 0) continue;
+          if (!mergeInstanceOverride(target.instance, target.path, next)) continue;
+          touchedShells.set(target.instance.id, target.instance);
+          changed = true;
+          continue;
+        }
+
+        const node = target.kind === 'override' ? target.instance : target.node;
+        const nameBefore = node.name;
         if (oldBoxes) {
           oldBoxes.set(node.id, {
             left: node.left,
@@ -1743,12 +2090,50 @@ export const useDocumentStore = defineStore('studio-document', () => {
             next.height = sized.height;
           }
         }
-        Object.assign(node, next);
+        if (target.kind === 'override') {
+          const ovPatch: Record<string, unknown> = {};
+          if (next.radius !== undefined) ovPatch.radius = next.radius;
+          if (next.opacity !== undefined) ovPatch.opacity = next.opacity;
+          const shellPatch: Record<string, unknown> = { ...next };
+          delete shellPatch.radius;
+          delete shellPatch.opacity;
+          if (Object.keys(ovPatch).length > 0) mergeInstanceOverride(node, '', ovPatch);
+          if (Object.keys(shellPatch).length > 0) Object.assign(node, shellPatch);
+        } else {
+          Object.assign(node, next);
+          // 主组件图层改名且与 def 同名 → 联动 def + 未定制名的实例。20260923-chenweihua
+          if (clean.name !== undefined && clean.name !== nameBefore) {
+            const current = doc.value;
+            if (current) {
+              const def = findDefByMain(ensureLibrary(current), node.id);
+              if (def && def.name === nameBefore) {
+                applyComponentRenameSync(current, def, nameBefore, String(clean.name));
+              }
+            }
+          }
+          // 响应式画板改宽 → 同步 breakpointId。20260923-chenweihua（P2-T34-01）
+          if (
+            next.width !== undefined &&
+            !node.parentId &&
+            (node.type === 'frame' || node.type === 'frameBoard')
+          ) {
+            syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
+          }
+        }
+        touchedShells.set(node.id, node);
+        if (
+          next.left !== undefined ||
+          next.top !== undefined ||
+          next.width !== undefined ||
+          next.height !== undefined
+        ) {
+          layoutShellIds.push(node.id);
+        }
         changed = true;
       }
       if (!changed) return false;
       if (oldBoxes) {
-        for (const id of target) {
+        for (const id of layoutShellIds) {
           const node = page.components.find(item => item.id === id);
           const oldBox = oldBoxes.get(id);
           if (!node || !oldBox) continue;
@@ -1761,24 +2146,35 @@ export const useDocumentStore = defineStore('studio-document', () => {
           });
         }
       }
-      const layoutTouched =
-        clean.left !== undefined || clean.top !== undefined || clean.width !== undefined || clean.height !== undefined;
-      if (layoutTouched) {
-        reflowFromIds(page.components, ids);
-        syncConnectors(page.components, new Set(ids));
+      if (layoutShellIds.length > 0) {
+        reflowFromIds(page.components, layoutShellIds);
+        syncConnectors(page.components, new Set(layoutShellIds));
       }
-      touchMainsContaining(ids);
+      touchMainsContaining([...touchedShells.keys()]);
       markStruct();
-      // 补边后的真实宽高必须写入 patch，对端 apply 不做 aspect 推算。20260922-chenweihua
-      for (const id of ids) {
-        const node = page.components.find(item => item.id === id);
-        if (!node) continue;
-        const fields: Record<string, unknown> = { ...clean };
-        if (aspectCompanion && willLockField(clean, node)) {
-          fields.width = node.width;
-          fields.height = node.height;
+      for (const [id, node] of touchedShells) {
+        if (node.componentId) {
+          emitCollab('node.patch', page.id, {
+            id,
+            fields: {
+              left: node.left,
+              top: node.top,
+              width: node.width,
+              height: node.height,
+              rotate: node.rotate,
+              name: node.name,
+              aspectLock: node.aspectLock,
+              overrides: node.overrides ?? {}
+            }
+          });
+        } else {
+          const fields: Record<string, unknown> = { ...clean };
+          if (aspectCompanion && willLockField(clean, node)) {
+            fields.width = node.width;
+            fields.height = node.height;
+          }
+          emitCollab('node.patch', page.id, { id, fields });
         }
-        emitCollab('node.patch', page.id, { id, fields });
       }
       return true;
     });
@@ -1861,6 +2257,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 与 setNodeField 的区别：setNodeField 写 schema 顶层标量字段（radius/opacity/name），
    * 这里写 `node.props` 对象内部。用「合并」而不是「覆盖」，与 setNodeStyle 同理由。
    * 双击内联编辑文本就走这条路：setNodeProps([id], { text: value })。
+   * 实例 / 虚子：写入对应路径 overrides.props。20260923-chenweihua
    */
   function setNodeProps(ids: string[], patch: Record<string, unknown>) {
     runUndoable('外观', () => {
@@ -1869,20 +2266,33 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const clean = withoutUndefined(patch);
       if (Object.keys(clean).length === 0) return false;
 
-      const target = new Set(ids);
+      const touchedShells = new Map<string, ComponentSchema>();
       let changed = false;
-      for (const node of page.components) {
-        if (target.has(node.id)) {
-          node.props = { ...node.props, ...clean };
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target) continue;
+        if (target.kind === 'override') {
+          if (!mergeInstanceOverride(target.instance, target.path, { props: clean })) continue;
+          touchedShells.set(target.instance.id, target.instance);
+          changed = true;
+        } else {
+          target.node.props = { ...target.node.props, ...clean };
+          touchedShells.set(target.node.id, target.node);
           changed = true;
         }
       }
       if (!changed) return false;
-      if ('text' in clean) reflowFromIds(page.components, ids);
-      if ('route' in clean) syncConnectors(page.components, new Set(ids));
-      touchMainsContaining(ids);
+      if ('text' in clean) reflowFromIds(page.components, [...touchedShells.keys()]);
+      if ('route' in clean) syncConnectors(page.components, new Set(touchedShells.keys()));
+      touchMainsContaining([...touchedShells.keys()]);
       markStruct();
-      for (const id of ids) emitCollab('node.patch', page.id, { id, fields: { props: clean } });
+      for (const [id, node] of touchedShells) {
+        if (node.componentId) {
+          emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+        } else {
+          emitCollab('node.patch', page.id, { id, fields: { props: clean } });
+        }
+      }
       return true;
     });
   }
@@ -2101,6 +2511,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return runCollabRemote(() => {
       const value = doc.value;
       if (!value) return false;
+      // 文档级字段：applyCollabOp 只吃 pages，这里单独落。20260923-chenweihua
+      if (op.kind === 'document.patch') {
+        const fields =
+          op.payload?.fields && typeof op.payload.fields === 'object'
+            ? (op.payload.fields as Record<string, unknown>)
+            : null;
+        if (!fields || !('background' in fields)) return false;
+        const bg = fields.background;
+        value.background =
+          bg === null || bg === undefined
+            ? value.background
+            : cloneValue(bg as CanvasBackground);
+        useHistoryStore().clear();
+        clearExpandCache();
+        markStruct();
+        return true;
+      }
       const outcome = applyCollabOp(value.pages, op);
       if (outcome.type === 'noop' || outcome.type === 'reject') return false;
       if (outcome.type === 'add-page') {
@@ -2636,19 +3063,84 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return changed;
   }
 
-  /** 清空实例 overrides。 */
+  /** 清空实例 overrides（虚子 id 归根）。 */
   function resetInstance(ids: string[]): boolean {
     let changed = false;
     runUndoable('复位实例', () => {
       const page = currentPage.value;
       if (!page) return false;
+      const seen = new Set<string>();
       for (const id of ids) {
-        const node = page.components.find(c => c.id === id);
-        if (!node?.componentId || !node.overrides || Object.keys(node.overrides).length === 0) continue;
-        resetInstanceOverrides(node);
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind !== 'override') continue;
+        if (seen.has(target.instance.id)) continue;
+        seen.add(target.instance.id);
+        if (!target.instance.overrides || Object.keys(target.instance.overrides).length === 0) continue;
+        resetInstanceOverrides(target.instance);
+        emitCollab('node.patch', page.id, {
+          id: target.instance.id,
+          fields: { overrides: {} }
+        });
         changed = true;
       }
       if (!changed) return false;
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+    return changed;
+  }
+
+  /**
+   * 复位选中层对应路径的全部 override（虚子=该路径；实例根=path ''）。
+   * 20260923-chenweihua
+   */
+  function resetInstancePath(ids: string[]): boolean {
+    let changed = false;
+    runUndoable('复位本层', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const touched = new Map<string, ComponentSchema>();
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind !== 'override') continue;
+        if (!pathHasOverrides(target.instance, target.path)) continue;
+        if (!clearOverridePath(target.instance, target.path)) continue;
+        touched.set(target.instance.id, target.instance);
+        changed = true;
+      }
+      if (!changed) return false;
+      for (const [id, node] of touched) {
+        emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+      }
+      clearExpandCache();
+      markStruct();
+      return true;
+    });
+    return changed;
+  }
+
+  /**
+   * 复位选中层上指定字段（如 style.fill → keys=['style'], styleKeys=['fill']）。
+   * 20260923-chenweihua
+   */
+  function resetInstanceFields(ids: string[], keys: readonly string[], styleKeys?: readonly string[]): boolean {
+    let changed = false;
+    runUndoable('复位字段', () => {
+      const page = currentPage.value;
+      if (!page || keys.length === 0) return false;
+      const touched = new Map<string, ComponentSchema>();
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind !== 'override') continue;
+        if (!clearOverrideFields(target.instance, target.path, keys, styleKeys)) continue;
+        touched.set(target.instance.id, target.instance);
+        changed = true;
+      }
+      if (!changed) return false;
+      for (const [id, node] of touched) {
+        emitCollab('node.patch', page.id, { id, fields: { overrides: node.overrides ?? {} } });
+      }
       clearExpandCache();
       markStruct();
       return true;
@@ -2719,6 +3211,21 @@ export const useDocumentStore = defineStore('studio-document', () => {
       const node = page.components.find(c => c.id === instanceId);
       const def = (current.componentDefs ?? []).find(d => d.id === nextDefId);
       if (!node?.componentId || !def || node.componentId === nextDefId) return false;
+      // 实例若挂在某主组件下，交换目标不得与宿主成环。20260923-chenweihua
+      if (node.parentId) {
+        const library = ensureLibrary(current);
+        const msg = nestCycleMessage(
+          library,
+          page.components,
+          { ...node, componentId: nextDefId },
+          node.parentId,
+          resolveMainPageForDef
+        );
+        if (msg) {
+          flashComponentNotice(msg);
+          return false;
+        }
+      }
       swapInstanceComponent(node, nextDefId);
       clearExpandCache();
       markStruct();
@@ -2931,7 +3438,12 @@ export const useDocumentStore = defineStore('studio-document', () => {
         } else {
           next[field] = tokenId;
         }
-        const empty = !next.fillTokenId && !next.strokeTokenId && !next.textTokenId;
+        const empty =
+          !next.fillTokenId &&
+          !next.strokeTokenId &&
+          !next.textTokenId &&
+          !next.radiusTokenId &&
+          !next.spacingTokenId;
         if (empty) delete node.tokenBindings;
         else node.tokenBindings = next;
         touched = true;
@@ -2986,6 +3498,117 @@ export const useDocumentStore = defineStore('studio-document', () => {
       { libraryBefore }
     );
     return changed;
+  }
+
+  /** 库级 Token 变更共用：library 快照撤销 + 清缓存。20260923-chenweihua（P2-T36-02） */
+  function mutateTokenLibrary(
+    label: string,
+    next: (collections: TokenCollection[]) => TokenCollection[] | null
+  ): boolean {
+    const current = doc.value;
+    if (!current) return false;
+    const libraryBefore = librarySnapshot(current);
+    let changed = false;
+    runUndoable(
+      label,
+      () => {
+        const valueDoc = doc.value;
+        if (!valueDoc) return false;
+        const prev = valueDoc.tokenCollections ?? [];
+        const updated = next(prev.slice());
+        if (!updated) return false;
+        valueDoc.tokenCollections = updated;
+        markLibraryDirty();
+        clearTokenCache();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function addTokenCollection(name?: string): boolean {
+    return mutateTokenLibrary('新建变量集合', collections => {
+      collections.push(createTokenCollection(name));
+      return collections;
+    });
+  }
+
+  function removeTokenCollection(collectionId: string): boolean {
+    return mutateTokenLibrary('删除变量集合', collections => {
+      const victim = collections.find(c => c.id === collectionId);
+      if (!victim) return null;
+      const next = removeTokenCollectionMut(collections, collectionId);
+      if (next.length === collections.length) return null;
+      const dead = new Set(tokenIdsInCollection(victim));
+      const valueDoc = doc.value;
+      if (valueDoc) scrubDocumentTokenBindings(valueDoc.pages, dead);
+      return next;
+    });
+  }
+
+  function renameTokenCollection(collectionId: string, name: string): boolean {
+    return mutateTokenLibrary('重命名变量集合', collections => {
+      const next = renameTokenCollectionMut(collections, collectionId, name);
+      const before = collections.find(c => c.id === collectionId);
+      const after = next.find(c => c.id === collectionId);
+      if (!before || !after || before.name === after.name) return null;
+      return next;
+    });
+  }
+
+  function addToken(collectionId: string, type: TokenType, name?: string): boolean {
+    return mutateTokenLibrary('新建变量', collections => {
+      const collection = collections.find(c => c.id === collectionId);
+      if (!collection || collection.readonly) return null;
+      const token = createToken(name ?? `${type}/new`, type, collection.modes);
+      const beforeLen = collection.tokens.length;
+      const next = addTokenToCollection(collections, collectionId, token);
+      const afterLen = next.find(c => c.id === collectionId)?.tokens.length ?? 0;
+      if (afterLen === beforeLen) return null;
+      return next;
+    });
+  }
+
+  function removeToken(collectionId: string, tokenId: string): boolean {
+    return mutateTokenLibrary('删除变量', collections => {
+      const next = removeTokenFromCollection(collections, collectionId, tokenId);
+      const before = collections.find(c => c.id === collectionId)?.tokens.length ?? 0;
+      const after = next.find(c => c.id === collectionId)?.tokens.length ?? 0;
+      if (after === before) return null;
+      const valueDoc = doc.value;
+      if (valueDoc) scrubDocumentTokenBindings(valueDoc.pages, new Set([tokenId]));
+      return next;
+    });
+  }
+
+  function renameToken(collectionId: string, tokenId: string, name: string): boolean {
+    return mutateTokenLibrary('重命名变量', collections => {
+      const next = renameTokenInCollection(collections, collectionId, tokenId, name);
+      const before = collections.find(c => c.id === collectionId)?.tokens.find(t => t.id === tokenId);
+      const after = next.find(c => c.id === collectionId)?.tokens.find(t => t.id === tokenId);
+      if (!before || !after || before.name === after.name) return null;
+      return next;
+    });
+  }
+
+  function setTokenAlias(
+    collectionId: string,
+    tokenId: string,
+    modeId: string,
+    aliasTokenId: string
+  ): boolean {
+    return mutateTokenLibrary('设置变量别名', collections =>
+      setTokenAliasValue(collections, collectionId, tokenId, modeId, aliasTokenId)
+    );
+  }
+
+  function addTokenMode(collectionId: string, modeName?: string): boolean {
+    return mutateTokenLibrary('新增变量模式', collections =>
+      addModeToCollection(collections, collectionId, modeName ?? '新模式')
+    );
   }
 
   function tokenCollections(): TokenCollection[] {
@@ -3260,6 +3883,120 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 页级设计断点表。空/脏回默认三档并落库。20260923-chenweihua（P2-T34-01）
+   */
+  function setPageBreakpoints(breakpoints: DesignBreakpoint[], label = '断点') {
+    runUndoable(
+      label,
+      () => {
+        const value = doc.value;
+        if (!value) return false;
+        const page = value.pages.find(item => item.id === value.currentPageId);
+        if (!page) return false;
+        const next = normalizeBreakpoints(breakpoints);
+        page.breakpoints = cloneValue(next);
+        if (page.activeBreakpointId && !findBreakpoint(next, page.activeBreakpointId)) {
+          delete page.activeBreakpointId;
+        }
+        rematchOrphanFrameBreakpoints(page.components, next);
+        markStruct();
+        emitCollab('page.patch', page.id, {
+          fields: { breakpoints: page.breakpoints, activeBreakpointId: page.activeBreakpointId }
+        });
+        return true;
+      },
+      { merge: false }
+    );
+  }
+
+  /**
+   * 切换当前编辑断点（页级）。非法 id 忽略。
+   * 会话态：不进撤销栈，仍 markStruct 刷新 UI 并协作同步。20260923-chenweihua
+   */
+  function setActiveBreakpoint(breakpointId: string | null) {
+    if (blockedLocal()) return;
+    const value = doc.value;
+    if (!value) return;
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    if (!page) return;
+    const list = normalizeBreakpoints(page.breakpoints);
+    if (!page.breakpoints?.length) page.breakpoints = cloneValue(list);
+    if (!breakpointId) {
+      if (!page.activeBreakpointId) return;
+      delete page.activeBreakpointId;
+    } else {
+      if (!findBreakpoint(list, breakpointId)) return;
+      if (page.activeBreakpointId === breakpointId) return;
+      page.activeBreakpointId = breakpointId;
+    }
+    markStruct();
+    emitCollab('page.patch', page.id, { fields: { activeBreakpointId: page.activeBreakpointId } });
+  }
+
+  /**
+   * 从选中主画板生成缺档断点画板（并排）。返回新建根 id；无可生成时 []。
+   * 20260923-chenweihua（P2-T34-01）
+   */
+  function createResponsiveArtboards(masterId: string): string[] {
+    const value = doc.value;
+    if (!value) return [];
+    const page = value.pages.find(item => item.id === value.currentPageId);
+    if (!page) return [];
+    const breakpoints = normalizeBreakpoints(page.breakpoints);
+    const plan = buildResponsiveArtboards({
+      components: page.components,
+      masterId,
+      breakpoints
+    });
+    if (!plan) return [];
+
+    let created: string[] = [];
+    runUndoable(
+      '生成断点画板',
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        const pg = current.pages.find(item => item.id === current.currentPageId);
+        if (!pg) return false;
+        if (!pg.breakpoints?.length) pg.breakpoints = cloneValue(breakpoints);
+
+        const master = pg.components.find(n => n.id === masterId);
+        if (!master) return false;
+        const sameMeta =
+          master.responsive?.groupId === plan.masterPatch.groupId &&
+          master.responsive?.breakpointId === plan.masterPatch.breakpointId;
+        if (plan.nodes.length === 0 && sameMeta) return false;
+        master.responsive = { ...plan.masterPatch };
+
+        if (plan.nodes.length === 0) {
+          markStruct();
+          // 已有节点必须 patch：upsert 对端会 noop。20260923-chenweihua
+          emitCollab('node.patch', pg.id, { id: master.id, fields: { responsive: master.responsive } });
+          return true;
+        }
+
+        let maxZ = pg.components.reduce((acc, item) => (item.zIndex > acc ? item.zIndex : acc), 0);
+        for (const node of plan.nodes) {
+          maxZ += 1;
+          node.zIndex = maxZ;
+          pg.components.push(node);
+        }
+        reflowFromIds(
+          pg.components,
+          plan.nodes.map(n => n.id)
+        );
+        markStruct();
+        emitCollab('node.patch', pg.id, { id: master.id, fields: { responsive: master.responsive } });
+        for (const node of plan.nodes) emitCollab('node.upsert', pg.id, { node });
+        created = [...plan.createdRootIds];
+        return true;
+      },
+      { merge: false }
+    );
+    return created;
+  }
+
+  /**
    * 替换项目全局运行期变量（落 libraryJson）。空数组删字段。
    * 带 libraryBefore，撤销才能还原全局变量。20260923-chenweihua
    */
@@ -3282,9 +4019,98 @@ export const useDocumentStore = defineStore('studio-document', () => {
     );
   }
 
+  /**
+   * 替换项目级数据源（落 libraryJson；文档 10 §8.2）。空数组删字段。
+   * 20260923-chenweihua
+   */
+  function setDocumentDataSources(sources: DataSource[], label = '数据源') {
+    const value = doc.value;
+    if (!value) return;
+    const libraryBefore = librarySnapshot(value);
+    runUndoable(
+      label,
+      () => {
+        const current = doc.value;
+        if (!current) return false;
+        if (sources.length === 0) delete current.dataSources;
+        else current.dataSources = cloneValue(sources);
+        libraryDirty = true;
+        markStruct();
+        return true;
+      },
+      { libraryBefore, merge: false }
+    );
+  }
+
+  /**
+   * 写节点绑定 / 条件 / 循环（文档 10 §5.4 setNodeBinding）。
+   * patch 字段为 null 表示清除。20260923-chenweihua
+   */
+  function setNodeBinding(ids: string[], patch: NodeBindingPatch): boolean {
+    let changed = false;
+    runUndoable('数据绑定', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        let dirty = false;
+        if ('bindings' in patch) {
+          if (patch.bindings == null || patch.bindings.length === 0) {
+            if (node.bindings) {
+              delete node.bindings;
+              dirty = true;
+            }
+          } else {
+            node.bindings = cloneValue(patch.bindings);
+            dirty = true;
+          }
+        }
+        if ('condition' in patch) {
+          if (patch.condition == null) {
+            if (node.condition) {
+              delete node.condition;
+              dirty = true;
+            }
+          } else {
+            node.condition = cloneValue(patch.condition);
+            dirty = true;
+          }
+        }
+        if ('repeat' in patch) {
+          if (patch.repeat == null) {
+            if (node.repeat) {
+              delete node.repeat;
+              dirty = true;
+            }
+          } else {
+            node.repeat = cloneValue(patch.repeat);
+            dirty = true;
+          }
+        }
+        if (dirty) {
+          changed = true;
+          emitCollab('node.patch', page.id, {
+            id: node.id,
+            fields: {
+              bindings: node.bindings,
+              condition: node.condition,
+              repeat: node.repeat
+            }
+          });
+        }
+      }
+      if (!changed) return false;
+      markStruct();
+      return true;
+    });
+    return changed;
+  }
+
   return {
     doc,
     version,
+    componentNotice,
     pageRevisions,
     canvasRevisions,
     projectRevision,
@@ -3295,6 +4121,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     orderedComponents,
     displayComponents,
     componentById,
+    displayById,
     effectiveBackground,
     effectiveWorkspaceBackground,
     load,
@@ -3326,6 +4153,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     addComponent,
     addComponents,
     spawnMindmapChild,
+    spawnMindmapSibling,
     runPluginMutate,
     commitPluginEdits,
     removeComponents,
@@ -3335,6 +4163,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setLocked,
     setHidden,
     setBackground,
+    applyBackgroundToAllPages,
     setNodeStyle,
     setNodeField,
     mapNodeRotate,
@@ -3352,6 +4181,8 @@ export const useDocumentStore = defineStore('studio-document', () => {
     applyCollabSnapshot,
     setAutoLayout,
     setLayoutFields,
+    setLayoutGrids,
+    setBaselineGrid,
     applyLayoutOrders,
     escapeAutoLayout,
     joinAutoLayout,
@@ -3371,8 +4202,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     createInstance,
     detachInstance,
     resetInstance,
+    resetInstancePath,
+    resetInstanceFields,
     releaseMainComponent,
     swapInstance,
+    renameComponentDef,
     isMainComponent,
     combineAsVariants,
     setVariantValues,
@@ -3382,10 +4216,19 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setTokenBinding,
     setTokenMode,
     updateTokenLiteral,
+    addTokenCollection,
+    removeTokenCollection,
+    renameTokenCollection,
+    addToken,
+    removeToken,
+    renameToken,
+    setTokenAlias,
+    addTokenMode,
     tokenCollections,
     tokenMode,
     markLibraryDirty,
     takeLibraryDirty,
+    isLibraryDirty,
     exportLibraryJson,
     setPageRevision,
     setCanvasRevision,
@@ -3396,8 +4239,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
     setPageEvents,
     setPageVariables,
     setPagePreview,
+    setPageBreakpoints,
+    setActiveBreakpoint,
+    createResponsiveArtboards,
     setWorkspaceBackground,
-    setDocumentVariables
+    setDocumentVariables,
+    setDocumentDataSources,
+    setNodeBinding
   };
 });
 

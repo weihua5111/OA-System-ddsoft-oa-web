@@ -111,11 +111,21 @@ describe('stores/prefs', () => {
       expect(store.prefs.showGrid).toBe(true);
       expect(store.prefs.gridSize).toBe(16);
       expect(store.prefs.snapToGuide).toBe(false);
+      expect(store.prefs.snapToLayoutGrid).toBe(DEFAULT_PREFS.snapToLayoutGrid);
       expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({
         showGrid: true,
         gridSize: 16,
         snapToGuide: false
       });
+    });
+
+    it('snapToLayoutGrid 默认开，可独立关闭', async () => {
+      const store = usePrefsStore();
+      expect(store.prefs.snapToLayoutGrid).toBe(true);
+      store.updatePrefs({ snapToLayoutGrid: false });
+      await nextTick();
+      expect(store.prefs.snapToLayoutGrid).toBe(false);
+      expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({ snapToLayoutGrid: false });
     });
   });
 

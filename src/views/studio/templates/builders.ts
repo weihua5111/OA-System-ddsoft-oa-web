@@ -101,7 +101,7 @@ export function makeFrame(
     },
     radius: 8,
     opacity: 1,
-    props: { clip: true, title }
+    props: { clip: true, title, showLabel: true }
   };
 }
 

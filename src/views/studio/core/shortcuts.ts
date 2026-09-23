@@ -217,6 +217,16 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+;'
   },
   {
+    id: 'toggle-layout-grids',
+    label: '显示/隐藏布局网格',
+    group: 'view',
+    codes: ['Digit4'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'global',
+    chord: 'Ctrl+Shift+4'
+  },
+  {
     id: 'command-palette',
     label: '命令面板',
     group: 'view',
@@ -253,6 +263,15 @@ export const SHORTCUTS: ShortcutDef[] = [
     ctrlOrMeta: true,
     when: 'global',
     chord: 'Ctrl+]'
+  },
+  {
+    id: 'open-assets',
+    label: '资产面板',
+    group: 'panel',
+    codes: ['KeyE'],
+    shift: true,
+    when: 'global',
+    chord: 'Shift+E'
   },
   {
     id: 'toggle-focus',
@@ -312,6 +331,63 @@ export const SHORTCUTS: ShortcutDef[] = [
     bare: true,
     when: 'canvas',
     chord: 'Tab'
+  },
+  {
+    id: 'mindmap-sibling',
+    label: '思维导图同级',
+    group: 'selection',
+    codes: ['Enter'],
+    bare: true,
+    when: 'canvas',
+    chord: 'Enter'
+  },
+  {
+    id: 'select-all',
+    label: '全选',
+    group: 'selection',
+    codes: ['KeyA'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+A'
+  },
+  {
+    id: 'invert-selection',
+    label: '反选',
+    group: 'selection',
+    codes: ['KeyU'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Ctrl+Shift+U'
+  },
+  {
+    id: 'select-parent',
+    label: '选择父级',
+    group: 'selection',
+    codes: ['Enter'],
+    ctrlOrMeta: true,
+    when: 'canvas',
+    chord: 'Ctrl+Enter'
+  },
+  {
+    id: 'select-siblings',
+    label: '选择同父',
+    group: 'selection',
+    codes: ['KeyB'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Ctrl+Shift+B'
+  },
+  {
+    id: 'select-same-type',
+    label: '选择同类型',
+    group: 'selection',
+    codes: ['KeyA'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+A'
   },
 
   // —— 排列（Alt+字母）——
@@ -377,6 +453,15 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'tool-connector', label: '连线', group: 'tool', codes: ['KeyL'], bare: true, when: 'canvas', chord: 'L' },
   { id: 'tool-frame', label: '画框', group: 'tool', codes: ['KeyF'], bare: true, when: 'canvas', chord: 'F' },
   { id: 'tool-image', label: '图片', group: 'tool', codes: ['KeyI'], bare: true, when: 'canvas', chord: 'I' },
+  {
+    id: 'eyedropper',
+    label: '吸管取色',
+    group: 'tool',
+    codes: ['KeyI'],
+    shift: true,
+    when: 'canvas',
+    chord: 'Shift+I'
+  },
   { id: 'tool-laser', label: '激光笔', group: 'tool', codes: ['KeyK'], bare: true, when: 'canvas', chord: 'K' },
   { id: 'tool-comment', label: '评论', group: 'tool', codes: ['KeyC'], bare: true, when: 'canvas', chord: 'C' },
   { id: 'tool-table', label: '表格', group: 'tool', codes: ['KeyB'], bare: true, when: 'canvas', chord: 'B' }

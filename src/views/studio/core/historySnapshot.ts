@@ -8,6 +8,7 @@
  */
 
 import type { CanvasBackground, CommentPin, ComponentSchema, Guide, StudioEvent, VariableDef } from '../types';
+import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary } from '../types/component';
 import { HISTORY_MERGE_WINDOW_MS } from './constants';
 
@@ -28,6 +29,14 @@ export interface PageEditSnapshot {
    * 页面运行期变量。同上。20260923-chenweihua
    */
   variables?: VariableDef[];
+  /**
+   * 页级设计断点。新快照必带；旧快照缺字段不碰。20260923-chenweihua（P2-T34-01）
+   */
+  breakpoints?: DesignBreakpoint[];
+  /**
+   * 当前断点 id。空串表示清除；缺字段不碰。20260923-chenweihua
+   */
+  activeBreakpointId?: string;
 }
 
 export interface HistoryEntryInput {
@@ -57,14 +66,19 @@ export function cloneValue<T>(value: T): T {
 }
 
 /**
- * @param pageRuntime 传入则写入 events/variables（编辑器 runUndoable 必传，保证页面事件可撤销）
+ * @param pageRuntime 传入则写入 events/variables/breakpoints（编辑器 runUndoable 必传）
  */
 export function snapshotPageEdit(
   components: ComponentSchema[],
   background: CanvasBackground | null,
   guides: Guide[] = [],
   comments?: CommentPin[],
-  pageRuntime?: { events?: StudioEvent[]; variables?: VariableDef[] }
+  pageRuntime?: {
+    events?: StudioEvent[];
+    variables?: VariableDef[];
+    breakpoints?: DesignBreakpoint[];
+    activeBreakpointId?: string;
+  }
 ): PageEditSnapshot {
   const snap: PageEditSnapshot = {
     components: cloneValue(components),
@@ -75,6 +89,8 @@ export function snapshotPageEdit(
   if (pageRuntime) {
     snap.events = cloneValue(pageRuntime.events ?? []);
     snap.variables = cloneValue(pageRuntime.variables ?? []);
+    snap.breakpoints = cloneValue(pageRuntime.breakpoints ?? []);
+    snap.activeBreakpointId = pageRuntime.activeBreakpointId ?? '';
   }
   return snap;
 }

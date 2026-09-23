@@ -34,6 +34,7 @@ import { canConvertToVector } from '../../core/geom';
 import { subPathsToD } from '../../core/geom/pathSvg';
 import { isVirtualInstanceChildId } from '../../core/component/model';
 import { nodeVisualStyle, paintToCss } from '../../core/paint';
+import { applyTokenPaintToCss, resolveTokenPaint } from '../../core/token/applyBindings';
 import { resolveToken } from '../../core/token/resolve';
 import { isShapePathType, shapePathD } from '../../core/shapePath';
 import { commentClipPath, lineDraw, polygonPath, starPath } from '../../core/specific/geom';
@@ -122,13 +123,20 @@ import {
   readProgressValue,
   readRadioIndex,
   readRadioOptionType,
+  readRateCount,
+  readRateValue,
   readScrollOverflow,
   readSelectOptionTree,
   readShapeStar,
   readShowInfo,
   readSides,
   readSingleLine,
+  readSliderMax,
+  readSliderMin,
+  readSliderValue,
   readSqlDatasetId,
+  readStepsCurrent,
+  readStepsItems,
   readSwitchLabel,
   readSwitchSize,
   readTabsCentered,
@@ -140,14 +148,24 @@ import {
   readTagItems,
   readTagMode,
   readTagSize,
+  readCollapseActive,
+  readCollapseItems,
+  readDrawerPlacement,
+  readNotifyType,
+  readPathLabels,
+  readPopoverPlacement,
+  readStringList,
+  readTimelineItems,
+  readTreeLabelNodes,
   selectDisplayFromProps
 } from '../../core/specific/read';
+import { sanitizeRichTextHtml } from '../../core/sanitizeHtml';
 import { resolveStudioMediaUrl } from '../../core/specific/imageUpload';
 import { findIcon } from '../../core/specific/icons';
 import {
   arrowPathD,
+  connectorLabelPoint,
   inferSide,
-  polylineMidpoint,
   readRouteKind,
   routePathD,
   routePoints
@@ -203,7 +221,7 @@ const emit = defineEmits<{
     node: ComponentSchema,
     data: { left: number; top: number; width: number; height: number; angle: number }
   ): void;
-  (e: 'select', id: string, additive: boolean): void;
+  (e: 'select', id: string, additive: boolean, ctrlDeepReverse?: boolean): void;
   /** 拖拽三段：起手建批次、拖动广播位移、结束统一提交（批量移动，见 useBatchDrag） */
   (e: 'dragStart', node: ComponentSchema): void;
   (e: 'drag', node: ComponentSchema, payload: DragPayload): void;
@@ -317,20 +335,7 @@ function applyTokenBindings(style: Record<string, string>): Record<string, strin
   if (!bindings) return style;
   const collections = documentStore.tokenCollections();
   if (collections.length === 0) return style;
-  const mode = documentStore.tokenMode;
-  if (bindings.fillTokenId) {
-    const value = resolveToken(collections, bindings.fillTokenId, mode);
-    if (typeof value === 'string') style.background = value;
-  }
-  if (bindings.strokeTokenId) {
-    const value = resolveToken(collections, bindings.strokeTokenId, mode);
-    if (typeof value === 'string') style.borderColor = value;
-  }
-  if (bindings.textTokenId) {
-    const value = resolveToken(collections, bindings.textTokenId, mode);
-    if (typeof value === 'string') style.color = value;
-  }
-  return style;
+  return applyTokenPaintToCss(style, resolveTokenPaint(bindings, collections, documentStore.tokenMode));
 }
 
 function visualStyle(): Record<string, string> {
@@ -1123,6 +1128,129 @@ function progressRingLen(type: 'circle' | 'dashboard'): number {
   return (2 * Math.PI * r * 270) / 360;
 }
 
+/** 滑块静态稿。20260923-chenweihua */
+function sliderView() {
+  const min = readSliderMin(props.node.props?.min);
+  const max = Math.max(min + 1, readSliderMax(props.node.props?.max));
+  const value = readSliderValue(props.node.props?.value, min, max);
+  const pct = ((value - min) / (max - min)) * 100;
+  return { value, pct, showValue: props.node.props?.showValue !== false };
+}
+
+/** 评分星。20260923-chenweihua */
+function rateView() {
+  const count = readRateCount(props.node.props?.count);
+  const value = readRateValue(props.node.props?.value, count);
+  return { count, value };
+}
+
+/** 步骤条。20260923-chenweihua */
+function stepsView() {
+  const items = readStepsItems(props.node.props?.items);
+  const current = readStepsCurrent(props.node.props?.current, items.length);
+  return { items, current };
+}
+
+/** 抽屉标题栏。20260923-chenweihua */
+function drawerChrome() {
+  if (props.node.type !== 'drawer') return null;
+  return {
+    title: typeof props.node.props?.title === 'string' ? props.node.props.title : '抽屉',
+    showClose: props.node.props?.showClose !== false,
+    placement: readDrawerPlacement(props.node.props?.placement)
+  };
+}
+
+/** 折叠面板。20260923-chenweihua */
+function collapseView() {
+  const items = readCollapseItems(props.node.props?.items);
+  const active = new Set(readCollapseActive(props.node.props?.active));
+  return { items, active };
+}
+
+/** 通知条。20260923-chenweihua */
+function notifyView() {
+  const type = readNotifyType(props.node.props?.type);
+  const colors: Record<string, string> = {
+    info: '#2563eb',
+    success: '#16a34a',
+    warning: '#d97706',
+    error: '#dc2626'
+  };
+  return {
+    title: typeof props.node.props?.title === 'string' ? props.node.props.title : '通知',
+    description: typeof props.node.props?.description === 'string' ? props.node.props.description : '',
+    accent: colors[type] ?? colors.info!
+  };
+}
+
+/** 日期显示。20260923-chenweihua */
+function dateLabel(): string {
+  const v = props.node.props?.value;
+  if (typeof v === 'string' && v.trim()) return v.trim();
+  const ph = props.node.props?.placeholder;
+  return typeof ph === 'string' && ph.trim() ? ph.trim() : '选择日期';
+}
+
+/** 上传区文案。20260923-chenweihua */
+function uploadView() {
+  return {
+    text: typeof props.node.props?.text === 'string' ? props.node.props.text : '点击或拖拽上传',
+    tip: typeof props.node.props?.tip === 'string' ? props.node.props.tip : ''
+  };
+}
+
+/** 级联/树选触发器文案。20260923-chenweihua */
+function pathSelectLabel(placeholder = '请选择'): string {
+  const shown = readPathLabels(props.node.props?.value);
+  if (shown) return shown;
+  const ph = props.node.props?.placeholder;
+  return typeof ph === 'string' && ph.trim() ? ph.trim() : placeholder;
+}
+
+/** 时间轴。20260923-chenweihua */
+function timelineView() {
+  return { items: readTimelineItems(props.node.props?.items) };
+}
+
+/** 树形扁平行（仅两级静态稿）。20260923-chenweihua */
+function treeRows(): { label: string; depth: number }[] {
+  const roots = readTreeLabelNodes(props.node.props?.treeData ?? props.node.props?.options);
+  const out: { label: string; depth: number }[] = [];
+  for (const n of roots) {
+    out.push({ label: n.label, depth: 0 });
+    for (const c of n.children ?? []) out.push({ label: c.label, depth: 1 });
+  }
+  return out.slice(0, 24);
+}
+
+/** 穿梭框。20260923-chenweihua */
+function transferView() {
+  const titles = readStringList(props.node.props?.titles, ['待选', '已选']);
+  return {
+    source: readStringList(props.node.props?.source, ['选项 A', '选项 B']),
+    target: readStringList(props.node.props?.target, []),
+    leftTitle: titles[0] ?? '待选',
+    rightTitle: titles[1] ?? '已选'
+  };
+}
+
+/** 气泡卡片。20260923-chenweihua */
+function popoverView() {
+  return {
+    title: typeof props.node.props?.title === 'string' ? props.node.props.title : '提示',
+    content: typeof props.node.props?.content === 'string' ? props.node.props.content : '',
+    placement: readPopoverPlacement(props.node.props?.placement)
+  };
+}
+
+/** 富文本 HTML（消毒后静态展示）。20260923-chenweihua */
+function richTextHtml(): string {
+  const html = props.node.props?.html;
+  if (typeof html === 'string' && html.trim()) return sanitizeRichTextHtml(html);
+  return '<p>富文本内容</p>';
+}
+
 function formDisabled(): boolean {
   return readBool(props.node.props?.disabled, false);
 }
@@ -1564,21 +1692,24 @@ function connectorDashArray(): string | undefined {
 
 function connectorStartArrow(): string {
   if (readLineCap(props.node.props?.startCap, 'none') !== 'arrow') return '';
-  return arrowPathD(connectorLocals(), 'start');
+  const kind = readRouteKind(props.node.props?.route);
+  return arrowPathD(connectorLocals(), 'start', kind);
 }
 
 /** 终点缺省箭头，与素材默认一致。 */
 function connectorEndArrow(): string {
   if (readLineCap(props.node.props?.endCap, 'arrow') !== 'arrow') return '';
-  return arrowPathD(connectorLocals(), 'end');
+  const kind = readRouteKind(props.node.props?.route);
+  return arrowPathD(connectorLocals(), 'end', kind);
 }
 
-/** 连线中点白底标签。空文案不画。20260922-chenweihua */
+/** 连线中点白底标签。空文案不画。曲线落弧中。20260922/20260923-chenweihua */
 function connectorLabelChrome(): { text: string; x: number; y: number } | null {
   if (props.node.type !== 'connector') return null;
   const text = readConnectorLabel(props.node.props?.label);
   if (!text) return null;
-  const mid = polylineMidpoint(connectorLocals());
+  const kind = readRouteKind(props.node.props?.route);
+  const mid = connectorLabelPoint(connectorLocals(), kind);
   return { text, x: mid.x, y: mid.y };
 }
 
@@ -1612,7 +1743,7 @@ function onPointerDown(event: PointerEvent) {
   ) {
     return;
   }
-  emit('select', props.node.id, event.shiftKey);
+  emit('select', props.node.id, event.shiftKey, event.ctrlKey || event.metaKey);
   // 按钮带合法链接时 Alt+单击打开，不挡普通选中与拖拽。20260920-chenweihua
   if (props.node.type !== 'button' || !event.altKey) return;
   if (readBool(props.node.props?.disabled, false)) return;
@@ -2076,6 +2207,111 @@ function onListSubEnter(index: number) {
           </span>
         </div>
       </div>
+      <div v-else-if="node.type === 'slider'" class="studio-node__slider">
+        <div class="studio-node__slider-track">
+          <i class="studio-node__slider-fill" :style="{ width: `${sliderView().pct}%` }" />
+          <i class="studio-node__slider-thumb" :style="{ left: `${sliderView().pct}%` }" />
+        </div>
+        <span v-if="sliderView().showValue" class="studio-node__slider-val">{{ sliderView().value }}</span>
+      </div>
+      <div v-else-if="node.type === 'rate'" class="studio-node__rate">
+        <span
+          v-for="i in rateView().count"
+          :key="i"
+          class="studio-node__rate-star"
+          :class="{ 'is-on': i <= Math.floor(rateView().value) }"
+        >
+          ★
+        </span>
+      </div>
+      <div v-else-if="node.type === 'steps'" class="studio-node__steps">
+        <div v-for="(label, i) in stepsView().items" :key="i" class="studio-node__step" :class="{
+          'is-done': i < stepsView().current,
+          'is-current': i === stepsView().current
+        }">
+          <i class="studio-node__step-dot">{{ i < stepsView().current ? '✓' : i + 1 }}</i>
+          <span class="studio-node__step-label">{{ label }}</span>
+          <i v-if="i < stepsView().items.length - 1" class="studio-node__step-line" />
+        </div>
+      </div>
+      <div v-else-if="drawerChrome()" class="studio-node__drawer" :data-place="drawerChrome()!.placement">
+        <div class="studio-node__drawer-bar">
+          <span class="studio-node__drawer-title">{{ drawerChrome()!.title }}</span>
+          <span v-if="drawerChrome()!.showClose" class="studio-node__drawer-x" aria-hidden="true">×</span>
+        </div>
+        <div class="studio-node__drawer-body" />
+      </div>
+      <div v-else-if="node.type === 'collapse'" class="studio-node__collapse">
+        <div v-for="(item, i) in collapseView().items" :key="i" class="studio-node__collapse-item">
+          <div class="studio-node__collapse-head">
+            <span>{{ item.title }}</span>
+            <span>{{ collapseView().active.has(i) ? '−' : '+' }}</span>
+          </div>
+          <div v-if="collapseView().active.has(i)" class="studio-node__collapse-body">{{ item.content }}</div>
+        </div>
+      </div>
+      <div v-else-if="node.type === 'notification'" class="studio-node__notify">
+        <i class="studio-node__notify-bar" :style="{ background: notifyView().accent }" />
+        <div class="studio-node__notify-main">
+          <strong>{{ notifyView().title }}</strong>
+          <p v-if="notifyView().description">{{ notifyView().description }}</p>
+        </div>
+      </div>
+      <div v-else-if="node.type === 'date'" class="studio-node__date">
+        <span class="i-lucide-calendar studio-node__date-icon" />
+        <span>{{ dateLabel() }}</span>
+      </div>
+      <div v-else-if="node.type === 'upload'" class="studio-node__upload">
+        <span class="i-lucide-upload studio-node__upload-icon" />
+        <strong>{{ uploadView().text }}</strong>
+        <span v-if="uploadView().tip" class="studio-node__upload-tip">{{ uploadView().tip }}</span>
+      </div>
+      <div v-else-if="node.type === 'cascader' || node.type === 'treeSelect'" class="studio-node__path-select">
+        <span class="studio-node__path-select-text">{{ pathSelectLabel() }}</span>
+        <span class="studio-node__path-select-caret">▾</span>
+      </div>
+      <div v-else-if="node.type === 'timeline'" class="studio-node__timeline">
+        <div v-for="(item, i) in timelineView().items" :key="i" class="studio-node__timeline-item">
+          <i class="studio-node__timeline-dot" />
+          <div class="studio-node__timeline-main">
+            <strong>{{ item.title }}</strong>
+            <span v-if="item.time">{{ item.time }}</span>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="node.type === 'tree'" class="studio-node__tree">
+        <div
+          v-for="(row, i) in treeRows()"
+          :key="i"
+          class="studio-node__tree-row"
+          :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
+        >
+          {{ row.depth ? '└ ' : '' }}{{ row.label }}
+        </div>
+      </div>
+      <!-- 单次求值，避免同帧多次分配。20260923-chenweihua -->
+      <div v-else-if="node.type === 'transfer'" class="studio-node__transfer">
+        <template v-for="tv in [transferView()]" :key="'tv'">
+          <div class="studio-node__transfer-pane">
+            <header>{{ tv.leftTitle }}</header>
+            <div v-for="(t, i) in tv.source" :key="`s${i}`" class="studio-node__transfer-row">{{ t }}</div>
+          </div>
+          <div class="studio-node__transfer-mid">↔</div>
+          <div class="studio-node__transfer-pane">
+            <header>{{ tv.rightTitle }}</header>
+            <div v-for="(t, i) in tv.target" :key="`t${i}`" class="studio-node__transfer-row">{{ t }}</div>
+          </div>
+        </template>
+      </div>
+      <div v-else-if="node.type === 'popover'">
+        <template v-for="pv in [popoverView()]" :key="'pv'">
+          <div class="studio-node__popover" :data-place="pv.placement">
+            <strong>{{ pv.title }}</strong>
+            <p v-if="pv.content">{{ pv.content }}</p>
+          </div>
+        </template>
+      </div>
+      <div v-else-if="node.type === 'richText'" class="studio-node__richtext" v-html="richTextHtml()" />
       <div
         v-else-if="node.type === 'switch'"
         class="studio-node__switch"

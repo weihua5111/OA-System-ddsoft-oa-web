@@ -52,10 +52,13 @@ export interface AttrSectionMeta {
 export type AttrSectionId =
   | 'inspector' // ComponentInspector.vue：组件/实例
   | 'specific' // SpecificPanel.vue：类型特有属性（线型/形状参数/进度/表单/卡片/页签等）
+  | 'data' // DataPanel.vue：数据源/绑定/条件/校验（低代码）
   | 'text' // TextPanel.vue：文本排版
-  | 'connector' // ConnectorPanel.vue：连线专属
+  | 'connector' // ConnectorPanel.vue：连线 / 画笔（linear）
+  | 'sticky' // StickySection.vue：白板便签（stickyOwned）
   | 'table' // TablePanel.vue：表格专属
   | 'autoLayout' // AutoLayoutPanel.vue：容器自动布局
+  | 'layoutGrid' // LayoutGridPanel.vue：布局网格 / 基线网格
   | 'constraint' // ConstraintPanel.vue：父容器约束
   | 'style'; // StylePanel.vue：共用外观（位置/填充/描边/圆角/透明度/混合模式）
 
@@ -63,15 +66,19 @@ export type AttrSectionId =
  * 分组注册表（唯一真源）。
  * 注意：本表只声明「哪些面板存在、各自需要什么能力」，
  * 具体字段的读写仍由各自面板文件负责，二者不重复。
- * order 与现状 PanelRight 渲染顺序一致（inspector → specific → text → connector → table → autoLayout → constraint → style）。
+ * order：inspector → specific → data → text → … → style。
+ * 20260923-chenweihua：补 sticky（文档 10 §9.1 / T28-07）；layoutGrid（P2-T31-01）；data（P2-T33-01）
  */
 export const ATTR_SECTIONS: readonly AttrSectionMeta[] = [
   { id: 'inspector', title: '组件实例', capabilities: [], order: 10, tier: 'common' },
   { id: 'specific', title: '组件属性', capabilities: [], order: 20, tier: 'common' },
+  { id: 'data', title: '数据', capabilities: ['bindable'], order: 25, tier: 'common', collapsedByDefault: true },
   { id: 'text', title: '文本', capabilities: ['textual'], order: 30, tier: 'specific' },
   { id: 'connector', title: '连线', capabilities: ['linear'], order: 40, tier: 'specific' },
+  { id: 'sticky', title: '便签', capabilities: ['stickyOwned'], order: 45, tier: 'specific' },
   { id: 'table', title: '表格', capabilities: ['tabular'], order: 50, tier: 'specific' },
   { id: 'autoLayout', title: '自动布局', capabilities: [], order: 60, tier: 'common' },
+  { id: 'layoutGrid', title: '布局网格', capabilities: ['container'], order: 65, tier: 'common', collapsedByDefault: true },
   { id: 'constraint', title: '约束', capabilities: [], order: 70, tier: 'common' },
   { id: 'style', title: '外观', capabilities: [], order: 80, tier: 'common' }
 ];

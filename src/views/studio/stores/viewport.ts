@@ -49,6 +49,8 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /** 本帧尚未落下去的视图。同一帧多次平移要叠在它上面，不能叠在旧 live 上。 */
   let pending: ViewState | null = null;
+  /** 本帧落库是否 markStruct；导图跟进可传 false 避免二次全量重绘。20260923-chenweihua */
+  let pendingPersist = true;
   /**
    * 拖动中的视图。不进响应式：一写 live，画布组件就会整页重绘。
    * 20260921-chenweihua
@@ -145,23 +147,36 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /**
    * 写入当前页，并让画布在下一帧跟上。
-   * 没有当前页时只更新 live：加载失败态下仍可能收到缩放。
+   * persist:false 时只改 live/page.view + session，不 markStruct（导图 Tab 跟进用）。
+   * 20260923-chenweihua
    */
-  function apply(next: ViewState) {
+  function apply(next: ViewState, opts?: { persist?: boolean }) {
     gesture = null;
     pending = { x: next.x, y: next.y, zoom: next.zoom };
+    if (opts?.persist === false) {
+      if (!frame) pendingPersist = false;
+    } else {
+      pendingPersist = true;
+    }
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       const value = pending;
+      const doPersist = pendingPersist;
       pending = null;
+      pendingPersist = true;
       if (!value) return;
       const page = document.currentPage;
       if (page) page.view = { x: value.x, y: value.y, zoom: value.zoom };
       const cur = live.value;
       if (cur.x === value.x && cur.y === value.y && cur.zoom === value.zoom) return;
       live.value = { x: value.x, y: value.y, zoom: value.zoom };
-      if (page) persistView(page.id, live.value);
+      if (!page) return;
+      if (doPersist) {
+        persistView(page.id, live.value);
+      } else {
+        writeViewSession(document.doc?.id ?? '', page.id, live.value);
+      }
     });
   }
 
@@ -172,6 +187,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
   function hydrateFromDocument() {
     gesture = null;
     pending = null;
+    pendingPersist = true;
     const next = pageView();
     if (!next) {
       live.value = { ...DEFAULT_VIEW };
@@ -208,10 +224,10 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     zoomTo(percentToZoom(percent), size.value.width / 2, size.value.height / 2);
   }
 
-  /** 平移。dx/dy 是屏幕像素，直接叠加到 x/y 上（世界坐标不受影响） */
-  function panBy(dx: number, dy: number) {
+  /** 平移。dx/dy 是屏幕像素。persist:false 不抬 document.version。20260923-chenweihua */
+  function panBy(dx: number, dy: number, opts?: { persist?: boolean }) {
     const current = draft();
-    apply({ x: current.x + dx, y: current.y + dy, zoom: current.zoom });
+    apply({ x: current.x + dx, y: current.y + dy, zoom: current.zoom }, opts);
   }
 
   /** 把整块画布适配进视口（首次进入画布时使用）。尺寸未就绪时跳过，避免算出 NaN */
@@ -240,6 +256,37 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     });
   }
 
+  function ensureWorldRectVisibleNow(rect: Rect, padScreen: number): boolean {
+    if (size.value.width <= 0 || size.value.height <= 0) return false;
+    if (rect.width <= 0 || rect.height <= 0) return true;
+    const v = draft();
+    const zoom = v.zoom > 0 ? v.zoom : 1;
+    const left = rect.left * zoom + v.x;
+    const top = rect.top * zoom + v.y;
+    const right = left + rect.width * zoom;
+    const bottom = top + rect.height * zoom;
+    let dx = 0;
+    let dy = 0;
+    if (left < padScreen) dx = padScreen - left;
+    else if (right > size.value.width - padScreen) dx = size.value.width - padScreen - right;
+    if (top < padScreen) dy = padScreen - top;
+    else if (bottom > size.value.height - padScreen) dy = size.value.height - padScreen - bottom;
+    if (dx !== 0 || dy !== 0) panBy(dx, dy, { persist: false });
+    return true;
+  }
+
+  /**
+   * 世界矩形若不在视口内，仅平移（不改 zoom、不 markStruct）。
+   * size 未就绪时 rAF 再试一次。20260923-chenweihua
+   */
+  function ensureWorldRectVisible(rect: Rect, padScreen = 48) {
+    if (ensureWorldRectVisibleNow(rect, padScreen)) return;
+    if (typeof requestAnimationFrame === 'undefined') return;
+    requestAnimationFrame(() => {
+      ensureWorldRectVisibleNow(rect, padScreen);
+    });
+  }
+
   return {
     size,
     view,
@@ -259,6 +306,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     isPreviewing,
     hydrateFromDocument,
     centerOn,
+    ensureWorldRectVisible,
     fitToCanvas,
     fitToRect
   };

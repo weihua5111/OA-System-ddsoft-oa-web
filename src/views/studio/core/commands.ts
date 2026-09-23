@@ -101,6 +101,19 @@ export const COMMANDS: CommandDef[] = [
     keywords: ['fps', 'perf', 'performance', 'memory', '性能', '帧率']
   },
   {
+    id: 'eyedropper',
+    title: '吸管取色',
+    group: 'edit',
+    shortcutId: 'eyedropper',
+    keywords: ['eyedropper', 'pipette', '吸管', '取色', 'I']
+  },
+  {
+    id: 'toggle-quality-panel',
+    title: '质量检查',
+    group: 'view',
+    keywords: ['quality', 'lint', 'a11y', '色盲', '对比度', '质量检查', '无障碍']
+  },
+  {
     id: 'toggle-naming-lint',
     title: '命名规范检查',
     group: 'view',
@@ -163,6 +176,13 @@ export const COMMANDS: CommandDef[] = [
 
   { id: 'toggle-left', title: '左面板显隐', group: 'panel', shortcutId: 'toggle-left' },
   { id: 'toggle-right', title: '右面板显隐', group: 'panel', shortcutId: 'toggle-right' },
+  {
+    id: 'open-assets',
+    title: '打开资产面板',
+    group: 'panel',
+    shortcutId: 'open-assets',
+    keywords: ['assets', '组件', '变量', 'shift+e']
+  },
 
   { id: 'clear-selection', title: '取消选中', group: 'selection', shortcutId: 'escape' },
   {
@@ -180,7 +200,14 @@ export const COMMANDS: CommandDef[] = [
     title: '思维导图子级',
     group: 'selection',
     shortcutId: 'mindmap-child',
-    keywords: ['mindmap', 'tab', 'sticky', '便签']
+    keywords: ['mindmap', 'tab', 'sticky', '便签', '子级']
+  },
+  {
+    id: 'mindmap-sibling',
+    title: '思维导图同级',
+    group: 'selection',
+    shortcutId: 'mindmap-sibling',
+    keywords: ['mindmap', 'enter', 'sticky', '便签', '同级']
   },
   { id: 'edit-table', title: '编辑表格', group: 'selection', keywords: ['table', '表格', '单元格'] }
 ];

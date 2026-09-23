@@ -1,57 +1,102 @@
 <script setup lang="ts">
 /**
- * 左栏变量：模式切换 + 当前模式字面量编辑。
- * 别名只展示，不在这里改引用（文档 07 §4.6）。
- * 20260919-chenweihua
+ * 左栏变量：模式切换 + 集合/变量 CRUD + 当前模式字面量编辑（P2-T36-02）。
+ * 别名：可选同类型指向；失效标红。20260919-chenweihua；20260923-chenweihua
  */
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { resolveToken } from '../../core/token/resolve';
+import { aliasCandidates, collectEditorModes } from '../../core/token/mutate';
+import { isBuiltinTokenId } from '../../core/token/builtin';
 import { useDocumentStore } from '../../stores';
-import type { Token, TokenCollection } from '../../types/token';
+import type { Token, TokenCollection, TokenType } from '../../types/token';
 
 defineOptions({ name: 'StudioTokenLibraryPanel' });
 
+const props = withDefaults(
+  defineProps<{
+    /** 外部搜索（资产面板）；空=不过滤 */
+    keyword?: string;
+  }>(),
+  { keyword: '' }
+);
+
 const document = useDocumentStore();
 
-const modes = computed(() => {
-  const seen = new Set<string>();
-  const out: { id: string; name: string }[] = [];
-  for (const collection of document.tokenCollections()) {
-    for (const mode of collection.modes) {
-      if (seen.has(mode.id)) continue;
-      seen.add(mode.id);
-      out.push(mode);
-    }
-  }
-  return out;
+const ADD_TYPES: { type: TokenType; label: string }[] = [
+  { type: 'color', label: '颜色' },
+  { type: 'number', label: '数值' },
+  { type: 'radius', label: '圆角' },
+  { type: 'spacing', label: '间距' },
+  { type: 'string', label: '字符串' },
+  { type: 'boolean', label: '布尔' }
+];
+
+const modes = computed(() => collectEditorModes(document.tokenCollections()));
+
+const collections = computed(() => {
+  const all = document.tokenCollections();
+  const kw = props.keyword.trim().toLowerCase();
+  if (!kw) return all;
+  return all
+    .map(collection => ({
+      ...collection,
+      tokens: collection.tokens.filter(
+        token => token.name.toLowerCase().includes(kw) || token.id.toLowerCase().includes(kw)
+      )
+    }))
+    .filter(collection => collection.tokens.length > 0 || collection.name.toLowerCase().includes(kw));
 });
 
-const collections = computed(() => document.tokenCollections());
+/** 每集合新建类型选择。20260923-chenweihua */
+const addTypeByCollection = ref<Record<string, TokenType>>({});
 
 function fallbackMode(collection: TokenCollection): string {
   return collection.modes[0]?.id ?? document.tokenMode;
 }
 
+function rawValue(collection: TokenCollection, token: Token) {
+  return token.values[document.tokenMode] ?? token.values[fallbackMode(collection)];
+}
+
 function isAlias(collection: TokenCollection, token: Token): boolean {
-  const raw = token.values[document.tokenMode] ?? token.values[fallbackMode(collection)];
-  return raw?.kind === 'alias';
+  return rawValue(collection, token)?.kind === 'alias';
+}
+
+/** 别名解析失败标红。20260923-chenweihua */
+function isBrokenAlias(collection: TokenCollection, token: Token): boolean {
+  if (!isAlias(collection, token)) return false;
+  return resolveToken(document.tokenCollections(), token.id, document.tokenMode) === null;
 }
 
 function colorValue(collection: TokenCollection, token: Token): string {
-  const raw = token.values[document.tokenMode] ?? token.values[fallbackMode(collection)];
+  const raw = rawValue(collection, token);
   if (raw?.kind === 'literal' && typeof raw.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.value)) {
     return raw.value;
   }
-  const resolved = resolveToken(collections.value, token.id, document.tokenMode);
+  const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
   return typeof resolved === 'string' && /^#[0-9a-fA-F]{6}$/.test(resolved) ? resolved : '#000000';
 }
 
 function numberValue(collection: TokenCollection, token: Token): number {
-  const raw = token.values[document.tokenMode] ?? token.values[fallbackMode(collection)];
+  const raw = rawValue(collection, token);
   if (raw?.kind === 'literal' && typeof raw.value === 'number') return raw.value;
-  const resolved = resolveToken(collections.value, token.id, document.tokenMode);
+  const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
   return typeof resolved === 'number' ? resolved : 0;
+}
+
+function stringValue(collection: TokenCollection, token: Token): string {
+  const raw = rawValue(collection, token);
+  if (raw?.kind === 'literal' && typeof raw.value === 'string') return raw.value;
+  const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
+  return typeof resolved === 'string' ? resolved : '';
+}
+
+function boolValue(collection: TokenCollection, token: Token): boolean {
+  const raw = rawValue(collection, token);
+  if (raw?.kind === 'literal' && typeof raw.value === 'boolean') return raw.value;
+  const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
+  return resolved === true;
 }
 
 function onColor(collectionId: string, tokenId: string, event: Event) {
@@ -63,11 +108,88 @@ function onNumber(collectionId: string, tokenId: string, event: Event) {
   if (!Number.isFinite(value)) return;
   document.updateTokenLiteral(collectionId, tokenId, document.tokenMode, value);
 }
+
+function onString(collectionId: string, tokenId: string, event: Event) {
+  document.updateTokenLiteral(collectionId, tokenId, document.tokenMode, (event.target as HTMLInputElement).value);
+}
+
+function onBool(collectionId: string, tokenId: string, event: Event) {
+  document.updateTokenLiteral(collectionId, tokenId, document.tokenMode, (event.target as HTMLInputElement).checked);
+}
+
+function onRenameCollection(collection: TokenCollection, event: Event) {
+  if (collection.readonly) return;
+  const name = (event.target as HTMLInputElement).value;
+  document.renameTokenCollection(collection.id, name);
+}
+
+function onRenameToken(collectionId: string, tokenId: string, event: Event) {
+  document.renameToken(collectionId, tokenId, (event.target as HTMLInputElement).value);
+}
+
+function onAddCollection() {
+  document.addTokenCollection();
+}
+
+function onRemoveCollection(collectionId: string) {
+  document.removeTokenCollection(collectionId);
+}
+
+function onAddToken(collectionId: string) {
+  const type = addTypeByCollection.value[collectionId] ?? 'color';
+  document.addToken(collectionId, type);
+}
+
+function onRemoveToken(collectionId: string, tokenId: string) {
+  document.removeToken(collectionId, tokenId);
+}
+
+function onAddMode(collectionId: string) {
+  document.addTokenMode(collectionId);
+}
+
+function canRemoveToken(collection: TokenCollection, tokenId: string): boolean {
+  return !isBuiltinTokenId(tokenId);
+}
+
+/** 跨集合同类型，供别名下拉。20260923-chenweihua */
+function aliasOptions(token: Token) {
+  return aliasCandidates(document.tokenCollections(), token.id, token.type);
+}
+
+function onAliasChange(collectionId: string, token: Token, event: Event) {
+  const aliasId = (event.target as HTMLSelectElement).value;
+  if (!aliasId) {
+    // 解绑别名：写回当前解析结果，保留视觉值。20260923-chenweihua
+    const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
+    const fallback =
+      resolved !== null
+        ? resolved
+        : token.type === 'color'
+          ? '#808080'
+          : token.type === 'boolean'
+            ? false
+            : token.type === 'string'
+              ? ''
+              : 0;
+    document.updateTokenLiteral(collectionId, token.id, document.tokenMode, fallback);
+    return;
+  }
+  document.setTokenAlias(collectionId, token.id, document.tokenMode, aliasId);
+}
+
+function currentAliasId(collection: TokenCollection, token: Token): string {
+  const raw = rawValue(collection, token);
+  return raw?.kind === 'alias' ? raw.tokenId : '';
+}
 </script>
 
 <template>
-  <p v-if="collections.length === 0" class="studio-panel__empty">还没有变量集合。</p>
-  <template v-else>
+  <div class="studio-token-lib">
+    <div class="studio-btn-row">
+      <button type="button" class="studio-chip" title="新建变量集合" @click="onAddCollection">+ 集合</button>
+    </div>
+
     <div v-if="modes.length" class="studio-btn-row">
       <button
         v-for="mode in modes"
@@ -82,62 +204,198 @@ function onNumber(collectionId: string, tokenId: string, event: Event) {
     </div>
     <p class="studio-panel__hint">切换模式只改编辑器预览，不写入文档。</p>
 
-    <section v-for="collection in collections" :key="collection.id">
-      <h4 class="studio-group__title">
-        {{ collection.name }}
+    <p v-if="collections.length === 0" class="studio-panel__empty">还没有变量集合。</p>
+
+    <section v-for="collection in collections" :key="collection.id" class="studio-token-lib__section">
+      <h4 class="studio-group__title studio-token-lib__head">
+        <input
+          class="studio-input studio-token-lib__title-input"
+          type="text"
+          :value="collection.name"
+          :disabled="collection.readonly"
+          :title="collection.readonly ? '内置集合不可改名' : '集合名称'"
+          @change="onRenameCollection(collection, $event)"
+        />
         <span v-if="collection.readonly" class="studio-lib__tag">不可删</span>
+        <button
+          v-else
+          type="button"
+          class="studio-chip studio-token-lib__icon-btn"
+          title="删除集合"
+          @click="onRemoveCollection(collection.id)"
+        >
+          ×
+        </button>
       </h4>
-      <div v-for="token in collection.tokens" :key="token.id" class="studio-lib__row">
-        <span class="studio-lib__name" :title="token.name">{{ token.name }}</span>
+
+      <div v-if="!collection.readonly" class="studio-btn-row studio-token-lib__add">
+        <select
+          class="studio-select studio-token-lib__type"
+          :value="addTypeByCollection[collection.id] ?? 'color'"
+          @change="addTypeByCollection[collection.id] = ($event.target as HTMLSelectElement).value as TokenType"
+        >
+          <option v-for="item in ADD_TYPES" :key="item.type" :value="item.type">{{ item.label }}</option>
+        </select>
+        <button type="button" class="studio-chip" @click="onAddToken(collection.id)">+ 变量</button>
+        <button type="button" class="studio-chip" title="为本集合新增模式" @click="onAddMode(collection.id)">
+          + 模式
+        </button>
+      </div>
+
+      <div
+        v-for="token in collection.tokens"
+        :key="token.id"
+        class="studio-lib__row"
+        :class="{ 'is-broken': isBrokenAlias(collection, token) }"
+      >
+        <input
+          class="studio-input studio-token-lib__name-input"
+          type="text"
+          :value="token.name"
+          :title="token.name"
+          @change="onRenameToken(collection.id, token.id, $event)"
+        />
         <span
-          v-if="isAlias(collection, token) && token.type === 'color'"
+          v-if="token.type === 'color'"
           class="studio-lib__swatch"
           :style="{ background: colorValue(collection, token) }"
         />
-        <span v-if="isAlias(collection, token)" class="studio-lib__tag">别名</span>
-        <input
-          v-else-if="token.type === 'color'"
-          class="studio-lib__color"
-          type="color"
-          :value="colorValue(collection, token)"
-          :title="token.name"
-          @change="onColor(collection.id, token.id, $event)"
-        />
-        <input
-          v-else-if="token.type === 'number' || token.type === 'radius' || token.type === 'spacing'"
-          class="studio-input studio-input--num studio-lib__num"
-          type="number"
-          :value="numberValue(collection, token)"
-          @change="onNumber(collection.id, token.id, $event)"
-        />
+        <select
+          class="studio-select studio-token-lib__alias"
+          :value="currentAliasId(collection, token)"
+          title="别名（跨集合同类型）"
+          @change="onAliasChange(collection.id, token, $event)"
+        >
+          <option value="">字面量</option>
+          <option v-for="opt in aliasOptions(token)" :key="opt.id" :value="opt.id">→ {{ opt.name }}</option>
+        </select>
+        <template v-if="!isAlias(collection, token)">
+          <input
+            v-if="token.type === 'color'"
+            class="studio-lib__color"
+            type="color"
+            :value="colorValue(collection, token)"
+            @change="onColor(collection.id, token.id, $event)"
+          />
+          <input
+            v-else-if="token.type === 'number' || token.type === 'radius' || token.type === 'spacing'"
+            class="studio-input studio-input--num studio-lib__num"
+            type="number"
+            :value="numberValue(collection, token)"
+            @change="onNumber(collection.id, token.id, $event)"
+          />
+          <input
+            v-else-if="token.type === 'string'"
+            class="studio-input studio-token-lib__str"
+            type="text"
+            :value="stringValue(collection, token)"
+            @change="onString(collection.id, token.id, $event)"
+          />
+          <input
+            v-else-if="token.type === 'boolean'"
+            type="checkbox"
+            :checked="boolValue(collection, token)"
+            @change="onBool(collection.id, token.id, $event)"
+          />
+        </template>
+        <span v-else class="studio-lib__tag" :class="{ 'is-error': isBrokenAlias(collection, token) }">
+          {{ isBrokenAlias(collection, token) ? '失效' : '别名' }}
+        </span>
+        <button
+          v-if="canRemoveToken(collection, token.id)"
+          type="button"
+          class="studio-chip studio-token-lib__icon-btn"
+          title="删除变量"
+          @click="onRemoveToken(collection.id, token.id)"
+        >
+          ×
+        </button>
       </div>
     </section>
-  </template>
+  </div>
 </template>
 
 <style scoped>
-.studio-lib__row {
+.studio-token-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-token-lib__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.studio-token-lib__head {
   display: flex;
   gap: 6px;
+  align-items: center;
+}
+
+.studio-token-lib__title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  font-weight: 600;
+}
+
+.studio-token-lib__add {
+  margin-bottom: 4px;
+}
+
+.studio-token-lib__type {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.studio-lib__row {
+  display: flex;
+  gap: 4px;
   align-items: center;
   min-height: 28px;
   margin-bottom: 4px;
 }
 
-.studio-lib__name {
+.studio-lib__row.is-broken {
+  outline: 1px solid #f24822;
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.studio-token-lib__name-input {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
+  height: 24px;
   font-size: var(--st-font-size-xs);
-  color: var(--st-text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.studio-token-lib__alias {
+  flex: none;
+  width: 88px;
+  max-width: 30%;
+}
+
+.studio-token-lib__str {
+  flex: none;
+  width: 72px;
+}
+
+.studio-token-lib__icon-btn {
+  flex: none;
+  min-width: 22px;
+  padding: 0 6px;
 }
 
 .studio-lib__tag {
   flex: none;
   font-size: var(--st-font-size-xs);
   color: var(--st-text-3);
+}
+
+.studio-lib__tag.is-error {
+  color: #f24822;
 }
 
 .studio-lib__swatch,
@@ -153,6 +411,6 @@ function onNumber(collectionId: string, tokenId: string, event: Event) {
 
 .studio-lib__num {
   flex: none;
-  width: 72px;
+  width: 64px;
 }
 </style>

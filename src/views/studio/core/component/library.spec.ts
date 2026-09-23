@@ -35,4 +35,17 @@ describe('component/library', () => {
   it('脏 JSON 回空库', () => {
     expect(parseLibrary('{')).toEqual({ defs: [], sets: [], tokens: [], variables: [] });
   });
+
+  it('dataSources 往返；空表不落库', () => {
+    const json = serializeLibrary({
+      defs: [],
+      sets: [],
+      tokens: [],
+      dataSources: [{ id: 'ds1', name: 'demo', type: 'static', staticData: { a: 1 } }]
+    });
+    expect(parseLibrary(json).dataSources).toEqual([
+      { id: 'ds1', name: 'demo', type: 'static', staticData: { a: 1 } }
+    ]);
+    expect(serializeLibrary({ defs: [], sets: [], tokens: [] })).not.toContain('dataSources');
+  });
 });

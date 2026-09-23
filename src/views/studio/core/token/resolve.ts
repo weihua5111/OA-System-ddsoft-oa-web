@@ -1,15 +1,22 @@
 /**
  * Token 解析（文档 07 §4.2）。循环引用与超过 20 层返回 null，不爆栈。
- * 20260919-chenweihua
+ * 20260919-chenweihua；L1 清空钩子供 L2 paint。20260923-chenweihua
  */
 
 import type { Token, TokenCollection, TokenValue } from '../../types/token';
 
 const MAX_DEPTH = 20;
 const cache = new Map<string, string | number | boolean | null>();
+const afterClearHooks: Array<() => void> = [];
+
+/** 注册 L1 清空后钩子（如 L2 paint 缓存）。20260923-chenweihua */
+export function onTokenCacheClear(hook: () => void): void {
+  afterClearHooks.push(hook);
+}
 
 export function clearTokenCache(): void {
   cache.clear();
+  for (let i = 0; i < afterClearHooks.length; i += 1) afterClearHooks[i]!();
 }
 
 export function findToken(collections: readonly TokenCollection[], tokenId: string): Token | undefined {

@@ -15,3 +15,5 @@ export type * from './material';
 export type * from './layout';
 export type * from './component';
 export type * from './token';
+export type * from './datasource';
+export type * from './breakpoints';

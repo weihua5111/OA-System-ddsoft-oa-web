@@ -5,6 +5,7 @@
 
 import type { CommentPin, ComponentSchema, StudioPage } from '../../types';
 import { normalizeCells } from '../table/cells';
+import { rematchOrphanFrameBreakpoints } from '../designBreakpoints';
 
 export interface CollabOp {
   clientOpId: string;
@@ -76,11 +77,31 @@ function patchNode(node: ComponentSchema, fields: Record<string, unknown>): bool
       if (adoptCells(node, value)) changed = true;
       continue;
     }
-    if (key === 'style' || key === 'props' || key === 'autoLayout' || key === 'constraints') {
+    if (key === 'style' || key === 'props' || key === 'autoLayout' || key === 'constraints' || key === 'baselineGrid') {
       const prev = asRecord(node[key]) ?? {};
       const next = asRecord(value);
       if (!next) continue;
       (node as unknown as Record<string, unknown>)[key] = { ...prev, ...next };
+      changed = true;
+      continue;
+    }
+    // 响应式组标记：整对象替换（非 merge）。20260923-chenweihua
+    if (key === 'responsive') {
+      if (value == null) {
+        delete node.responsive;
+      } else {
+        const next = asRecord(value);
+        if (!next || typeof next.groupId !== 'string' || typeof next.breakpointId !== 'string') continue;
+        node.responsive = { groupId: next.groupId, breakpointId: next.breakpointId };
+      }
+      changed = true;
+      continue;
+    }
+    if (key === 'layoutGrids') {
+      if (!Array.isArray(value)) continue;
+      (node as unknown as Record<string, unknown>).layoutGrids = value.map(item =>
+        item && typeof item === 'object' ? { ...(item as object) } : item
+      );
       changed = true;
       continue;
     }
@@ -130,6 +151,21 @@ export function applyCollabOp(pages: StudioPage[], op: CollabOp): ApplyOutcome {
       const color = fields.workspaceBackground;
       if (typeof color === 'string' && color.trim()) page.workspaceBackground = color.trim();
       else delete page.workspaceBackground;
+    }
+    // 设计断点。20260923-chenweihua（P2-T34-01）
+    if ('breakpoints' in fields) {
+      if (Array.isArray(fields.breakpoints) && fields.breakpoints.length > 0) {
+        page.breakpoints = fields.breakpoints as StudioPage['breakpoints'];
+      } else {
+        delete page.breakpoints;
+      }
+      // 与本地 setPageBreakpoints 对齐：孤儿画板重匹配。20260923-chenweihua
+      rematchOrphanFrameBreakpoints(page.components, page.breakpoints ?? []);
+    }
+    if ('activeBreakpointId' in fields) {
+      const id = fields.activeBreakpointId;
+      if (typeof id === 'string' && id.trim()) page.activeBreakpointId = id.trim();
+      else delete page.activeBreakpointId;
     }
     return { type: 'mutated' };
   }

@@ -11,9 +11,18 @@ import type { CanvasBackground } from '../../types/paint';
 import type { Point } from '../../types/geometry';
 import type { ComponentSchema, ViewState } from '../../types/schema';
 import { type OffscreenBuf, ensureOffscreenBuf } from './buf';
-import { drawNodeWorld, drawNodesWorld, loadImage } from './draw';
-import { type LaserPoint, paintLaserTrail } from './laserTrail';
+import { buildDrawIndex, drawNodesWorld, loadImage, type DrawIndex } from './draw';
+import {
+  paintDraftConnector,
+  resolveConnectorWorldPoints,
+  expandActiveWithConnectors,
+  type NodeOffset2
+} from './connectorGeom';
+import type { ConnectorRouteKind } from '../../core/connector/route';
+import { type LaserPoint, type LaserTrail, laserTrailLength, paintLaserTrail } from './laserTrail';
 import { PEN_DEFAULT_COLOR, PEN_DEFAULT_WIDTH } from './penStroke';
+import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
+import { drawLayoutGridBands, drawLayoutGridFills, type OverlayPalette, type PaintTarget } from '../dom/overlayPainter';
 import {
   type RenderRequestState,
   clearFrameFlags,
@@ -39,6 +48,30 @@ export interface DraftPenStroke {
   width?: number;
 }
 
+/** 连线拖拽预览（世界坐标两端）。20260923-chenweihua（T28-05） */
+export interface DraftConnector {
+  from: Point;
+  to: Point;
+  color?: string;
+  width?: number;
+  route?: ConnectorRouteKind;
+}
+
+/** 布局网格覆盖层只画线/色带，不读 palette。20260923-chenweihua */
+const LAYOUT_GRID_PALETTE: OverlayPalette = {
+  guide: '',
+  pageGuide: '',
+  gap: '',
+  marquee: '',
+  marqueeFill: '',
+  grid: ''
+};
+
+export interface LayoutGridOverlayPaint {
+  lines: readonly GridBandLine[];
+  fills: readonly GridBandFill[];
+}
+
 export interface RendererHost {
   scene: HTMLCanvasElement;
   overlay: HTMLCanvasElement;
@@ -52,8 +85,20 @@ export interface RendererHost {
   getNodeOffset?: (id: string) => NodeOffset | null | undefined;
   /** 画笔预览折线（世界坐标） */
   getDraftPen?: () => DraftPenStroke | null;
+  /** 连线预览（世界坐标） */
+  getDraftConnector?: () => DraftConnector | null;
   /** 激光轨迹（屏幕局部坐标） */
-  getLaserTrail?: () => readonly LaserPoint[];
+  getLaserTrail?: () => LaserTrail | readonly LaserPoint[];
+  /** 布局/基线网格覆盖层（与 DOM 引擎同口径）。20260923-chenweihua */
+  getLayoutGridOverlay?: () => LayoutGridOverlayPaint | null;
+  /** Design Token 集合（绘制时解析绑定）。20260923-chenweihua（P2-T36-02） */
+  getTokenCollections?: () => readonly import('../../types/token').TokenCollection[];
+  getTokenMode?: () => string;
+  /**
+   * 视口裁剪开启：平移后可见集变，禁止 blit 旧全画布静态层。
+   * 20260923-chenweihua（P2-T38-01）
+   */
+  viewportCullActive?: () => boolean;
 }
 
 export interface Canvas2DRenderer {
@@ -215,46 +260,98 @@ function drawNodesWithOffsets(
   ctx: CanvasRenderingContext2D,
   nodes: readonly ComponentSchema[],
   getOffset: ((id: string) => NodeOffset | null | undefined) | undefined,
-  onlyIds?: ReadonlySet<string> | null
+  onlyIds?: ReadonlySet<string> | null,
+  index?: DrawIndex | null,
+  tokenCollections?: readonly import('../../types/token').TokenCollection[] | null,
+  tokenMode?: string | null,
+  zoom = 1
 ): void {
-  // 主动画路径：只排序活跃子集，避免拖拽 O(n log n)。20260923-chenweihua
-  let list: ComponentSchema[];
-  if (onlyIds && onlyIds.size > 0 && onlyIds.size < nodes.length) {
-    list = [];
-    for (let i = 0; i < nodes.length; i += 1) {
-      const n = nodes[i]!;
-      if (onlyIds.has(n.id)) list.push(n);
-    }
-    list.sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
-  } else {
-    list = nodes.slice().sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  // 连线跟手：统一走 drawNodesWorld（端口解析 + offset）。20260923-chenweihua（T28-05）
+  const idx = index ?? null;
+  if (!onlyIds || onlyIds.size === 0) {
+    drawNodesWorld(ctx, nodes, null, getOffset, idx, tokenCollections, tokenMode, zoom);
+    return;
   }
-  for (let i = 0; i < list.length; i += 1) {
-    const n = list[i]!;
-    if (onlyIds && !onlyIds.has(n.id)) continue;
-    const off = getOffset?.(n.id);
-    if (off && (off.dx !== 0 || off.dy !== 0)) {
-      ctx.save();
-      ctx.translate(off.dx, off.dy);
-      drawNodeWorld(ctx, n);
-      ctx.restore();
-    } else {
-      drawNodeWorld(ctx, n);
-    }
-  }
+  drawNodesWorld(
+    ctx,
+    nodes,
+    expandActiveWithConnectors(nodes, onlyIds),
+    getOffset,
+    idx,
+    tokenCollections,
+    tokenMode,
+    zoom
+  );
 }
 
-/** 抠掉静态层上活跃节点旧脚印（世界 AABB，含旋转/画笔垫边）。20260923-chenweihua */
+/** 世界折线外接矩形（含 pad）。 */
+function polylineBounds(pts: readonly { x: number; y: number }[], pad: number): {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+} {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < pts.length; i += 1) {
+    const p = pts[i]!;
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return {
+    left: minX - pad,
+    top: minY - pad,
+    width: Math.max(1, maxX - minX + pad * 2),
+    height: Math.max(1, maxY - minY + pad * 2)
+  };
+}
+
+/**
+ * 抠掉静态层上活跃节点旧脚印。
+ * 连线：存盘 AABB ∪ 跟手路径 AABB（只 resolve 一次）。20260923-chenweihua
+ */
 function punchActiveFootprints(
   ctx: CanvasRenderingContext2D,
   nodes: readonly ComponentSchema[],
-  activeIds: ReadonlySet<string>
+  activeIds: ReadonlySet<string>,
+  getOffset?: (id: string) => NodeOffset | null | undefined,
+  index?: DrawIndex | null
 ): void {
+  const expanded = expandActiveWithConnectors(nodes, activeIds);
+  const byId =
+    index && index.nodes === nodes
+      ? index.byId
+      : (() => {
+          const map = new Map<string, ComponentSchema>();
+          for (let i = 0; i < nodes.length; i += 1) map.set(nodes[i]!.id, nodes[i]!);
+          return map;
+        })();
+  const offFn = getOffset as ((id: string) => NodeOffset2 | null | undefined) | undefined;
   for (let i = 0; i < nodes.length; i += 1) {
     const n = nodes[i]!;
-    if (!activeIds.has(n.id) || n.hidden) continue;
+    if (!expanded.has(n.id) || n.hidden) continue;
+    if (n.type === 'connector') {
+      const hot = resolveConnectorWorldPoints(n, byId, offFn);
+      const b = polylineBounds(hot.points, 12);
+      const left = Math.min(n.left - 4, b.left);
+      const top = Math.min(n.top - 4, b.top);
+      const right = Math.max(n.left + n.width + 4, b.left + b.width);
+      const bottom = Math.max(n.top + n.height + 4, b.top + b.height);
+      ctx.clearRect(left, top, right - left, bottom - top);
+      continue;
+    }
     const pad = 2;
+    const off = getOffset?.(n.id);
+    const dx = off?.dx ?? 0;
+    const dy = off?.dy ?? 0;
     ctx.clearRect(n.left - pad, n.top - pad, n.width + pad * 2, n.height + pad * 2);
+    if (dx !== 0 || dy !== 0) {
+      ctx.clearRect(n.left + dx - pad, n.top + dy - pad, n.width + pad * 2, n.height + pad * 2);
+    }
   }
 }
 
@@ -263,21 +360,44 @@ function paintSelectionOverlay(
   nodes: readonly ComponentSchema[],
   selected: ReadonlySet<string>,
   view: ViewState,
-  getOffset?: (id: string) => NodeOffset | null | undefined
+  getOffset?: (id: string) => NodeOffset | null | undefined,
+  byId?: ReadonlyMap<string, ComponentSchema>
 ): void {
   if (!selected.size) return;
+  const map =
+    byId ??
+    (() => {
+      const m = new Map<string, ComponentSchema>();
+      for (let i = 0; i < nodes.length; i += 1) m.set(nodes[i]!.id, nodes[i]!);
+      return m;
+    })();
   ctx.strokeStyle = '#2563eb';
   ctx.lineWidth = 1.5;
   for (let i = 0; i < nodes.length; i += 1) {
     const n = nodes[i]!;
     if (!selected.has(n.id) || n.hidden) continue;
-    const off = getOffset?.(n.id);
-    const dx = off?.dx ?? 0;
-    const dy = off?.dy ?? 0;
-    const x = (n.left + dx) * view.zoom + view.x;
-    const y = (n.top + dy) * view.zoom + view.y;
-    const w = n.width * view.zoom;
-    const h = n.height * view.zoom;
+    let left: number;
+    let top: number;
+    let width: number;
+    let height: number;
+    if (n.type === 'connector') {
+      const { points } = resolveConnectorWorldPoints(n, map, getOffset);
+      const box = polylineBounds(points, 4);
+      left = box.left;
+      top = box.top;
+      width = box.width;
+      height = box.height;
+    } else {
+      const off = getOffset?.(n.id);
+      left = n.left + (off?.dx ?? 0);
+      top = n.top + (off?.dy ?? 0);
+      width = n.width;
+      height = n.height;
+    }
+    const x = left * view.zoom + view.x;
+    const y = top * view.zoom + view.y;
+    const w = width * view.zoom;
+    const h = height * view.zoom;
     ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
   }
 }
@@ -293,36 +413,39 @@ function paintDraftPen(ctx: CanvasRenderingContext2D, draft: DraftPenStroke, vie
   ctx.lineWidth = Math.max(1, width);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const toScreen = (p: Point) => ({
-    x: p.x * view.zoom + view.x,
-    y: p.y * view.zoom + view.y
-  });
+  const zx = view.zoom;
+  const ox = view.x;
+  const oy = view.y;
   if (pts.length === 1) {
-    const s = toScreen(pts[0]!);
+    const p = pts[0]!;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, Math.max(1, width / 2), 0, Math.PI * 2);
+    ctx.arc(p.x * zx + ox, p.y * zx + oy, Math.max(1, width / 2), 0, Math.PI * 2);
     ctx.fill();
     return;
   }
   if (pts.length === 2) {
-    const a = toScreen(pts[0]!);
-    const b = toScreen(pts[1]!);
+    const a = pts[0]!;
+    const b = pts[1]!;
     ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
+    ctx.moveTo(a.x * zx + ox, a.y * zx + oy);
+    ctx.lineTo(b.x * zx + ox, b.y * zx + oy);
     ctx.stroke();
     return;
   }
   ctx.beginPath();
-  const p0 = toScreen(pts[0]!);
-  ctx.moveTo(p0.x, p0.y);
+  const p0 = pts[0]!;
+  ctx.moveTo(p0.x * zx + ox, p0.y * zx + oy);
   for (let i = 1; i + 1 < pts.length; i += 1) {
-    const p = toScreen(pts[i]!);
-    const n = toScreen(pts[i + 1]!);
-    ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+    const p = pts[i]!;
+    const n = pts[i + 1]!;
+    const px = p.x * zx + ox;
+    const py = p.y * zx + oy;
+    const nx = n.x * zx + ox;
+    const ny = n.y * zx + oy;
+    ctx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2);
   }
-  const last = toScreen(pts[pts.length - 1]!);
-  ctx.lineTo(last.x, last.y);
+  const last = pts[pts.length - 1]!;
+  ctx.lineTo(last.x * zx + ox, last.y * zx + oy);
   ctx.stroke();
 }
 
@@ -332,15 +455,43 @@ function paintOverlayExtras(
   view: ViewState,
   dpr: number,
   cssW: number,
-  cssH: number
+  cssH: number,
+  index?: DrawIndex | null
 ): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
-  paintSelectionOverlay(ctx, host.getNodes(), host.getSelectedIds?.() ?? new Set(), view, host.getNodeOffset);
+  const layoutGrid = host.getLayoutGridOverlay?.() ?? null;
+  if (layoutGrid && (layoutGrid.fills.length > 0 || layoutGrid.lines.length > 0)) {
+    const target: PaintTarget = {
+      ctx,
+      size: { width: cssW, height: cssH },
+      view,
+      palette: LAYOUT_GRID_PALETTE
+    };
+    drawLayoutGridFills(target, layoutGrid.fills);
+    drawLayoutGridBands(target, layoutGrid.lines);
+  }
+  const nodes = host.getNodes();
+  paintSelectionOverlay(
+    ctx,
+    nodes,
+    host.getSelectedIds?.() ?? new Set(),
+    view,
+    host.getNodeOffset,
+    index && index.nodes === nodes ? index.byId : undefined
+  );
   const draft = host.getDraftPen?.() ?? null;
   if (draft) paintDraftPen(ctx, draft, view);
-  const laser = host.getLaserTrail?.() ?? [];
-  if (laser.length) paintLaserTrail(ctx, laser);
+  const draftConn = host.getDraftConnector?.() ?? null;
+  if (draftConn) {
+    paintDraftConnector(ctx, draftConn.from, draftConn.to, view, {
+      color: draftConn.color,
+      width: draftConn.width,
+      route: draftConn.route
+    });
+  }
+  const laser = host.getLaserTrail?.();
+  if (laser && laserTrailLength(laser) > 0) paintLaserTrail(ctx, laser);
 }
 
 export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
@@ -353,6 +504,14 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
   /** 缩放停手后强制矢量精修一帧（避免一直贴被放大的位图）。20260923-chenweihua */
   let sharpVector = false;
   let disposed = false;
+  /** nodes 引用不变则复用 byId/z 序。20260923-chenweihua */
+  let drawIndex: DrawIndex | null = null;
+
+  function nodesIndex(nodes: readonly ComponentSchema[]): DrawIndex {
+    if (drawIndex && drawIndex.nodes === nodes) return drawIndex;
+    drawIndex = buildDrawIndex(nodes);
+    return drawIndex;
+  }
 
   function sceneCtx(): CanvasRenderingContext2D | null {
     return host.scene.getContext('2d');
@@ -387,7 +546,16 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bctx.clearRect(0, 0, worldW, worldH);
     paintWorldBackground(bctx, host.getBackground?.(), worldW, worldH, view.zoom);
-    drawNodesWorld(bctx, host.getNodes());
+    drawNodesWorld(
+      bctx,
+      host.getNodes(),
+      null,
+      undefined,
+      nodesIndex(host.getNodes()),
+      host.getTokenCollections?.() ?? null,
+      host.getTokenMode?.() ?? null,
+      view.zoom
+    );
     state.bufValid = true;
   }
 
@@ -421,6 +589,10 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
     const now = performance.now();
     const getOffset = host.getNodeOffset;
     const canvasSize = host.getCanvasSize?.() ?? { width: 1920, height: 1080 };
+    const nodes = host.getNodes();
+    const index = nodesIndex(nodes);
+    const tokenCollections = host.getTokenCollections?.() ?? null;
+    const tokenMode = host.getTokenMode?.() ?? null;
 
     if (state.needScene) {
       const sizeChanged = canvasSize.width !== worldW || canvasSize.height !== worldH;
@@ -436,7 +608,7 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
         // 矢量精修：直接画到场景，并回写静态层供后续平移 blit
         applyViewTransform(sctx, view, dpr);
         paintWorldBackground(sctx, host.getBackground?.(), canvasSize.width, canvasSize.height, view.zoom);
-        drawNodesWithOffsets(sctx, host.getNodes(), getOffset, null);
+        drawNodesWithOffsets(sctx, nodes, getOffset, null, index, tokenCollections, tokenMode, view.zoom);
         rebuildStaticLayer(dpr, view);
         sharpVector = false;
       } else {
@@ -444,14 +616,23 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
         sctx.drawImage(buf.canvas, 0, 0, worldW, worldH);
         if (state.activeIds && state.activeIds.size) {
           // 先抠旧脚印再画 offset，消除拖拽重影。20260923-chenweihua
-          punchActiveFootprints(sctx, host.getNodes(), state.activeIds);
-          drawNodesWithOffsets(sctx, host.getNodes(), getOffset, state.activeIds);
+          punchActiveFootprints(sctx, nodes, state.activeIds, getOffset, index);
+          drawNodesWithOffsets(
+            sctx,
+            nodes,
+            getOffset,
+            state.activeIds,
+            index,
+            tokenCollections,
+            tokenMode,
+            view.zoom
+          );
         }
       }
     }
 
     if (state.needOverlay) {
-      paintOverlayExtras(octx, host, view, dpr, cssW, cssH);
+      paintOverlayExtras(octx, host, view, dpr, cssW, cssH, index);
     }
 
     clearFrameFlags(state);
@@ -472,13 +653,17 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
       schedule();
     },
     requestPan() {
+      // 大文档视口裁剪：静态层只含上一视口节点，平移必须重绘。20260923-chenweihua（P2-T38-01）
+      if (host.viewportCullActive?.()) invalidateBuffer(state);
       requestPan(state);
       schedule();
     },
     requestZoom() {
+      const cull = host.viewportCullActive?.() === true;
       requestZoom(state, performance.now(), {
         objectCount: host.getNodes().length,
-        enablePreview: true,
+        // 裁剪态缓冲不完整，禁缩放位图预览。20260923-chenweihua（P2-T38-01）
+        enablePreview: !cull,
         previewMs: 180
       });
       schedule();

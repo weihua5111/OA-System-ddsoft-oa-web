@@ -33,13 +33,17 @@ import PreviewSettingsPanel from './panels/PreviewSettingsPanel.vue';
 import StylePanel from './panels/StylePanel.vue';
 import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
 import ConstraintPanel from './panels/ConstraintPanel.vue';
+import LayoutGridPanel from './panels/LayoutGridPanel.vue';
 import ComponentInspector from './panels/ComponentInspector.vue';
 import ConnectorPanel from './panels/ConnectorPanel.vue';
+import StickySection from './panels/StickySection.vue';
 import TablePanel from './panels/TablePanel.vue';
 import TextPanel from './panels/TextPanel.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
 import EventPanel from './panels/EventPanel.vue';
 import RuntimeVariablePanel from './panels/RuntimeVariablePanel.vue';
+import DataPanel from './panels/DataPanel.vue';
+import { useUiStore } from '../stores';
 
 /** 右栏内容分区：外观 | 事件。20260923-chenweihua */
 type RightPanelTab = 'appearance' | 'event';
@@ -117,19 +121,28 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
 const REGISTRY: Record<AttrSectionId, Component> = {
   inspector: ComponentInspector,
   specific: SpecificPanel,
+  data: DataPanel,
   text: TextPanel,
   connector: ConnectorPanel,
+  sticky: StickySection,
   table: TablePanel,
   autoLayout: AutoLayoutPanel,
+  layoutGrid: LayoutGridPanel,
   constraint: ConstraintPanel,
   style: StylePanel
 };
 
 /**
- * 当前选中集对应的可见分组：由注册表推导，含多选并集 / 多选能力位 / 父容器标记。
+ * 当前选中集对应的可见分组：由注册表推导，含多选并集 / 多选能力位 / 父容器标记 / 低代码。
  * 分组面板仍保留各自的内部 v-if 兜底，二者叠加不会出现回归。
  */
-const visibleSections = computed(() => sectionsForSelection(props.selectedTypes, { hasParent: props.hasParent }));
+const ui = useUiStore();
+const visibleSections = computed(() =>
+  sectionsForSelection(props.selectedTypes, {
+    hasParent: props.hasParent,
+    lowcode: ui.lowcodeEnabled
+  })
+);
 </script>
 
 <template>
@@ -169,8 +182,9 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
         :class="{ 'is-float-drag': floating }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
-        <!-- 外观 | 事件 进标题栏（对齐参考图顶栏 Tab）。20260923-chenweihua -->
-        <nav class="studio-right-tabs" aria-label="右栏分区" @pointerdown.stop>
+        <!-- 外观 | 事件 进标题栏。勿对整块 nav/actions 做 pointerdown.stop，
+             否则浮动时标题栏拖位会被吃掉（startFloatDrag 已自行跳过 button）。20260923-chenweihua -->
+        <nav class="studio-right-tabs" aria-label="右栏分区">
           <button
             v-for="tab in RIGHT_TABS"
             :key="tab.id"
@@ -182,7 +196,7 @@ const visibleSections = computed(() => sectionsForSelection(props.selectedTypes,
             {{ tab.label }}
           </button>
         </nav>
-        <div class="studio-panel__head-actions" @pointerdown.stop>
+        <div class="studio-panel__head-actions">
           <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
             <span class="i-lucide-component" />
           </button>

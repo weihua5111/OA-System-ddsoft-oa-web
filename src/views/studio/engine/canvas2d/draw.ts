@@ -1,14 +1,18 @@
 /**
- * Canvas2D 节点绘制（便签/形状/文本/图片/表格/画笔）（P1-T28-01～04）。
+ * Canvas2D 节点绘制（便签/形状/文本/图片/表格/画笔/连线）（P1-T28-01～05）。
  *
  * 世界坐标绘制；调用方已把 ctx 变换到视口。20260923-chenweihua
  */
 
 import { isShapePathType, shapePathD } from '../../core/shapePath';
+import { readFrameShowLabel } from '../../core/specific/read';
 import { cellSize, normalizeCells, readTableHeader } from '../../core/table/cells';
 import { wrapCached } from '../../core/text/wrapCached';
+import { nodeWithResolvedTokens } from '../../core/token/applyBindings';
+import type { TokenCollection } from '../../types/token';
 import type { Paint } from '../../types/paint';
 import type { ComponentSchema } from '../../types/schema';
+import { paintConnectorWorld, type NodeOffset2 } from './connectorGeom';
 
 /** 图片解码缓存：同 URL 共用，避免每帧 new Image。20260923-chenweihua */
 const imageCache = new Map<string, HTMLImageElement | 'loading' | 'error'>();
@@ -103,6 +107,26 @@ function fillAndStroke(
       }
     }
   }
+}
+
+/**
+ * 帧名条：框外上方，对齐 DOM .studio-node__frame-label。20260923-chenweihua（T28-08）
+ */
+function drawFrameTitle(ctx: CanvasRenderingContext2D, node: ComponentSchema, title: string): void {
+  const size = 11;
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `${size}px system-ui, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  let text = title;
+  const maxW = Math.max(8, node.width);
+  if (ctx.measureText(text).width > maxW) {
+    while (text.length > 1 && ctx.measureText(`${text}…`).width > maxW) {
+      text = text.slice(0, -1);
+    }
+    text = `${text}…`;
+  }
+  ctx.fillText(text, 0, -2);
 }
 
 /**
@@ -265,6 +289,10 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       ctx.stroke();
       return;
     }
+    // connector 走 drawNodesWorld 世界坐标分支，不在此画。20260923-chenweihua（T28-05）
+    if (type === 'connector') {
+      return;
+    }
     if (isShapePathType(type)) {
       const d = shapePathD(type, node.width, node.height);
       const path = d ? new Path2D(d) : null;
@@ -274,9 +302,16 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       return;
     }
     if (type === 'shapeRound' || type === 'shapeRect' || type === 'rect' || type === 'frame' || type === 'frameBoard') {
-      fillAndStroke(ctx, node, null, type.startsWith('frame') ? 'rgba(255,255,255,0.6)' : '#e5e7eb');
-      const label = String(node.props?.text ?? '');
-      if (label) drawWrappedText(ctx, node, label, { pad: 6 });
+      const isFrame = type === 'frame' || type === 'frameBoard';
+      fillAndStroke(ctx, node, null, isFrame ? 'rgba(255,255,255,0.6)' : '#e5e7eb');
+      // 帧名条对齐 DOM showLabel；其它形状走 props.text。20260923-chenweihua（T28-08）
+      if (isFrame && readFrameShowLabel(node.props?.showLabel)) {
+        const title = String(node.name || node.props?.title || '画框').trim();
+        if (title) drawFrameTitle(ctx, node, title);
+      } else {
+        const label = String(node.props?.text ?? '');
+        if (label) drawWrappedText(ctx, node, label, { pad: 6 });
+      }
       return;
     }
     if (type === 'text' || type === 'button' || type === 'comment' || type === 'badge' || type === 'tag') {
@@ -298,7 +333,10 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       drawWrappedText(ctx, node, '图片');
       return;
     }
-    fillAndStroke(ctx, node, null, '#d1d5db');
+    // 非白板专用类型（tabs/input/card/nav 等）占位：色块 + 名称，避免拖入后「看不见」。20260923-chenweihua
+    fillAndStroke(ctx, node, null, '#e5e7eb');
+    const stub = String(node.name || node.props?.label || node.props?.title || node.type || '').trim();
+    if (stub) drawWrappedText(ctx, node, stub);
   } finally {
     ctx.globalAlpha = prevAlpha;
   }
@@ -306,35 +344,86 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
 
 /**
  * 世界坐标绘制：translate + 可选 rotate。
+ * 连线勿走本函数（见 drawNodesWorld）。20260923-chenweihua
  */
-export function drawNodeWorld(ctx: CanvasRenderingContext2D, node: ComponentSchema): void {
-  if (node.hidden) return;
+export function drawNodeWorld(
+  ctx: CanvasRenderingContext2D,
+  node: ComponentSchema,
+  tokenCollections?: readonly TokenCollection[] | null,
+  tokenMode?: string | null
+): void {
+  if (node.hidden || node.type === 'connector') return;
+  const paintNode =
+    tokenCollections && tokenCollections.length > 0 && tokenMode
+      ? nodeWithResolvedTokens(node, tokenCollections, tokenMode)
+      : node;
   ctx.save();
-  const cx = node.left + node.width / 2;
-  const cy = node.top + node.height / 2;
-  const rot = node.rotate || 0;
+  const cx = paintNode.left + paintNode.width / 2;
+  const cy = paintNode.top + paintNode.height / 2;
+  const rot = paintNode.rotate || 0;
   if (rot) {
     ctx.translate(cx, cy);
     ctx.rotate((rot * Math.PI) / 180);
-    ctx.translate(-node.width / 2, -node.height / 2);
+    ctx.translate(-paintNode.width / 2, -paintNode.height / 2);
   } else {
-    ctx.translate(node.left, node.top);
+    ctx.translate(paintNode.left, paintNode.top);
   }
-  drawNodeLocal(ctx, node);
+  drawNodeLocal(ctx, paintNode);
   ctx.restore();
 }
 
-/** 按 zIndex 升序绘制（后画在上） */
+/** 绘制索引：byId + z 序；nodes 引用不变则复用。20260923-chenweihua */
+export interface DrawIndex {
+  nodes: readonly ComponentSchema[];
+  byId: ReadonlyMap<string, ComponentSchema>;
+  sorted: readonly ComponentSchema[];
+}
+
+export function buildDrawIndex(nodes: readonly ComponentSchema[]): DrawIndex {
+  const byId = new Map<string, ComponentSchema>();
+  for (let i = 0; i < nodes.length; i += 1) byId.set(nodes[i]!.id, nodes[i]!);
+  const sorted = nodes.slice().sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  return { nodes, byId, sorted };
+}
+
+/**
+ * 按 zIndex 升序绘制。连线用端口解析画世界路径（拖移可跟手）。
+ * 传入 DrawIndex 时零分配 Map/sort。20260923-chenweihua（T28-05）
+ */
 export function drawNodesWorld(
   ctx: CanvasRenderingContext2D,
   nodes: readonly ComponentSchema[],
-  visibleIds?: ReadonlySet<string> | null
+  visibleIds?: ReadonlySet<string> | null,
+  getOffset?: (id: string) => NodeOffset2 | null | undefined,
+  index?: DrawIndex | null,
+  tokenCollections?: readonly TokenCollection[] | null,
+  tokenMode?: string | null,
+  zoom = 1
 ): void {
-  const list = nodes.slice().sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  const idx = index && index.nodes === nodes ? index : buildDrawIndex(nodes);
+  const byId = idx.byId;
+  const list = idx.sorted;
   for (let i = 0; i < list.length; i += 1) {
     const n = list[i]!;
     if (visibleIds && !visibleIds.has(n.id)) continue;
-    drawNodeWorld(ctx, n);
+    if (n.hidden) continue;
+    if (n.type === 'connector') {
+      const prev = ctx.globalAlpha;
+      const op = typeof n.opacity === 'number' ? n.opacity : 1;
+      ctx.globalAlpha = prev * Math.max(0, Math.min(1, op));
+      paintConnectorWorld(ctx, n, byId, getOffset, zoom);
+      ctx.globalAlpha = prev;
+      continue;
+    }
+    const off = getOffset?.(n.id);
+    if (off && (off.dx !== 0 || off.dy !== 0)) {
+      ctx.save();
+      ctx.translate(off.dx, off.dy);
+      drawNodeWorld(ctx, n, tokenCollections, tokenMode);
+      ctx.restore();
+    } else {
+      drawNodeWorld(ctx, n, tokenCollections, tokenMode);
+    }
   }
 }
 

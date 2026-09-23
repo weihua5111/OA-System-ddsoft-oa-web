@@ -126,9 +126,9 @@ export function usePanelLayout() {
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - startX;
       const next = side === 'left' ? startW + dx : startW - dx;
-      const clamped = clampPanelWidth(side, next);
-      if (side === 'left') prefsStore.updatePrefs({ leftPanelWidth: clamped });
-      else prefsStore.updatePrefs({ rightPanelWidth: clamped });
+      // 左右内容区同宽：先按左限再按右限钳，落在 [280, 320]。20260923-chenweihua
+      const clamped = clampPanelWidth('right', clampPanelWidth('left', next));
+      prefsStore.updatePrefs({ leftPanelWidth: clamped, rightPanelWidth: clamped });
     };
 
     const onUp = () => clearPointer();
@@ -144,20 +144,32 @@ export function usePanelLayout() {
   }
 
   function resetWidth(side: PanelSide) {
-    if (side === 'left') prefsStore.updatePrefs({ leftPanelWidth: PANEL_WIDTH_DEFAULT });
-    else prefsStore.updatePrefs({ rightPanelWidth: PANEL_WIDTH_DEFAULT });
+    void side;
+    // 双击复位：左右一并回到默认 280。20260923-chenweihua
+    prefsStore.updatePrefs({
+      leftPanelWidth: PANEL_WIDTH_DEFAULT,
+      rightPanelWidth: PANEL_WIDTH_DEFAULT
+    });
   }
 
-  /** 浮动面板标题栏拖位 */
+  /**
+   * 浮动面板标题栏拖位。
+   * 右栏 Tab 本身是 button：仅跳过 head-actions / rail 上的操作钮，
+   * Tab 与标题空白区按下后超阈值才进入拖位，避免吞掉单击切 Tab。20260923-chenweihua
+   */
   function startFloatDrag(side: PanelSide, event: PointerEvent) {
     if (event.button !== 0) return;
     const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, textarea, select, label')) {
+    if (
+      target instanceof Element &&
+      target.closest(
+        '.studio-panel__head-actions button, .studio-rail .studio-icon-btn, a, input, textarea, select, label'
+      )
+    ) {
       return;
     }
     const floating = side === 'left' ? leftFloating.value : rightFloating.value;
     if (!floating) return;
-    event.preventDefault();
 
     const startX = event.clientX;
     const startY = event.clientY;
@@ -172,11 +184,21 @@ export function usePanelLayout() {
             y: prefs.value.rightFloatY
           };
 
+    let dragging = false;
+    const DRAG_THRESHOLD_PX = 4;
+
     const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        dragging = true;
+        ev.preventDefault();
+      }
       const w = side === 'left' ? leftOuterWidth() : rightOuterWidth();
       const h = floatHeight();
       const next = clampFloatPosition(
-        { x: origin.x + (ev.clientX - startX), y: origin.y + (ev.clientY - startY) },
+        { x: origin.x + dx, y: origin.y + dy },
         w,
         Math.min(h, window.innerHeight - PANEL_FLOAT_DEFAULT_TOP),
         window.innerWidth,
@@ -188,6 +210,14 @@ export function usePanelLayout() {
 
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
+      // 已进入拖位则吞掉随后的 click，避免右栏 Tab 拖完又被切页。20260923-chenweihua
+      if (dragging) {
+        const suppressClick = (ev: Event) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        };
+        window.addEventListener('click', suppressClick, { capture: true, once: true });
+      }
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp, { once: true });

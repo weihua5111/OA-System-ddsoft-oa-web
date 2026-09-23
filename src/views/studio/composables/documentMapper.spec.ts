@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { StudioPage } from '../types';
-import { createHealStats, parsePageContent, serializePage, toDocument, toPageContent } from './documentMapper';
+import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument, toPageContent } from './documentMapper';
 
 /** 造一个字段齐全的项目记录，默认值即后端新建项目后的典型形态 */
 function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjectRecord {
@@ -454,5 +454,18 @@ describe('serializePage', () => {
       background: null
     };
     expect(() => serializePage(page)).toThrow(/大页面/);
+  });
+
+  it('serializePageAsync 小页与同步结果一致', async () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      canvasId: 'cv1',
+      name: '页面 1',
+      components: [{ id: 'rc_1', type: 'rect' } as never],
+      comments: [],
+      view: { x: 1, y: 2, zoom: 1 },
+      background: null
+    };
+    await expect(serializePageAsync(page)).resolves.toBe(serializePage(page));
   });
 });

@@ -58,10 +58,20 @@ describe('sectionsForSelection 能力驱动', () => {
     expect(sectionsForSelection(['rect'])).not.toContain('connector');
   });
 
-  it('多选并集：文本 + 表格同时选中，text/table 均出现', () => {
-    const result = sectionsForSelection(['text', 'table']);
-    expect(result).toContain('text');
-    expect(result).toContain('table');
+  it('画框选中出现 layoutGrid 分组', () => {
+    expect(sectionsForSelection(['frame'])).toContain('layoutGrid');
+    expect(sectionsForSelection(['rect'])).not.toContain('layoutGrid');
+  });
+
+  it('便签选中出现 sticky 分组', () => {
+    expect(sectionsForSelection(['sticky'])).toContain('sticky');
+    expect(sectionsForSelection(['pen'])).toContain('connector');
+    expect(sectionsForSelection(['rect'])).not.toContain('sticky');
+  });
+
+  it('低代码开关打开才出现 data 分组', () => {
+    expect(sectionsForSelection(['text'])).not.toContain('data');
+    expect(sectionsForSelection(['text'], { lowcode: true })).toContain('data');
   });
 });
 

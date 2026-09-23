@@ -45,6 +45,8 @@ const props = defineProps<{
   namingLintOpen?: boolean;
   /** 文字溢出检查浮层是否打开（P1-T27-07） */
   textOverflowLintOpen?: boolean;
+  /** 质量检查面板是否打开（P2-T37-01） */
+  qualityPanelOpen?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -56,6 +58,7 @@ const emit = defineEmits<{
   (e: 'togglePerf'): void;
   (e: 'toggleNamingLint'): void;
   (e: 'toggleTextOverflowLint'): void;
+  (e: 'toggleQualityPanel'): void;
   (e: 'toggleBrowserFullscreen'): void;
   (e: 'share'): void;
   /** 打开站内只读预览（P1-T27-01） */
@@ -165,7 +168,7 @@ function onPanelMenuMouseDown(event: MouseEvent) {
 
 /** 菜单项点选：关菜单并上抛。勾选框勿 stop，否则点方框无效。20260922-chenweihua */
 function onPanelMenuToggle(
-  kind: 'left' | 'right' | 'focus' | 'perf' | 'naming' | 'overflow' | 'fullscreen'
+  kind: 'left' | 'right' | 'focus' | 'perf' | 'naming' | 'overflow' | 'quality' | 'fullscreen'
 ) {
   if (kind === 'left') emit('toggleLeftPanel');
   else if (kind === 'right') emit('toggleRightPanel');
@@ -173,6 +176,7 @@ function onPanelMenuToggle(
   else if (kind === 'perf') emit('togglePerf');
   else if (kind === 'naming') emit('toggleNamingLint');
   else if (kind === 'overflow') emit('toggleTextOverflowLint');
+  else if (kind === 'quality') emit('toggleQualityPanel');
   else emit('toggleBrowserFullscreen');
   panelMenuOpen.value = false;
 }
@@ -329,6 +333,10 @@ function cancelRename() {
             <input type="checkbox" :checked="perfPanelOpen" tabindex="-1" />
             <span>性能面板</span>
             <span class="studio-shortcut">Shift + 3</span>
+          </label>
+          <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('quality')">
+            <input type="checkbox" :checked="qualityPanelOpen" tabindex="-1" />
+            <span>质量检查</span>
           </label>
           <label class="studio-dropdown__item" @click.prevent="onPanelMenuToggle('naming')">
             <input type="checkbox" :checked="namingLintOpen" tabindex="-1" />

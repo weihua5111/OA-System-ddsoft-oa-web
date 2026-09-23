@@ -214,6 +214,13 @@ const KINDS = new Set([
   'checkbox',
   'radio',
   'switch',
+  'slider',
+  'rate',
+  'date',
+  'upload',
+  'cascader',
+  'treeSelect',
+  'transfer',
   'image',
   'avatar',
   'icon',
@@ -223,11 +230,18 @@ const KINDS = new Set([
   'frame',
   'scroll',
   'modal',
+  'drawer',
   'tabs',
   'nav',
   'card',
+  'collapse',
+  'steps',
+  'timeline',
+  'tree',
+  'popover',
+  'richText',
+  'notification',
   'connector',
-  'sticky',
   'comment'
 ]);
 
@@ -239,6 +253,21 @@ const TITLES: Record<string, string> = {
   shapeStar: '星形',
   shapeArrow: '箭头',
   progress: '进度条',
+  steps: '步骤条',
+  timeline: '时间轴',
+  tree: '树形',
+  transfer: '穿梭框',
+  popover: '气泡卡片',
+  richText: '富文本',
+  cascader: '级联选择',
+  treeSelect: '树选择',
+  slider: '滑块',
+  rate: '评分',
+  date: '日期',
+  upload: '上传',
+  drawer: '抽屉',
+  collapse: '折叠面板',
+  notification: '通知',
   input: '输入框',
   textarea: '文本域',
   select: '下拉框',
@@ -258,7 +287,6 @@ const TITLES: Record<string, string> = {
   nav: '导航',
   card: '卡片',
   connector: '连线',
-  sticky: '便签',
   comment: '评论'
 };
 
@@ -2177,51 +2205,7 @@ function onCardActionText(index: number, event: Event) {
       </div>
     </template>
 
-    <template v-if="first.type === 'connector'">
-      <div class="studio-prop">
-        <span class="studio-prop__label">路径</span>
-        <div class="studio-prop__body">
-          <button
-            type="button"
-            class="studio-chip"
-            :class="{ 'is-active': !connectorRouteMixed && connectorRoute === 'straight' }"
-            @click="setConnectorRoute('straight')"
-          >
-            直线
-          </button>
-          <button
-            type="button"
-            class="studio-chip"
-            :class="{ 'is-active': !connectorRouteMixed && connectorRoute === 'curve' }"
-            @click="setConnectorRoute('curve')"
-          >
-            曲线
-          </button>
-          <button
-            type="button"
-            class="studio-chip"
-            :class="{ 'is-active': !connectorRouteMixed && connectorRoute === 'elbow' }"
-            @click="setConnectorRoute('elbow')"
-          >
-            折线
-          </button>
-          <span v-if="connectorRouteMixed" class="studio-panel__hint">混合</span>
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">中点标签</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input"
-            type="text"
-            maxlength="200"
-            :value="connectorLabelMixed ? '' : connectorLabel"
-            :placeholder="connectorLabelMixed ? '混合' : '可选'"
-            @change="onConnectorLabel"
-          />
-        </div>
-      </div>
-    </template>
+    <!-- 路径/标签迁至 ConnectorPanel（T28-07 优化）。20260923-chenweihua -->
 
     <template v-if="first.type === 'line' || first.type === 'connector'">
       <div class="studio-prop">
@@ -2415,7 +2399,7 @@ function onCardActionText(index: number, event: Event) {
       </div>
     </template>
 
-    <template v-if="first.type === 'sticky' || first.type === 'comment'">
+    <template v-if="first.type === 'comment'">
       <div class="studio-prop">
         <span class="studio-prop__label">作者</span>
         <div class="studio-prop__body">
@@ -2585,6 +2569,307 @@ function onCardActionText(index: number, event: Event) {
             隐藏
           </button>
           <span v-if="showInfoMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'slider'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">当前值</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            :value="Number(propOf(first, 'value') ?? 40)"
+            @change="write({ value: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">最小 / 最大</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            :value="Number(propOf(first, 'min') ?? 0)"
+            @change="write({ min: Number(($event.target as HTMLInputElement).value) })"
+          />
+          <input
+            class="studio-input"
+            type="number"
+            :value="Number(propOf(first, 'max') ?? 100)"
+            @change="write({ max: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'rate'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">星级</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="10"
+            step="0.5"
+            :value="Number(propOf(first, 'value') ?? 3)"
+            @change="write({ value: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">总数</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            min="1"
+            max="10"
+            :value="Number(propOf(first, 'count') ?? 5)"
+            @change="write({ count: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'steps'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">当前步</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            :value="Number(propOf(first, 'current') ?? 0)"
+            @change="write({ current: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'drawer' || first.type === 'notification'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">标题</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="String(propOf(first, 'title') ?? '')"
+            @change="write({ title: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'date'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">日期</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="String(propOf(first, 'value') ?? '')"
+            @change="write({ value: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'cascader' || first.type === 'treeSelect'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">显示值</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="Array.isArray(propOf(first, 'value')) ? (propOf(first, 'value') as unknown[]).join(' / ') : String(propOf(first, 'value') ?? '')"
+            @change="
+              write({
+                value:
+                  first.type === 'cascader'
+                    ? ($event.target as HTMLInputElement).value.split('/').map(s => s.trim()).filter(Boolean)
+                    : ($event.target as HTMLInputElement).value
+              })
+            "
+          />
+        </div>
+      </div>
+    </template>
+
+    <!-- 穿梭框：两侧标题 + 待选/已选清单（逗号分隔）。20260923-chenweihua -->
+    <template v-if="first.type === 'transfer'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">左标题</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="40"
+            :value="readStringList(propOf(first, 'titles'), ['待选', '已选'])[0]"
+            @change="
+              write({
+                titles: [
+                  ($event.target as HTMLInputElement).value.trim() || '待选',
+                  readStringList(propOf(first, 'titles'), ['待选', '已选'])[1] ?? '已选'
+                ]
+              })
+            "
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">右标题</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="40"
+            :value="readStringList(propOf(first, 'titles'), ['待选', '已选'])[1]"
+            @change="
+              write({
+                titles: [
+                  readStringList(propOf(first, 'titles'), ['待选', '已选'])[0] ?? '待选',
+                  ($event.target as HTMLInputElement).value.trim() || '已选'
+                ]
+              })
+            "
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">待选</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="readStringList(propOf(first, 'source'), []).join(', ')"
+            @change="
+              write({
+                source: ($event.target as HTMLInputElement).value
+                  .split(/[,，]/)
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 20)
+              })
+            "
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">已选</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="readStringList(propOf(first, 'target'), []).join(', ')"
+            @change="
+              write({
+                target: ($event.target as HTMLInputElement).value
+                  .split(/[,，]/)
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 20)
+              })
+            "
+          />
+        </div>
+      </div>
+    </template>
+
+    <!-- 时间轴：每行「标题|时间」。20260923-chenweihua -->
+    <template v-if="first.type === 'timeline'">
+      <div class="studio-prop studio-prop--stack">
+        <span class="studio-prop__label">条目</span>
+        <div class="studio-prop__body">
+          <textarea
+            class="studio-input studio-text-content"
+            rows="4"
+            :value="
+              (Array.isArray(propOf(first, 'items')) ? (propOf(first, 'items') as unknown[]) : [])
+                .map(row => {
+                  if (row && typeof row === 'object') {
+                    const o = row as { title?: unknown; time?: unknown };
+                    const t = typeof o.title === 'string' ? o.title : '';
+                    const tm = typeof o.time === 'string' ? o.time : '';
+                    return tm ? `${t}|${tm}` : t;
+                  }
+                  return String(row ?? '');
+                })
+                .join('\n')
+            "
+            @change="
+              write({
+                items: ($event.target as HTMLTextAreaElement).value
+                  .split('\n')
+                  .map(line => line.trim())
+                  .filter(Boolean)
+                  .slice(0, 30)
+                  .map(line => {
+                    const i = line.indexOf('|');
+                    if (i < 0) return { title: line, time: '' };
+                    return { title: line.slice(0, i).trim() || '事件', time: line.slice(i + 1).trim() };
+                  })
+              })
+            "
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'popover'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">标题</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="80"
+            :value="String(propOf(first, 'title') ?? '')"
+            @change="write({ title: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">内容</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            maxlength="200"
+            :value="String(propOf(first, 'content') ?? '')"
+            @change="write({ content: ($event.target as HTMLInputElement).value })"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">方位</span>
+        <div class="studio-prop__body">
+          <button
+            v-for="place in (['top', 'bottom', 'left', 'right'] as const)"
+            :key="place"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': String(propOf(first, 'placement') ?? 'top') === place }"
+            @click="write({ placement: place })"
+          >
+            {{ place === 'top' ? '上' : place === 'bottom' ? '下' : place === 'left' ? '左' : '右' }}
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'richText'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">HTML</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input"
+            type="text"
+            :value="String(propOf(first, 'html') ?? '')"
+            @change="write({ html: ($event.target as HTMLInputElement).value })"
+          />
         </div>
       </div>
     </template>
