@@ -22,3 +22,12 @@ export interface FrameResponsiveMeta {
   groupId: string;
   breakpointId: string;
 }
+
+/**
+ * 节点按最近祖先容器宽度决定是否参与渲染；未设置的边界表示无约束。
+ * 20260923-chenweihua（P3-T39-08）
+ */
+export interface ContainerQuery {
+  minWidth?: number;
+  maxWidth?: number;
+}
