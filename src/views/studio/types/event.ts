@@ -13,7 +13,7 @@ export type PageEventTrigger = 'pageLoad' | 'pageShow' | 'pageReady' | 'pageHide
 
 /**
  * 组件交互触发器（§4.2）。
- * 二期预留枚举只注册不实现：submit / move / rotate / resize / scrollIntoView / visibilityChange。
+ * 含二期：submit / move / rotate / resize / scrollIntoView / visibilityChange。
  */
 export type NodeEventTrigger =
   | 'click'
@@ -36,10 +36,16 @@ export type NodeEventTrigger =
   | 'blur'
   | 'change'
   | 'input'
+  | 'submit'
   | 'shake'
   | 'load'
   | 'delay'
   | 'scroll'
+  | 'move'
+  | 'rotate'
+  | 'resize'
+  | 'scrollIntoView'
+  | 'visibilityChange'
   | 'custom';
 
 /** 事件触发器全集 */
@@ -103,15 +109,7 @@ export type EventActionType =
 export type StudioEventActionType = EventActionType;
 
 export type EventActionMode =
-  | 'show'
-  | 'hide'
-  | 'toggle'
-  | 'focus'
-  | 'blur'
-  | 'enable'
-  | 'disable'
-  | 'checked'
-  | 'unchecked';
+  'show' | 'hide' | 'toggle' | 'focus' | 'blur' | 'enable' | 'disable' | 'checked' | 'unchecked';
 
 /** 条件分支一项（§7.1）：子句 AND/OR + 该分支动作 */
 export interface EventConditionBranch {

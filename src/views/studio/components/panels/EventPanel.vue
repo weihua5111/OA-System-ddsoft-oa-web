@@ -11,9 +11,18 @@ import { computed } from 'vue';
 import { nextId } from '../../core/id';
 import { ACTION_GROUPS, actionLabel, isActionIncomplete, isLowcodeStub } from '../../core/event/actionCatalog';
 import { cloneBranches, defaultConditionalBranches } from '../../core/event/conditionBranches';
+import { defaultTransition } from '../../core/event/transition';
 import { TRIGGER_GROUPS, allowedTriggers, capabilityOf, triggerIcon, triggerLabel } from '../../core/event/triggers';
 import { useDocumentStore, useSelectionStore, useUiStore } from '../../stores';
-import type { EventAction, EventActionType, EventConditionBranch, EventTrigger, StudioEvent } from '../../types/event';
+import type {
+  EventAction,
+  EventActionType,
+  EventConditionBranch,
+  EventEasing,
+  EventTransitionType,
+  EventTrigger,
+  StudioEvent
+} from '../../types/event';
 import ConditionBuilder from './ConditionBuilder.vue';
 
 defineOptions({ name: 'StudioEventPanel' });
@@ -283,6 +292,33 @@ function onToastMsg(eventIndex: number, actionIndex: number, event: Event) {
   commit(next, '提示文案');
 }
 
+/** 导航/浮层过渡参数。20260923-chenweihua */
+function onTransitionField(
+  eventIndex: number,
+  actionIndex: number,
+  field: 'type' | 'durationMs' | 'easing' | 'direction',
+  event: Event
+) {
+  const next = cloneEvents();
+  const act = next[eventIndex]?.actions[actionIndex];
+  if (!act) return;
+  const cur = defaultTransition(act.transition);
+  if (field === 'type') cur.type = (event.target as HTMLSelectElement).value as EventTransitionType;
+  else if (field === 'easing') cur.easing = (event.target as HTMLSelectElement).value as EventEasing;
+  else if (field === 'direction') {
+    cur.direction = (event.target as HTMLSelectElement).value as 'left' | 'right' | 'top' | 'bottom';
+  } else {
+    const n = Number((event.target as HTMLInputElement).value);
+    cur.durationMs = Number.isFinite(n) ? n : 300;
+  }
+  act.transition = cur;
+  commit(next, '过渡动画');
+}
+
+function transitionOf(act: EventAction) {
+  return defaultTransition(act.transition);
+}
+
 function onTriggerParam(eventIndex: number, event: Event) {
   const n = Number((event.target as HTMLInputElement).value);
   const next = cloneEvents();
@@ -401,6 +437,100 @@ function onTriggerParam(eventIndex: number, event: Event) {
             <option value="">选择页面</option>
             <option v-for="p in pages" :key="p.id" :value="p.id">{{ p.name }}</option>
           </select>
+          <select
+            class="studio-select"
+            :value="transitionOf(act).type"
+            title="过渡类型"
+            @change="onTransitionField(ei, ai, 'type', $event)"
+          >
+            <option value="instant">即时</option>
+            <option value="dissolve">溶解</option>
+            <option value="slide">滑动</option>
+            <option value="scale">缩放</option>
+            <option value="smartAnimate">智能动画</option>
+          </select>
+          <input
+            v-if="transitionOf(act).type !== 'instant'"
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="5000"
+            :value="transitionOf(act).durationMs"
+            title="时长 ms"
+            @change="onTransitionField(ei, ai, 'durationMs', $event)"
+          />
+          <select
+            v-if="transitionOf(act).type !== 'instant'"
+            class="studio-select"
+            :value="transitionOf(act).easing"
+            title="缓动"
+            @change="onTransitionField(ei, ai, 'easing', $event)"
+          >
+            <option value="linear">linear</option>
+            <option value="ease-in">ease-in</option>
+            <option value="ease-out">ease-out</option>
+            <option value="ease-in-out">ease-in-out</option>
+            <option value="spring">spring</option>
+          </select>
+          <select
+            v-if="transitionOf(act).type === 'slide'"
+            class="studio-select"
+            :value="transitionOf(act).direction ?? 'left'"
+            title="滑动方向"
+            @change="onTransitionField(ei, ai, 'direction', $event)"
+          >
+            <option value="left">左</option>
+            <option value="right">右</option>
+            <option value="top">上</option>
+            <option value="bottom">下</option>
+          </select>
+        </div>
+        <div v-else-if="act.type === 'back'" class="studio-event-action__params">
+          <select
+            class="studio-select"
+            :value="transitionOf(act).type"
+            @change="onTransitionField(ei, ai, 'type', $event)"
+          >
+            <option value="instant">即时</option>
+            <option value="dissolve">溶解</option>
+            <option value="slide">滑动</option>
+            <option value="scale">缩放</option>
+            <option value="smartAnimate">智能动画</option>
+          </select>
+          <input
+            v-if="transitionOf(act).type !== 'instant'"
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="5000"
+            :value="transitionOf(act).durationMs"
+            title="时长 ms"
+            @change="onTransitionField(ei, ai, 'durationMs', $event)"
+          />
+          <select
+            v-if="transitionOf(act).type !== 'instant'"
+            class="studio-select"
+            :value="transitionOf(act).easing"
+            @change="onTransitionField(ei, ai, 'easing', $event)"
+          >
+            <option value="linear">linear</option>
+            <option value="ease-in">ease-in</option>
+            <option value="ease-out">ease-out</option>
+            <option value="ease-in-out">ease-in-out</option>
+            <option value="spring">spring</option>
+          </select>
+          <select
+            v-if="transitionOf(act).type === 'slide'"
+            class="studio-select"
+            :value="transitionOf(act).direction ?? 'left'"
+            title="滑动方向"
+            @change="onTransitionField(ei, ai, 'direction', $event)"
+          >
+            <option value="left">左</option>
+            <option value="right">右</option>
+            <option value="top">上</option>
+            <option value="bottom">下</option>
+          </select>
         </div>
         <div v-else-if="act.type === 'openUrl'" class="studio-event-action__params">
           <input
@@ -449,6 +579,28 @@ function onTriggerParam(eventIndex: number, event: Event) {
             :value="act.targetId ?? ''"
             @change="onSelectStr(ei, ai, 'targetId', $event, '目标节点')"
           />
+          <template v-if="act.type === 'openOverlay' || act.type === 'swapOverlay'">
+            <select
+              class="studio-select"
+              :value="transitionOf(act).type"
+              title="浮层过渡"
+              @change="onTransitionField(ei, ai, 'type', $event)"
+            >
+              <option value="instant">即时</option>
+              <option value="dissolve">淡入</option>
+              <option value="scale">缩放</option>
+            </select>
+            <input
+              v-if="transitionOf(act).type !== 'instant'"
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              max="5000"
+              :value="transitionOf(act).durationMs"
+              title="时长 ms"
+              @change="onTransitionField(ei, ai, 'durationMs', $event)"
+            />
+          </template>
           <select
             v-if="act.type === 'showHide'"
             class="studio-select"

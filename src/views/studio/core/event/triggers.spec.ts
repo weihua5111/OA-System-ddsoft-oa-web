@@ -5,22 +5,22 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  allowedTriggers,
-  capabilityOf,
-  isNodeTrigger,
-  isPageTrigger,
   NODE_TRIGGERS,
   PAGE_TRIGGERS,
   TRIGGER_ICONS,
   TRIGGER_LABELS,
+  allowedTriggers,
+  capabilityOf,
+  isNodeTrigger,
+  isPageTrigger,
   triggerIcon,
   triggerLabel
 } from './triggers';
 
 describe('event/triggers', () => {
-  it('页面 5 + 组件 25 触发器齐全，且标签/图标一一对应', () => {
+  it('页面 5 + 组件 31 触发器齐全，且标签/图标一一对应', () => {
     expect(PAGE_TRIGGERS).toHaveLength(5);
-    expect(NODE_TRIGGERS).toHaveLength(25);
+    expect(NODE_TRIGGERS).toHaveLength(31);
     for (const t of PAGE_TRIGGERS) {
       expect(isPageTrigger(t)).toBe(true);
       expect(TRIGGER_LABELS[t]).toBeTruthy();
@@ -32,6 +32,7 @@ describe('event/triggers', () => {
       expect(TRIGGER_ICONS[t]).toMatch(/^i-lucide-/);
     }
     expect(triggerLabel('click')).toBe('单击');
+    expect(triggerLabel('submit')).toBe('提交');
     expect(triggerIcon('pageLoad')).toBe('i-lucide-file-down');
   });
 
@@ -49,16 +50,15 @@ describe('event/triggers', () => {
     expect(capabilityOf({ type: 'button' }, null)).toBe(true);
     expect(capabilityOf({ type: 'button' }, {})).toBe(true);
     expect(capabilityOf({ type: 'button' }, { triggers: [] })).toBe(false);
-    expect(
-      capabilityOf({ type: 'button' }, { triggers: ['click'], actions: ['setText'] })
-    ).toBe(true);
+    expect(capabilityOf({ type: 'button' }, { triggers: ['click'], actions: ['setText'] })).toBe(true);
   });
 
   it('allowedTriggers：页面固定表；节点尊重 eventConfig.triggers', () => {
     expect(allowedTriggers('page')).toEqual([...PAGE_TRIGGERS]);
-    expect(allowedTriggers('node', { type: 'button' })).toHaveLength(25);
-    expect(
-      allowedTriggers('node', { type: 'button' }, { triggers: ['click', 'pageLoad', 'longPress'] })
-    ).toEqual(['click', 'longPress']);
+    expect(allowedTriggers('node', { type: 'button' })).toHaveLength(31);
+    expect(allowedTriggers('node', { type: 'button' }, { triggers: ['click', 'pageLoad', 'longPress'] })).toEqual([
+      'click',
+      'longPress'
+    ]);
   });
 });

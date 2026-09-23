@@ -1,11 +1,11 @@
 /**
- * Canvas2D 节点绘制（便签/形状/文本/图片/表格）（P1-T28-01～03）。
+ * Canvas2D 节点绘制（便签/形状/文本/图片/表格/画笔）（P1-T28-01～04）。
  *
  * 世界坐标绘制；调用方已把 ctx 变换到视口。20260923-chenweihua
  */
 
-import { shapePathD, isShapePathType } from '../../core/shapePath';
-import { normalizeCells, readTableHeader, cellSize } from '../../core/table/cells';
+import { isShapePathType, shapePathD } from '../../core/shapePath';
+import { cellSize, normalizeCells, readTableHeader } from '../../core/table/cells';
 import { wrapCached } from '../../core/text/wrapCached';
 import type { Paint } from '../../types/paint';
 import type { ComponentSchema } from '../../types/schema';
@@ -20,7 +20,8 @@ export function setImageDrawReadyListener(fn: ((url: string) => void) | null): v
   imageReadyListener = fn;
 }
 
-function loadImage(url: string): HTMLImageElement | null {
+/** 解码缓存命中则返回 Image；否则异步加载并在完成后通知。导出给背景层复用。20260923-chenweihua */
+export function loadImage(url: string): HTMLImageElement | null {
   const hit = imageCache.get(url);
   if (hit === 'loading' || hit === 'error') return null;
   if (hit) return hit;
@@ -235,19 +236,33 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       return;
     }
     if (type === 'pen') {
+      // 中点二次平滑；单点画圆点。points 相对节点原点。20260923-chenweihua（T28-04）
       const pts = node.points;
-      if (pts && pts.length >= 4) {
-        ctx.strokeStyle = node.style?.stroke?.color ?? '#111827';
-        ctx.lineWidth = node.style?.stroke?.width ?? 2;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
+      if (!pts || pts.length < 2) return;
+      const color = node.style?.stroke?.color ?? '#111827';
+      const width = node.style?.stroke?.width ?? 2;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      if (pts.length === 2) {
         ctx.beginPath();
-        ctx.moveTo(pts[0]!, pts[1]!);
-        for (let i = 2; i + 1 < pts.length; i += 2) {
-          ctx.lineTo(pts[i]!, pts[i + 1]!);
-        }
-        ctx.stroke();
+        ctx.arc(pts[0]!, pts[1]!, width / 2, 0, Math.PI * 2);
+        ctx.fill();
+        return;
       }
+      ctx.beginPath();
+      ctx.moveTo(pts[0]!, pts[1]!);
+      for (let i = 2; i + 3 < pts.length; i += 2) {
+        const x = pts[i]!;
+        const y = pts[i + 1]!;
+        const nx = pts[i + 2]!;
+        const ny = pts[i + 3]!;
+        ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+      }
+      ctx.lineTo(pts[pts.length - 2]!, pts[pts.length - 1]!);
+      ctx.stroke();
       return;
     }
     if (isShapePathType(type)) {
@@ -258,13 +273,7 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       if (label) drawWrappedText(ctx, node, label, { pad: 6 });
       return;
     }
-    if (
-      type === 'shapeRound' ||
-      type === 'shapeRect' ||
-      type === 'rect' ||
-      type === 'frame' ||
-      type === 'frameBoard'
-    ) {
+    if (type === 'shapeRound' || type === 'shapeRect' || type === 'rect' || type === 'frame' || type === 'frameBoard') {
       fillAndStroke(ctx, node, null, type.startsWith('frame') ? 'rgba(255,255,255,0.6)' : '#e5e7eb');
       const label = String(node.props?.text ?? '');
       if (label) drawWrappedText(ctx, node, label, { pad: 6 });

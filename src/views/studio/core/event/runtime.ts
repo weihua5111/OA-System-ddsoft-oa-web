@@ -178,7 +178,13 @@ export async function dispatchNodeTrigger(
   trigger: EventTrigger,
   hooks: ActionHooks,
   state?: EventRuntimeState,
-  options?: { lowcode?: boolean; triggerParam?: number | string; bus?: EventBus }
+  options?: {
+    lowcode?: boolean;
+    triggerParam?: number | string;
+    bus?: EventBus;
+    onGeometryChange?: (nodeId: string, kind: 'move' | 'resize' | 'rotate') => void;
+    onVisibilityChange?: (nodeId: string, hidden: boolean) => void;
+  }
 ): Promise<boolean> {
   const events = eventsForTrigger(node, trigger, options?.triggerParam);
   if (!events.length) return false;
@@ -192,11 +198,15 @@ export async function dispatchNodeTrigger(
           runtime: state,
           evalContext: { variables: state.variables, builtins: state.builtins },
           bus: options?.bus,
-          lowcode: options?.lowcode === true
+          lowcode: options?.lowcode === true,
+          onGeometryChange: options?.onGeometryChange,
+          onVisibilityChange: options?.onVisibilityChange
         }
       : {
           bus: options?.bus,
-          ...(options?.lowcode ? { lowcode: true } : {})
+          ...(options?.lowcode ? { lowcode: true } : {}),
+          onGeometryChange: options?.onGeometryChange,
+          onVisibilityChange: options?.onVisibilityChange
         }
   );
   return true;

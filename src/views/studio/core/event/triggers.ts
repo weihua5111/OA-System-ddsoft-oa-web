@@ -6,12 +6,7 @@
  * 20260923-chenweihua
  */
 
-import type {
-  ComponentEventConfig,
-  EventTrigger,
-  NodeEventTrigger,
-  PageEventTrigger
-} from '../../types/event';
+import type { ComponentEventConfig, EventTrigger, NodeEventTrigger, PageEventTrigger } from '../../types/event';
 
 /** 页面触发器固定表（§4.1） */
 export const PAGE_TRIGGERS: readonly PageEventTrigger[] = [
@@ -47,22 +42,21 @@ export const NODE_TRIGGERS: readonly NodeEventTrigger[] = [
   'blur',
   'change',
   'input',
+  'submit',
   'shake',
   'load',
   'delay',
   'scroll',
+  'move',
+  'rotate',
+  'resize',
+  'scrollIntoView',
+  'visibilityChange',
   'custom'
 ] as const;
 
-/** 面板分组：交互 / 悬停 / 滑动 / 键盘 / 表单 / 其它 */
-export type TriggerGroupId =
-  | 'page'
-  | 'pointer'
-  | 'hover'
-  | 'swipe'
-  | 'keyboard'
-  | 'form'
-  | 'misc';
+/** 面板分组：交互 / 悬停 / 滑动 / 键盘 / 表单 / 几何 / 其它 */
+export type TriggerGroupId = 'page' | 'pointer' | 'hover' | 'swipe' | 'keyboard' | 'form' | 'geometry' | 'misc';
 
 export const TRIGGER_GROUPS: ReadonlyArray<{
   id: TriggerGroupId;
@@ -93,7 +87,12 @@ export const TRIGGER_GROUPS: ReadonlyArray<{
   {
     id: 'form',
     label: '表单',
-    triggers: ['focus', 'blur', 'change', 'input']
+    triggers: ['focus', 'blur', 'change', 'input', 'submit']
+  },
+  {
+    id: 'geometry',
+    label: '几何与可见',
+    triggers: ['move', 'rotate', 'resize', 'scrollIntoView', 'visibilityChange']
   },
   {
     id: 'misc',
@@ -129,10 +128,16 @@ export const TRIGGER_LABELS: Readonly<Record<EventTrigger, string>> = {
   blur: '失去焦点',
   change: '值变化',
   input: '输入中',
+  submit: '提交',
   shake: '摇一摇',
   load: '资源加载完成',
   delay: '延时',
   scroll: '滚动',
+  move: '移动时',
+  rotate: '旋转时',
+  resize: '缩放时',
+  scrollIntoView: '进入视口',
+  visibilityChange: '可见性变化',
   custom: '自定义'
 };
 
@@ -167,10 +172,16 @@ export const TRIGGER_ICONS: Readonly<Record<EventTrigger, string>> = {
   blur: 'i-lucide-circle-off',
   change: 'i-lucide-refresh-cw',
   input: 'i-lucide-text-cursor-input',
+  submit: 'i-lucide-send',
   shake: 'i-lucide-smartphone',
   load: 'i-lucide-download',
   delay: 'i-lucide-hourglass',
   scroll: 'i-lucide-scroll-text',
+  move: 'i-lucide-move-diagonal',
+  rotate: 'i-lucide-rotate-cw',
+  resize: 'i-lucide-scaling',
+  scrollIntoView: 'i-lucide-scan-eye',
+  visibilityChange: 'i-lucide-eye',
   custom: 'i-lucide-zap'
 };
 

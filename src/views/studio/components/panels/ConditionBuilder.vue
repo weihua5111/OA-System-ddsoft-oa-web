@@ -7,6 +7,7 @@
  * @author chenweihua
  */
 
+import { computed } from 'vue';
 import {
   addClause,
   addElse,
@@ -40,6 +41,16 @@ const emit = defineEmits<{
 }>();
 
 defineOptions({ name: 'StudioConditionBuilder' });
+
+/** 嵌套动作分组：剔掉 conditional，随 actionGroups 变。20260923-chenweihua */
+const nestedGroups = computed(() =>
+  props.actionGroups
+    .map(g => ({
+      ...g,
+      types: nestedActionTypes(g.types)
+    }))
+    .filter(g => g.types.length > 0)
+);
 
 function apply(next: EventConditionBranch[], label: string) {
   emit('change', next, label);
@@ -119,14 +130,6 @@ function onNestedEventName(bi: number, ai: number, event: Event) {
     '分支事件名'
   );
 }
-
-const nestedGroups = () =>
-  props.actionGroups
-    .map(g => ({
-      ...g,
-      types: nestedActionTypes(g.types)
-    }))
-    .filter(g => g.types.length > 0);
 </script>
 
 <template>
@@ -183,7 +186,7 @@ const nestedGroups = () =>
         <div v-for="(act, ai) in branch.actions" :key="act.id ?? ai" class="studio-cond__action">
           <div class="studio-cond__action-head">
             <select class="studio-select" :value="act.type" @change="onNestedType(bi, ai, $event)">
-              <optgroup v-for="g in nestedGroups()" :key="g.id" :label="g.label">
+              <optgroup v-for="g in nestedGroups" :key="g.id" :label="g.label">
                 <option v-for="t in g.types" :key="t" :value="t">{{ actionLabel(t) }}</option>
               </optgroup>
             </select>

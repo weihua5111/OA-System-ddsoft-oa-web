@@ -8,10 +8,14 @@
 
 import { backgroundLayers } from '../../core/paint';
 import type { CanvasBackground } from '../../types/paint';
+import type { Point } from '../../types/geometry';
 import type { ComponentSchema, ViewState } from '../../types/schema';
-import { ensureOffscreenBuf, type OffscreenBuf } from './buf';
-import { drawNodesWorld } from './draw';
+import { type OffscreenBuf, ensureOffscreenBuf } from './buf';
+import { drawNodeWorld, drawNodesWorld, loadImage } from './draw';
+import { type LaserPoint, paintLaserTrail } from './laserTrail';
+import { PEN_DEFAULT_COLOR, PEN_DEFAULT_WIDTH } from './penStroke';
 import {
+  type RenderRequestState,
   clearFrameFlags,
   createRenderRequestState,
   invalidateBuffer,
@@ -20,13 +24,19 @@ import {
   requestPan,
   requestRender,
   requestRenderActive,
-  requestZoom,
-  type RenderRequestState
+  requestZoom
 } from './renderRequest';
 
 export interface NodeOffset {
   dx: number;
   dy: number;
+}
+
+/** 画笔拖拽预览（世界坐标，未落库）。20260923-chenweihua */
+export interface DraftPenStroke {
+  points: readonly Point[];
+  color?: string;
+  width?: number;
 }
 
 export interface RendererHost {
@@ -40,6 +50,10 @@ export interface RendererHost {
   getSelectedIds?: () => ReadonlySet<string>;
   /** 拖拽中临时位移（不写 store）。20260923-chenweihua */
   getNodeOffset?: (id: string) => NodeOffset | null | undefined;
+  /** 画笔预览折线（世界坐标） */
+  getDraftPen?: () => DraftPenStroke | null;
+  /** 激光轨迹（屏幕局部坐标） */
+  getLaserTrail?: () => readonly LaserPoint[];
 }
 
 export interface Canvas2DRenderer {
@@ -65,7 +79,134 @@ function paintWorldBackground(
   canvasH: number,
   zoom: number
 ): void {
-  const layers = backgroundLayers(bg ?? { type: 'solid', color: '#f3f4f6' }, zoom);
+  const background = bg ?? { type: 'solid' as const, color: '#f3f4f6' };
+  if (background.type === 'none') {
+    ctx.clearRect(0, 0, canvasW, canvasH);
+    return;
+  }
+  if (background.type === 'solid') {
+    ctx.fillStyle = background.color;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    return;
+  }
+  if (background.type === 'grid') {
+    ctx.fillStyle = background.bg;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    const size = Math.max(1, background.size);
+    // 1 屏幕像素 → 世界线宽，避免高 zoom 下网格线变粗。20260923-chenweihua
+    const lw = Math.max(0.25, 1 / Math.max(zoom, 0.01));
+    ctx.fillStyle = background.color;
+    if (background.style === 'dot') {
+      const r = lw * 1.5;
+      for (let x = 0; x <= canvasW; x += size) {
+        for (let y = 0; y <= canvasH; y += size) {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      ctx.strokeStyle = background.color;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (let x = 0; x <= canvasW; x += size) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvasH);
+      }
+      for (let y = 0; y <= canvasH; y += size) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvasW, y);
+      }
+      ctx.stroke();
+    }
+    return;
+  }
+  if (background.type === 'linear') {
+    const angle = ((background.angle ?? 0) * Math.PI) / 180;
+    const cx = canvasW / 2;
+    const cy = canvasH / 2;
+    const len = Math.hypot(canvasW, canvasH) / 2;
+    const x0 = cx - Math.cos(angle) * len;
+    const y0 = cy - Math.sin(angle) * len;
+    const x1 = cx + Math.cos(angle) * len;
+    const y1 = cy + Math.sin(angle) * len;
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    for (const s of background.stops) g.addColorStop(Math.min(1, Math.max(0, s.pos)), s.color);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    return;
+  }
+  if (background.type === 'radial') {
+    const cx = (background.center?.x ?? 0.5) * canvasW;
+    const cy = (background.center?.y ?? 0.5) * canvasH;
+    const r = Math.hypot(canvasW, canvasH) / 2;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    for (const s of background.stops) g.addColorStop(Math.min(1, Math.max(0, s.pos)), s.color);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    return;
+  }
+  if (background.type === 'image') {
+    ctx.fillStyle = background.bg ?? '#ffffff';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    const img = loadImage(background.url);
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, background.opacity));
+      const fit = background.fit;
+      if (fit === 'tile') {
+        const scale = background.tileScale && background.tileScale > 0 ? background.tileScale : 1;
+        const tw = Math.max(1, canvasW * scale);
+        const th = Math.max(1, (img.naturalHeight / img.naturalWidth) * tw);
+        for (let x = 0; x < canvasW; x += tw) {
+          for (let y = 0; y < canvasH; y += th) {
+            ctx.drawImage(img, x, y, tw, th);
+          }
+        }
+      } else if (fit === 'fill') {
+        ctx.drawImage(img, 0, 0, canvasW, canvasH);
+      } else {
+        // contain / cover
+        const ir = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const cr = canvasW / Math.max(1, canvasH);
+        let dw: number;
+        let dh: number;
+        let dx: number;
+        let dy: number;
+        if (fit === 'cover') {
+          if (ir > cr) {
+            dh = canvasH;
+            dw = dh * ir;
+            dx = (canvasW - dw) / 2;
+            dy = 0;
+          } else {
+            dw = canvasW;
+            dh = dw / ir;
+            dx = 0;
+            dy = (canvasH - dh) / 2;
+          }
+        } else {
+          // contain（及未知 fit）
+          if (ir > cr) {
+            dw = canvasW;
+            dh = dw / ir;
+            dx = 0;
+            dy = (canvasH - dh) / 2;
+          } else {
+            dh = canvasH;
+            dw = dh * ir;
+            dx = (canvasW - dw) / 2;
+            dy = 0;
+          }
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+  // 兜底：解析 CSS 层的底色
+  const layers = backgroundLayers(background, zoom);
   ctx.fillStyle = layers.base.backgroundColor || '#f3f4f6';
   ctx.fillRect(0, 0, canvasW, canvasH);
 }
@@ -76,7 +217,18 @@ function drawNodesWithOffsets(
   getOffset: ((id: string) => NodeOffset | null | undefined) | undefined,
   onlyIds?: ReadonlySet<string> | null
 ): void {
-  const list = nodes.slice().sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  // 主动画路径：只排序活跃子集，避免拖拽 O(n log n)。20260923-chenweihua
+  let list: ComponentSchema[];
+  if (onlyIds && onlyIds.size > 0 && onlyIds.size < nodes.length) {
+    list = [];
+    for (let i = 0; i < nodes.length; i += 1) {
+      const n = nodes[i]!;
+      if (onlyIds.has(n.id)) list.push(n);
+    }
+    list.sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  } else {
+    list = nodes.slice().sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0));
+  }
   for (let i = 0; i < list.length; i += 1) {
     const n = list[i]!;
     if (onlyIds && !onlyIds.has(n.id)) continue;
@@ -84,11 +236,25 @@ function drawNodesWithOffsets(
     if (off && (off.dx !== 0 || off.dy !== 0)) {
       ctx.save();
       ctx.translate(off.dx, off.dy);
-      drawNodesWorld(ctx, [n]);
+      drawNodeWorld(ctx, n);
       ctx.restore();
     } else {
-      drawNodesWorld(ctx, [n]);
+      drawNodeWorld(ctx, n);
     }
+  }
+}
+
+/** 抠掉静态层上活跃节点旧脚印（世界 AABB，含旋转/画笔垫边）。20260923-chenweihua */
+function punchActiveFootprints(
+  ctx: CanvasRenderingContext2D,
+  nodes: readonly ComponentSchema[],
+  activeIds: ReadonlySet<string>
+): void {
+  for (let i = 0; i < nodes.length; i += 1) {
+    const n = nodes[i]!;
+    if (!activeIds.has(n.id) || n.hidden) continue;
+    const pad = 2;
+    ctx.clearRect(n.left - pad, n.top - pad, n.width + pad * 2, n.height + pad * 2);
   }
 }
 
@@ -97,13 +263,8 @@ function paintSelectionOverlay(
   nodes: readonly ComponentSchema[],
   selected: ReadonlySet<string>,
   view: ViewState,
-  dpr: number,
-  cssW: number,
-  cssH: number,
   getOffset?: (id: string) => NodeOffset | null | undefined
 ): void {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cssW, cssH);
   if (!selected.size) return;
   ctx.strokeStyle = '#2563eb';
   ctx.lineWidth = 1.5;
@@ -119,6 +280,67 @@ function paintSelectionOverlay(
     const h = n.height * view.zoom;
     ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
   }
+}
+
+/** 画笔预览：世界点 → 屏幕，中点二次平滑（与落库 draw 一致）。20260923-chenweihua（T28-04） */
+function paintDraftPen(ctx: CanvasRenderingContext2D, draft: DraftPenStroke, view: ViewState): void {
+  const pts = draft.points;
+  if (pts.length < 1) return;
+  const color = draft.color ?? PEN_DEFAULT_COLOR;
+  const width = (draft.width ?? PEN_DEFAULT_WIDTH) * view.zoom;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1, width);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const toScreen = (p: Point) => ({
+    x: p.x * view.zoom + view.x,
+    y: p.y * view.zoom + view.y
+  });
+  if (pts.length === 1) {
+    const s = toScreen(pts[0]!);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, Math.max(1, width / 2), 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (pts.length === 2) {
+    const a = toScreen(pts[0]!);
+    const b = toScreen(pts[1]!);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    return;
+  }
+  ctx.beginPath();
+  const p0 = toScreen(pts[0]!);
+  ctx.moveTo(p0.x, p0.y);
+  for (let i = 1; i + 1 < pts.length; i += 1) {
+    const p = toScreen(pts[i]!);
+    const n = toScreen(pts[i + 1]!);
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+  }
+  const last = toScreen(pts[pts.length - 1]!);
+  ctx.lineTo(last.x, last.y);
+  ctx.stroke();
+}
+
+function paintOverlayExtras(
+  ctx: CanvasRenderingContext2D,
+  host: RendererHost,
+  view: ViewState,
+  dpr: number,
+  cssW: number,
+  cssH: number
+): void {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  paintSelectionOverlay(ctx, host.getNodes(), host.getSelectedIds?.() ?? new Set(), view, host.getNodeOffset);
+  const draft = host.getDraftPen?.() ?? null;
+  if (draft) paintDraftPen(ctx, draft, view);
+  const laser = host.getLaserTrail?.() ?? [];
+  if (laser.length) paintLaserTrail(ctx, laser);
 }
 
 export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
@@ -221,22 +443,15 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
         applyViewTransform(sctx, view, dpr);
         sctx.drawImage(buf.canvas, 0, 0, worldW, worldH);
         if (state.activeIds && state.activeIds.size) {
+          // 先抠旧脚印再画 offset，消除拖拽重影。20260923-chenweihua
+          punchActiveFootprints(sctx, host.getNodes(), state.activeIds);
           drawNodesWithOffsets(sctx, host.getNodes(), getOffset, state.activeIds);
         }
       }
     }
 
     if (state.needOverlay) {
-      paintSelectionOverlay(
-        octx,
-        host.getNodes(),
-        host.getSelectedIds?.() ?? new Set(),
-        view,
-        dpr,
-        cssW,
-        cssH,
-        getOffset
-      );
+      paintOverlayExtras(octx, host, view, dpr, cssW, cssH);
     }
 
     clearFrameFlags(state);

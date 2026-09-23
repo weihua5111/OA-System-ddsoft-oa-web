@@ -1650,7 +1650,7 @@ function nodeRootStyle(): Record<string, string> {
   if (props.node.type === 'modal' && readBool(props.node.props?.mask, false) && props.node.parentId) {
     style.overflow = 'visible';
   }
-  // 预览动作覆写：隐藏 / 透明度 / 位移尺寸（文档 34 E5）。20260923-chenweihua
+  // 预览动作覆写：隐藏 / 透明度 / 位移尺寸 / 浮层抬升（文档 34 E5）。20260923-chenweihua
   const ov = runtimeOverride();
   if (ov) {
     if (ov.hidden) style.display = 'none';
@@ -1660,6 +1660,11 @@ function nodeRootStyle(): Record<string, string> {
     if (ov.width != null) style.width = `${ov.width}px`;
     if (ov.height != null) style.height = `${ov.height}px`;
     if (ov.rotate != null) style.transform = `rotate(${ov.rotate}deg)`;
+    // openOverlay：抬升 z-index，保证压在同页节点之上
+    if (ov.overlayLayer != null) {
+      style.zIndex = String(9000 + ov.overlayLayer);
+      if (ov.hidden !== true) style.display = '';
+    }
   }
   return style;
 }

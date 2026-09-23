@@ -11,6 +11,8 @@ import type { BuiltinSnapshot } from './builtin';
 import type { EventBus } from './bus';
 import type { EvalContext } from './expression';
 import { pickConditionActions } from './expression';
+import { beginDebugChain, endDebugChain, waitDebugContinue } from './debugGate';
+import { defaultTransition, runTween } from './transition';
 
 /** 节点运行期覆写（渲染层订阅；执行器不碰 DOM） */
 export interface NodeRuntimeOverride {
@@ -43,8 +45,9 @@ export interface ActionRuntimeBag {
 }
 
 export interface ActionHooks {
-  navigate: (pageId: string, transition?: EventTransition) => void;
-  back: (transition?: EventTransition) => void;
+  /** 可返回 Promise：切页过渡未完成前不跑后续动作。20260923-chenweihua */
+  navigate: (pageId: string, transition?: EventTransition) => void | Promise<void>;
+  back: (transition?: EventTransition) => void | Promise<void>;
   openUrl: (url: string, newWindow?: boolean) => void;
   /** 可测：注入假时钟 */
   wait?: (ms: number) => Promise<void>;
@@ -68,6 +71,13 @@ export interface ActionRunOptions {
   bus?: EventBus;
   /** capability.lowcode 开门后才执行后 6 项 */
   lowcode?: boolean;
+  /**
+   * 几何覆写后通知（move/resize/rotate 触发器用）。
+   * 同链内由调用方去抖，避免自触发死循环。20260923-chenweihua
+   */
+  onGeometryChange?: (nodeId: string, kind: 'move' | 'resize' | 'rotate') => void;
+  /** showHide 导致 hidden 变化时通知。20260923-chenweihua */
+  onVisibilityChange?: (nodeId: string, hidden: boolean) => void;
 }
 
 const OVERLAY_CAP = 5;
@@ -113,6 +123,29 @@ function patchNode(runtime: ActionRuntimeBag, nodeId: string, patch: Partial<Nod
   scheduleOverrideTick(runtime);
 }
 
+/** 导出给 smartAnimate 帧写入。20260923-chenweihua */
+export function applyNodeOverride(
+  runtime: ActionRuntimeBag,
+  nodeId: string,
+  patch: Partial<NodeRuntimeOverride>
+): void {
+  patchNode(runtime, nodeId, patch);
+}
+
+/** 一帧批量写覆写，只 bump 一次 tick（smartAnimate 热路径）。20260923-chenweihua */
+export function applyNodeOverridesBatch(
+  runtime: ActionRuntimeBag,
+  frame: Record<string, Partial<NodeRuntimeOverride>>
+): void {
+  for (const id of Object.keys(frame)) {
+    const patch = frame[id];
+    if (!patch) continue;
+    const prev = runtime.nodeOverrides.get(id) ?? {};
+    runtime.nodeOverrides.set(id, { ...prev, ...patch });
+  }
+  scheduleOverrideTick(runtime);
+}
+
 function interpolateText(template: string, runtime: ActionRuntimeBag): string {
   return template.replace(/\{\{\s*([\p{L}_$][\p{L}\p{N}_$]*)\s*\}\}/gu, (_, name: string) => {
     if (!runtime.variables.has(name)) return '';
@@ -147,232 +180,262 @@ export async function runActions(
   const bus = options?.bus;
   const lowcode = options?.lowcode === true;
 
-  for (const action of actions) {
-    const type = action.type;
+  beginDebugChain();
+  try {
+    for (const action of actions) {
+      const type = action.type;
+      await waitDebugContinue(type);
 
-    if (type === 'navigate') {
-      const id = action.targetId?.trim();
-      if (id) hooks.navigate(id, action.transition);
-      else warn(hooks, 'navigate 缺少 targetId，已跳过');
-      continue;
-    }
-    if (type === 'back') {
-      hooks.back(action.transition);
-      continue;
-    }
-    if (type === 'openUrl') {
-      const url = action.url?.trim();
-      if (url) hooks.openUrl(url, action.newWindow);
-      else warn(hooks, 'openUrl 缺少 url，已跳过');
-      continue;
-    }
-    if (type === 'wait') {
-      const ms = Number(action.delayMs) || 0;
-      await (hooks.wait ?? sleep)(ms);
-      continue;
-    }
-    if (type === 'scrollTo') {
-      const id = requireTarget(action, hooks);
-      if (id) hooks.scrollTo?.(id, readString(action.params, 'align'));
-      continue;
-    }
+      if (type === 'navigate') {
+        const id = action.targetId?.trim();
+        if (id) await hooks.navigate(id, action.transition);
+        else warn(hooks, 'navigate 缺少 targetId，已跳过');
+        continue;
+      }
+      if (type === 'back') {
+        await hooks.back(action.transition);
+        continue;
+      }
+      if (type === 'openUrl') {
+        const url = action.url?.trim();
+        if (url) hooks.openUrl(url, action.newWindow);
+        else warn(hooks, 'openUrl 缺少 url，已跳过');
+        continue;
+      }
+      if (type === 'wait') {
+        const ms = Number(action.delayMs) || 0;
+        await (hooks.wait ?? sleep)(ms);
+        continue;
+      }
+      if (type === 'scrollTo') {
+        const id = requireTarget(action, hooks);
+        if (id) hooks.scrollTo?.(id, readString(action.params, 'align'));
+        continue;
+      }
 
-    // —— 以下依赖 runtime ——
-    if (!runtime) {
-      if (
-        type === 'setVariable' ||
-        type === 'conditional' ||
-        type === 'openOverlay' ||
-        type === 'closeOverlay' ||
-        type === 'swapOverlay'
-      ) {
-        warn(hooks, `动作 ${type} 需要 runtime，已跳过`);
+      // —— 以下依赖 runtime ——
+      if (!runtime) {
+        if (
+          type === 'setVariable' ||
+          type === 'conditional' ||
+          type === 'openOverlay' ||
+          type === 'closeOverlay' ||
+          type === 'swapOverlay'
+        ) {
+          warn(hooks, `动作 ${type} 需要 runtime，已跳过`);
+        }
+        if (type === 'focus') {
+          const id = requireTarget(action, hooks);
+          const mode = action.mode === 'blur' ? 'blur' : 'focus';
+          if (id) hooks.focus?.(id, mode);
+        } else if (type === 'mediaPlay') {
+          const id = requireTarget(action, hooks);
+          if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
+        } else if (lowcode) {
+          await runLowcode(action, hooks);
+        }
+        continue;
+      }
+
+      if (type === 'setVariable') {
+        const key =
+          action.variable?.id?.trim() ||
+          (typeof action.params?.name === 'string' ? action.params.name.trim() : '') ||
+          '';
+        if (!key) {
+          warn(hooks, 'setVariable 缺少变量名，已跳过');
+          continue;
+        }
+        const value = action.variable?.value ?? action.params?.value;
+        if (value === undefined) {
+          warn(hooks, `setVariable ${key} 缺少值，已跳过`);
+          continue;
+        }
+        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+          runtime.variables.set(key, value);
+        }
+        continue;
+      }
+
+      if (type === 'conditional') {
+        const ctx: EvalContext = options?.evalContext ?? {
+          variables: runtime.variables,
+          builtins: runtime.builtins
+        };
+        const next = pickConditionActions(action.conditions, ctx);
+        if (next.length) await runActions(next, hooks, options);
+        continue;
+      }
+
+      if (type === 'openOverlay') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        if (runtime.overlays.length >= OVERLAY_CAP) {
+          warn(hooks, '浮层已达 5 层上限，已跳过 openOverlay');
+          continue;
+        }
+        const tr = defaultTransition(action.transition);
+        runtime.overlays.push({ nodeId: id, transition: action.transition });
+        // 非即时：从透明淡入（与页过渡共用缓动）。20260923-chenweihua
+        if (tr.type !== 'instant' && tr.durationMs > 0) {
+          patchNode(runtime, id, { opacity: 0, hidden: false });
+          await runTween({
+            transition: tr,
+            onFrame(t) {
+              patchNode(runtime, id, { opacity: t, hidden: false });
+            }
+          });
+        } else {
+          scheduleOverrideTick(runtime);
+        }
+        continue;
+      }
+      if (type === 'swapOverlay') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        if (!runtime.overlays.length) {
+          runtime.overlays.push({ nodeId: id, transition: action.transition });
+        } else {
+          runtime.overlays[runtime.overlays.length - 1] = {
+            nodeId: id,
+            transition: action.transition
+          };
+        }
+        scheduleOverrideTick(runtime);
+        continue;
+      }
+      if (type === 'closeOverlay') {
+        runtime.overlays.pop();
+        scheduleOverrideTick(runtime);
+        continue;
+      }
+
+      if (type === 'showHide') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        const cur = runtime.nodeOverrides.get(id)?.hidden ?? false;
+        let hidden = cur;
+        if (action.mode === 'show') hidden = false;
+        else if (action.mode === 'hide') hidden = true;
+        else hidden = !cur;
+        if (hidden !== cur) {
+          patchNode(runtime, id, { hidden });
+          options?.onVisibilityChange?.(id, hidden);
+        }
+        continue;
+      }
+      if (type === 'changeVariant') {
+        const id = requireTarget(action, hooks);
+        const variant = readString(action.params, 'variant') ?? readString(action.params, 'value');
+        if (id && variant != null) patchNode(runtime, id, { variant });
+        continue;
       }
       if (type === 'focus') {
         const id = requireTarget(action, hooks);
         const mode = action.mode === 'blur' ? 'blur' : 'focus';
-        if (id) hooks.focus?.(id, mode);
-      } else if (type === 'mediaPlay') {
+        if (id) {
+          patchNode(runtime, id, { focused: mode === 'focus' });
+          hooks.focus?.(id, mode);
+        }
+        continue;
+      }
+      if (type === 'resize') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        const width = readNumber(action.params, 'width') ?? readNumber(action.params, 'w');
+        const height = readNumber(action.params, 'height') ?? readNumber(action.params, 'h');
+        if (width == null && height == null) continue;
+        patchNode(runtime, id, {
+          ...(width != null ? { width } : {}),
+          ...(height != null ? { height } : {})
+        });
+        options?.onGeometryChange?.(id, 'resize');
+        continue;
+      }
+      if (type === 'move') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        const x = readNumber(action.params, 'x');
+        const y = readNumber(action.params, 'y');
+        if (x == null && y == null) continue;
+        patchNode(runtime, id, {
+          ...(x != null ? { x } : {}),
+          ...(y != null ? { y } : {})
+        });
+        options?.onGeometryChange?.(id, 'move');
+        continue;
+      }
+      if (type === 'rotate') {
+        const id = requireTarget(action, hooks);
+        const angle = readNumber(action.params, 'angle') ?? readNumber(action.params, 'rotate');
+        if (id && angle != null) {
+          patchNode(runtime, id, { rotate: angle });
+          options?.onGeometryChange?.(id, 'rotate');
+        }
+        continue;
+      }
+      if (type === 'zOrder') {
+        const id = requireTarget(action, hooks);
+        const dir = readString(action.params, 'direction') ?? readString(action.params, 'z');
+        if (id && dir) patchNode(runtime, id, { zOrder: dir });
+        continue;
+      }
+      if (type === 'setText') {
+        const id = requireTarget(action, hooks);
+        const raw = readString(action.params, 'text') ?? readString(action.params, 'value') ?? '';
+        if (id) patchNode(runtime, id, { text: interpolateText(raw, runtime) });
+        continue;
+      }
+      if (type === 'setImage') {
+        const id = requireTarget(action, hooks);
+        const url = readString(action.params, 'url') ?? action.url?.trim() ?? '';
+        if (id && url) patchNode(runtime, id, { imageUrl: url });
+        continue;
+      }
+      if (type === 'enableDisable') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        const enabled = action.mode !== 'disable';
+        patchNode(runtime, id, { enabled });
+        continue;
+      }
+      if (type === 'setSelected') {
+        const id = requireTarget(action, hooks);
+        if (!id) continue;
+        const selected = action.mode !== 'unchecked';
+        patchNode(runtime, id, { selected });
+        continue;
+      }
+      if (type === 'setOpacity') {
+        const id = requireTarget(action, hooks);
+        let opacity = readNumber(action.params, 'opacity');
+        if (opacity != null && opacity > 1) opacity /= 100;
+        if (id && opacity != null) {
+          patchNode(runtime, id, { opacity: Math.min(1, Math.max(0, opacity)) });
+        }
+        continue;
+      }
+      if (type === 'mediaPlay') {
         const id = requireTarget(action, hooks);
         if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
-      } else if (lowcode) {
+        continue;
+      }
+      if (type === 'raiseEvent') {
+        const name = action.eventName?.trim();
+        if (!name) {
+          warn(hooks, 'raiseEvent 缺少 eventName，已跳过');
+          continue;
+        }
+        bus?.raise(name, action.eventParams);
+        continue;
+      }
+
+      if (lowcode) {
         await runLowcode(action, hooks);
       }
-      continue;
     }
-
-    if (type === 'setVariable') {
-      const key =
-        action.variable?.id?.trim() || (typeof action.params?.name === 'string' ? action.params.name.trim() : '') || '';
-      if (!key) {
-        warn(hooks, 'setVariable 缺少变量名，已跳过');
-        continue;
-      }
-      const value = action.variable?.value ?? action.params?.value;
-      if (value === undefined) {
-        warn(hooks, `setVariable ${key} 缺少值，已跳过`);
-        continue;
-      }
-      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-        runtime.variables.set(key, value);
-      }
-      continue;
-    }
-
-    if (type === 'conditional') {
-      const ctx: EvalContext = options?.evalContext ?? {
-        variables: runtime.variables,
-        builtins: runtime.builtins
-      };
-      const next = pickConditionActions(action.conditions, ctx);
-      if (next.length) await runActions(next, hooks, options);
-      continue;
-    }
-
-    if (type === 'openOverlay') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      if (runtime.overlays.length >= OVERLAY_CAP) {
-        warn(hooks, '浮层已达 5 层上限，已跳过 openOverlay');
-        continue;
-      }
-      runtime.overlays.push({ nodeId: id, transition: action.transition });
-      scheduleOverrideTick(runtime);
-      continue;
-    }
-    if (type === 'swapOverlay') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      if (!runtime.overlays.length) {
-        runtime.overlays.push({ nodeId: id, transition: action.transition });
-      } else {
-        runtime.overlays[runtime.overlays.length - 1] = {
-          nodeId: id,
-          transition: action.transition
-        };
-      }
-      scheduleOverrideTick(runtime);
-      continue;
-    }
-    if (type === 'closeOverlay') {
-      runtime.overlays.pop();
-      scheduleOverrideTick(runtime);
-      continue;
-    }
-
-    if (type === 'showHide') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      const cur = runtime.nodeOverrides.get(id)?.hidden ?? false;
-      let hidden = cur;
-      if (action.mode === 'show') hidden = false;
-      else if (action.mode === 'hide') hidden = true;
-      else hidden = !cur;
-      patchNode(runtime, id, { hidden });
-      continue;
-    }
-    if (type === 'changeVariant') {
-      const id = requireTarget(action, hooks);
-      const variant = readString(action.params, 'variant') ?? readString(action.params, 'value');
-      if (id && variant != null) patchNode(runtime, id, { variant });
-      continue;
-    }
-    if (type === 'focus') {
-      const id = requireTarget(action, hooks);
-      const mode = action.mode === 'blur' ? 'blur' : 'focus';
-      if (id) {
-        patchNode(runtime, id, { focused: mode === 'focus' });
-        hooks.focus?.(id, mode);
-      }
-      continue;
-    }
-    if (type === 'resize') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      const width = readNumber(action.params, 'width') ?? readNumber(action.params, 'w');
-      const height = readNumber(action.params, 'height') ?? readNumber(action.params, 'h');
-      patchNode(runtime, id, {
-        ...(width != null ? { width } : {}),
-        ...(height != null ? { height } : {})
-      });
-      continue;
-    }
-    if (type === 'move') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      const x = readNumber(action.params, 'x');
-      const y = readNumber(action.params, 'y');
-      patchNode(runtime, id, {
-        ...(x != null ? { x } : {}),
-        ...(y != null ? { y } : {})
-      });
-      continue;
-    }
-    if (type === 'rotate') {
-      const id = requireTarget(action, hooks);
-      const angle = readNumber(action.params, 'angle') ?? readNumber(action.params, 'rotate');
-      if (id && angle != null) patchNode(runtime, id, { rotate: angle });
-      continue;
-    }
-    if (type === 'zOrder') {
-      const id = requireTarget(action, hooks);
-      const dir = readString(action.params, 'direction') ?? readString(action.params, 'z');
-      if (id && dir) patchNode(runtime, id, { zOrder: dir });
-      continue;
-    }
-    if (type === 'setText') {
-      const id = requireTarget(action, hooks);
-      const raw = readString(action.params, 'text') ?? readString(action.params, 'value') ?? '';
-      if (id) patchNode(runtime, id, { text: interpolateText(raw, runtime) });
-      continue;
-    }
-    if (type === 'setImage') {
-      const id = requireTarget(action, hooks);
-      const url = readString(action.params, 'url') ?? action.url?.trim() ?? '';
-      if (id && url) patchNode(runtime, id, { imageUrl: url });
-      continue;
-    }
-    if (type === 'enableDisable') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      const enabled = action.mode !== 'disable';
-      patchNode(runtime, id, { enabled });
-      continue;
-    }
-    if (type === 'setSelected') {
-      const id = requireTarget(action, hooks);
-      if (!id) continue;
-      const selected = action.mode !== 'unchecked';
-      patchNode(runtime, id, { selected });
-      continue;
-    }
-    if (type === 'setOpacity') {
-      const id = requireTarget(action, hooks);
-      let opacity = readNumber(action.params, 'opacity');
-      if (opacity != null && opacity > 1) opacity /= 100;
-      if (id && opacity != null) {
-        patchNode(runtime, id, { opacity: Math.min(1, Math.max(0, opacity)) });
-      }
-      continue;
-    }
-    if (type === 'mediaPlay') {
-      const id = requireTarget(action, hooks);
-      if (id) hooks.mediaPlay?.(id, action.params?.play !== false);
-      continue;
-    }
-    if (type === 'raiseEvent') {
-      const name = action.eventName?.trim();
-      if (!name) {
-        warn(hooks, 'raiseEvent 缺少 eventName，已跳过');
-        continue;
-      }
-      bus?.raise(name, action.eventParams);
-      continue;
-    }
-
-    if (lowcode) {
-      await runLowcode(action, hooks);
-    }
+  } finally {
+    endDebugChain();
   }
 }
 

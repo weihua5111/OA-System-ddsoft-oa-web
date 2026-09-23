@@ -2,41 +2,70 @@
 /**
  * 事件调试浮层（文档 34 §10.7 / E7-T14）。
  *
- * 意图：检查器（选中节点/页面事件摘要）+ 日志（单调序号）+ 命中可视化开关。
- * 断点/单步二期不做。20260923-chenweihua
+ * 意图：检查器 + 日志 + 命中可视化 + 断点/单步（二期）。
+ * 20260923-chenweihua
  */
 
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { clearEventLog, listEventLog, subscribeEventLog, type EventLogEntry } from '../core/event/debugLog';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { type EventLogEntry, clearEventLog, listEventLog, subscribeEventLog } from '../core/event/debugLog';
+import {
+  debugContinue,
+  debugStep,
+  getPausedAction,
+  releaseDebugWaiters,
+  setDebugBreakEnabled,
+  subscribeDebugGate
+} from '../core/event/debugGate';
 import { summarizeEvents } from '../core/event/summarize';
 import { capabilityOf } from '../core/event/triggers';
 import { useDocumentStore, useSelectionStore, useUiStore } from '../stores';
 
-defineOptions({ name: 'StudioEventDebugPanel' });
-
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+defineOptions({ name: 'StudioEventDebugPanel' });
 
 const document = useDocumentStore();
 const selection = useSelectionStore();
 const ui = useUiStore();
 
 const logTick = ref(0);
+const gateTick = ref(0);
 let unsub: (() => void) | null = null;
+let unsubGate: (() => void) | null = null;
 
 onMounted(() => {
   unsub = subscribeEventLog(() => {
     logTick.value += 1;
   });
+  unsubGate = subscribeDebugGate(() => {
+    gateTick.value += 1;
+  });
+  setDebugBreakEnabled(ui.eventDebugBreak);
 });
 onUnmounted(() => {
   unsub?.();
+  unsubGate?.();
+  // 关面板放行挂起链，避免无继续按钮时死等。20260923-chenweihua
+  releaseDebugWaiters();
 });
+
+watch(
+  () => ui.eventDebugBreak,
+  on => {
+    setDebugBreakEnabled(on);
+  }
+);
 
 const logs = computed(() => {
   void logTick.value;
   return [...listEventLog()].reverse();
+});
+
+const pausedAction = computed(() => {
+  void gateTick.value;
+  return getPausedAction();
 });
 
 const inspector = computed(() => {
@@ -75,12 +104,24 @@ function formatVars(entry: EventLogEntry): string {
 function onClear() {
   clearEventLog();
 }
+
+function onToggleBreak() {
+  ui.toggleEventDebugBreak();
+}
+
+function onContinue() {
+  debugContinue();
+}
+
+function onStep() {
+  debugStep();
+}
 </script>
 
 <template>
   <aside class="studio-event-debug" role="complementary" aria-label="事件调试">
     <header class="studio-event-debug__head">
-      <span class="i-lucide-bug studio-event-debug__icon" aria-hidden="true" />
+      <span class="studio-event-debug__icon i-lucide-bug" aria-hidden="true" />
       <span class="studio-event-debug__title">事件调试</span>
       <button
         type="button"
@@ -91,10 +132,29 @@ function onClear() {
       >
         命中区
       </button>
+      <button
+        type="button"
+        class="studio-event-debug__chip"
+        :class="{ 'is-on': ui.eventDebugBreak }"
+        title="动作链断点"
+        @click="onToggleBreak"
+      >
+        断点
+      </button>
       <button type="button" class="studio-event-debug__close" title="关闭" @click="emit('close')">
         <span class="i-lucide-x" />
       </button>
     </header>
+
+    <section v-if="ui.eventDebugBreak" class="studio-event-debug__sec studio-event-debug__break">
+      <h5 class="studio-event-debug__h">单步</h5>
+      <p v-if="pausedAction" class="studio-event-debug__pause">暂停于 {{ pausedAction }}</p>
+      <p v-else class="studio-event-debug__empty">等待下一次动作</p>
+      <div class="studio-event-debug__break-actions">
+        <button type="button" class="studio-text-btn" :disabled="!pausedAction" @click="onStep">单步</button>
+        <button type="button" class="studio-text-btn" :disabled="!pausedAction" @click="onContinue">继续</button>
+      </div>
+    </section>
 
     <section class="studio-event-debug__sec">
       <h5 class="studio-event-debug__h">检查器</h5>
@@ -181,6 +241,19 @@ function onClear() {
 }
 .studio-event-debug__sec + .studio-event-debug__sec {
   border-top: 1px solid var(--studio-border, #e5e7eb);
+}
+.studio-event-debug__break {
+  flex: 0 0 auto;
+}
+.studio-event-debug__break-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.studio-event-debug__pause {
+  margin: 0;
+  color: #b45309;
+  font-weight: 500;
 }
 .studio-event-debug__h {
   margin: 0 0 4px;

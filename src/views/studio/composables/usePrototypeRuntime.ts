@@ -3,11 +3,12 @@
  *
  * 意图：零写文档；变量灌入；切页生命周期；hover/longPress/keyDown；lowcode 门控跟 ui。
  * 20260922-chenweihua（P1-T27-04）；20260923 E5/E7/E8；T12 余 longPress/key
+ * 20260923 二期：submit/move/resize/rotate/scrollIntoView/visibilityChange
  */
 
-import { computed, onScopeDispose, ref, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
-import { type ActionHooks, runActions } from '../core/event/actions';
+import { type ActionHooks, applyNodeOverridesBatch, runActions } from '../core/event/actions';
 import { createEventBus } from '../core/event/bus';
 import { actionTypeList, pushEventLog, snapshotVariables } from '../core/event/debugLog';
 import { type EventIndex, buildEventIndex } from '../core/event/eventIndex';
@@ -21,7 +22,15 @@ import {
   runtimeBack,
   runtimeNavigate
 } from '../core/event/runtime';
-import type { EventAction, EventTrigger, VariableDef } from '../types/event';
+import {
+  type SmartSnap,
+  cssEasing,
+  defaultTransition,
+  pageTransitionStyles,
+  runSmartAnimate,
+  runTween
+} from '../core/event/transition';
+import type { EventAction, EventTransition, EventTrigger, VariableDef } from '../types/event';
 import { useDocumentStore } from '../stores/document';
 import { useUiStore } from '../stores/ui';
 
@@ -34,6 +43,12 @@ function collectVariableDefs(): VariableDef[] {
   return [...global, ...page];
 }
 
+function closestNodeId(el: EventTarget | null): string | null {
+  if (!(el instanceof Element)) return null;
+  const host = el.closest('[data-node-id]');
+  return host?.getAttribute('data-node-id') ?? null;
+}
+
 export function usePrototypeRuntime(enabled: Ref<boolean>) {
   const document = useDocumentStore();
   const ui = useUiStore();
@@ -43,31 +58,189 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
   const busy = ref(false);
   let hoverNodeId: string | null = null;
   let hoverTimer: number | null = null;
+  /** 几何/可见触发去抖：同链合并后微任务派发。20260923-chenweihua */
+  const pendingGeometry = new Map<string, Set<'move' | 'resize' | 'rotate'>>();
+  const pendingVisibility = new Map<string, boolean>();
+  let geometryFlushScheduled = false;
+  let scrollIo: IntersectionObserver | null = null;
+  const scrollSeen = new Set<string>();
+  /** 页切换视觉过渡（dissolve/slide/scale）。20260923-chenweihua */
+  const pageFx = ref<{
+    transition: EventTransition;
+    progress: number;
+  } | null>(null);
 
-  const hooks: ActionHooks = {
-    navigate(pageId) {
+  function captureSmartSnap(): SmartSnap {
+    const snap: SmartSnap = {};
+    for (const n of document.orderedComponents) {
+      const ov = state.value.nodeOverrides.get(n.id);
+      snap[n.id] = {
+        x: ov?.x ?? n.left,
+        y: ov?.y ?? n.top,
+        width: ov?.width ?? n.width,
+        height: ov?.height ?? n.height,
+        rotate: ov?.rotate ?? (typeof n.rotate === 'number' ? n.rotate : 0),
+        opacity: ov?.opacity ?? 1,
+        hidden: ov?.hidden
+      };
+    }
+    return snap;
+  }
+
+  async function navigateWithTransition(pageId: string, transition?: EventTransition): Promise<void> {
+    const tr = defaultTransition(transition);
+    if (!pageId || pageId === state.value.currentPageId) return;
+
+    if (tr.type === 'smartAnimate') {
+      const before = captureSmartSnap();
       runtimeNavigate(state.value, pageId);
       document.setCurrentPage(pageId);
-    },
-    back() {
+      await nextTick();
+      const after = captureSmartSnap();
+      const shared: SmartSnap = {};
+      const afterShared: SmartSnap = {};
+      for (const id of Object.keys(before)) {
+        if (!(id in after)) continue;
+        shared[id] = before[id]!;
+        afterShared[id] = after[id]!;
+      }
+      if (Object.keys(shared).length) {
+        await runSmartAnimate(shared, afterShared, tr, frame => {
+          applyNodeOverridesBatch(state.value, frame);
+        });
+      }
+      return;
+    }
+
+    if (tr.type !== 'instant' && tr.durationMs > 0) {
+      // progress=0 先挂层，等预览克隆 from 快照后再 tween。20260923-chenweihua
+      pageFx.value = { transition: tr, progress: 0 };
+      await nextTick();
+      let switched = false;
+      await runTween({
+        transition: tr,
+        onFrame(t) {
+          if (pageFx.value) pageFx.value = { transition: tr, progress: t };
+          if (!switched && t >= 0.35) {
+            switched = true;
+            runtimeNavigate(state.value, pageId);
+            document.setCurrentPage(pageId);
+          }
+        }
+      });
+      if (!switched) {
+        runtimeNavigate(state.value, pageId);
+        document.setCurrentPage(pageId);
+      }
+      pageFx.value = null;
+      return;
+    }
+
+    runtimeNavigate(state.value, pageId);
+    document.setCurrentPage(pageId);
+  }
+
+  async function backWithTransition(transition?: EventTransition): Promise<void> {
+    if (!state.value.history.length) return;
+    const tr = defaultTransition(transition);
+
+    if (tr.type === 'smartAnimate') {
+      const before = captureSmartSnap();
       if (!runtimeBack(state.value)) return;
       document.setCurrentPage(state.value.currentPageId);
+      await nextTick();
+      const after = captureSmartSnap();
+      const shared: SmartSnap = {};
+      const afterShared: SmartSnap = {};
+      for (const id of Object.keys(before)) {
+        if (!(id in after)) continue;
+        shared[id] = before[id]!;
+        afterShared[id] = after[id]!;
+      }
+      if (Object.keys(shared).length) {
+        await runSmartAnimate(shared, afterShared, tr, frame => {
+          applyNodeOverridesBatch(state.value, frame);
+        });
+      }
+      return;
+    }
+
+    if (tr.type !== 'instant' && tr.durationMs > 0) {
+      pageFx.value = { transition: tr, progress: 0 };
+      await nextTick();
+      let switched = false;
+      await runTween({
+        transition: tr,
+        onFrame(t) {
+          if (pageFx.value) pageFx.value = { transition: tr, progress: t };
+          if (!switched && t >= 0.35) {
+            switched = true;
+            if (runtimeBack(state.value)) document.setCurrentPage(state.value.currentPageId);
+          }
+        }
+      });
+      if (!switched && runtimeBack(state.value)) {
+        document.setCurrentPage(state.value.currentPageId);
+      }
+      pageFx.value = null;
+      return;
+    }
+
+    if (!runtimeBack(state.value)) return;
+    document.setCurrentPage(state.value.currentPageId);
+  }
+
+  const hooks: ActionHooks = {
+    navigate(pageId, transition) {
+      return navigateWithTransition(pageId, transition);
+    },
+    back(transition) {
+      return backWithTransition(transition);
     },
     openUrl(url, newWindow) {
       window.open(url, newWindow === false ? '_self' : '_blank', 'noopener,noreferrer');
     },
     toast(message) {
-      // 预览无独立 toast 层时退回 console；低代码门控开才走到这里
       console.info('[studio-toast]', message);
     }
   };
+
+  function scheduleGeometryFlush() {
+    if (geometryFlushScheduled) return;
+    geometryFlushScheduled = true;
+    queueMicrotask(() => {
+      geometryFlushScheduled = false;
+      const geo = [...pendingGeometry.entries()];
+      pendingGeometry.clear();
+      const vis = [...pendingVisibility.entries()];
+      pendingVisibility.clear();
+      for (const [nodeId, kinds] of geo) {
+        for (const kind of kinds) {
+          void fireTrigger(nodeId, kind);
+        }
+      }
+      for (const [nodeId] of vis) {
+        void fireTrigger(nodeId, 'visibilityChange');
+      }
+    });
+  }
 
   function runOpts() {
     return {
       runtime: state.value,
       evalContext: { variables: state.value.variables, builtins: state.value.builtins },
       bus,
-      lowcode: ui.lowcodeEnabled
+      lowcode: ui.lowcodeEnabled,
+      onGeometryChange(nodeId: string, kind: 'move' | 'resize' | 'rotate') {
+        const set = pendingGeometry.get(nodeId) ?? new Set();
+        set.add(kind);
+        pendingGeometry.set(nodeId, set);
+        scheduleGeometryFlush();
+      },
+      onVisibilityChange(nodeId: string, hidden: boolean) {
+        pendingVisibility.set(nodeId, hidden);
+        scheduleGeometryFlush();
+      }
     };
   }
 
@@ -94,6 +267,42 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       window.clearTimeout(hoverTimer);
       hoverTimer = null;
     }
+  }
+
+  function teardownScrollObserver() {
+    scrollIo?.disconnect();
+    scrollIo = null;
+    scrollSeen.clear();
+  }
+
+  /** IntersectionObserver：进入视口触发 scrollIntoView。20260923-chenweihua */
+  function setupScrollObserver() {
+    teardownScrollObserver();
+    if (!enabled.value || typeof IntersectionObserver === 'undefined') return;
+    const targets: Element[] = [];
+    for (const [nodeId, events] of eventIndex.value) {
+      if (!events.some(e => e.trigger === 'scrollIntoView' && e.enabled !== false)) continue;
+      const el = globalThis.document.querySelector(`[data-node-id="${CSS.escape(nodeId)}"]`);
+      if (el) targets.push(el);
+    }
+    if (!targets.length) return;
+    scrollIo = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          const id = entry.target.getAttribute('data-node-id');
+          if (!id) continue;
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.4) {
+            if (scrollSeen.has(id)) continue;
+            scrollSeen.add(id);
+            void fireTrigger(id, 'scrollIntoView');
+          } else if (!entry.isIntersecting) {
+            scrollSeen.delete(id);
+          }
+        }
+      },
+      { threshold: [0, 0.4, 1] }
+    );
+    for (const el of targets) scrollIo.observe(el);
   }
 
   /**
@@ -127,11 +336,20 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
-  async function bootPage(pageId: string): Promise<void> {
+  /**
+   * 挂页：文档切换强制新 runtime；运行时 navigate/back 已改 currentPageId 时保留 history/变量。
+   * 20260923-chenweihua
+   */
+  async function bootPage(pageId: string, opts?: { forceNew?: boolean }): Promise<void> {
     bus.clear();
     clearHoverTimer();
     hoverNodeId = null;
-    state.value = createEventRuntime(pageId, collectVariableDefs());
+    teardownScrollObserver();
+    const prev = state.value;
+    const keepRuntime = !opts?.forceNew && prev.currentPageId === pageId;
+    if (!keepRuntime) {
+      state.value = createEventRuntime(pageId, collectVariableDefs());
+    }
     eventIndex.value = buildEventIndex(document.orderedComponents);
     registerCustomListeners();
     const page = document.currentPage;
@@ -144,22 +362,33 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       await runActions(actions, hooks, runOpts());
       logDispatch('page', phase, actions);
     }
+    await nextTick();
+    setupScrollObserver();
   }
 
   watch(
     () => [enabled.value, document.doc?.id, document.doc?.currentPageId, document.version] as const,
     ([on, , pageId], prev) => {
-      if (!on || !pageId) return;
+      if (!on || !pageId) {
+        teardownScrollObserver();
+        return;
+      }
       const prevPage = prev?.[2];
       const prevOn = prev?.[0];
-      if (on !== prevOn || pageId !== prevPage || document.doc?.id !== prev?.[1]) {
+      const prevDoc = prev?.[1];
+      // 启停或换文档：必须新 runtime，避免串项目历史
+      if (on !== prevOn || document.doc?.id !== prevDoc) {
+        void bootPage(pageId, { forceNew: true });
+        return;
+      }
+      if (pageId !== prevPage) {
         void bootPage(pageId);
         return;
       }
-      // 同页文档变更：重建索引 + custom 总线监听（勿重跑 pageLoad）。20260923-chenweihua
       eventIndex.value = buildEventIndex(document.orderedComponents);
       bus.clear();
       registerCustomListeners();
+      void nextTick().then(() => setupScrollObserver());
     },
     { immediate: true }
   );
@@ -169,10 +398,13 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     if (!node) return false;
     const evs = eventsForTrigger(node, trigger, triggerParam);
     if (!evs.length) return false;
+    const opts = runOpts();
     const ok = await dispatchNodeTrigger(node, trigger, hooks, state.value, {
       lowcode: ui.lowcodeEnabled,
       triggerParam,
-      bus
+      bus,
+      onGeometryChange: opts.onGeometryChange,
+      onVisibilityChange: opts.onVisibilityChange
     });
     if (ok)
       logDispatch(
@@ -195,7 +427,6 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
-  /** 长按：由 CanvasDom 计时后派发，已与 click 互斥。20260923-chenweihua */
   async function onNodeLongPress(nodeId: string | null): Promise<void> {
     if (!enabled.value || busy.value || !nodeId) return;
     if (!eventsForTrigger(document.getComponentsByIds([nodeId])[0], 'longPress').length) return;
@@ -207,7 +438,6 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
-  /** 双击 / 右键 / 表单触发。20260923-chenweihua（审计 B3） */
   async function onNodeTrigger(nodeId: string | null, trigger: EventTrigger): Promise<void> {
     if (!enabled.value || busy.value || !nodeId) return;
     if (!eventsForTrigger(document.getComponentsByIds([nodeId])[0], trigger).length) return;
@@ -219,17 +449,12 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     }
   }
 
-  /** 点击浮层遮罩：关闭栈顶浮层。20260923-chenweihua */
   function closeTopOverlay(): void {
     if (!state.value.overlays.length) return;
     state.value.overlays.pop();
     state.value.overrideTick += 1;
   }
 
-  /**
-   * 悬停进出：leave 旧节点 → enter 新节点 → 延迟触发 hover。
-   * 与 click 共用单监听器命中，不在节点上挂监听。20260923-chenweihua
-   */
   async function onNodeHover(nodeId: string | null): Promise<void> {
     if (!enabled.value) return;
     if (nodeId === hoverNodeId) return;
@@ -258,10 +483,6 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
   }
 
-  /**
-   * 键盘触发：用 event.code（项目铁律）；页级优先，再扫索引中的节点。
-   * 20260923-chenweihua（T12 余）
-   */
   async function dispatchKey(trigger: 'keyDown' | 'keyUp', code: string): Promise<void> {
     if (!enabled.value || busy.value || !code) return;
     busy.value = true;
@@ -290,6 +511,15 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
   function onWindowKeyDown(event: KeyboardEvent) {
     if (!enabled.value) return;
     if (event.repeat) return;
+    // 表单提交：可编辑区内 Enter → 宿主节点 submit。20260923-chenweihua
+    if (event.code === 'Enter' && isEditableTarget(event.target) && !event.shiftKey) {
+      const nodeId = closestNodeId(event.target);
+      if (nodeId && eventsForTrigger(document.getComponentsByIds([nodeId])[0], 'submit').length) {
+        event.preventDefault();
+        void onNodeTrigger(nodeId, 'submit');
+        return;
+      }
+    }
     if (isEditableTarget(event.target)) return;
     void dispatchKey('keyDown', event.code);
   }
@@ -311,12 +541,12 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
         window.removeEventListener('keydown', onWindowKeyDown);
         window.removeEventListener('keyup', onWindowKeyUp);
         window.removeEventListener('pointermove', onPointerMove);
+        teardownScrollObserver();
       }
     },
     { immediate: true }
   );
 
-  /** 灌入 $mouseX/$mouseY（屏幕坐标，表达式可读）。20260923-chenweihua */
   function onPointerMove(event: PointerEvent) {
     if (!enabled.value) return;
     state.value.builtins.mouseX = event.clientX;
@@ -325,6 +555,7 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
 
   onScopeDispose(() => {
     clearHoverTimer();
+    teardownScrollObserver();
     window.removeEventListener('keydown', onWindowKeyDown);
     window.removeEventListener('keyup', onWindowKeyUp);
     window.removeEventListener('pointermove', onPointerMove);
@@ -342,7 +573,6 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
         const base = rt.nodeOverrides.get(id);
         const layer = rt.overlays.findIndex(o => o.nodeId === id);
         if (layer < 0) return base;
-        // 浮层节点强制可见并抬升层级
         return {
           ...base,
           hidden: false,
@@ -351,6 +581,24 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
       }
     };
   });
+
+  const pageFxFromStyle = computed(() => {
+    const fx = pageFx.value;
+    if (!fx) return null;
+    return pageTransitionStyles(fx.transition, 'from', fx.progress);
+  });
+
+  const pageFxToStyle = computed(() => {
+    const fx = pageFx.value;
+    if (!fx) return null;
+    return {
+      ...pageTransitionStyles(fx.transition, 'to', fx.progress),
+      transitionTimingFunction: cssEasing(fx.transition.easing)
+    };
+  });
+
+  /** 是否处于页过渡（供预览克隆 from 层）。20260923-chenweihua */
+  const pageFxActive = computed(() => pageFx.value != null);
 
   return {
     activePageId: computed(() => state.value.currentPageId),
@@ -364,6 +612,10 @@ export function usePrototypeRuntime(enabled: Ref<boolean>) {
     bus,
     eventIndex: computed(() => eventIndex.value),
     runtime: computed(() => state.value),
-    overrideBridge
+    overrideBridge,
+    runOpts,
+    pageFxActive,
+    pageFxFromStyle,
+    pageFxToStyle
   };
 }

@@ -49,6 +49,11 @@ export const useUiStore = defineStore('studio-ui', () => {
   /** 预览/编辑：可交互节点命中区外框（触发可视化） */
   const eventHitViz = ref(false);
   /**
+   * 动作链断点（文档 34 §10.7 二期）。会话态；与 debugGate 同步。
+   * 20260923-chenweihua
+   */
+  const eventDebugBreak = ref(false);
+  /**
    * 低代码追加动作门控（文档 34 E8 / capability.lowcode）。
    * 会话态不落盘。20260923-chenweihua
    */
@@ -149,6 +154,14 @@ export const useUiStore = defineStore('studio-ui', () => {
     eventHitViz.value = on;
   }
 
+  function setEventDebugBreak(on: boolean) {
+    eventDebugBreak.value = on;
+  }
+
+  function toggleEventDebugBreak() {
+    eventDebugBreak.value = !eventDebugBreak.value;
+  }
+
   function toggleLowcode() {
     lowcodeEnabled.value = !lowcodeEnabled.value;
   }
@@ -190,6 +203,7 @@ export const useUiStore = defineStore('studio-ui', () => {
     textOverflowLintOpen,
     eventDebugOpen,
     eventHitViz,
+    eventDebugBreak,
     lowcodeEnabled,
     commandPaletteOpen,
     shortcutSheetOpen,
@@ -211,6 +225,8 @@ export const useUiStore = defineStore('studio-ui', () => {
     setEventDebugOpen,
     toggleEventHitViz,
     setEventHitViz,
+    setEventDebugBreak,
+    toggleEventDebugBreak,
     toggleLowcode,
     setLowcodeEnabled,
     setCommandPaletteOpen,

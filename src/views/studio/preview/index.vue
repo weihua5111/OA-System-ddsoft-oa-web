@@ -47,13 +47,34 @@ const { presenting } = usePresentMode();
 
 /** 非演示态启原型点击；演示态仍以 F5 幻灯片为准（无壳，仅快捷键） */
 const prototypeOn = computed(() => !loading.value && !errorText.value && !presenting.value);
-const { onNodeClick, onNodeHover, onNodeLongPress, onNodeTrigger, closeTopOverlay, overrideBridge } =
-  usePrototypeRuntime(prototypeOn);
+const {
+  onNodeClick,
+  onNodeHover,
+  onNodeLongPress,
+  onNodeTrigger,
+  closeTopOverlay,
+  overrideBridge,
+  pageFxActive,
+  pageFxFromStyle,
+  pageFxToStyle
+} = usePrototypeRuntime(prototypeOn);
 
 provide(PROTOTYPE_OVERRIDE_KEY, overrideBridge);
 
 /** 浮层遮罩：有 openOverlay 栈时显示，点击关闭栈顶。20260923-chenweihua */
 const overlayDepth = computed(() => overrideBridge.value?.overlayDepth ?? 0);
+
+/** 页过渡 from 层：切页前克隆画布 DOM。20260923-chenweihua */
+const fromLayerHtml = ref<string | null>(null);
+
+watch(pageFxActive, async (on, was) => {
+  if (on && !was) {
+    await nextTick();
+    const host = frameEl.value?.querySelector('.studio-world');
+    fromLayerHtml.value = host ? host.outerHTML : null;
+  }
+  if (!on) fromLayerHtml.value = null;
+});
 
 function onPrototypeClick(nodeId: string | null) {
   onNodeClick(nodeId).catch(() => undefined);
@@ -186,15 +207,24 @@ onBeforeUnmount(() => {
         <button class="studio-text-btn" type="button" @click="reload">重试</button>
       </div>
       <div v-else ref="frameEl" class="studio-preview-app__frame" :style="frameStyle">
-        <StudioCanvasDom
-          readonly
-          @prototype-click="onPrototypeClick"
-          @prototype-hover="onPrototypeHover"
-          @prototype-long-press="onPrototypeLongPress"
-          @prototype-double-click="onPrototypeDoubleClick"
-          @prototype-context-menu="onPrototypeContextMenu"
-          @prototype-form="onPrototypeForm"
+        <div
+          v-if="fromLayerHtml"
+          class="studio-preview-fx studio-preview-fx--from"
+          :style="pageFxFromStyle ?? undefined"
+          aria-hidden="true"
+          v-html="fromLayerHtml"
         />
+        <div class="studio-preview-fx studio-preview-fx--to" :style="pageFxToStyle ?? undefined">
+          <StudioCanvasDom
+            readonly
+            @prototype-click="onPrototypeClick"
+            @prototype-hover="onPrototypeHover"
+            @prototype-long-press="onPrototypeLongPress"
+            @prototype-double-click="onPrototypeDoubleClick"
+            @prototype-context-menu="onPrototypeContextMenu"
+            @prototype-form="onPrototypeForm"
+          />
+        </div>
         <!-- 浮层遮罩：视觉压暗 + 点空白关栈顶。20260923-chenweihua -->
         <button
           v-if="overlayDepth > 0"
@@ -222,6 +252,20 @@ onBeforeUnmount(() => {
 <style scoped>
 .studio-preview-app__frame {
   position: relative;
+}
+.studio-preview-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.studio-preview-fx--from {
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.studio-preview-fx--to {
+  z-index: 2;
 }
 .studio-preview-overlay-mask {
   position: absolute;
