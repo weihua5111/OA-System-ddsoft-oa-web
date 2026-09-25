@@ -12,10 +12,9 @@
  * 6. 城市选择功能（弹窗修改）
  * 7. 天气API调用（支持IP自动定位）
  */
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { NButton, NCard, NIcon, NInput, NModal, NSpace, useMessage } from 'naive-ui';
 import axios from 'axios';
-import { NCard, NButton, NIcon, NModal, NInput, NSpace, useMessage } from 'naive-ui';
-
 
 const message = useMessage();
 
@@ -76,7 +75,7 @@ const weekDay = computed(() => {
 
 // 温度显示
 const temperatureDisplay = computed(() => {
-  return weatherData.value.tem + '℃';
+  return `${weatherData.value.tem}℃`;
 });
 
 // 风力显示
@@ -121,6 +120,19 @@ function getWeatherBgColor(weather: string): string {
   return 'linear-gradient(135deg, #8c8c8c 0%, #6b6b6b 100%)';
 }
 
+/** 填充占位数据，保证取不到天气时面板仍可正常展示 */
+function fillPlaceholderData() {
+  weatherData.value = {
+    week: weekDay.value,
+    city: weatherData.value.city || '未知',
+    wea: '暂无数据',
+    tem: '--',
+    win: '',
+    win_speed: '',
+    date: currentDate.value
+  };
+}
+
 /**
  * 调用天气API获取数据
  * 与j前端weather.vue完全一致
@@ -139,13 +151,23 @@ async function loadWeather() {
       console.warn('获取IP地址失败', e);
     }
 
+    // 密钥改由环境变量注入，不再硬编码进源码与版本库
+    const appid = import.meta.env.VITE_WEATHER_APPID;
+    const appsecret = import.meta.env.VITE_WEATHER_APPSECRET;
+    if (!appid || !appsecret) {
+      // 未配置时直接跳过，避免用空凭据请求第三方接口白白消耗调用配额
+      console.warn('[WeatherPanel] 未配置 VITE_WEATHER_APPID / VITE_WEATHER_APPSECRET，已跳过天气请求');
+      fillPlaceholderData();
+      return;
+    }
+
     // API参数与j前端完全一致
     const params = {
       version: 'v91',
       city: weatherData.value.city,
       ip: cip,
-      appid: '43656176',
-      appsecret: 'I42og6Lm'
+      appid,
+      appsecret
     };
 
     const res = await axios.get('https://v0.yiketianqi.com/api/', { params });
@@ -163,17 +185,7 @@ async function loadWeather() {
     }
   } catch (error) {
     console.error('获取天气信息失败:', error);
-
-    // 设置默认数据（与j前端一致）
-    weatherData.value = {
-      week: weekDay.value,
-      city: weatherData.value.city || '未知',
-      wea: '暂无数据',
-      tem: '--',
-      win: '',
-      win_speed: '',
-      date: currentDate.value
-    };
+    fillPlaceholderData();
   } finally {
     loading.value = false;
   }
@@ -244,7 +256,7 @@ onBeforeUnmount(() => {
     <NCard
       :bordered="false"
       :body-style="{ padding: '0' }"
-      style="height: 164px; background: rgb(var(--container-bg-color)); border-radius: 6px; box-shadow: none;"
+      style="height: 164px; background: rgb(var(--container-bg-color)); border-radius: 6px; box-shadow: none"
     >
       <div class="weather-content">
         <!-- 日期时间区域（与j前端样式完全一致） -->
@@ -258,13 +270,17 @@ onBeforeUnmount(() => {
         <div class="weather-main">
           <!-- 城市信息 -->
           <div class="city-info">
-            <img
+            <img class="location-icon" src="@/assets/icons/location.svg" alt="定位" @click="openCityModal" />
+            <span
+              class="city"
+              role="button"
+              tabindex="0"
               @click="openCityModal"
-              class="location-icon"
-              src="@/assets/icons/location.svg"
-              alt="定位"
-            />
-            <span @click="openCityModal" class="city" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">{{ weatherData.city }}</span>
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              {{ weatherData.city }}
+            </span>
           </div>
 
           <!-- 温度和天气文字 -->
@@ -280,10 +296,7 @@ onBeforeUnmount(() => {
 
           <!-- 天气图标（与j前端位置一致: right: 26px, top: 20%） -->
           <div class="weather-icon-wrapper">
-            <div
-              class="weather-icon"
-              :style="{ background: getWeatherBgColor(weatherData.wea) }"
-            >
+            <div class="weather-icon" :style="{ background: getWeatherBgColor(weatherData.wea) }">
               <span class="emoji">{{ getWeatherEmoji(weatherData.wea) }}</span>
             </div>
           </div>
@@ -291,7 +304,14 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 刷新按钮 -->
-      <div class="refresh-btn" @click="refreshWeather" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+      <div
+        class="refresh-btn"
+        role="button"
+        tabindex="0"
+        @click="refreshWeather"
+        @keydown.enter.prevent="$event.currentTarget?.click()"
+        @keydown.space.prevent="$event.currentTarget?.click()"
+      >
         <NIcon :component="RefreshOutline" :size="14" aria-hidden="true" />
       </div>
     </NCard>
@@ -302,15 +322,11 @@ onBeforeUnmount(() => {
       preset="card"
       title="修改城市"
       :mask-closable="false"
-      style="width: 400px;"
+      style="width: 400px"
       :bordered="false"
     >
       <div class="modal-content">
-        <NInput
-          v-model:value="cityInput"
-          placeholder="不要带市和区; 如: 广州, 天河"
-          @keyup.enter="confirmCity"
-        />
+        <NInput v-model:value="cityInput" placeholder="不要带市和区; 如: 广州, 天河" @keyup.enter="confirmCity" />
       </div>
 
       <template #footer>
@@ -463,7 +479,13 @@ onBeforeUnmount(() => {
   justify-content: center;
   cursor: pointer;
   color: #666;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .refresh-btn:hover {

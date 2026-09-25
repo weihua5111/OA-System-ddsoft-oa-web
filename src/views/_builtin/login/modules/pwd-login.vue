@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 20260325-陈伟华：原生密码登录组件
- * 功能：用户名密码登录，支持记住密码、租户选择、验证码
+ * 功能：用户名密码登录，支持记住账号、租户选择、验证码
  *
  * 【统一登录机制】：
  * 登录成功后，同时写入两个存储：
@@ -13,14 +13,12 @@ import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SelectOption } from 'naive-ui';
 import { useLoading } from '@sa/hooks';
-import CryptoJS from 'crypto-js';
 import { fetchCaptchaCode, fetchTenantList } from '@/service/api';
 import { fetchSocialAuthBinding } from '@/service/api/system';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useNaiveForm } from '@/hooks/common/form';
 import { localStg } from '@/utils/storage';
-import { decryptWithAes, encryptWithAes } from '@/utils/crypto';
 import { saveLoginData } from '@/utils/sso';
 import { $t } from '@/locales';
 import type { LoginTemplateConfig } from '@/views/_common/svc-login-settings/types';
@@ -31,7 +29,8 @@ const props = defineProps<Props>();
 
 const route = useRoute();
 
-const aesKey = CryptoJS.enc.Utf8.parse(import.meta.env.VITE_REMEMBER_ME_AES_KEY || 'pC4aO6cD2uU7hA0bK6iD4vE1mV8sU8xG');
+// 「记住我」只保存账号，不再把密码写入 localStorage。
+// 原先的 AES 加密密钥随前端产物一起发布，加密对本地读取与 XSS 都不构成真实防护。
 
 interface Props {
   loginConfig?: LoginTemplateConfig | null;
@@ -65,10 +64,17 @@ const tenantEnabled = ref<boolean>(false);
 
 const tenantOption = ref<SelectOption[]>([]);
 
+/**
+ * 默认账号只在开发环境预填。
+ * 生产构建若也预填，等于把管理员账号密码明文送到每个访客的浏览器里，
+ * 同时会给出账号枚举线索。
+ */
+const isDev = import.meta.env.DEV;
+
 const model: Api.Auth.PwdLoginForm = reactive({
   tenantId: '000000',
-  username: 'admin',
-  password: 'admin123'
+  username: isDev ? 'admin' : '',
+  password: isDev ? 'admin123' : ''
 });
 
 type RuleKey = Extract<keyof Api.Auth.PwdLoginForm, 'username' | 'password' | 'code' | 'tenantId'>;
@@ -117,10 +123,10 @@ async function handleSubmit() {
     return;
   }
   await validate();
-  // 勾选了需要记住密码设置在 localStorage 中设置记住用户名和密码
+  // 只记住账号，不落盘密码
   if (remberMe.value) {
-    const { tenantId, username, password } = model;
-    localStg.set('loginRember', encryptWithAes(JSON.stringify({ tenantId, username, password }), aesKey));
+    const { tenantId, username } = model;
+    localStg.set('loginRember', JSON.stringify({ tenantId, username }));
   } else {
     // 否则删除
     localStg.remove('loginRember');
@@ -220,8 +226,14 @@ function handleLoginRember() {
   if (!loginRember) return;
   try {
     remberMe.value = true;
-    Object.assign(model, JSON.parse(decryptWithAes(loginRember, aesKey)));
-  } catch {}
+    // 旧数据可能仍带 password 字段，这里只回填账号，密码由用户重新输入
+    const { tenantId, username } = JSON.parse(loginRember);
+    Object.assign(model, { tenantId, username });
+  } catch {
+    // 解析失败说明是旧的加密格式，清掉后按未记住处理
+    localStg.remove('loginRember');
+    remberMe.value = false;
+  }
 }
 
 handleLoginRember();

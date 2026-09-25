@@ -135,6 +135,10 @@ declare namespace Env {
     readonly VITE_FILE_PREVIEW_MAX_MB?: string;
     /** 在线预览大小上限（字节），优先于 MB */
     readonly VITE_FILE_PREVIEW_MAX_BYTES?: string;
+    /** 天气服务 appid，留空则天气面板不发起请求 */
+    readonly VITE_WEATHER_APPID?: string;
+    /** 天气服务密钥，留空则天气面板不发起请求 */
+    readonly VITE_WEATHER_APPSECRET?: string;
   }
 }
 
