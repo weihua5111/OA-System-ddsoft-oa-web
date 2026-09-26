@@ -1,6 +1,10 @@
 /**
- * 富文本消毒单测。20260923-chenweihua
+ * 富文本消毒单测。
+ * 实现已上移到 `@/utils/sanitizeHtml`，完整用例见 src/utils/sanitizeHtml.spec.ts；
+ * 这里只验证转发仍然可用，避免改动引用时把 Studio 的富文本渲染放开口子。
  */
+
+/* eslint-disable no-script-url */
 
 import { describe, expect, it } from 'vitest';
 import { sanitizeRichTextHtml } from './sanitizeHtml';

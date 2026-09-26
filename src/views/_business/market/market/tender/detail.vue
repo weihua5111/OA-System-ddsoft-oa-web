@@ -1,472 +1,59 @@
-<template>
-  <div class="tender-detail-container">
-    <!-- 面包屑导航 -->
-    <div class="breadcrumb-section">
-      <n-breadcrumb>
-        <n-breadcrumb-item>
-          <router-link to="/market/tender">首页</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>
-          <router-link to="/market/tender">招标信息</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>详情</n-breadcrumb-item>
-      </n-breadcrumb>
-    </div>
-
-    <!-- 主内容区 -->
-    <n-grid :cols="3" :x-gap="24" class="main-content" v-loading="loading">
-      <!-- 左侧主内容 -->
-      <n-gi :span="2">
-        <!-- 招标信息卡 -->
-        <n-card class="info-card" :bordered="false">
-          <!-- 状态标签 -->
-          <div class="status-bar">
-            <n-tag :type="getStatusType(detail.status)" size="large">
-              {{ getStatusText(detail.status) }}
-            </n-tag>
-            <div class="action-buttons">
-              <n-button @click="handleFavorite" :type="detail.favorited ? 'primary' : 'default'">
-                <template #icon>
-                  <n-icon :color="detail.favorited ? '#fff' : '#667eea'" aria-hidden="true">
-                    <NIcon aria-hidden="true"><HeartOutline /></NIcon>
-                  </n-icon>
-                </template>
-                {{ detail.favorited ? '已收藏' : '收藏' }}
-              </n-button>
-              <n-button @click="handleShare">
-                <template #icon>
-                  <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
-                </template>
-                分享
-              </n-button>
-            </div>
-          </div>
-
-          <!-- 标题 -->
-          <h1 class="tender-title">{{ detail.tenderTitle }}</h1>
-
-          <!-- 招标编号 -->
-          <div class="tender-code">
-            <span>招标编号：</span>
-            <span class="code-value">{{ detail.tenderCode || generateTenderCode() }}</span>
-          </div>
-
-          <!-- 详细信息 -->
-          <div class="detail-grid">
-            <div class="detail-item">
-              <div class="detail-label">招标类型</div>
-              <div class="detail-value">{{ getTypeText(detail.tenderType) }}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">地区</div>
-              <div class="detail-value">{{ detail.region || '全国' }}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">行业</div>
-              <div class="detail-value">{{ getIndustryText(detail.industry) }}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">预算金额</div>
-              <div class="detail-value budget">
-                {{ detail.budgetAmount ? `¥${formatMoney(detail.budgetAmount)}` : '面议' }}
-              </div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">发布时间</div>
-              <div class="detail-value">{{ formatDate(detail.publishTime) }}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">截止时间</div>
-              <div class="detail-value deadline">
-                {{ detail.deadline || '长期有效' }}
-              </div>
-            </div>
-          </div>
-
-          <!-- 统计信息 -->
-          <div class="stats-bar">
-            <div class="stat-item">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-              <span>{{ detail.readCount || 0 }} 次浏览</span>
-            </div>
-            <div class="stat-item">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
-              <span>{{ detail.favoriteCount || 0 }} 次收藏</span>
-            </div>
-            <div class="stat-item">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-              <span>{{ detail.applyCount || 0 }} 次报名</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 招标内容 -->
-        <n-card class="content-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><DocumentTextOutline /></NIcon></n-icon>
-              <span>招标内容</span>
-            </div>
-          </template>
-
-          <div class="tender-content" v-html="detail.tenderContent"></div>
-        </n-card>
-
-        <!-- 招标要求 -->
-        <n-card class="requirements-card" :bordered="false" v-if="detail.requirements">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
-              <span>招标要求</span>
-            </div>
-          </template>
-
-          <div class="requirements-content" v-html="detail.requirements"></div>
-        </n-card>
-
-        <!-- 附件下载 -->
-        <n-card class="attachment-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-attach-outline" aria-hidden="true" /></n-icon>
-              <span>附件下载</span>
-              <span class="attachment-count" v-if="attachmentList.length > 0">（{{ attachmentList.length }}个文件）</span>
-            </div>
-          </template>
-
-          <div class="attachment-list" v-if="attachmentList.length > 0">
-            <div
-              v-for="item in attachmentList"
-              :key="item.id"
-              class="attachment-item"
-            >
-              <div class="attachment-icon">
-                <n-icon size="24" :color="getFileIconColor(item.type)" aria-hidden="true">
-                  <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
-                </n-icon>
-              </div>
-              <div class="attachment-info">
-                <span class="attachment-name">{{ item.name }}</span>
-                <span class="attachment-meta">
-                  <span class="attachment-size">{{ formatFileSize(item.size) }}</span>
-                  <span class="attachment-date" v-if="item.createTime">{{ formatDate(item.createTime) }}</span>
-                </span>
-              </div>
-              <div class="attachment-actions">
-                <n-button size="small" type="primary" @click="handleDownload(item)">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><DownloadOutline /></NIcon></n-icon>
-                  </template>
-                  下载
-                </n-button>
-                <n-button size="small" @click="handlePreview(item)">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                  </template>
-                  预览
-                </n-button>
-              </div>
-            </div>
-          </div>
-          <n-empty v-else description="暂无附件" size="small" />
-        </n-card>
-
-        <!-- 招标公告列表 -->
-        <n-card class="notice-card" :bordered="false" v-if="noticeList.length > 0">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-megaphone-outline" aria-hidden="true" /></n-icon>
-              <span>招标公告</span>
-            </div>
-          </template>
-
-          <div class="notice-list">
-            <div
-              v-for="item in noticeList"
-              :key="item.id"
-              class="notice-item"
-              @click="handleNoticeClick(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="notice-icon">
-                <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon></n-icon>
-              </div>
-              <div class="notice-content">
-                <span class="notice-title">{{ item.title }}</span>
-                <span class="notice-meta">
-                  <n-tag v-if="item.type" :bordered="false" size="small" type="info">{{ getNoticeTypeText(item.type) }}</n-tag>
-                  <span class="notice-time" v-if="item.publishTime">{{ formatDate(item.publishTime) }}</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 相关招标 -->
-        <n-card class="related-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
-              <span>相关招标</span>
-            </div>
-          </template>
-
-          <div class="related-list">
-            <div
-              v-for="item in relatedList"
-              :key="item.id"
-              class="related-item"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <div class="related-content">
-                <n-tag :type="getStatusType(item.status)" size="small">
-                  {{ getStatusText(item.status) }}
-                </n-tag>
-                <span class="related-title">{{ item.tenderTitle }}</span>
-              </div>
-              <div class="related-meta">
-                <span>{{ item.region || '全国' }}</span>
-                <span>{{ formatMoney(item.budgetAmount) || '面议' }}</span>
-                <span>{{ formatDate(item.createTime) }}</span>
-              </div>
-            </div>
-            <n-empty v-if="relatedList.length === 0" description="暂无相关招标" size="small" />
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧边栏 -->
-      <n-gi :span="1">
-        <!-- 快捷操作 -->
-        <n-card class="action-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><RocketOutline /></NIcon></n-icon>
-              <span>快捷操作</span>
-            </div>
-          </template>
-
-          <div class="action-buttons-vertical">
-            <n-button type="primary" block size="large" @click="handleApply" :disabled="!canApply">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></n-icon>
-              </template>
-              {{ isEnrolled ? '已报名' : '立即报名' }}
-            </n-button>
-            <n-button block @click="handleFavorite">
-              <template #icon>
-                <n-icon :color="detail.favorited ? '#667eea' : undefined" aria-hidden="true">
-                  <NIcon aria-hidden="true"><HeartOutline /></NIcon>
-                </n-icon>
-              </template>
-              {{ detail.favorited ? '已收藏' : '收藏招标' }}
-            </n-button>
-            <n-button block @click="handleShare">
-              <template #icon>
-                <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
-              </template>
-              分享招标
-            </n-button>
-            <n-button block @click="handleReport">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
-              </template>
-              举报问题
-            </n-button>
-          </div>
-        </n-card>
-
-        <!-- 发布者信息 -->
-        <n-card class="publisher-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-              <span>发布者信息</span>
-            </div>
-          </template>
-
-          <div class="publisher-info">
-            <n-avatar size="large" :src="detail.publisherAvatar" round>
-              {{ getAvatarText(detail.publisherName) }}
-            </n-avatar>
-            <div class="publisher-detail">
-              <span class="publisher-name">{{ detail.publisherName || '系统发布' }}</span>
-              <span class="publisher-company">{{ detail.publisherCompany || '-' }}</span>
-            </div>
-          </div>
-
-          <n-divider />
-
-          <div class="publisher-stats">
-            <div class="stat-item">
-              <span class="stat-value">{{ detail.publisherTenders || 0 }}</span>
-              <span class="stat-label">发布招标</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value">{{ detail.publisherSuccess || 0 }}</span>
-              <span class="stat-label">成功案例</span>
-            </div>
-          </div>
-
-          <n-button block size="small" @click="handleContact">联系发布者</n-button>
-        </n-card>
-
-        <!-- 联系信息 -->
-        <n-card class="contact-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon>
-              <span>联系方式</span>
-            </div>
-          </template>
-
-          <div class="contact-list">
-            <div class="contact-item" v-if="detail.contactPerson">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><PersonOutline /></NIcon></n-icon>
-              <span>{{ detail.contactPerson }}</span>
-            </div>
-            <div class="contact-item" v-if="detail.contactPhone">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><CallOutline /></NIcon></n-icon>
-              <span>{{ detail.contactPhone }}</span>
-              <n-button text size="tiny" @click="handleCopy(detail.contactPhone)">
-                <template #icon><n-icon size="12" aria-hidden="true"><NIcon aria-hidden="true"><CopyOutline /></NIcon></n-icon></template>
-              </n-button>
-            </div>
-            <div class="contact-item" v-if="detail.contactEmail">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><MailOutline /></NIcon></n-icon>
-              <span>{{ detail.contactEmail }}</span>
-            </div>
-            <div class="contact-item" v-if="detail.contactAddress">
-              <n-icon size="16" color="#999" aria-hidden="true"><NIcon aria-hidden="true"><LocationOutline /></NIcon></n-icon>
-              <span>{{ detail.contactAddress }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 注意事项 -->
-        <n-card class="tips-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><Icon icon="ion:-bulb-outline" aria-hidden="true" /></n-icon>
-              <span>注意事项</span>
-            </div>
-          </template>
-
-          <div class="tips-list">
-            <div class="tips-item">
-              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-              <span>请仔细阅读招标要求</span>
-            </div>
-            <div class="tips-item">
-              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-              <span>确保材料真实有效</span>
-            </div>
-            <div class="tips-item">
-              <n-icon size="14" color="#18a058" aria-hidden="true"><NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon></n-icon>
-              <span>按时提交完整材料</span>
-            </div>
-            <div class="tips-item">
-              <n-icon size="14" color="#f0a020" aria-hidden="true"><NIcon aria-hidden="true"><AlertCircleOutline /></NIcon></n-icon>
-              <span>注意截止时间</span>
-            </div>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-
-    <!-- 报名弹窗 -->
-    <n-modal
-      v-model:show="enrollModalVisible"
-      preset="dialog"
-      title="报名参与招标"
-      :mask-closable="false"
-      style="width: 600px;"
-    >
-      <n-form
-        ref="enrollFormRef"
-        :model="enrollForm"
-        :rules="enrollRules"
-        label-placement="top"
-      >
-        <n-form-item label="公司名称" path="companyName">
-          <n-input v-model:value="enrollForm.companyName" placeholder="请输入公司名称" />
-        </n-form-item>
-        <n-form-item label="联系人" path="contactPerson">
-          <n-input v-model:value="enrollForm.contactPerson" placeholder="请输入联系人姓名" />
-        </n-form-item>
-        <n-form-item label="联系电话" path="contactPhone">
-          <n-input v-model:value="enrollForm.contactPhone" placeholder="请输入联系电话" />
-        </n-form-item>
-        <n-form-item label="电子邮箱" path="contactEmail">
-          <n-input v-model:value="enrollForm.contactEmail" placeholder="请输入电子邮箱" />
-        </n-form-item>
-        <n-form-item label="报名备注" path="remark">
-          <n-input
-            v-model:value="enrollForm.remark"
-            type="textarea"
-            placeholder="请输入报名备注（选填）"
-            :rows="3"
-          />
-        </n-form-item>
-      </n-form>
-      <template #action>
-        <n-button @click="enrollModalVisible = false">取消</n-button>
-        <n-button type="primary" :loading="enrollLoading" @click="handleSubmitEnroll">确认报名</n-button>
-      </template>
-    </n-modal>
-
-    <!-- 公告详情弹窗 -->
-    <n-modal
-      v-model:show="noticeModalVisible"
-      preset="card"
-      :title="currentNotice?.title || '公告详情'"
-      style="width: 800px; max-height: 80vh;"
-      :mask-closable="false"
-    >
-      <div class="notice-detail-content" v-html="currentNotice?.content"></div>
-    </n-modal>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, useDialog, NInput, NButton, NIcon, NGrid, NGi, NCard, NTag, NAvatar, NBreadcrumb, NBreadcrumbItem, NDivider, NEmpty, NModal, NForm, NFormItem } from 'naive-ui';
-import type { useForm, FormItemRule } from 'naive-ui';
-
-
-
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  CopyOutline,
+  NAvatar,
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NModal,
+  NTag,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import type { FormItemRule, useForm } from 'naive-ui';
+import {
+  AlertCircleOutline,
+  AppsOutline,
+  CallOutline,
+  CheckmarkCircleOutline,
   ChevronForwardOutline,
-  PersonOutline,
+  CopyOutline,
+  DocumentOutline,
+  DocumentTextOutline,
   DownloadOutline,
   EyeOutline,
-  DocumentTextOutline,
-  DocumentOutline,
-  AlertCircleOutline,
-  CheckmarkCircleOutline,
-  MailOutline,
-  CallOutline,
-  RocketOutline,
-  ListOutline,
-  AppsOutline,
-  HeartOutline,
   FlagOutline,
-  LocationOutline
-} from '@vicons/ionicons5';;;
+  HeartOutline,
+  ListOutline,
+  LocationOutline,
+  MailOutline,
+  PersonOutline,
+  RocketOutline
+} from '@vicons/ionicons5';
 import {
+  fetchTenderAttachmentDownload,
+  fetchTenderAttachments,
   fetchTenderDetail,
   fetchTenderDetailExtended,
-  fetchTenderFavorite,
-  fetchTenderUnfavorite,
-  fetchTenderList,
-  fetchTenderAttachments,
-  fetchTenderAttachmentDownload,
   fetchTenderEnroll,
-  fetchTenderNoticeList
+  fetchTenderFavorite,
+  fetchTenderList,
+  fetchTenderNoticeList,
+  fetchTenderUnfavorite
 } from '@/service/api/market';
-import type { MarketTenderDetail, MarketTenderAttachment, MarketTenderNotice } from '@/service/api/market/types';
+import type { MarketTenderAttachment, MarketTenderDetail, MarketTenderNotice } from '@/service/api/market/types';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 // 相关招标项接口
 export interface RelatedTender {
@@ -510,9 +97,7 @@ const enrollRules: Record<string, NFormItemRule[]> = {
     { required: true, message: '请输入联系电话', trigger: 'blur' },
     { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
   ],
-  contactEmail: [
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
-  ]
+  contactEmail: [{ type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }]
 };
 
 // 公告弹窗
@@ -550,14 +135,11 @@ const loadDetail = async () => {
         detail.value = res as MarketTenderDetail;
       }
     }
-    
+
     document.title = `${detail.value.tenderTitle} - 招标信息`;
 
     // 并行加载附件和公告
-    await Promise.all([
-      loadAttachments(id),
-      loadNotices(id)
-    ]);
+    await Promise.all([loadAttachments(id), loadNotices(id)]);
   } catch (error) {
     message.error('加载招标详情失败');
     console.error('加载详情失败', error);
@@ -623,11 +205,14 @@ const handleFavorite = async () => {
 // 分享
 const handleShare = () => {
   const url = window.location.href;
-  navigator.clipboard.writeText(url).then(() => {
-    message.success('链接已复制到剪贴板');
-  }).catch(() => {
-    message.info('请手动复制链接：' + url);
-  });
+  navigator.clipboard
+    .writeText(url)
+    .then(() => {
+      message.success('链接已复制到剪贴板');
+    })
+    .catch(() => {
+      message.info(`请手动复制链接：${url}`);
+    });
 };
 
 // 立即报名
@@ -697,7 +282,7 @@ const handleDownload = async (item: MarketTenderAttachment) => {
     message.loading('正在准备下载...', { duration: 0 });
     const url = await fetchTenderAttachmentDownload(item.id);
     message.remove();
-    
+
     // 创建下载链接
     const link = document.createElement('a');
     link.href = url;
@@ -706,7 +291,7 @@ const handleDownload = async (item: MarketTenderAttachment) => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     message.success('下载已开始');
   } catch (error) {
     message.remove();
@@ -779,7 +364,7 @@ const getTypeText = (type: string | undefined) => {
     single: '单一来源采购',
     inquiry: '询价采购'
   };
-  return type ? (map[type] || type) : '-';
+  return type ? map[type] || type : '-';
 };
 
 const getIndustryText = (industry: string | undefined) => {
@@ -794,7 +379,7 @@ const getIndustryText = (industry: string | undefined) => {
     finance: '金融服务',
     other: '其他'
   };
-  return industry ? (map[industry] || industry) : '-';
+  return industry ? map[industry] || industry : '-';
 };
 
 const getNoticeTypeText = (type: string) => {
@@ -849,6 +434,486 @@ const getAvatarText = (name: string | undefined) => {
   return name.substring(0, 1).toUpperCase();
 };
 </script>
+
+<template>
+  <div class="tender-detail-container">
+    <!-- 面包屑导航 -->
+    <div class="breadcrumb-section">
+      <NBreadcrumb>
+        <NBreadcrumbItem>
+          <RouterLink to="/market/tender">首页</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>
+          <RouterLink to="/market/tender">招标信息</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>详情</NBreadcrumbItem>
+      </NBreadcrumb>
+    </div>
+
+    <!-- 主内容区 -->
+    <NGrid v-loading="loading" :cols="3" :x-gap="24" class="main-content">
+      <!-- 左侧主内容 -->
+      <NGi :span="2">
+        <!-- 招标信息卡 -->
+        <NCard class="info-card" :bordered="false">
+          <!-- 状态标签 -->
+          <div class="status-bar">
+            <NTag :type="getStatusType(detail.status)" size="large">
+              {{ getStatusText(detail.status) }}
+            </NTag>
+            <div class="action-buttons">
+              <NButton :type="detail.favorited ? 'primary' : 'default'" @click="handleFavorite">
+                <template #icon>
+                  <NIcon :color="detail.favorited ? '#fff' : '#667eea'" aria-hidden="true">
+                    <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                  </NIcon>
+                </template>
+                {{ detail.favorited ? '已收藏' : '收藏' }}
+              </NButton>
+              <NButton @click="handleShare">
+                <template #icon>
+                  <NIcon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></NIcon>
+                </template>
+                分享
+              </NButton>
+            </div>
+          </div>
+
+          <!-- 标题 -->
+          <h1 class="tender-title">{{ detail.tenderTitle }}</h1>
+
+          <!-- 招标编号 -->
+          <div class="tender-code">
+            <span>招标编号：</span>
+            <span class="code-value">{{ detail.tenderCode || generateTenderCode() }}</span>
+          </div>
+
+          <!-- 详细信息 -->
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">招标类型</div>
+              <div class="detail-value">{{ getTypeText(detail.tenderType) }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">地区</div>
+              <div class="detail-value">{{ detail.region || '全国' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">行业</div>
+              <div class="detail-value">{{ getIndustryText(detail.industry) }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">预算金额</div>
+              <div class="detail-value budget">
+                {{ detail.budgetAmount ? `¥${formatMoney(detail.budgetAmount)}` : '面议' }}
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">发布时间</div>
+              <div class="detail-value">{{ formatDate(detail.publishTime) }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">截止时间</div>
+              <div class="detail-value deadline">
+                {{ detail.deadline || '长期有效' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- 统计信息 -->
+          <div class="stats-bar">
+            <div class="stat-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.readCount || 0 }} 次浏览</span>
+            </div>
+            <div class="stat-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.favoriteCount || 0 }} 次收藏</span>
+            </div>
+            <div class="stat-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.applyCount || 0 }} 次报名</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 招标内容 -->
+        <NCard class="content-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><DocumentTextOutline /></NIcon>
+              </NIcon>
+              <span>招标内容</span>
+            </div>
+          </template>
+
+          <!-- 招标正文来自后端富文本，渲染前消毒 -->
+          <div class="tender-content" v-html="sanitizeRichTextHtml(detail.tenderContent)"></div>
+        </NCard>
+
+        <!-- 招标要求 -->
+        <NCard v-if="detail.requirements" class="requirements-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><ListOutline /></NIcon>
+              </NIcon>
+              <span>招标要求</span>
+            </div>
+          </template>
+
+          <div class="requirements-content" v-html="sanitizeRichTextHtml(detail.requirements)"></div>
+        </NCard>
+
+        <!-- 附件下载 -->
+        <NCard class="attachment-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-attach-outline" aria-hidden="true" />
+              </NIcon>
+              <span>附件下载</span>
+              <span v-if="attachmentList.length > 0" class="attachment-count">
+                （{{ attachmentList.length }}个文件）
+              </span>
+            </div>
+          </template>
+
+          <div v-if="attachmentList.length > 0" class="attachment-list">
+            <div v-for="item in attachmentList" :key="item.id" class="attachment-item">
+              <div class="attachment-icon">
+                <NIcon size="24" :color="getFileIconColor(item.type)" aria-hidden="true">
+                  <NIcon aria-hidden="true"><DocumentOutline /></NIcon>
+                </NIcon>
+              </div>
+              <div class="attachment-info">
+                <span class="attachment-name">{{ item.name }}</span>
+                <span class="attachment-meta">
+                  <span class="attachment-size">{{ formatFileSize(item.size) }}</span>
+                  <span v-if="item.createTime" class="attachment-date">{{ formatDate(item.createTime) }}</span>
+                </span>
+              </div>
+              <div class="attachment-actions">
+                <NButton size="small" type="primary" @click="handleDownload(item)">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><DownloadOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  下载
+                </NButton>
+                <NButton size="small" @click="handlePreview(item)">
+                  <template #icon>
+                    <NIcon aria-hidden="true">
+                      <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  预览
+                </NButton>
+              </div>
+            </div>
+          </div>
+          <NEmpty v-else description="暂无附件" size="small" />
+        </NCard>
+
+        <!-- 招标公告列表 -->
+        <NCard v-if="noticeList.length > 0" class="notice-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-megaphone-outline" aria-hidden="true" />
+              </NIcon>
+              <span>招标公告</span>
+            </div>
+          </template>
+
+          <div class="notice-list">
+            <div
+              v-for="item in noticeList"
+              :key="item.id"
+              class="notice-item"
+              role="button"
+              tabindex="0"
+              @click="handleNoticeClick(item)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="notice-icon">
+                <NIcon size="20" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><ChevronForwardOutline /></NIcon>
+                </NIcon>
+              </div>
+              <div class="notice-content">
+                <span class="notice-title">{{ item.title }}</span>
+                <span class="notice-meta">
+                  <NTag v-if="item.type" :bordered="false" size="small" type="info">
+                    {{ getNoticeTypeText(item.type) }}
+                  </NTag>
+                  <span v-if="item.publishTime" class="notice-time">{{ formatDate(item.publishTime) }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 相关招标 -->
+        <NCard class="related-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><AppsOutline /></NIcon>
+              </NIcon>
+              <span>相关招标</span>
+            </div>
+          </template>
+
+          <div class="related-list">
+            <div
+              v-for="item in relatedList"
+              :key="item.id"
+              class="related-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <div class="related-content">
+                <NTag :type="getStatusType(item.status)" size="small">
+                  {{ getStatusText(item.status) }}
+                </NTag>
+                <span class="related-title">{{ item.tenderTitle }}</span>
+              </div>
+              <div class="related-meta">
+                <span>{{ item.region || '全国' }}</span>
+                <span>{{ formatMoney(item.budgetAmount) || '面议' }}</span>
+                <span>{{ formatDate(item.createTime) }}</span>
+              </div>
+            </div>
+            <NEmpty v-if="relatedList.length === 0" description="暂无相关招标" size="small" />
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧边栏 -->
+      <NGi :span="1">
+        <!-- 快捷操作 -->
+        <NCard class="action-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><RocketOutline /></NIcon>
+              </NIcon>
+              <span>快捷操作</span>
+            </div>
+          </template>
+
+          <div class="action-buttons-vertical">
+            <NButton type="primary" block size="large" :disabled="!canApply" @click="handleApply">
+              <template #icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-send-outline" aria-hidden="true" /></NIcon>
+              </template>
+              {{ isEnrolled ? '已报名' : '立即报名' }}
+            </NButton>
+            <NButton block @click="handleFavorite">
+              <template #icon>
+                <NIcon :color="detail.favorited ? '#667eea' : undefined" aria-hidden="true">
+                  <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                </NIcon>
+              </template>
+              {{ detail.favorited ? '已收藏' : '收藏招标' }}
+            </NButton>
+            <NButton block @click="handleShare">
+              <template #icon>
+                <NIcon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></NIcon>
+              </template>
+              分享招标
+            </NButton>
+            <NButton block @click="handleReport">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><FlagOutline /></NIcon>
+                </NIcon>
+              </template>
+              举报问题
+            </NButton>
+          </div>
+        </NCard>
+
+        <!-- 发布者信息 -->
+        <NCard class="publisher-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+              </NIcon>
+              <span>发布者信息</span>
+            </div>
+          </template>
+
+          <div class="publisher-info">
+            <NAvatar size="large" :src="detail.publisherAvatar" round>
+              {{ getAvatarText(detail.publisherName) }}
+            </NAvatar>
+            <div class="publisher-detail">
+              <span class="publisher-name">{{ detail.publisherName || '系统发布' }}</span>
+              <span class="publisher-company">{{ detail.publisherCompany || '-' }}</span>
+            </div>
+          </div>
+
+          <NDivider />
+
+          <div class="publisher-stats">
+            <div class="stat-item">
+              <span class="stat-value">{{ detail.publisherTenders || 0 }}</span>
+              <span class="stat-label">发布招标</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value">{{ detail.publisherSuccess || 0 }}</span>
+              <span class="stat-label">成功案例</span>
+            </div>
+          </div>
+
+          <NButton block size="small" @click="handleContact">联系发布者</NButton>
+        </NCard>
+
+        <!-- 联系信息 -->
+        <NCard class="contact-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><CallOutline /></NIcon>
+              </NIcon>
+              <span>联系方式</span>
+            </div>
+          </template>
+
+          <div class="contact-list">
+            <div v-if="detail.contactPerson" class="contact-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><PersonOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.contactPerson }}</span>
+            </div>
+            <div v-if="detail.contactPhone" class="contact-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><CallOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.contactPhone }}</span>
+              <NButton text size="tiny" @click="handleCopy(detail.contactPhone)">
+                <template #icon>
+                  <NIcon size="12" aria-hidden="true">
+                    <NIcon aria-hidden="true"><CopyOutline /></NIcon>
+                  </NIcon>
+                </template>
+              </NButton>
+            </div>
+            <div v-if="detail.contactEmail" class="contact-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><MailOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.contactEmail }}</span>
+            </div>
+            <div v-if="detail.contactAddress" class="contact-item">
+              <NIcon size="16" color="#999" aria-hidden="true">
+                <NIcon aria-hidden="true"><LocationOutline /></NIcon>
+              </NIcon>
+              <span>{{ detail.contactAddress }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 注意事项 -->
+        <NCard class="tips-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <Icon icon="ion:-bulb-outline" aria-hidden="true" />
+              </NIcon>
+              <span>注意事项</span>
+            </div>
+          </template>
+
+          <div class="tips-list">
+            <div class="tips-item">
+              <NIcon size="14" color="#18a058" aria-hidden="true">
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+              </NIcon>
+              <span>请仔细阅读招标要求</span>
+            </div>
+            <div class="tips-item">
+              <NIcon size="14" color="#18a058" aria-hidden="true">
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+              </NIcon>
+              <span>确保材料真实有效</span>
+            </div>
+            <div class="tips-item">
+              <NIcon size="14" color="#18a058" aria-hidden="true">
+                <NIcon aria-hidden="true"><CheckmarkCircleOutline /></NIcon>
+              </NIcon>
+              <span>按时提交完整材料</span>
+            </div>
+            <div class="tips-item">
+              <NIcon size="14" color="#f0a020" aria-hidden="true">
+                <NIcon aria-hidden="true"><AlertCircleOutline /></NIcon>
+              </NIcon>
+              <span>注意截止时间</span>
+            </div>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+
+    <!-- 报名弹窗 -->
+    <NModal
+      v-model:show="enrollModalVisible"
+      preset="dialog"
+      title="报名参与招标"
+      :mask-closable="false"
+      style="width: 600px"
+    >
+      <NForm ref="enrollFormRef" :model="enrollForm" :rules="enrollRules" label-placement="top">
+        <NFormItem label="公司名称" path="companyName">
+          <NInput v-model:value="enrollForm.companyName" placeholder="请输入公司名称" />
+        </NFormItem>
+        <NFormItem label="联系人" path="contactPerson">
+          <NInput v-model:value="enrollForm.contactPerson" placeholder="请输入联系人姓名" />
+        </NFormItem>
+        <NFormItem label="联系电话" path="contactPhone">
+          <NInput v-model:value="enrollForm.contactPhone" placeholder="请输入联系电话" />
+        </NFormItem>
+        <NFormItem label="电子邮箱" path="contactEmail">
+          <NInput v-model:value="enrollForm.contactEmail" placeholder="请输入电子邮箱" />
+        </NFormItem>
+        <NFormItem label="报名备注" path="remark">
+          <NInput v-model:value="enrollForm.remark" type="textarea" placeholder="请输入报名备注（选填）" :rows="3" />
+        </NFormItem>
+      </NForm>
+      <template #action>
+        <NButton @click="enrollModalVisible = false">取消</NButton>
+        <NButton type="primary" :loading="enrollLoading" @click="handleSubmitEnroll">确认报名</NButton>
+      </template>
+    </NModal>
+
+    <!-- 公告详情弹窗 -->
+    <NModal
+      v-model:show="noticeModalVisible"
+      preset="card"
+      :title="currentNotice?.title || '公告详情'"
+      style="width: 800px; max-height: 80vh"
+      :mask-closable="false"
+    >
+      <div class="notice-detail-content" v-html="sanitizeRichTextHtml(currentNotice?.content)"></div>
+    </NModal>
+  </div>
+</template>
 
 <style scoped>
 .tender-detail-container {
@@ -1041,7 +1106,13 @@ const getAvatarText = (name: string | undefined) => {
   padding: 12px 16px;
   background: #f9fafb;
   border-radius: 8px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .attachment-item:hover {
@@ -1095,7 +1166,13 @@ const getAvatarText = (name: string | undefined) => {
   background: #f9fafb;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .notice-item:hover {
@@ -1151,7 +1228,13 @@ const getAvatarText = (name: string | undefined) => {
   background: #f9fafb;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .related-item:hover {

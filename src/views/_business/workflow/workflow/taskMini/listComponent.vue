@@ -9,24 +9,32 @@
  * 3. 完成任务/取消完成
  */
 import { defineOptions } from 'vue';
-import { ref, watch, computed } from 'vue';
-import { NCard, NList, NListItem, NCheckbox, NAvatar, NTag, NRate, NButton, NTooltip, NPopover, NSpin, useMessage } from 'naive-ui';
-
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { computed, ref, watch } from 'vue';
 import {
-  fetchTaskMiniList,
-  fetchTaskMiniFav,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NList,
+  NListItem,
+  NPopover,
+  NRate,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import {
+  type TaskMini,
   fetchTaskMiniCancelFav,
-  fetchTaskMiniFinish,
   fetchTaskMiniCancelFinish,
-  type TaskMini
+  fetchTaskMiniFav,
+  fetchTaskMiniFinish,
+  fetchTaskMiniList
 } from '@/service/api/oa';
-
-defineOptions({ name: 'TaskMiniListComponent' });
-
-const message = useMessage();
-const taskMiniStore = useTaskMiniStore();
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
 
 // ==================== 属性 ====================
 
@@ -39,6 +47,11 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
   (e: 'detail', event: { item: TaskMini; pageNo: number }): void;
 }>();
+
+defineOptions({ name: 'TaskMiniListComponent' });
+
+const message = useMessage();
+const taskMiniStore = useTaskMiniStore();
 
 // ==================== 状态 ====================
 
@@ -190,7 +203,7 @@ function calculateOvertime(deadline: string, finishDate?: string): string {
   const h = Math.floor((msec / 1000 / 60 / 60) % 24);
   const m = Math.floor((msec / 1000 / 60) % 60);
 
-  return `${d}天${h > 9 ? h : '0' + h}小时${m > 9 ? m : '0' + m}分钟`;
+  return `${d}天${h > 9 ? h : `0${h}`}小时${m > 9 ? m : `0${m}`}分钟`;
 }
 
 /** 格式化标签 */
@@ -232,21 +245,15 @@ function getStatusText(status: string): string {
   <div class="taskmini-list-component">
     <NSpin :show="dataLoading">
       <NList>
-        <NListItem
-          v-for="item in data"
-          :key="item.id"
-          class="task-item"
-        >
+        <NListItem v-for="item in data" :key="item.id" class="task-item">
           <!-- 操作区域 -->
           <template #extra>
             <div class="task-actions">
               <!-- 收藏按钮 -->
-              <NButton
-                text
-                @click="handleToggleFav(item)"
-              >
+              <NButton text @click="handleToggleFav(item)">
                 <i
-                  :class="['anticon', item.favorites === '1' ? 'anticon-star' : 'anticon-star-o']"
+                  class="anticon"
+                  :class="[item.favorites === '1' ? 'anticon-star' : 'anticon-star-o']"
                   :style="{ color: '#ff9f47', fontSize: '16px' }"
                 />
               </NButton>
@@ -276,21 +283,24 @@ function getStatusText(status: string): string {
               </NTooltip>
 
               <!-- 未读标记 -->
-              <NTag v-if="item.readFlag === '0'" type="error" size="small">
-                未读
-              </NTag>
+              <NTag v-if="item.readFlag === '0'" type="error" size="small">未读</NTag>
 
               <!-- 标题 -->
-              <div class="task-title" @click="handleDetail(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                <span v-html="item.titleLable" />
+              <div
+                class="task-title"
+                role="button"
+                tabindex="0"
+                @click="handleDetail(item)"
+                @keydown.enter.prevent="$event.currentTarget?.click()"
+                @keydown.space.prevent="$event.currentTarget?.click()"
+              >
+                <span v-html="sanitizeRichTextHtml(item.titleLable)" />
               </div>
             </div>
 
             <!-- 任务描述 -->
             <div v-if="taskMiniStore.config?.listShowStatus === '1'" class="task-desc">
-              <NTooltip
-                v-if="filterHandleUsersWithStatus(item.oaTaskTeamWorkerList).length >= 2"
-              >
+              <NTooltip v-if="filterHandleUsersWithStatus(item.oaTaskTeamWorkerList).length >= 2">
                 <template #trigger>
                   <div class="user-status-preview">
                     <span
@@ -299,7 +309,15 @@ function getStatusText(status: string): string {
                     >
                       {{ worker.teamWorker?.name }}
                       <span :style="{ color: getStatusColor(worker.taskStatus) }">
-                        ({{ worker.taskStatus === '0' ? '未开始' : worker.taskStatus === '1' ? '进行中' : worker.taskStatus === '3' ? '已完成' : '已超时' }})
+                        ({{
+                          worker.taskStatus === '0'
+                            ? '未开始'
+                            : worker.taskStatus === '1'
+                              ? '进行中'
+                              : worker.taskStatus === '3'
+                                ? '已完成'
+                                : '已超时'
+                        }})
                       </span>
                     </span>
                   </div>
@@ -317,10 +335,7 @@ function getStatusText(status: string): string {
           <div class="task-info">
             <!-- 办理人头像列表 -->
             <div v-if="taskMiniStore.config?.listShowMember === '1'" class="handler-avatars">
-              <NTooltip
-                v-for="(user, idx) in filterHandleUsers(item.oaTaskTeamWorkerList).slice(0, 6)"
-                :key="user.id"
-              >
+              <NTooltip v-for="(user, idx) in filterHandleUsers(item.oaTaskTeamWorkerList).slice(0, 6)" :key="user.id">
                 <template #trigger>
                   <NAvatar
                     :size="34"
@@ -368,11 +383,29 @@ function getStatusText(status: string): string {
             <NTooltip v-if="taskMiniStore.config?.listShowOvertime === '1'">
               <template #trigger>
                 <div class="overtime-info">
-                  <NTag v-if="item.status !== '5'" :type="!item.deadline || new Date(item.deadline).getTime() > Date.now() ? 'success' : 'warning'">
-                    {{ !item.deadline || new Date(item.deadline).getTime() > Date.now() ? '正常' : `已超时 ${calculateOvertime(item.deadline, item.finishDate)}` }}
+                  <NTag
+                    v-if="item.status !== '5'"
+                    :type="!item.deadline || new Date(item.deadline).getTime() > Date.now() ? 'success' : 'warning'"
+                  >
+                    {{
+                      !item.deadline || new Date(item.deadline).getTime() > Date.now()
+                        ? '正常'
+                        : `已超时 ${calculateOvertime(item.deadline, item.finishDate)}`
+                    }}
                   </NTag>
-                  <NTag v-else-if="item.status === '5'" :type="!item.finishDate || new Date(item.finishDate).getTime() <= new Date(item.deadline).getTime() ? 'success' : 'warning'">
-                    {{ !item.finishDate || new Date(item.finishDate).getTime() <= new Date(item.deadline).getTime() ? '正常完成' : `超时 ${calculateOvertime(item.deadline, item.finishDate)} 完成` }}
+                  <NTag
+                    v-else-if="item.status === '5'"
+                    :type="
+                      !item.finishDate || new Date(item.finishDate).getTime() <= new Date(item.deadline).getTime()
+                        ? 'success'
+                        : 'warning'
+                    "
+                  >
+                    {{
+                      !item.finishDate || new Date(item.finishDate).getTime() <= new Date(item.deadline).getTime()
+                        ? '正常完成'
+                        : `超时 ${calculateOvertime(item.deadline, item.finishDate)} 完成`
+                    }}
                   </NTag>
                 </div>
               </template>
@@ -386,9 +419,7 @@ function getStatusText(status: string): string {
             />
 
             <!-- 开始时间 -->
-            <span v-if="item.startDate">
-              开始：{{ item.startDate }}
-            </span>
+            <span v-if="item.startDate">开始：{{ item.startDate }}</span>
 
             <!-- 截止时间 -->
             <span v-if="taskMiniStore.config?.listShowDeadline === '1' && item.deadline">

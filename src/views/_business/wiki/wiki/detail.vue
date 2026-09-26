@@ -1,263 +1,43 @@
-<template>
-  <div class="wiki-detail-container">
-    <!-- 面包屑导航 -->
-    <div class="breadcrumb-section">
-      <n-breadcrumb>
-        <n-breadcrumb-item>
-          <router-link to="/wiki">百科</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>
-          <router-link :to="`/wiki?category=${detail.categoryId}`">{{
-            detail.categoryName || '分类'
-          }}</router-link>
-        </n-breadcrumb-item>
-        <n-breadcrumb-item>{{ detail.entryTitle }}</n-breadcrumb-item>
-      </n-breadcrumb>
-    </div>
-
-    <!-- 主内容区 -->
-    <n-grid :cols="4" :x-gap="24" class="main-content" v-loading="loading">
-      <!-- 左侧目录导航 -->
-      <n-gi :span="1">
-        <div class="toc-container" v-if="tocList.length > 0">
-          <n-card class="toc-card" :bordered="false">
-            <template #header>
-              <div class="toc-header">
-                <n-icon size="18" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><ListOutline /></NIcon></n-icon>
-                <span>目录</span>
-              </div>
-            </template>
-            <div class="toc-list">
-              <a
-                v-for="item in tocList"
-                :key="item.id"
-                :href="`#${item.id}`"
-                :class="['toc-item', { active: activeToc === item.id, 'toc-h2': item.level === 2 }]"
-              >
-                {{ item.text }}
-              </a>
-            </div>
-          </n-card>
-        </div>
-      </n-gi>
-
-      <!-- 中间正文 -->
-      <n-gi :span="2">
-        <n-card class="content-card" :bordered="false">
-          <!-- 词条头部 -->
-          <div class="entry-header">
-            <div class="header-top">
-              <n-tag type="info" size="small">{{ detail.categoryName || '未分类' }}</n-tag>
-              <div class="header-actions">
-                <n-button text @click="handleLike">
-                  <template #icon>
-                    <n-icon :color="liked ? '#d03050' : '#666'" aria-hidden="true"><NIcon aria-hidden="true"><HeartOutline /></NIcon></n-icon>
-                  </template>
-                  {{ detail.likeCount || 0 }}
-                </n-button>
-                <n-button text @click="handleFavorite">
-                  <template #icon>
-                    <n-icon :color="favorited ? '#667eea' : '#666'" aria-hidden="true"><NIcon aria-hidden="true"><StarOutline /></NIcon></n-icon>
-                  </template>
-                  收藏
-                </n-button>
-                <n-button text @click="handleShare">
-                  <template #icon>
-                    <n-icon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></n-icon>
-                  </template>
-                  分享
-                </n-button>
-              </div>
-            </div>
-            <h1 class="entry-title">{{ detail.entryTitle }}</h1>
-            <div class="entry-meta">
-              <div class="meta-left">
-                <n-avatar size="small" :src="detail.userPhoto" round>
-                  {{ getAvatarText(detail.userName) }}
-                </n-avatar>
-                <span class="editor">{{ detail.userName || '匿名' }}</span>
-                <span class="separator">|</span>
-                <span class="time">更新于 {{ formatDate(detail.updateTime) }}</span>
-                <span class="separator">|</span>
-                <span class="version">版本 v{{ detail.version || 1 }}</span>
-              </div>
-              <div class="meta-right">
-                <n-icon size="14" aria-hidden="true"><NIcon aria-hidden="true"><EyeOutline /></NIcon></n-icon>
-                <span>{{ detail.readCount || 0 }} 次阅读</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 正文内容 -->
-          <div class="entry-content" v-html="detail.entryContent"></div>
-
-          <!-- 标签 -->
-          <div class="entry-tags" v-if="detail.tags && detail.tags.length > 0">
-            <n-tag v-for="tag in detail.tags" :key="tag" size="small" :bordered="false">
-              {{ tag }}
-            </n-tag>
-          </div>
-
-          <!-- 操作栏 -->
-          <div class="entry-actions">
-            <n-button type="primary" @click="handleEdit">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-              </template>
-              编辑词条
-            </n-button>
-            <n-button @click="handleHistory">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-              </template>
-              版本历史
-            </n-button>
-          </div>
-        </n-card>
-
-        <!-- 相关词条 -->
-        <n-card class="related-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><AppsOutline /></NIcon></n-icon>
-              <span>相关词条</span>
-            </div>
-          </template>
-          <div class="related-list">
-            <div
-              v-for="item in relatedList"
-              :key="item.id"
-              class="related-item"
-              @click="goToDetail(item.id)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-              <n-tag size="small" :bordered="false" type="info">{{
-                item.categoryName || '未分类'
-              }}</n-tag>
-              <span class="related-title">{{ item.entryTitle }}</span>
-            </div>
-            <n-empty v-if="relatedList.length === 0" description="暂无相关词条" size="small" />
-          </div>
-        </n-card>
-      </n-gi>
-
-      <!-- 右侧信息 -->
-      <n-gi :span="1">
-        <!-- 词条信息卡 -->
-        <n-card class="info-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><InformationCircleOutline /></NIcon></n-icon>
-              <span>词条信息</span>
-            </div>
-          </template>
-          <div class="info-list">
-            <div class="info-item">
-              <span class="info-label">分类</span>
-              <span class="info-value">{{ detail.categoryName || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">版本</span>
-              <span class="info-value">v{{ detail.version || 1 }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">创建时间</span>
-              <span class="info-value">{{ formatDate(detail.createTime) }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">更新时间</span>
-              <span class="info-value">{{ formatDate(detail.updateTime) }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">阅读次数</span>
-              <span class="info-value">{{ detail.readCount || 0 }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">收藏次数</span>
-              <span class="info-value">{{ detail.favoriteCount || 0 }}</span>
-            </div>
-          </div>
-        </n-card>
-
-        <!-- 版本历史 -->
-        <n-card class="history-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><TimeOutline /></NIcon></n-icon>
-              <span>版本历史</span>
-            </div>
-          </template>
-          <n-timeline v-if="versionList.length > 0" :line-type="'dashed'">
-            <n-timeline-item
-              v-for="item in versionList"
-              :key="item.id"
-              type="success"
-              :title="`版本 v${item.version}`"
-              :content="item.changeContent || '更新词条'"
-              :time="formatDate(item.createTime)"
-            />
-          </n-timeline>
-          <n-empty v-else description="暂无版本记录" size="small" />
-        </n-card>
-
-        <!-- 快捷操作 -->
-        <n-card class="quick-card" :bordered="false">
-          <template #header>
-            <div class="card-header">
-              <n-icon size="20" color="#667eea" aria-hidden="true"><NIcon aria-hidden="true"><FlashOutline /></NIcon></n-icon>
-              <span>快捷操作</span>
-            </div>
-          </template>
-          <div class="quick-actions">
-            <n-button block @click="handleEdit">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><CreateOutline /></NIcon></n-icon>
-              </template>
-              编辑词条
-            </n-button>
-            <n-button block @click="handleAddRelated">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><LinkOutline /></NIcon></n-icon>
-              </template>
-              添加相关词条
-            </n-button>
-            <n-button block @click="handleReport">
-              <template #icon>
-                <n-icon aria-hidden="true"><NIcon aria-hidden="true"><FlagOutline /></NIcon></n-icon>
-              </template>
-              举报错误
-            </n-button>
-          </div>
-        </n-card>
-      </n-gi>
-    </n-grid>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { useMessage, NInput, NButton, NIcon, NGrid, NGi, NCard, NTag, NAvatar, NBreadcrumb, NBreadcrumbItem, NTimeline, NTimelineItem, NEmpty } from 'naive-ui';
-
+import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
+  NAvatar,
+  NBreadcrumb,
+  NBreadcrumbItem,
+  NButton,
+  NCard,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NTag,
+  NTimeline,
+  NTimelineItem,
+  useMessage
+} from 'naive-ui';
+import {
+  AppsOutline,
   CreateOutline,
   EyeOutline,
-  InformationCircleOutline,
-  TimeOutline,
+  FlagOutline,
   FlashOutline,
-  ListOutline,
-  AppsOutline,
-  LinkOutline,
-  StarOutline,
   HeartOutline,
-  FlagOutline
-} from '@vicons/ionicons5';;;
+  InformationCircleOutline,
+  LinkOutline,
+  ListOutline,
+  StarOutline,
+  TimeOutline
+} from '@vicons/ionicons5';
 import {
   fetchWikiEntryDetail,
-  fetchWikiVersionList,
-  fetchWikiEntryList,
+  fetchWikiEntryFavorite,
   fetchWikiEntryLike,
-  fetchWikiEntryFavorite
+  fetchWikiEntryList,
+  fetchWikiVersionList
 } from '@/service/api/market';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const router = useRouter();
 const route = useRoute();
@@ -315,9 +95,7 @@ const loadRelatedList = async () => {
       pageSize: 10
     });
     if (res) {
-      relatedList.value = (res.list || res.records || []).filter(
-        (item: any) => item.id != id
-      ).slice(0, 6);
+      relatedList.value = (res.list || res.records || []).filter((item: any) => item.id != id).slice(0, 6);
     }
   } catch (error) {
     console.error('加载相关词条失败', error);
@@ -347,7 +125,7 @@ const parseToc = (content: string) => {
   let index = 0;
 
   while ((match = simpleRegex.exec(content)) !== null) {
-    const level = parseInt(match[1]);
+    const level = Number.parseInt(match[1]);
     const text = match[2].trim();
     if (text) {
       toc.push({
@@ -453,6 +231,269 @@ const formatDate = (date: string) => {
 };
 </script>
 
+<template>
+  <div class="wiki-detail-container">
+    <!-- 面包屑导航 -->
+    <div class="breadcrumb-section">
+      <NBreadcrumb>
+        <NBreadcrumbItem>
+          <RouterLink to="/wiki">百科</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>
+          <RouterLink :to="`/wiki?category=${detail.categoryId}`">{{ detail.categoryName || '分类' }}</RouterLink>
+        </NBreadcrumbItem>
+        <NBreadcrumbItem>{{ detail.entryTitle }}</NBreadcrumbItem>
+      </NBreadcrumb>
+    </div>
+
+    <!-- 主内容区 -->
+    <NGrid v-loading="loading" :cols="4" :x-gap="24" class="main-content">
+      <!-- 左侧目录导航 -->
+      <NGi :span="1">
+        <div v-if="tocList.length > 0" class="toc-container">
+          <NCard class="toc-card" :bordered="false">
+            <template #header>
+              <div class="toc-header">
+                <NIcon size="18" color="#667eea" aria-hidden="true">
+                  <NIcon aria-hidden="true"><ListOutline /></NIcon>
+                </NIcon>
+                <span>目录</span>
+              </div>
+            </template>
+            <div class="toc-list">
+              <a
+                v-for="item in tocList"
+                :key="item.id"
+                :href="`#${item.id}`"
+                class="toc-item"
+                :class="[{ active: activeToc === item.id, 'toc-h2': item.level === 2 }]"
+              >
+                {{ item.text }}
+              </a>
+            </div>
+          </NCard>
+        </div>
+      </NGi>
+
+      <!-- 中间正文 -->
+      <NGi :span="2">
+        <NCard class="content-card" :bordered="false">
+          <!-- 词条头部 -->
+          <div class="entry-header">
+            <div class="header-top">
+              <NTag type="info" size="small">{{ detail.categoryName || '未分类' }}</NTag>
+              <div class="header-actions">
+                <NButton text @click="handleLike">
+                  <template #icon>
+                    <NIcon :color="liked ? '#d03050' : '#666'" aria-hidden="true">
+                      <NIcon aria-hidden="true"><HeartOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  {{ detail.likeCount || 0 }}
+                </NButton>
+                <NButton text @click="handleFavorite">
+                  <template #icon>
+                    <NIcon :color="favorited ? '#667eea' : '#666'" aria-hidden="true">
+                      <NIcon aria-hidden="true"><StarOutline /></NIcon>
+                    </NIcon>
+                  </template>
+                  收藏
+                </NButton>
+                <NButton text @click="handleShare">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><Icon icon="ion:-share-social-outline" aria-hidden="true" /></NIcon>
+                  </template>
+                  分享
+                </NButton>
+              </div>
+            </div>
+            <h1 class="entry-title">{{ detail.entryTitle }}</h1>
+            <div class="entry-meta">
+              <div class="meta-left">
+                <NAvatar size="small" :src="detail.userPhoto" round>
+                  {{ getAvatarText(detail.userName) }}
+                </NAvatar>
+                <span class="editor">{{ detail.userName || '匿名' }}</span>
+                <span class="separator">|</span>
+                <span class="time">更新于 {{ formatDate(detail.updateTime) }}</span>
+                <span class="separator">|</span>
+                <span class="version">版本 v{{ detail.version || 1 }}</span>
+              </div>
+              <div class="meta-right">
+                <NIcon size="14" aria-hidden="true">
+                  <NIcon aria-hidden="true"><EyeOutline /></NIcon>
+                </NIcon>
+                <span>{{ detail.readCount || 0 }} 次阅读</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 正文内容 -->
+          <!-- 正文由用户编辑，渲染前必须消毒，否则等同存储型 XSS -->
+          <div class="entry-content" v-html="sanitizeRichTextHtml(detail.entryContent)"></div>
+
+          <!-- 标签 -->
+          <div v-if="detail.tags && detail.tags.length > 0" class="entry-tags">
+            <NTag v-for="tag in detail.tags" :key="tag" size="small" :bordered="false">
+              {{ tag }}
+            </NTag>
+          </div>
+
+          <!-- 操作栏 -->
+          <div class="entry-actions">
+            <NButton type="primary" @click="handleEdit">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                </NIcon>
+              </template>
+              编辑词条
+            </NButton>
+            <NButton @click="handleHistory">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+                </NIcon>
+              </template>
+              版本历史
+            </NButton>
+          </div>
+        </NCard>
+
+        <!-- 相关词条 -->
+        <NCard class="related-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><AppsOutline /></NIcon>
+              </NIcon>
+              <span>相关词条</span>
+            </div>
+          </template>
+          <div class="related-list">
+            <div
+              v-for="item in relatedList"
+              :key="item.id"
+              class="related-item"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(item.id)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
+              <NTag size="small" :bordered="false" type="info">{{ item.categoryName || '未分类' }}</NTag>
+              <span class="related-title">{{ item.entryTitle }}</span>
+            </div>
+            <NEmpty v-if="relatedList.length === 0" description="暂无相关词条" size="small" />
+          </div>
+        </NCard>
+      </NGi>
+
+      <!-- 右侧信息 -->
+      <NGi :span="1">
+        <!-- 词条信息卡 -->
+        <NCard class="info-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><InformationCircleOutline /></NIcon>
+              </NIcon>
+              <span>词条信息</span>
+            </div>
+          </template>
+          <div class="info-list">
+            <div class="info-item">
+              <span class="info-label">分类</span>
+              <span class="info-value">{{ detail.categoryName || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">版本</span>
+              <span class="info-value">v{{ detail.version || 1 }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">创建时间</span>
+              <span class="info-value">{{ formatDate(detail.createTime) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">更新时间</span>
+              <span class="info-value">{{ formatDate(detail.updateTime) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">阅读次数</span>
+              <span class="info-value">{{ detail.readCount || 0 }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">收藏次数</span>
+              <span class="info-value">{{ detail.favoriteCount || 0 }}</span>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 版本历史 -->
+        <NCard class="history-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><TimeOutline /></NIcon>
+              </NIcon>
+              <span>版本历史</span>
+            </div>
+          </template>
+          <NTimeline v-if="versionList.length > 0" line-type="dashed">
+            <NTimelineItem
+              v-for="item in versionList"
+              :key="item.id"
+              type="success"
+              :title="`版本 v${item.version}`"
+              :content="item.changeContent || '更新词条'"
+              :time="formatDate(item.createTime)"
+            />
+          </NTimeline>
+          <NEmpty v-else description="暂无版本记录" size="small" />
+        </NCard>
+
+        <!-- 快捷操作 -->
+        <NCard class="quick-card" :bordered="false">
+          <template #header>
+            <div class="card-header">
+              <NIcon size="20" color="#667eea" aria-hidden="true">
+                <NIcon aria-hidden="true"><FlashOutline /></NIcon>
+              </NIcon>
+              <span>快捷操作</span>
+            </div>
+          </template>
+          <div class="quick-actions">
+            <NButton block @click="handleEdit">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><CreateOutline /></NIcon>
+                </NIcon>
+              </template>
+              编辑词条
+            </NButton>
+            <NButton block @click="handleAddRelated">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><LinkOutline /></NIcon>
+                </NIcon>
+              </template>
+              添加相关词条
+            </NButton>
+            <NButton block @click="handleReport">
+              <template #icon>
+                <NIcon aria-hidden="true">
+                  <NIcon aria-hidden="true"><FlagOutline /></NIcon>
+                </NIcon>
+              </template>
+              举报错误
+            </NButton>
+          </div>
+        </NCard>
+      </NGi>
+    </NGrid>
+  </div>
+</template>
+
 <style scoped>
 .wiki-detail-container {
   min-height: calc(100vh - 120px);
@@ -504,7 +545,13 @@ const formatDate = (date: string) => {
   color: #666;
   text-decoration: none;
   border-radius: 6px;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -683,7 +730,13 @@ const formatDate = (date: string) => {
   background: #f9fafb;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .related-item:hover {

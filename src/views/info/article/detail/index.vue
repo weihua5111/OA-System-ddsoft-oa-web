@@ -4,17 +4,24 @@
  * 功能：富文本正文渲染、视频播放、阅读上报、点赞/收藏/分享、
  *       大纲导航(outlineList H2/H3)、两级回复(一级+二级追评)、回复点赞/审核/置顶/加精
  */
-import { ref, computed, onMounted, nextTick } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NIcon, NInput, NButton, NTag, NAvatar, NSpin, NEmpty, NPopover } from 'naive-ui';
-
-import { fetchInfoArticleDetail } from '@/service/api/info/article';
-import { saveInfoRead, saveInfoLike, saveInfoCollect } from '@/service/api/info/interaction';
-import { saveInfoArticleShare } from '@/service/api/info/article';
-import { fetchInfoReplyPage, saveInfoReply, deleteInfoReply, saveInfoReplyLike, saveInfoReplyAudit, saveInfoReplyTop, saveInfoReplyElite } from '@/service/api/info/reply';
+import { NAvatar, NButton, NEmpty, NIcon, NInput, NPopover, NSpin, NTag } from 'naive-ui';
+import { fetchInfoArticleDetail, saveInfoArticleShare } from '@/service/api/info/article';
+import { saveInfoCollect, saveInfoLike, saveInfoRead } from '@/service/api/info/interaction';
+import {
+  deleteInfoReply,
+  fetchInfoReplyPage,
+  saveInfoReply,
+  saveInfoReplyAudit,
+  saveInfoReplyElite,
+  saveInfoReplyLike,
+  saveInfoReplyTop
+} from '@/service/api/info/reply';
 import type { InfoArticle, InfoReply } from '@/service/api/info/types';
-import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
 import { useAuth } from '@/hooks/business/auth';
+import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'InfoArticleDetail' });
 
@@ -34,7 +41,7 @@ const videoSrc = computed(() => {
 });
 
 /** 是否视频文章 */
-const isVideo = computed(() => !!article.value?.videoType || !!videoSrc.value);
+const isVideo = computed(() => Boolean(article.value?.videoType) || Boolean(videoSrc.value));
 
 /** 点赞/收藏状态（详情接口返回当前用户状态） */
 const liked = ref(false);
@@ -60,7 +67,11 @@ const submitting = ref(false);
 const canManage = computed(() => auth.hasRole(['admin', 'superadmin']));
 
 /** 大纲导航数据 */
-interface OutlineItem { id: string; text: string; level: number; }
+interface OutlineItem {
+  id: string;
+  text: string;
+  level: number;
+}
 const outlineList = ref<OutlineItem[]>([]);
 
 /** 正文容器引用（用于锚点滚动） */
@@ -290,13 +301,24 @@ const titleStyle = computed(() => {
   const c = article.value?.color;
   if (!c) return {};
   const colorMap: Record<string, string> = {
-    red: '#e64340', green: '#52c41a', blue: '#2b5de9', yellow: '#faad14', orange: '#fa8c16'
+    red: '#e64340',
+    green: '#52c41a',
+    blue: '#2b5de9',
+    yellow: '#faad14',
+    orange: '#fa8c16'
   };
   return { color: colorMap[c] || c };
 });
 
 /** 附件列表（从 article.files JSON 解析） */
-interface AttachItem { name?: string; fileName?: string; url?: string; fileUrl?: string; size?: number; type?: string }
+interface AttachItem {
+  name?: string;
+  fileName?: string;
+  url?: string;
+  fileUrl?: string;
+  size?: number;
+  type?: string;
+}
 const attachList = computed<AttachItem[]>(() => {
   const raw = article.value?.files;
   if (!raw) return [];
@@ -322,7 +344,7 @@ onMounted(async () => {
 
 <template>
   <div class="article-detail">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 正文区 -->
       <div v-if="article" class="detail-main">
         <!-- 大纲导航（有 H2/H3 时才显示） -->
@@ -333,8 +355,12 @@ onMounted(async () => {
             :key="item.id"
             class="outline-item"
             :class="`outline-l${item.level}`"
+            role="button"
+            tabindex="0"
             @click="scrollToOutline(item)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ item.text }}
           </div>
         </div>
@@ -342,15 +368,15 @@ onMounted(async () => {
         <div class="detail-header">
           <h1 class="detail-title" :style="titleStyle">{{ article.articleTitle }}</h1>
           <div class="detail-tags">
-            <n-tag v-if="article.topFlag === '1'" type="warning" size="small">置顶</n-tag>
-            <n-tag v-if="article.eliteFlag === '1'" type="success" size="small">精华</n-tag>
-            <n-tag v-if="isVideo" type="info" size="small">视频</n-tag>
+            <NTag v-if="article.topFlag === '1'" type="warning" size="small">置顶</NTag>
+            <NTag v-if="article.eliteFlag === '1'" type="success" size="small">精华</NTag>
+            <NTag v-if="isVideo" type="info" size="small">视频</NTag>
           </div>
           <div class="detail-meta">
-            <n-avatar v-if="article.userPhoto" :src="resolveMediaUrl(article.userPhoto)" :size="28" round />
-            <n-avatar v-else :size="28" round>
+            <NAvatar v-if="article.userPhoto" :src="resolveMediaUrl(article.userPhoto)" :size="28" round />
+            <NAvatar v-else :size="28" round>
               <NIcon aria-hidden="true"><i class="i-ant-design-user-outlined" /></NIcon>
-            </n-avatar>
+            </NAvatar>
             <span class="meta-author">{{ article.createByName || article.userName || '匿名' }}</span>
             <span class="meta-text">{{ formatTime(article.createTime) }}</span>
             <span class="meta-text">阅读 {{ article.readCount || 0 }}</span>
@@ -365,7 +391,8 @@ onMounted(async () => {
         </div>
 
         <!-- 正文 -->
-        <div ref="contentRef" class="detail-content" v-html="articleContent" />
+        <!-- 正文是后端富文本，渲染前消毒 -->
+        <div ref="contentRef" class="detail-content" v-html="sanitizeRichTextHtml(articleContent)" />
 
         <!-- 附件下载区（对齐旧系统 article.files） -->
         <div v-if="attachList.length" class="attach-section">
@@ -375,8 +402,12 @@ onMounted(async () => {
               v-for="(item, i) in attachList"
               :key="i"
               class="attach-item"
+              role="button"
+              tabindex="0"
               @click="openAttach(item)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <NIcon class="attach-icon" aria-hidden="true"><i class="i-ant-design-paper-clip-outlined" /></NIcon>
               <span class="attach-name">{{ item.name || item.fileName || '未命名文件' }}</span>
             </div>
@@ -385,31 +416,35 @@ onMounted(async () => {
 
         <!-- 互动栏 -->
         <div class="detail-actions">
-          <n-button :type="liked ? 'primary' : 'default'" @click="toggleLike">
+          <NButton :type="liked ? 'primary' : 'default'" @click="toggleLike">
             <template #icon>
-              <NIcon aria-hidden="true"><i :class="liked ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+              <NIcon aria-hidden="true">
+                <i :class="liked ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" />
+              </NIcon>
             </template>
             {{ liked ? '已赞' : '点赞' }} {{ likeCount }}
-          </n-button>
-          <n-button :type="collected ? 'warning' : 'default'" @click="toggleCollect">
+          </NButton>
+          <NButton :type="collected ? 'warning' : 'default'" @click="toggleCollect">
             <template #icon>
-              <NIcon aria-hidden="true"><i :class="collected ? 'i-ant-design-star-filled' : 'i-ant-design-star-outlined'" /></NIcon>
+              <NIcon aria-hidden="true">
+                <i :class="collected ? 'i-ant-design-star-filled' : 'i-ant-design-star-outlined'" />
+              </NIcon>
             </template>
             {{ collected ? '已收藏' : '收藏' }} {{ collectCount }}
-          </n-button>
-          <n-button @click="handleShare">
+          </NButton>
+          <NButton @click="handleShare">
             <template #icon>
               <NIcon aria-hidden="true"><i class="i-ant-design-share-alt-outlined" /></NIcon>
             </template>
             分享
-          </n-button>
+          </NButton>
         </div>
 
         <!-- 回复区（coverType=comment_close 时隐藏评论区） -->
         <div v-if="!commentClosed" class="reply-section">
           <div class="reply-title">评论（{{ replyTotal }}）</div>
           <div class="reply-input">
-            <n-input
+            <NInput
               v-model:value="replyContent"
               type="textarea"
               :placeholder="replyPlaceholder"
@@ -419,28 +454,30 @@ onMounted(async () => {
             />
             <div class="reply-input-actions">
               <span v-if="parentReplyId" class="reply-target">回复 {{ replyTargetName }}</span>
-              <n-button
+              <NButton
                 v-if="parentReplyId"
                 size="small"
                 quaternary
-                @click="parentReplyId = ''; replyTargetName = ''; replyPlaceholder = '友善评论，理性发言'"
+                @click="
+                  parentReplyId = '';
+                  replyTargetName = '';
+                  replyPlaceholder = '友善评论，理性发言';
+                "
               >
                 取消
-              </n-button>
-              <n-button type="primary" size="small" :loading="submitting" @click="submitReply">
-                发表评论
-              </n-button>
+              </NButton>
+              <NButton type="primary" size="small" :loading="submitting" @click="submitReply">发表评论</NButton>
             </div>
           </div>
 
-          <n-spin :show="replyLoading && replyList.length === 0">
-            <n-empty v-if="replyList.length === 0 && !replyLoading" description="暂无评论" />
+          <NSpin :show="replyLoading && replyList.length === 0">
+            <NEmpty v-if="replyList.length === 0 && !replyLoading" description="暂无评论" />
             <div v-else class="reply-list">
               <div v-for="item in replyList" :key="item.id" class="reply-item">
                 <div class="reply-main">
                   <div class="reply-head">
-                    <n-tag v-if="item.topFlag === '1'" type="warning" size="tiny">置顶</n-tag>
-                    <n-tag v-if="item.eliteFlag === '1'" type="success" size="tiny">精华</n-tag>
+                    <NTag v-if="item.topFlag === '1'" type="warning" size="tiny">置顶</NTag>
+                    <NTag v-if="item.eliteFlag === '1'" type="success" size="tiny">精华</NTag>
                     <span class="reply-name">{{ item.userName || '匿名' }}</span>
                     <span class="reply-time">{{ formatTime(item.createTime) }}</span>
 
@@ -450,32 +487,66 @@ onMounted(async () => {
                       <span
                         class="reply-action"
                         :class="{ 'reply-action-liked': item.isZan === '1' }"
+                        role="button"
+                        tabindex="0"
                         @click="handleReplyLike(item)"
-                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                        <NIcon aria-hidden="true"><i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
+                        <NIcon aria-hidden="true">
+                          <i :class="item.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" />
+                        </NIcon>
                         {{ item.likeNum ?? 0 }}
                       </span>
                       <!-- 回复 -->
-                      <span class="reply-action" @click="startReply(item)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">回复</span>
+                      <span
+                        class="reply-action"
+                        role="button"
+                        tabindex="0"
+                        @click="startReply(item)"
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
+                        回复
+                      </span>
                       <!-- 删除（本人或管理员） -->
-                      <span class="reply-action reply-action-danger" @click="handleDeleteReply(item.id)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">删除</span>
+                      <span
+                        class="reply-action reply-action-danger"
+                        role="button"
+                        tabindex="0"
+                        @click="handleDeleteReply(item.id)"
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
+                        删除
+                      </span>
 
                       <!-- 管理操作（仅管理员可见） -->
-                      <n-popover v-if="canManage" trigger="click" placement="bottom-end">
+                      <NPopover v-if="canManage" trigger="click" placement="bottom-end">
                         <template #trigger>
                           <span class="reply-action">管理</span>
                         </template>
                         <div class="reply-manage-pop">
-                          <n-button size="tiny" quaternary block @click="handleReplyTop(item)">
+                          <NButton size="tiny" quaternary block @click="handleReplyTop(item)">
                             {{ item.topFlag === '1' ? '取消置顶' : '置顶' }}
-                          </n-button>
-                          <n-button size="tiny" quaternary block @click="handleReplyElite(item)">
+                          </NButton>
+                          <NButton size="tiny" quaternary block @click="handleReplyElite(item)">
                             {{ item.eliteFlag === '1' ? '取消加精' : '加精' }}
-                          </n-button>
-                          <n-button size="tiny" quaternary block @click="handleReplyAudit(item, 'approved')">通过审核</n-button>
-                          <n-button size="tiny" quaternary block type="error" @click="handleReplyAudit(item, 'rejected')">拒绝审核</n-button>
+                          </NButton>
+                          <NButton size="tiny" quaternary block @click="handleReplyAudit(item, 'approved')">
+                            通过审核
+                          </NButton>
+                          <NButton
+                            size="tiny"
+                            quaternary
+                            block
+                            type="error"
+                            @click="handleReplyAudit(item, 'rejected')"
+                          >
+                            拒绝审核
+                          </NButton>
                         </div>
-                      </n-popover>
+                      </NPopover>
                     </div>
                   </div>
                   <div class="reply-content">{{ item.content }}</div>
@@ -483,15 +554,22 @@ onMounted(async () => {
                   <!-- 二级回复 -->
                   <div v-if="item.replyChildren && item.replyChildren.length" class="sub-reply-list">
                     <div v-for="sub in item.replyChildren" :key="sub.id" class="sub-reply-item">
-                      <span class="sub-reply-name">{{ sub.userName || '匿名' }}</span>：
+                      <span class="sub-reply-name">{{ sub.userName || '匿名' }}</span>
+                      ：
                       <span class="sub-reply-content">{{ sub.content }}</span>
                       <span class="sub-reply-time">{{ formatTime(sub.createTime) }}</span>
                       <span
                         class="sub-reply-action"
                         :class="{ 'reply-action-liked': sub.isZan === '1' }"
+                        role="button"
+                        tabindex="0"
                         @click="handleReplyLike(sub)"
-                       role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-                        <NIcon aria-hidden="true"><i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" /></NIcon>
+                        @keydown.enter.prevent="$event.currentTarget?.click()"
+                        @keydown.space.prevent="$event.currentTarget?.click()"
+                      >
+                        <NIcon aria-hidden="true">
+                          <i :class="sub.isZan === '1' ? 'i-ant-design-like-filled' : 'i-ant-design-like-outlined'" />
+                        </NIcon>
                         {{ sub.likeNum ?? 0 }}
                       </span>
                     </div>
@@ -500,18 +578,18 @@ onMounted(async () => {
               </div>
             </div>
             <div v-if="replyList.length < replyTotal" class="load-more">
-              <n-button :loading="replyLoading" @click="loadMoreReplies">加载更多评论</n-button>
+              <NButton :loading="replyLoading" @click="loadMoreReplies">加载更多评论</NButton>
             </div>
-          </n-spin>
+          </NSpin>
         </div>
       </div>
 
-      <n-empty v-else-if="!loading" description="文章不存在或已被删除">
+      <NEmpty v-else-if="!loading" description="文章不存在或已被删除">
         <template #extra>
-          <n-button @click="router.push('/info/system')">返回首页</n-button>
+          <NButton @click="router.push('/info/system')">返回首页</NButton>
         </template>
-      </n-empty>
-    </n-spin>
+      </NEmpty>
+    </NSpin>
   </div>
 </template>
 

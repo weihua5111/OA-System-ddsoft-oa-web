@@ -2,31 +2,51 @@
 /**
  * 会议详情页面
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NSpace, NTag, NTabs, NTabPane, NDataTable, NList, NListItem, NAvatar, NEmpty, NSpin, NGrid, NGi, useMessage, NPopconfirm, NDescriptions, NDescriptionsItem } from 'naive-ui';
+import {
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDescriptions,
+  NDescriptionsItem,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NList,
+  NListItem,
+  NPopconfirm,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 
-
 // 修复：显式使用 .vue 默认导入，避免目录级别导入在当前 Vite 配置下解析失败
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import MeetingMinutesModal from '../minutes/index.vue';
 // 修复：显式使用 .vue 默认导入，避免目录级别导入在当前 Vite 配置下解析失败
 import MeetingSignupModal from '../signup/index.vue';
 // 修复：显式使用 .vue 默认导入，避免目录级别导入在当前 Vite 配置下解析失败
-import MeetingLogModal from './components/MeetingLogModal.vue';
 // 修复：显式使用 .vue 默认导入，避免目录级别导入在当前 Vite 配置下解析失败
 import MeetingShareModal from '../share/ShareMeeting.vue';
-import type { MeetingDetail, MeetingPerson, MeetingDept, MeetingAgenda, MeetingMinutes } from '../types';
+import type { MeetingAgenda, MeetingDept, MeetingDetail, MeetingMinutes, MeetingPerson } from '../types';
 import {
-  fetchMeetingDetail,
-  fetchMeetingPerson,
+  deleteMeeting,
+  fetchMeetingAgenda,
   fetchMeetingDept,
   fetchMeetingDeptPerson,
-  fetchMeetingAgenda,
+  fetchMeetingDetail,
   fetchMeetingMinutes,
-  meetingSignIn,
-  deleteMeeting
+  fetchMeetingPerson,
+  meetingSignIn
 } from '../api';
+import MeetingLogModal from './components/MeetingLogModal.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -73,10 +93,10 @@ const currentUserId = 1;
 /** 获取状态类型 */
 function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warning' | 'error' {
   const map: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'> = {
-    '未开始': 'default',
-    '即将开始': 'warning',
-    '进行中': 'info',
-    '已完成': 'success'
+    未开始: 'default',
+    即将开始: 'warning',
+    进行中: 'info',
+    已完成: 'success'
   };
   return map[status || ''] || 'default';
 }
@@ -84,10 +104,10 @@ function getStatusType(status?: string): 'default' | 'info' | 'success' | 'warni
 /** 获取状态颜色 */
 function getStatusColor(status?: string): string {
   const map: Record<string, string> = {
-    '未开始': '#8c8c8c',
-    '即将开始': '#FF685E',
-    '进行中': '#1890FF',
-    '已完成': '#52C41A'
+    未开始: '#8c8c8c',
+    即将开始: '#FF685E',
+    进行中: '#1890FF',
+    已完成: '#52C41A'
   };
   return map[status || ''] || '#8c8c8c';
 }
@@ -266,23 +286,13 @@ function canShow(type: string): boolean {
 }
 
 /** 获取签到列表 */
-const signinList = computed(() =>
-  personList.value.filter(p => p.signFlag === '1')
-);
+const signinList = computed(() => personList.value.filter(p => p.signFlag === '1'));
 
 /** 获取已报名列表 */
-const signupList = computed(() =>
-  personList.value.filter(p => p.joinFlag === '1')
-);
+const signupList = computed(() => personList.value.filter(p => p.joinFlag === '1'));
 
 onMounted(async () => {
-  await Promise.all([
-    loadMeetingDetail(),
-    loadPersonList(),
-    loadDeptList(),
-    loadAgendaList(),
-    loadMinutesList()
-  ]);
+  await Promise.all([loadMeetingDetail(), loadPersonList(), loadDeptList(), loadAgendaList(), loadMinutesList()]);
 });
 </script>
 
@@ -304,9 +314,7 @@ onMounted(async () => {
           <NSpace>
             <NButton @click="showLogModal = true">日志</NButton>
             <NButton @click="showShareModal = true">分享</NButton>
-            <NButton v-if="canShow('minutes')" type="primary" @click="showMinutesModal = true">
-              纪要
-            </NButton>
+            <NButton v-if="canShow('minutes')" type="primary" @click="showMinutesModal = true">纪要</NButton>
             <NButton v-if="canShow('signin')" type="primary" @click="handleSignIn">
               {{ meetingDetail?.signFlag === '1' ? '已签到' : '签到' }}
             </NButton>
@@ -382,26 +390,17 @@ onMounted(async () => {
 
         <div class="meeting-content">
           <div class="content-label">会议内容：</div>
-          <div class="content-body" v-html="meetingDetail?.content"></div>
+          <!-- 会议内容是用户编辑的富文本，渲染前消毒 -->
+          <div class="content-body" v-html="sanitizeRichTextHtml(meetingDetail?.content)"></div>
         </div>
       </NCard>
 
       <!-- Tab区域 -->
       <NCard :bordered="false" class="tab-card">
         <NTabs v-model:value="activeTab" type="line">
-          <NTabPane
-            v-for="tab in tabList"
-            :key="tab.key"
-            :name="tab.key"
-            :tab="tab.tab"
-          >
+          <NTabPane v-for="tab in tabList" :key="tab.key" :name="tab.key" :tab="tab.tab">
             <!-- 议程列表 -->
-            <NDataTable
-              v-if="tab.key === 'agenda'"
-              :columns="agendaColumns"
-              :data="agendaList"
-              :pagination="false"
-            />
+            <NDataTable v-if="tab.key === 'agenda'" :columns="agendaColumns" :data="agendaList" :pagination="false" />
 
             <!-- 参与人列表 -->
             <NDataTable
@@ -412,12 +411,7 @@ onMounted(async () => {
             />
 
             <!-- 部门列表 -->
-            <NDataTable
-              v-else-if="tab.key === 'dept'"
-              :columns="deptColumns"
-              :data="deptList"
-              :pagination="false"
-            />
+            <NDataTable v-else-if="tab.key === 'dept'" :columns="deptColumns" :data="deptList" :pagination="false" />
 
             <!-- 单位报名 -->
             <NDataTable
@@ -442,10 +436,7 @@ onMounted(async () => {
                 <NListItem v-for="item in minutesList" :key="item.id">
                   <div class="minutes-item">
                     <span class="minutes-title">{{ item.title || '会议纪要' }}</span>
-                    <span class="minutes-info">
-                      记录人：{{ item.createBy?.name }} |
-                      时间：{{ item.createDate }}
-                    </span>
+                    <span class="minutes-info">记录人：{{ item.createBy?.name }} | 时间：{{ item.createDate }}</span>
                   </div>
                 </NListItem>
               </NList>
@@ -454,7 +445,7 @@ onMounted(async () => {
             <!-- 附件列表 -->
             <NList v-else-if="tab.key === 'file'">
               <NEmpty v-if="!meetingDetail?.dataFileList?.length" description="暂无附件" />
-              <NListItem v-else v-for="file in meetingDetail?.dataFileList" :key="file.id">
+              <NListItem v-for="file in meetingDetail?.dataFileList" v-else :key="file.id">
                 <a :href="file.filePath" target="_blank">{{ file.fileName }}</a>
               </NListItem>
             </NList>
@@ -471,22 +462,13 @@ onMounted(async () => {
     />
 
     <!-- 报名弹窗 -->
-    <MeetingSignupModal
-      v-model:visible="showSignupModal"
-      :meeting-id="route.query.id as string"
-    />
+    <MeetingSignupModal v-model:visible="showSignupModal" :meeting-id="route.query.id as string" />
 
     <!-- 日志弹窗 -->
-    <MeetingLogModal
-      v-model:visible="showLogModal"
-      :meeting-id="route.query.id as string"
-    />
+    <MeetingLogModal v-model:visible="showLogModal" :meeting-id="route.query.id as string" />
 
     <!-- 分享弹窗 -->
-    <MeetingShareModal
-      v-model:visible="showShareModal"
-      :meeting-id="route.query.id as string"
-    />
+    <MeetingShareModal v-model:visible="showShareModal" :meeting-id="route.query.id as string" />
   </div>
 </template>
 

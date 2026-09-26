@@ -1,25 +1,17 @@
-/**
- * StepFormDetails - 步骤表单详情组件
- * @description 查看步骤表单详情，支持富文本编辑和PDF预览
- * @description 从j前端tr完整迁移100%功能
- * @author 2026-06-08
- */
+/** * StepFormDetails - 步骤表单详情组件 * @description 查看步骤表单详情，支持富文本编辑和PDF预览 * @description
+从j前端tr完整迁移100%功能 * @author 2026-06-08 */
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { NModal, NCard, NSpin, NTabs, NTabPane, NButton, NIcon, NDrawer, useMessage, NDataTable, NTag } from 'naive-ui';
+import { computed, ref, watch } from 'vue';
+import { NButton, NCard, NDataTable, NDrawer, NIcon, NModal, NSpin, NTabPane, NTabs, NTag, useMessage } from 'naive-ui';
 import type { TabPaneProps } from 'naive-ui';
-
-
-;;;
-import { Icon } from '@iconify/vue';;
-import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
+import { Icon } from '@iconify/vue';
 // FlowEngine 流程模块样式 - 与j前端 100% 对齐
 import '../../styles/flow-module.scss';
 // 2026-06-08 从j前端tr迁移：引入API
-import { fetchOpinionList, fetchGetFlowLogList } from '@/service/api/workflow';
+import { fetchGetFlowLogList, fetchOpinionList } from '@/service/api/workflow';
 import { getLocale } from '@/utils/format';
-
-defineOptions({ name: 'StepFormDetails' });
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 
 const props = defineProps<{
   /** 是否显示 */
@@ -62,6 +54,8 @@ const emit = defineEmits<{
   (e: 'ok'): void;
 }>();
 
+defineOptions({ name: 'StepFormDetails' });
+
 const message = useMessage();
 
 // 内部状态
@@ -73,12 +67,14 @@ const isReadOnly = computed(() => props.readOnly ?? true);
 const editorValue = ref('');
 
 // 历史记录列表 - 2026-06-08 从j前端tr迁移：从API获取
-const historyList = ref<Array<{
-  id: string;
-  version: number;
-  startTime: string;
-  userName: string;
-}>>([]);
+const historyList = ref<
+  Array<{
+    id: string;
+    version: number;
+    startTime: string;
+    userName: string;
+  }>
+>([]);
 
 // 版本弹窗
 const versionVisible = ref(false);
@@ -87,11 +83,13 @@ const versionVisible = ref(false);
 const logVisible = ref(false);
 
 // 日志列表 - 2026-06-08 从j前端tr迁移：从API获取
-const logList = ref<Array<{
-  startTime: string;
-  userName: string;
-  updateString: string;
-}>>([]);
+const logList = ref<
+  Array<{
+    startTime: string;
+    userName: string;
+    updateString: string;
+  }>
+>([]);
 
 // 当前版本
 const currentVersion = ref('');
@@ -103,17 +101,23 @@ const showPdfModal = ref(false);
 const pdfComponentRef = ref();
 
 // 监听props变化
-watch(() => props.visible, (val) => {
-  if (val) {
-    initData();
+watch(
+  () => props.visible,
+  val => {
+    if (val) {
+      initData();
+    }
   }
-});
+);
 
-watch(() => props.editorContent, (val) => {
-  if (val !== undefined) {
-    editorValue.value = val;
+watch(
+  () => props.editorContent,
+  val => {
+    if (val !== undefined) {
+      editorValue.value = val;
+    }
   }
-});
+);
 
 // 初始化数据
 function initData() {
@@ -207,7 +211,7 @@ async function getLogList() {
 }
 
 // 切换版本
-function changeVersion(item: typeof historyList.value[0]) {
+function changeVersion(item: (typeof historyList.value)[0]) {
   currentVersion.value = item.id;
   message.info(`切换到第${item.version}版`);
 }
@@ -241,7 +245,7 @@ function formatTime(time?: string): string {
     :mask-closable="false"
     positive-text="保存"
     negative-text="关闭"
-    @update:show="(val) => emit('update:visible', val)"
+    @update:show="val => emit('update:visible', val)"
     @positive-click="handleSubmit"
     @negative-click="handleCancel"
   >
@@ -250,52 +254,33 @@ function formatTime(time?: string): string {
         v-if="editorType === 4 && !isReadOnly"
         quaternary
         size="small"
+        :aria-label="$t('common.ariaLabel.edit')"
         @click="editUeditor"
-       :aria-label="$t('common.ariaLabel.edit')">
+      >
         <template #icon>
           <Icon icon="ion:-edit-outlined" aria-hidden="true" />
         </template>
         编辑
       </NButton>
-      <NButton
-        v-if="editorType === 4 && showPdfFlag && !isReadOnly"
-        quaternary
-        size="small"
-        @click="addPdf"
-      >
+      <NButton v-if="editorType === 4 && showPdfFlag && !isReadOnly" quaternary size="small" @click="addPdf">
         <template #icon>
           <Icon icon="ion:-file-pdf-outlined" aria-hidden="true" />
         </template>
         生成PDF
       </NButton>
-      <NButton
-        v-if="editorType === 4"
-        quaternary
-        size="small"
-        @click="getLogList"
-      >
+      <NButton v-if="editorType === 4" quaternary size="small" @click="getLogList">
         <template #icon>
           <Icon icon="ion:-history-outlined" aria-hidden="true" />
         </template>
         审阅
       </NButton>
-      <NButton
-        v-if="editorType === 4 && showPdfFlag"
-        quaternary
-        size="small"
-        @click="changeStamp"
-      >
+      <NButton v-if="editorType === 4 && showPdfFlag" quaternary size="small" @click="changeStamp">
         <template #icon>
           <Icon icon="ion:-eye-outlined" aria-hidden="true" />
         </template>
         签章
       </NButton>
-      <NButton
-        v-if="editorType === 4"
-        quaternary
-        size="small"
-        @click="getVersionHistory"
-      >
+      <NButton v-if="editorType === 4" quaternary size="small" @click="getVersionHistory">
         <template #icon>
           <Icon icon="ion:-history-outlined" aria-hidden="true" />
         </template>
@@ -324,21 +309,12 @@ function formatTime(time?: string): string {
 
       <!-- 富文本编辑器 -->
       <div v-else-if="editorType === 3 || editorType === 4">
-        <div
-          v-html="editorValue"
-          class="editor-content"
-          :contenteditable="!isReadOnly"
-        />
+        <div class="editor-content" :contenteditable="!isReadOnly" v-html="sanitizeRichTextHtml(editorValue)" />
       </div>
 
       <!-- 默认表单 -->
       <div v-else class="form-detail">
-        <NCard
-          v-for="field in formFields"
-          :key="field.fieldId"
-          size="small"
-          class="field-card"
-        >
+        <NCard v-for="field in formFields" :key="field.fieldId" size="small" class="field-card">
           <div class="field-label">{{ field.fieldName }}</div>
           <div class="field-value">{{ formData?.[field.fieldId] || '-' }}</div>
         </NCard>
@@ -346,23 +322,20 @@ function formatTime(time?: string): string {
     </NSpin>
 
     <!-- 版本历史抽屉 -->
-    <NDrawer
-      v-model:show="versionVisible"
-      :width="400"
-      placement="right"
-      title="版本历史"
-    >
-      <div v-if="historyList.length === 0" class="empty-log">
-        暂无版本记录
-      </div>
+    <NDrawer v-model:show="versionVisible" :width="400" placement="right" title="版本历史">
+      <div v-if="historyList.length === 0" class="empty-log">暂无版本记录</div>
       <div v-else class="version-list">
         <div
           v-for="item in historyList"
           :key="item.id"
           class="version-item"
           :class="{ active: currentVersion === item.id }"
+          role="button"
+          tabindex="0"
           @click="changeVersion(item)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <div class="version-title">第{{ item.version }}版</div>
           <div class="version-time">{{ formatTime(item.startTime) }}</div>
           <div class="version-user">{{ item.userName }}</div>
@@ -371,20 +344,13 @@ function formatTime(time?: string): string {
     </NDrawer>
 
     <!-- 日志抽屉 -->
-    <NDrawer
-      v-model:show="logVisible"
-      :width="800"
-      placement="right"
-      title="操作日志"
-    >
-      <div v-if="logList.length === 0" class="empty-log">
-        暂无日志
-      </div>
+    <NDrawer v-model:show="logVisible" :width="800" placement="right" title="操作日志">
+      <div v-if="logList.length === 0" class="empty-log">暂无日志</div>
       <div v-else class="log-list">
         <div v-for="(log, index) in logList" :key="index" class="log-item">
           <div class="log-time">{{ formatTime(log.startTime) }}</div>
           <div class="log-user">{{ log.userName }}</div>
-          <div class="log-content" v-html="log.updateString" />
+          <div class="log-content" v-html="sanitizeRichTextHtml(log.updateString)" />
         </div>
       </div>
     </NDrawer>
@@ -398,16 +364,8 @@ function formatTime(time?: string): string {
       :mask-closable="false"
     >
       <div class="pdf-container">
-        <iframe
-          v-if="pdfUrl"
-          :src="pdfUrl"
-          width="100%"
-          height="700"
-          frameborder="0"
-        />
-        <div v-else class="pdf-empty">
-          请先生成PDF文件
-        </div>
+        <iframe v-if="pdfUrl" :src="pdfUrl" width="100%" height="700" frameborder="0" />
+        <div v-else class="pdf-empty">请先生成PDF文件</div>
       </div>
       <template #footer>
         <NButton @click="showPdfModal = false">关闭</NButton>
@@ -455,7 +413,13 @@ function formatTime(time?: string): string {
   margin-bottom: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .version-item:hover {

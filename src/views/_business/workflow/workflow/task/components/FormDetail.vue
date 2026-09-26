@@ -15,6 +15,7 @@ import {
   NTabs,
   useMessage
 } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer';
 import DynamicRenderer from '@/views/_business/form-designer/form-designer/components/DynamicRenderer.vue';
 
@@ -203,7 +204,7 @@ function getAttachmentIcon(item: AttachmentItem): string {
     <NSpin :show="spinning">
       <!-- 富文本表单 -->
       <div v-if="formType === 2 && richTextContent" class="rich-text-content">
-        <div v-html="richTextContent" />
+        <div v-html="sanitizeRichTextHtml(richTextContent)" />
       </div>
 
       <!-- 动态表单 -->

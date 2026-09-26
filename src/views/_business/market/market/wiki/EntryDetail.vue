@@ -1,16 +1,29 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref } from 'vue';
-import { NCard, NButton, NIcon, NTag, NGrid, NGi, NEmpty, NSpin, NAnchor, NAnchorLink, NDivider, useMessage } from 'naive-ui';
-
 import { useRoute, useRouter } from 'vue-router';
 import {
-  fetchWikiEntryDetail,
-  fetchWikiEntryLike,
-  fetchWikiEntryFavorite,
-  fetchWikiVersionList,
+  NAnchor,
+  NAnchorLink,
+  NButton,
+  NCard,
+  NDivider,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
+import {
   fetchWikiCategoryList,
+  fetchWikiEntryDetail,
+  fetchWikiEntryFavorite,
+  fetchWikiEntryLike,
+  fetchWikiVersionList
 } from '@/service/api/market';
-import type { WikiEntry, WikiVersion, WikiCategory } from '@/service/api/market/types';
+import type { WikiCategory, WikiEntry, WikiVersion } from '@/service/api/market/types';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'WikiEntryDetail' });
 
@@ -39,7 +52,7 @@ async function loadData() {
   try {
     const [detailRes, catRes] = await Promise.all([
       fetchWikiEntryDetail(id).catch(() => ({ data: null })),
-      fetchWikiCategoryList().catch(() => ({ data: [] })),
+      fetchWikiCategoryList().catch(() => ({ data: [] }))
     ]);
     entry.value = detailRes.data || getMockEntry(id);
     categories.value = catRes.data || [];
@@ -116,68 +129,68 @@ onMounted(() => {
 
 <template>
   <div class="wiki-detail-container">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <div v-if="entry" class="detail-layout">
         <!-- 主内容 -->
         <div class="main-content">
           <!-- 返回 -->
           <div class="back-bar">
-            <n-button text @click="router.back()">
-              <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></n-icon></template>
+            <NButton text @click="router.back()">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-ant-design-arrow-left-outlined" /></NIcon>
+              </template>
               返回百科首页
-            </n-button>
+            </NButton>
           </div>
 
           <!-- 词条头部 -->
-          <n-card class="entry-header">
+          <NCard class="entry-header">
             <div class="entry-title-row">
               <h1 class="entry-title">{{ entry.entryTitle }}</h1>
               <div class="entry-actions">
-                <n-button
-                  :type="liked ? 'warning' : 'default'"
-                  text
-                  @click="handleLike"
-                >
-                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-like-outlined" /></n-icon></template>
+                <NButton :type="liked ? 'warning' : 'default'" text @click="handleLike">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-like-outlined" /></NIcon>
+                  </template>
                   {{ likeCount }}
-                </n-button>
-                <n-button
-                  :type="favorited ? 'success' : 'default'"
-                  text
-                  @click="handleFavorite"
-                >
-                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-star-outlined" /></n-icon></template>
+                </NButton>
+                <NButton :type="favorited ? 'success' : 'default'" text @click="handleFavorite">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-star-outlined" /></NIcon>
+                  </template>
                   {{ favoriteCount }}
-                </n-button>
-                <n-button type="primary" size="small">
-                  <template #icon><n-icon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></n-icon></template>
+                </NButton>
+                <NButton type="primary" size="small">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><i class="i-ant-design-edit-outlined" /></NIcon>
+                  </template>
                   编辑词条
-                </n-button>
+                </NButton>
               </div>
             </div>
 
             <!-- 元信息 -->
             <div class="entry-meta">
-              <n-tag v-if="entry.categoryName || categoryName" type="info">{{ entry.categoryName || categoryName }}</n-tag>
-              <n-tag v-for="tag in (entry.tags || [])" :key="tag" size="small">{{ tag }}</n-tag>
+              <NTag v-if="entry.categoryName || categoryName" type="info">
+                {{ entry.categoryName || categoryName }}
+              </NTag>
+              <NTag v-for="tag in entry.tags || []" :key="tag" size="small">{{ tag }}</NTag>
               <span class="meta-text">阅读 {{ (entry as any).readCount || 0 }}</span>
               <span class="meta-text">版本 {{ entry.versionCount || 1 }}</span>
               <span class="meta-text">更新于 {{ entry.updateTime }}</span>
             </div>
-          </n-card>
+          </NCard>
 
           <!-- 词条正文 -->
-          <n-card class="entry-body">
-            <div
-              class="entry-content markdown-body"
-              v-html="entry.entryContent"
-            />
-          </n-card>
+          <NCard class="entry-body">
+            <!-- 正文由用户编辑，渲染前必须消毒，否则等同存储型 XSS -->
+            <div class="entry-content markdown-body" v-html="sanitizeRichTextHtml(entry.entryContent)" />
+          </NCard>
         </div>
 
         <!-- 侧边栏 -->
         <div class="sidebar">
-          <n-card title="词条信息" size="small" class="sidebar-card">
+          <NCard title="词条信息" size="small" class="sidebar-card">
             <div class="info-list">
               <div class="info-item">
                 <span class="info-label">创建者</span>
@@ -196,16 +209,16 @@ onMounted(() => {
                 <span class="info-value">{{ entry.versionCount || 1 }}</span>
               </div>
             </div>
-          </n-card>
+          </NCard>
 
-          <n-card title="相关词条" size="small" class="sidebar-card">
-            <n-empty description="暂无相关词条" />
-          </n-card>
+          <NCard title="相关词条" size="small" class="sidebar-card">
+            <NEmpty description="暂无相关词条" />
+          </NCard>
         </div>
       </div>
 
-      <n-empty v-else description="词条不存在或已被删除" />
-    </n-spin>
+      <NEmpty v-else description="词条不存在或已被删除" />
+    </NSpin>
   </div>
 </template>
 
@@ -304,7 +317,8 @@ onMounted(() => {
   margin: 10px 0;
 }
 
-.entry-content :deep(ul), .entry-content :deep(ol) {
+.entry-content :deep(ul),
+.entry-content :deep(ol) {
   padding-left: 24px;
 }
 

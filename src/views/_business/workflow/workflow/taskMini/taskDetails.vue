@@ -11,29 +11,57 @@
  * 5. 日志查看
  */
 import { defineOptions } from 'vue';
-import { ref, computed } from 'vue';
-import { NDrawer, NDrawerContent, NButton, NSpace, NTag, NAvatar, NRate, NRow, NCol, NDivider, NModal, NForm, NFormItem, NInput, NTree, NSpin, NPopover, NDropdown, NIcon, useMessage, useDialog } from 'naive-ui';
-
-import { $t } from '@/locales';
-import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { computed, ref } from 'vue';
 import {
+  NAvatar,
+  NButton,
+  NCol,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NDropdown,
+  NForm,
+  NFormItem,
+  NIcon,
+  NInput,
+  NModal,
+  NPopover,
+  NRate,
+  NRow,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
+  type TaskMini,
+  fetchTaskMiniAssign,
+  fetchTaskMiniCancelSubscribe,
   fetchTaskMiniDetail,
-  fetchTaskMiniStart,
+  fetchTaskMiniFinish,
   fetchTaskMiniPause,
   fetchTaskMiniResume,
-  fetchTaskMiniFinish,
-  fetchTaskMiniSubscribe,
-  fetchTaskMiniCancelSubscribe,
-  fetchTaskMiniAssign,
   fetchTaskMiniSetChild,
   fetchTaskMiniSetPredecessor,
   fetchTaskMiniSetSuccessor,
-  fetchTaskMiniTree,
-  type TaskMini
+  fetchTaskMiniStart,
+  fetchTaskMiniSubscribe,
+  fetchTaskMiniTree
 } from '@/service/api/oa';
+import { useTaskMiniStore } from '@/store/modules/taskMini';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
+import { $t } from '@/locales';
+import UserSelector from '@/components/UserSelector.vue';
 import TaskMiniLog from './log.vue';
 import TaskMiniUrge from './urge.vue';
-import UserSelector from '@/components/UserSelector.vue';
+
+// ==================== 事件 ====================
+
+const emit = defineEmits<{
+  (e: 'refresh'): void;
+}>();
 
 defineOptions({ name: 'TaskMiniDetails' });
 
@@ -128,9 +156,7 @@ const ccUsers = computed(() => {
 /** 当前用户在办理人列表中的信息 */
 const currentUserInfo = computed(() => {
   if (!taskDetail.value?.oaTaskTeamWorkerList) return null;
-  return taskDetail.value.oaTaskTeamWorkerList.find(
-    w => w.teamWorker?.id === currentUserId.value
-  );
+  return taskDetail.value.oaTaskTeamWorkerList.find(w => w.teamWorker?.id === currentUserId.value);
 });
 
 /** 办理人ID列表 */
@@ -148,21 +174,18 @@ const overtimeInfo = computed(() => {
   if (!taskDetail.value?.deadline) return null;
 
   const deadline = new Date(taskDetail.value.deadline).getTime();
-  const finishDate = taskDetail.value.finishDate
-    ? new Date(taskDetail.value.finishDate).getTime()
-    : Date.now();
+  const finishDate = taskDetail.value.finishDate ? new Date(taskDetail.value.finishDate).getTime() : Date.now();
 
   if (taskDetail.value.status === '5') {
     // 已完成
     if (finishDate <= deadline) return null; // 正常完成
     const msec = finishDate - deadline;
     return { isOvertime: true, text: `超时 ${formatDuration(msec)} 完成` };
-  } else {
-    // 未完成
-    if (finishDate <= deadline) return null; // 未超时
-    const msec = finishDate - deadline;
-    return { isOvertime: true, text: `已超时 ${formatDuration(msec)}` };
   }
+  // 未完成
+  if (finishDate <= deadline) return null; // 未超时
+  const msec = finishDate - deadline;
+  return { isOvertime: true, text: `已超时 ${formatDuration(msec)}` };
 });
 
 /** 标签列表 */
@@ -454,12 +477,6 @@ async function refreshDetail() {
   }
 }
 
-// ==================== 事件 ====================
-
-const emit = defineEmits<{
-  (e: 'refresh'): void;
-}>();
-
 /** 刷新回调 */
 function handleRefresh() {
   emit('refresh');
@@ -467,88 +484,33 @@ function handleRefresh() {
 </script>
 
 <template>
-  <NDrawer
-    v-model:show="drawerVisible"
-    :width="900"
-    placement="right"
-    @update:show="(val: boolean) => !val && close()"
-  >
+  <NDrawer v-model:show="drawerVisible" :width="900" placement="right" @update:show="(val: boolean) => !val && close()">
     <NDrawerContent :title="taskDetail?.title || '任务详情'" closable>
       <NSpin :show="loading">
         <template v-if="taskDetail">
           <!-- 操作按钮区 -->
           <div class="action-bar">
             <!-- 开始按钮 -->
-            <NButton
-              v-if="canStart"
-              type="primary"
-              @click="handleStart"
-            >
-              开始
-            </NButton>
+            <NButton v-if="canStart" type="primary" @click="handleStart">开始</NButton>
 
             <!-- 暂停按钮 -->
-            <NButton
-              v-if="canPause"
-              type="primary"
-              @click="handlePause"
-            >
-              暂停
-            </NButton>
+            <NButton v-if="canPause" type="primary" @click="handlePause">暂停</NButton>
 
             <!-- 启动按钮 -->
-            <NButton
-              v-if="canResume"
-              type="primary"
-              @click="handleResume"
-            >
-              启用
-            </NButton>
+            <NButton v-if="canResume" type="primary" @click="handleResume">启用</NButton>
 
             <!-- 完成按钮 -->
-            <NButton
-              v-if="canFinish"
-              type="primary"
-              @click="handleFinish"
-            >
-              完成
-            </NButton>
+            <NButton v-if="canFinish" type="primary" @click="handleFinish">完成</NButton>
 
             <!-- 指派按钮 -->
-            <NButton
-              v-if="taskDetail.status !== '5'"
-              type="primary"
-              ghost
-              @click="handleAssign"
-            >
-              指派
-            </NButton>
+            <NButton v-if="taskDetail.status !== '5'" type="primary" ghost @click="handleAssign">指派</NButton>
 
             <!-- 催办按钮 -->
-            <NButton
-              v-if="taskDetail.status !== '5'"
-              type="primary"
-              ghost
-              @click="handleUrge"
-            >
-              催办
-            </NButton>
+            <NButton v-if="taskDetail.status !== '5'" type="primary" ghost @click="handleUrge">催办</NButton>
 
             <!-- 订阅按钮 -->
-            <NButton
-              v-if="taskDetail.dingyue === '1'"
-              type="error"
-              @click="handleToggleSubscribe"
-            >
-              取消订阅
-            </NButton>
-            <NButton
-              v-else
-              type="primary"
-              @click="handleToggleSubscribe"
-            >
-              订阅
-            </NButton>
+            <NButton v-if="taskDetail.dingyue === '1'" type="error" @click="handleToggleSubscribe">取消订阅</NButton>
+            <NButton v-else type="primary" @click="handleToggleSubscribe">订阅</NButton>
           </div>
 
           <NDivider />
@@ -622,19 +584,34 @@ function handleRefresh() {
           <div v-if="handleUsers.length > 0" class="info-section">
             <div class="section-title">办理人员</div>
             <div class="user-list">
-              <div
-                v-for="(user, idx) in handleUsers"
-                :key="idx"
-                class="user-item"
-              >
-                <NAvatar
-                  :size="32"
-                  :src="user.teamWorker?.photo ? `/api${user.teamWorker.photo}` : undefined"
-                />
+              <div v-for="(user, idx) in handleUsers" :key="idx" class="user-item">
+                <NAvatar :size="32" :src="user.teamWorker?.photo ? `/api${user.teamWorker.photo}` : undefined" />
                 <span>{{ user.teamWorker?.name }}</span>
                 <span class="user-status">({{ user.read === '0' ? '未读' : '已读' }} {{ user.readDate }})</span>
-                <NTag :type="user.taskStatus === '3' ? 'success' : user.taskStatus === '2' ? 'warning' : user.taskStatus === '1' ? 'primary' : 'default'">
-                  {{ user.taskStatus === '0' ? '未开始' : user.taskStatus === '1' ? '进行中' : user.taskStatus === '2' ? '已超时' : user.taskStatus === '3' ? '已完成' : user.taskStatus === '4' ? '超时完成' : '已暂停' }}
+                <NTag
+                  :type="
+                    user.taskStatus === '3'
+                      ? 'success'
+                      : user.taskStatus === '2'
+                        ? 'warning'
+                        : user.taskStatus === '1'
+                          ? 'primary'
+                          : 'default'
+                  "
+                >
+                  {{
+                    user.taskStatus === '0'
+                      ? '未开始'
+                      : user.taskStatus === '1'
+                        ? '进行中'
+                        : user.taskStatus === '2'
+                          ? '已超时'
+                          : user.taskStatus === '3'
+                            ? '已完成'
+                            : user.taskStatus === '4'
+                              ? '超时完成'
+                              : '已暂停'
+                  }}
                 </NTag>
               </div>
             </div>
@@ -644,15 +621,8 @@ function handleRefresh() {
           <div v-if="ccUsers.length > 0" class="info-section">
             <div class="section-title">抄送人员</div>
             <div class="user-list">
-              <div
-                v-for="(user, idx) in ccUsers"
-                :key="idx"
-                class="user-item"
-              >
-                <NAvatar
-                  :size="32"
-                  :src="user.teamWorker?.photo ? `/api${user.teamWorker.photo}` : undefined"
-                />
+              <div v-for="(user, idx) in ccUsers" :key="idx" class="user-item">
+                <NAvatar :size="32" :src="user.teamWorker?.photo ? `/api${user.teamWorker.photo}` : undefined" />
                 <span>{{ user.teamWorker?.name }}</span>
                 <span class="user-status">({{ user.read === '0' ? '未读' : '已读' }} {{ user.readDate }})</span>
               </div>
@@ -676,7 +646,8 @@ function handleRefresh() {
           <!-- 任务内容 -->
           <div class="info-section">
             <div class="section-title">任务内容</div>
-            <div v-html="taskDetail.commentLable || taskDetail.comment" />
+            <!-- 任务内容是流转中用户填写的富文本，渲染前消毒 -->
+            <div v-html="sanitizeRichTextHtml(taskDetail.commentLable || taskDetail.comment)" />
           </div>
 
           <!-- 说明 -->
@@ -696,11 +667,7 @@ function handleRefresh() {
           <!-- 附件 -->
           <div v-if="taskDetail.dataFileList?.length > 0" class="info-section">
             <div class="section-title">附件</div>
-            <div
-              v-for="(file, idx) in taskDetail.dataFileList"
-              :key="idx"
-              class="file-item"
-            >
+            <div v-for="(file, idx) in taskDetail.dataFileList" :key="idx" class="file-item">
               <a :href="`/api${file.filePath}`" target="_blank">{{ file.fileName }}</a>
             </div>
           </div>
@@ -714,12 +681,14 @@ function handleRefresh() {
               { label: '设为后任务', key: 'next' },
               { label: '查看日志', key: 'log' }
             ]"
-            @select="(key: string) => {
-              if (key === 'child') handleOpenTree(1);
-              if (key === 'pre') handleOpenTree(2);
-              if (key === 'next') handleOpenTree(3);
-              if (key === 'log') logVisible = true;
-            }"
+            @select="
+              (key: string) => {
+                if (key === 'child') handleOpenTree(1);
+                if (key === 'pre') handleOpenTree(2);
+                if (key === 'next') handleOpenTree(3);
+                if (key === 'log') logVisible = true;
+              }
+            "
           >
             <NButton type="primary" ghost>更多操作</NButton>
           </NDropdown>
@@ -729,13 +698,7 @@ function handleRefresh() {
   </NDrawer>
 
   <!-- 指派弹窗 -->
-  <NModal
-    v-model:show="assignVisible"
-    preset="card"
-    title="指派"
-    style="width: 600px"
-    :mask-closable="false"
-  >
+  <NModal v-model:show="assignVisible" preset="card" title="指派" style="width: 600px" :mask-closable="false">
     <NForm label-placement="left" label-width="80">
       <NFormItem label="办理人员">
         <div>
@@ -770,21 +733,14 @@ function handleRefresh() {
       </NFormItem>
 
       <NFormItem label="说明">
-        <NInput
-          v-model:value="assignForm.memo"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入说明"
-        />
+        <NInput v-model:value="assignForm.memo" type="textarea" :rows="4" placeholder="请输入说明" />
       </NFormItem>
     </NForm>
 
     <template #footer>
       <NSpace justify="end">
         <NButton @click="assignVisible = false">取消</NButton>
-        <NButton type="primary" :loading="assignLoading" @click="handleAssignSubmit">
-          确定
-        </NButton>
+        <NButton type="primary" :loading="assignLoading" @click="handleAssignSubmit">确定</NButton>
       </NSpace>
     </template>
   </NModal>
@@ -796,46 +752,25 @@ function handleRefresh() {
     :title="setTaskType === 1 ? '设为子任务' : setTaskType === 2 ? '设为前任务' : '设为后任务'"
     style="width: 500px"
   >
-    <NTree
-      :data="treeData"
-      block-line
-      selectable
-      @update:selected-keys="handleTreeSelect"
-    />
+    <NTree :data="treeData" block-line selectable @update:selected-keys="handleTreeSelect" />
     <template #footer>
       <NSpace justify="end">
         <NButton @click="treeVisible = false">取消</NButton>
-        <NButton type="primary" @click="handleSetTaskSubmit">
-          确定
-        </NButton>
+        <NButton type="primary" @click="handleSetTaskSubmit">确定</NButton>
       </NSpace>
     </template>
   </NModal>
 
   <!-- 日志弹窗 -->
-  <NModal
-    v-model:show="logVisible"
-    preset="card"
-    title="查看日志"
-    style="width: 600px"
-  >
+  <NModal v-model:show="logVisible" preset="card" title="查看日志" style="width: 600px">
     <TaskMiniLog :list="taskDetail?.oaLogList || []" />
   </NModal>
 
   <!-- 催办组件 -->
-  <TaskMiniUrge
-    ref="urgeRef"
-    :users="handleUsers.map(w => w.teamWorker)"
-    :task-id="taskId"
-    @success="refreshDetail"
-  />
+  <TaskMiniUrge ref="urgeRef" :users="handleUsers.map(w => w.teamWorker)" :task-id="taskId" @success="refreshDetail" />
 
   <!-- 用户选择器 -->
-  <UserSelector
-    ref="userSelectorRef"
-    :limit="0"
-    @ok="handleUserSelected"
-  />
+  <UserSelector ref="userSelectorRef" :limit="0" @ok="handleUserSelected" />
 </template>
 
 <style scoped>

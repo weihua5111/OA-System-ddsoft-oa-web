@@ -1,19 +1,8 @@
-﻿/**
- * WordViewer - Word文档预览组件
- */
+/** * WordViewer - Word文档预览组件 */
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
-import { NButton, NSpin, NEmpty, NScrollbar, useMessage, NTooltip } from 'naive-ui';
-
-
-defineOptions({ name: 'WordViewer' });
-
-interface Props {
-  url?: string;
-  data?: ArrayBuffer;
-  fileName?: string;
-  showDownload?: boolean;
-}
+import { onMounted, ref, watch } from 'vue';
+import { NButton, NEmpty, NScrollbar, NSpin, NTooltip, useMessage } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = withDefaults(defineProps<Props>(), {
   url: '',
@@ -25,6 +14,15 @@ const emit = defineEmits<{
   (e: 'load', html: string): void;
   (e: 'error', error: Error): void;
 }>();
+
+defineOptions({ name: 'WordViewer' });
+
+interface Props {
+  url?: string;
+  data?: ArrayBuffer;
+  fileName?: string;
+  showDownload?: boolean;
+}
 
 const message = useMessage();
 
@@ -53,16 +51,19 @@ async function loadWord() {
 
     // 动态导入 mammoth
     const mammoth = await import('mammoth');
-    const result = await mammoth.convertToHtml({ arrayBuffer }, {
-      styleMap: [
-        "p[style-name='Heading 1'] => h1:fresh",
-        "p[style-name='Heading 2'] => h2:fresh",
-        "p[style-name='Heading 3'] => h3:fresh",
-        "b => strong",
-        "i => em",
-        "u => u"
-      ]
-    });
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer },
+      {
+        styleMap: [
+          "p[style-name='Heading 1'] => h1:fresh",
+          "p[style-name='Heading 2'] => h2:fresh",
+          "p[style-name='Heading 3'] => h3:fresh",
+          'b => strong',
+          'i => em',
+          'u => u'
+        ]
+      }
+    );
 
     if (result.messages && result.messages.length > 0) {
       console.warn('Word转换警告:', result.messages);
@@ -107,7 +108,7 @@ onMounted(() => {
       <div class="toolbar-right">
         <NTooltip v-if="showDownload" :delay="300">
           <template #trigger>
-            <NButton size="small" quaternary @click="downloadWord" :aria-label="$t('common.ariaLabel.download')">
+            <NButton size="small" quaternary :aria-label="$t('common.ariaLabel.download')" @click="downloadWord">
               <template #icon>
                 <Icon icon="material-symbols:download" aria-hidden="true" />
               </template>
@@ -121,7 +122,8 @@ onMounted(() => {
     <div class="viewer-container">
       <NSpin :show="loading" description="正在加载 Word 文档...">
         <NScrollbar v-if="htmlContent && !loading" class="word-scroll">
-          <div class="word-content" v-html="htmlContent"></div>
+          <!-- 文档由用户上传，转换结果不可信，渲染前消毒 -->
+          <div class="word-content" v-html="sanitizeRichTextHtml(htmlContent)"></div>
         </NScrollbar>
 
         <NEmpty
@@ -130,11 +132,7 @@ onMounted(() => {
           style="margin-top: 100px"
         />
 
-        <NEmpty
-          v-if="!loading && errorMessage"
-          description="Word 文档加载失败"
-          style="margin-top: 100px"
-        >
+        <NEmpty v-if="!loading && errorMessage" description="Word 文档加载失败" style="margin-top: 100px">
           <template #extra>
             <NButton size="small" @click="loadWord">重新加载</NButton>
           </template>
@@ -193,7 +191,11 @@ onMounted(() => {
 
 .word-content {
   padding: 32px 48px;
-  font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+  font-family:
+    'Microsoft YaHei',
+    'PingFang SC',
+    -apple-system,
+    sans-serif;
   font-size: 14px;
   line-height: 1.8;
   color: #333;
