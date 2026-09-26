@@ -16,23 +16,46 @@
  * - 用户管理
  * - 数据库连接配置
  */
-import { ref, reactive, onMounted, computed, watch, h, provide, nextTick } from 'vue';
+import { computed, h, nextTick, onMounted, provide, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { NCard, NButton, NSpace, NSelect, NDataTable, NTag, NEmpty, useMessage, NSpin, NAlert, NTooltip, NPopconfirm, NScrollbar, NModal, NInput, NIcon, NDivider } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
 import {
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NIcon,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  NTooltip,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
+  assertSafeSqlIdentifier,
+  fetchDropTable,
   fetchEnabledConnections,
   fetchExecuteSql,
-  fetchTableList,
-  fetchSaveConnection,
-  fetchDropTable,
-  fetchTruncateTable,
   fetchExplainSql,
-  fetchSaveSavedQuery
+  fetchSaveConnection,
+  fetchSaveSavedQuery,
+  fetchTableList,
+  fetchTruncateTable
 } from '@/service/api/database';
-import { DATABASE_TYPE_LABELS, type DatabaseConnection, type TableInfo, type SqlHistory, type SqlResultData } from '../types';
+import {
+  DATABASE_TYPE_LABELS,
+  type DatabaseConnection,
+  type SqlHistory,
+  type SqlResultData,
+  type TableInfo
+} from '../types';
 import SqlEditor from '../components/SqlEditor.vue';
 import ResultTable from '../components/ResultTable.vue';
 import ConnectionForm from '../components/ConnectionForm.vue';
@@ -63,15 +86,19 @@ interface QueryTab {
   dirty: boolean;
   connectionId?: string | null;
 }
-const tabs = ref<QueryTab[]>([
-  { id: 'tab-1', name: '查询 1', content: '', dirty: false }
-]);
+const tabs = ref<QueryTab[]>([{ id: 'tab-1', name: '查询 1', content: '', dirty: false }]);
 const activeTabId = ref('tab-1');
 let tabCounter = 1;
 
 function newTab() {
   tabCounter += 1;
-  const t: QueryTab = { id: `tab-${tabCounter}-${Date.now()}`, name: `查询 ${tabCounter}`, content: '', dirty: false, connectionId: selectedConnectionId.value };
+  const t: QueryTab = {
+    id: `tab-${tabCounter}-${Date.now()}`,
+    name: `查询 ${tabCounter}`,
+    content: '',
+    dirty: false,
+    connectionId: selectedConnectionId.value
+  };
   tabs.value.push(t);
   activeTabId.value = t.id;
 }
@@ -92,7 +119,10 @@ function closeTab(id: string) {
 
 function renameTab(payload: { id: string; name: string }) {
   const t = tabs.value.find(t => t.id === payload.id);
-  if (t) { t.name = payload.name; t.dirty = false; }
+  if (t) {
+    t.name = payload.name;
+    t.dirty = false;
+  }
 }
 
 function cloneTab(id: string) {
@@ -182,10 +212,15 @@ const connectionOptions = computed(() =>
 async function loadConnections() {
   try {
     const result = await fetchEnabledConnections();
-    const arr = Array.isArray(result) ? result
-      : Array.isArray((result as any)?.list) ? (result as any).list
-        : Array.isArray((result as any)?.rows) ? (result as any).rows
-          : Array.isArray((result as any)?.data) ? (result as any).data : [];
+    const arr = Array.isArray(result)
+      ? result
+      : Array.isArray((result as any)?.list)
+        ? (result as any).list
+        : Array.isArray((result as any)?.rows)
+          ? (result as any).rows
+          : Array.isArray((result as any)?.data)
+            ? (result as any).data
+            : [];
 
     connectionList.value = arr;
 
@@ -221,7 +256,8 @@ async function loadTableData(tableName: string) {
   if (!selectedConnectionId.value) return;
   executing.value = true;
   try {
-    const sql = `SELECT * FROM ${tableName} LIMIT ${resultPagination.pageSize}`;
+    // 表名来自对象树，但仍拼进 SQL 交给后端执行，先做标识符白名单校验挡住注入
+    const sql = `SELECT * FROM ${assertSafeSqlIdentifier(tableName)} LIMIT ${Number(resultPagination.pageSize) || 100}`;
     const result = await fetchExecuteSql({
       connectionId: selectedConnectionId.value,
       sql,
@@ -362,7 +398,9 @@ function openConfigModal() {
 async function handleConfigSave() {
   try {
     await configFormRef.value?.validate();
-  } catch { return; }
+  } catch {
+    return;
+  }
   configSaving.value = true;
   try {
     await fetchSaveConnection(configFormData.value as DatabaseConnection);
@@ -376,29 +414,44 @@ async function handleConfigSave() {
   }
 }
 
-function handleNewTable() { openTableDesigner('create'); }
+function handleNewTable() {
+  openTableDesigner('create');
+}
 function openTableDesigner(mode: 'create' | 'edit') {
   tableDesignerMode.value = mode;
   tableDesignerVisible.value = true;
 }
 function handleEditCurrentTable() {
-  if (!selectedTable.value) { message.warning('请先在左侧选择表'); return; }
+  if (!selectedTable.value) {
+    message.warning('请先在左侧选择表');
+    return;
+  }
   openTableDesigner('edit');
 }
 async function handleDropTable() {
-  if (!selectedTable.value || !selectedConnectionId.value) { message.warning('请先在左侧选择表'); return; }
+  if (!selectedTable.value || !selectedConnectionId.value) {
+    message.warning('请先在左侧选择表');
+    return;
+  }
   try {
     await fetchDropTable({ connectionId: selectedConnectionId.value, tableName: selectedTable.value.name });
     message.success('删除成功');
     objectTreeRef.value?.refresh?.();
-  } catch { message.error('删除失败'); }
+  } catch {
+    message.error('删除失败');
+  }
 }
 async function handleTruncateTable() {
-  if (!selectedTable.value || !selectedConnectionId.value) { message.warning('请先在左侧选择表'); return; }
+  if (!selectedTable.value || !selectedConnectionId.value) {
+    message.warning('请先在左侧选择表');
+    return;
+  }
   try {
     await fetchTruncateTable({ connectionId: selectedConnectionId.value, tableName: selectedTable.value.name });
     message.success('清空成功');
-  } catch { message.error('清空失败'); }
+  } catch {
+    message.error('清空失败');
+  }
 }
 
 /** 收藏 SQL */
@@ -429,19 +482,35 @@ function useSavedQuery(payload: { sql: string; name: string }) {
   message.success(`已加载：${payload.name}`);
 }
 
-function openImportExport() { importExportVisible.value = true; }
-function openBackup() { backupVisible.value = true; }
-function openSchedule() { scheduleVisible.value = true; }
-function openReport() { reportVisible.value = true; }
-function openSavedQuery() { savedQueryVisible.value = true; }
-function openMonitor() { monitorVisible.value = true; }
-function openUserManager() { userManagerVisible.value = true; }
+function openImportExport() {
+  importExportVisible.value = true;
+}
+function openBackup() {
+  backupVisible.value = true;
+}
+function openSchedule() {
+  scheduleVisible.value = true;
+}
+function openReport() {
+  reportVisible.value = true;
+}
+function openSavedQuery() {
+  savedQueryVisible.value = true;
+}
+function openMonitor() {
+  monitorVisible.value = true;
+}
+function openUserManager() {
+  userManagerVisible.value = true;
+}
 
 watch(selectedConnectionId, () => {
   if (selectedConnectionId.value) {
     loadTables();
     loadHistory();
-    tabs.value.forEach(t => { t.connectionId = selectedConnectionId.value; });
+    tabs.value.forEach(t => {
+      t.connectionId = selectedConnectionId.value;
+    });
   }
 });
 
@@ -463,7 +532,7 @@ async function fetchUserSqlHistory(_limit: number) {
         <div class="flex items-center gap-12px">
           <NButton size="small" @click="router.push('/database')">
             <template #icon>
-              <n-icon aria-hidden="true"><i class="i-material-symbols-arrow-back" /></n-icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-arrow-back" /></NIcon>
             </template>
             返回
           </NButton>
@@ -479,42 +548,58 @@ async function fetchUserSqlHistory(_limit: number) {
             {{ DATABASE_TYPE_LABELS[selectedConnection.type!] }}
           </NTag>
           <NTag v-if="selectedTable" :bordered="false" type="success">
-            <n-icon aria-hidden="true"><i class="i-material-symbols-table" /></n-icon>
+            <NIcon aria-hidden="true"><i class="i-material-symbols-table" /></NIcon>
             {{ selectedTable.name }}
           </NTag>
         </div>
 
         <NSpace>
           <NButton size="small" @click="openConfigModal">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-settings" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-settings" /></NIcon>
+            </template>
             连接配置
           </NButton>
-          <NButton size="small" @click="openImportExport" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-import-export" /></n-icon></template>
+          <NButton size="small" :disabled="!selectedConnectionId" @click="openImportExport">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-import-export" /></NIcon>
+            </template>
             导入/导出
           </NButton>
-          <NButton size="small" @click="openBackup" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-backup" /></n-icon></template>
+          <NButton size="small" :disabled="!selectedConnectionId" @click="openBackup">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-backup" /></NIcon>
+            </template>
             备份/转存
           </NButton>
           <NButton size="small" @click="openSchedule">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-schedule" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-schedule" /></NIcon>
+            </template>
             定时任务
           </NButton>
-          <NButton size="small" @click="openReport" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bar-chart" /></n-icon></template>
+          <NButton size="small" :disabled="!selectedConnectionId" @click="openReport">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-bar-chart" /></NIcon>
+            </template>
             数据报表
           </NButton>
           <NButton size="small" @click="openSavedQuery">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bookmark" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-bookmark" /></NIcon>
+            </template>
             收藏的查询
           </NButton>
-          <NButton size="small" @click="openMonitor" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-monitor-heart" /></n-icon></template>
+          <NButton size="small" :disabled="!selectedConnectionId" @click="openMonitor">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-monitor-heart" /></NIcon>
+            </template>
             服务器监控
           </NButton>
-          <NButton size="small" @click="openUserManager" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-manage-accounts" /></n-icon></template>
+          <NButton size="small" :disabled="!selectedConnectionId" @click="openUserManager">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-manage-accounts" /></NIcon>
+            </template>
             用户管理
           </NButton>
         </NSpace>
@@ -527,8 +612,8 @@ async function fetchUserSqlHistory(_limit: number) {
         <div class="panel-header">
           <span class="panel-title">对象</span>
           <NSpace :size="4">
-            <NButton text size="small" @click="handleNewTable" :disabled="!selectedConnectionId">
-              <n-icon aria-hidden="true"><i class="i-material-symbols-add" /></n-icon>
+            <NButton text size="small" :disabled="!selectedConnectionId" @click="handleNewTable">
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add" /></NIcon>
             </NButton>
           </NSpace>
         </div>
@@ -554,19 +639,10 @@ async function fetchUserSqlHistory(_limit: number) {
               @rename-tab="renameTab"
               @clone-tab="cloneTab"
             />
-            <SqlEditor
-              v-model="activeSql"
-              :toolbar-visible="true"
-              @execute="executeSql"
-              @insert="insertTemplate"
-            />
+            <SqlEditor v-model="activeSql" :toolbar-visible="true" @execute="executeSql" @insert="insertTemplate" />
           </div>
           <!-- 编辑器内容（不含工具栏） -->
-          <SqlEditor
-            v-model="activeSql"
-            :toolbar-visible="false"
-            @execute="executeSql"
-          />
+          <SqlEditor v-model="activeSql" :toolbar-visible="false" @execute="executeSql" />
         </div>
 
         <!-- 结果区域 -->
@@ -581,20 +657,33 @@ async function fetchUserSqlHistory(_limit: number) {
             <span v-if="affectedRows !== null" class="ml-12px text-12px text-gray-500">
               影响行数: {{ affectedRows }}
             </span>
-            <NButton v-if="explainResult" size="tiny" :type="showExplain ? 'primary' : 'default'" @click="showExplain = !showExplain">
+            <NButton
+              v-if="explainResult"
+              size="tiny"
+              :type="showExplain ? 'primary' : 'default'"
+              @click="showExplain = !showExplain"
+            >
               {{ showExplain ? '显示结果' : '显示 EXPLAIN' }}
             </NButton>
-            <NButton size="tiny" :disabled="!activeSql" @click="explainSql" :loading="executing">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-query-stats" /></n-icon></template>
+            <NButton size="tiny" :disabled="!activeSql" :loading="executing" @click="explainSql">
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-query-stats" /></NIcon>
+              </template>
               EXPLAIN
             </NButton>
             <NButton size="tiny" :disabled="!activeSql" @click="handleSaveAsQuery">
-              <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-bookmark-add" /></n-icon></template>
+              <template #icon>
+                <NIcon aria-hidden="true"><i class="i-material-symbols-bookmark-add" /></NIcon>
+              </template>
               收藏
             </NButton>
           </div>
 
-          <NAlert v-if="queryMessage && !queryResult && affectedRows === null && !showExplain" type="error" class="mb-12px">
+          <NAlert
+            v-if="queryMessage && !queryResult && affectedRows === null && !showExplain"
+            type="error"
+            class="mb-12px"
+          >
             {{ queryMessage }}
           </NAlert>
 
@@ -624,7 +713,7 @@ async function fetchUserSqlHistory(_limit: number) {
             <NPopconfirm @positive-click="clearHistory">
               <template #trigger>
                 <NButton text size="small">
-                  <n-icon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></n-icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-delete-outline" /></NIcon>
                 </NButton>
               </template>
               <template #default><span>确定清空历史记录？</span></template>
@@ -638,8 +727,12 @@ async function fetchUserSqlHistory(_limit: number) {
               v-for="(history, index) in historyList"
               :key="index"
               class="history-item"
+              role="button"
+              tabindex="0"
               @click="useHistorySql(history)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="history-sql">{{ history.sql }}</div>
               <div class="history-info">
                 <NTag :type="history.status === 'success' ? 'success' : 'error'" size="tiny">
@@ -658,33 +751,47 @@ async function fetchUserSqlHistory(_limit: number) {
         </div>
         <NSpace vertical size="small">
           <NButton size="small" block :disabled="!selectedTable" @click="handleEditCurrentTable">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-edit" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-edit" /></NIcon>
+            </template>
             设计表
           </NButton>
           <NButton size="small" block :disabled="!selectedTable" @click="loadTableData(selectedTable!.name)">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-table-view" /></n-icon></template>
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-table-view" /></NIcon>
+            </template>
             预览数据
           </NButton>
-          <NPopconfirm @positive-click="handleTruncateTable" :disabled="!selectedTable">
+          <NPopconfirm :disabled="!selectedTable" @positive-click="handleTruncateTable">
             <template #trigger>
               <NButton size="small" block :disabled="!selectedTable">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-cleaning-services" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-cleaning-services" /></NIcon>
+                </template>
                 清空表
               </NButton>
             </template>
-            <template #default><span>确定清空表 {{ selectedTable?.name }} 的所有数据？此操作不可恢复！</span></template>
+            <template #default>
+              <span>确定清空表 {{ selectedTable?.name }} 的所有数据？此操作不可恢复！</span>
+            </template>
           </NPopconfirm>
-          <NPopconfirm @positive-click="handleDropTable" :disabled="!selectedTable">
+          <NPopconfirm :disabled="!selectedTable" @positive-click="handleDropTable">
             <template #trigger>
               <NButton size="small" block type="error" :disabled="!selectedTable">
-                <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-delete" /></n-icon></template>
+                <template #icon>
+                  <NIcon aria-hidden="true"><i class="i-material-symbols-delete" /></NIcon>
+                </template>
                 删除表
               </NButton>
             </template>
-            <template #default><span>确定删除表 {{ selectedTable?.name }}？此操作不可恢复！</span></template>
+            <template #default>
+              <span>确定删除表 {{ selectedTable?.name }}？此操作不可恢复！</span>
+            </template>
           </NPopconfirm>
-          <NButton size="small" block @click="handleNewTable" :disabled="!selectedConnectionId">
-            <template #icon><n-icon aria-hidden="true"><i class="i-material-symbols-add-circle" /></n-icon></template>
+          <NButton size="small" block :disabled="!selectedConnectionId" @click="handleNewTable">
+            <template #icon>
+              <NIcon aria-hidden="true"><i class="i-material-symbols-add-circle" /></NIcon>
+            </template>
             新建表
           </NButton>
         </NSpace>
@@ -739,10 +846,7 @@ async function fetchUserSqlHistory(_limit: number) {
     <ReportDialog v-model:visible="reportVisible" :connection-id="selectedConnectionId" />
 
     <!-- 收藏的查询 -->
-    <SavedQueryDialog
-      v-model:visible="savedQueryVisible"
-      @use="useSavedQuery"
-    />
+    <SavedQueryDialog v-model:visible="savedQueryVisible" @use="useSavedQuery" />
 
     <!-- 服务器监控 -->
     <ServerMonitorDialog v-model:visible="monitorVisible" :connection-id="selectedConnectionId" />
@@ -765,7 +869,9 @@ async function fetchUserSqlHistory(_limit: number) {
 .card {
   background: rgb(var(--container-bg-color));
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.06);
   border: 1px solid var(--border-color);
 }
 
@@ -774,7 +880,9 @@ async function fetchUserSqlHistory(_limit: number) {
   padding: 12px 16px;
   flex-shrink: 0;
 }
-.toolbar.card { /* 顶部也用卡片样式 */ }
+.toolbar.card {
+  /* 顶部也用卡片样式 */
+}
 
 .main-content {
   display: flex;
@@ -793,7 +901,9 @@ async function fetchUserSqlHistory(_limit: number) {
   display: flex;
   flex-direction: column;
 }
-.side-panel.card { /* 白底卡片 */ }
+.side-panel.card {
+  /* 白底卡片 */
+}
 
 .panel-header {
   display: flex;
@@ -824,7 +934,9 @@ async function fetchUserSqlHistory(_limit: number) {
   flex-shrink: 0;
   overflow: hidden;
 }
-.editor-section.card { /* 白底卡片 */ }
+.editor-section.card {
+  /* 白底卡片 */
+}
 
 .editor-tab-toolbar-row {
   display: flex;
@@ -859,7 +971,9 @@ async function fetchUserSqlHistory(_limit: number) {
   padding: 12px;
   min-height: 0;
 }
-.result-section.card { /* 白底卡片 */ }
+.result-section.card {
+  /* 白底卡片 */
+}
 
 .execution-info {
   display: flex;
@@ -905,23 +1019,51 @@ async function fetchUserSqlHistory(_limit: number) {
   font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
 }
 
-.text-12px { font-size: 12px; }
-.text-10px { font-size: 10px; }
-.text-16px { font-size: 16px; }
-.font-medium { font-weight: 500; }
-.mb-12px { margin-bottom: 12px; }
-.ml-12px { margin-left: 12px; }
-.text-gray-500 { color: #6b7280; }
-.text-gray-400 { color: #9ca3af; }
-.flex { display: flex; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.gap-12px { gap: 12px; }
-.cursor-pointer { cursor: pointer; }
+.text-12px {
+  font-size: 12px;
+}
+.text-10px {
+  font-size: 10px;
+}
+.text-16px {
+  font-size: 16px;
+}
+.font-medium {
+  font-weight: 500;
+}
+.mb-12px {
+  margin-bottom: 12px;
+}
+.ml-12px {
+  margin-left: 12px;
+}
+.text-gray-500 {
+  color: #6b7280;
+}
+.text-gray-400 {
+  color: #9ca3af;
+}
+.flex {
+  display: flex;
+}
+.items-center {
+  align-items: center;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.gap-12px {
+  gap: 12px;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.w-full { width: 100%; }
+.w-full {
+  width: 100%;
+}
 </style>

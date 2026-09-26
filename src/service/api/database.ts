@@ -1,23 +1,23 @@
-﻿/**
+/**
  * 数据库管理模块 API服务
  * @author chenweihua
  * @description 对接后端 RuoYi-Vue-Plus-5.X flowengine-database 模块接口
  */
 import { request } from '@/service/request';
 import type {
+  ConnectionListParams,
   DatabaseConnection,
+  DatabaseType,
+  PageResponse,
   SaveConnectionParams,
-  TestConnectionParams,
-  TestConnectionResult,
   SqlExecuteParams,
   SqlExecuteResult,
-  TableInfo,
-  TableStructure,
   SqlHistory,
   SqlHistoryQuery,
-  ConnectionListParams,
-  PageResponse,
-  DatabaseType
+  TableInfo,
+  TableStructure,
+  TestConnectionParams,
+  TestConnectionResult
 } from '@/views/_business/database/database/types';
 
 // ============================================================
@@ -240,7 +240,8 @@ export function fetchTableList(params: { connectionId: string | number; schema?:
  */
 export function fetchTableColumns(connectionId: string | number, tableName: string, schema?: string) {
   return request<TableStructure['columns']>({
-    url: `/database/sql/tables/${tableName}/columns`,
+    // 表名作为路径片段，需编码以挡住 ../ 之类的路径穿越
+    url: `/database/sql/tables/${encodeURIComponent(tableName)}/columns`,
     method: 'get',
     params: { connectionId, schema }
   });
@@ -253,7 +254,7 @@ export function fetchTableColumns(connectionId: string | number, tableName: stri
  */
 export function fetchTableIndexes(connectionId: string | number, tableName: string, schema?: string) {
   return request<TableStructure['indexes']>({
-    url: `/database/sql/tables/${tableName}/indexes`,
+    url: `/database/sql/tables/${encodeURIComponent(tableName)}/indexes`,
     method: 'get',
     params: { connectionId, schema }
   });
@@ -266,7 +267,7 @@ export function fetchTableIndexes(connectionId: string | number, tableName: stri
  */
 export function fetchTableDDL(connectionId: string | number, tableName: string, schema?: string) {
   return request<string>({
-    url: `/database/sql/tables/${tableName}/DDL`,
+    url: `/database/sql/tables/${encodeURIComponent(tableName)}/DDL`,
     method: 'get',
     params: { connectionId, schema }
   });
@@ -293,19 +294,39 @@ export function fetchTableStructure(params: { connectionId: string | number; tab
  * @description 获取表的预览数据
  * @see Backend: 通过 /database/sql/query 执行 SELECT * FROM table LIMIT n
  */
-export function fetchTablePreview(params: {
+/**
+ * 校验拼进 SQL 的标识符（表名/列名）。
+ * 这些值会被直接拼进 SQL 字符串交给后端执行，一旦含空格、分号或注释符就能改变语句结构，
+ * 因此只放行字母、数字、下划线与美元符，且必须以字母或下划线开头。
+ */
+export function assertSafeSqlIdentifier(name: string): string {
+  if (!/^[A-Za-z_][A-Za-z0-9_$]*$/.test(name)) {
+    throw new Error(`非法的 SQL 标识符：${name}`);
+  }
+  return name;
+}
+
+/** 把分页大小收敛为正整数，避免拼出 LIMIT NaN 之类的非法语句 */
+function normalizeLimit(pageSize?: number): number {
+  const n = Number(pageSize);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 100;
+}
+
+export async function fetchTablePreview(params: {
   connectionId: string | number;
   tableName: string;
   pageNum?: number;
   pageSize?: number;
 }) {
   const { connectionId, tableName, pageSize = 100 } = params;
-  const sql = `SELECT * FROM ${tableName} LIMIT ${pageSize}`;
-  return fetchExecuteQuery(connectionId, sql, pageSize).then(result => ({
+  const limit = normalizeLimit(pageSize);
+  const sql = `SELECT * FROM ${assertSafeSqlIdentifier(tableName)} LIMIT ${limit}`;
+  const result = await fetchExecuteQuery(connectionId, sql, limit);
+  return {
     columns: result.data?.columns || [],
     rows: result.data?.rows || [],
     total: result.data?.total || 0
-  }));
+  };
 }
 
 // ============================================================
@@ -399,11 +420,7 @@ export function fetchDeleteSqlHistory(id: string) {
  * @description 导出查询结果为Excel文件
  * @see Backend: 需要后端实现 /database/export/excel
  */
-export function fetchExportExcel(data: {
-  connectionId: string | number;
-  sql: string;
-  fileName?: string;
-}) {
+export function fetchExportExcel(data: { connectionId: string | number; sql: string; fileName?: string }) {
   return request<Blob>({
     url: '/database/export/excel',
     method: 'post',
@@ -417,11 +434,7 @@ export function fetchExportExcel(data: {
  * @description 导出查询结果为CSV文件
  * @see Backend: 需要后端实现 /database/export/csv
  */
-export function fetchExportCsv(data: {
-  connectionId: string | number;
-  sql: string;
-  fileName?: string;
-}) {
+export function fetchExportCsv(data: { connectionId: string | number; sql: string; fileName?: string }) {
   return request<Blob>({
     url: '/database/export/csv',
     method: 'post',
@@ -539,11 +552,7 @@ export function fetchTriggerList(params: { connectionId: string | number; databa
 /**
  * 创建表
  */
-export function fetchCreateTable(data: {
-  connectionId: string | number;
-  database?: string;
-  ddl: string;
-}) {
+export function fetchCreateTable(data: { connectionId: string | number; database?: string; ddl: string }) {
   return request<void>({
     url: '/database/object/table/create',
     method: 'post',
@@ -572,11 +581,7 @@ export function fetchAlterTable(data: {
 /**
  * 删除表
  */
-export function fetchDropTable(data: {
-  connectionId: string | number;
-  database?: string;
-  tableName: string;
-}) {
+export function fetchDropTable(data: { connectionId: string | number; database?: string; tableName: string }) {
   return request<void>({
     url: '/database/object/table/drop',
     method: 'post',
@@ -587,11 +592,7 @@ export function fetchDropTable(data: {
 /**
  * 清空表数据
  */
-export function fetchTruncateTable(data: {
-  connectionId: string | number;
-  database?: string;
-  tableName: string;
-}) {
+export function fetchTruncateTable(data: { connectionId: string | number; database?: string; tableName: string }) {
   return request<void>({
     url: '/database/object/table/truncate',
     method: 'post',
@@ -1112,7 +1113,12 @@ export function fetchDatabaseList(params: { connectionId: string | number }) {
 }
 
 /** 创建数据库 */
-export function fetchCreateDatabase(data: { connectionId: string | number; databaseName: string; charset?: string; collation?: string }) {
+export function fetchCreateDatabase(data: {
+  connectionId: string | number;
+  databaseName: string;
+  charset?: string;
+  collation?: string;
+}) {
   return request<void>({
     url: '/database/monitor/database/create',
     method: 'post',
@@ -1135,7 +1141,11 @@ export function fetchDropDatabase(data: { connectionId: string | number; databas
 // ============================================================
 
 /** EXPLAIN 分析 */
-export function fetchExplainSql(data: { connectionId: string | number; sql: string; format?: 'JSON' | 'TREE' | 'TRADITIONAL' }) {
+export function fetchExplainSql(data: {
+  connectionId: string | number;
+  sql: string;
+  format?: 'JSON' | 'TREE' | 'TRADITIONAL';
+}) {
   return request<{ data: SqlResultData; raw?: string }>({
     url: '/database/analyze/explain',
     method: 'post',
@@ -1183,7 +1193,12 @@ export function fetchUserList(params: { connectionId: string | number }) {
 }
 
 /** 创建用户 */
-export function fetchCreateUser(data: { connectionId: string | number; username: string; host: string; password: string }) {
+export function fetchCreateUser(data: {
+  connectionId: string | number;
+  username: string;
+  host: string;
+  password: string;
+}) {
   return request<void>({
     url: '/database/user/create',
     method: 'post',
@@ -1201,7 +1216,12 @@ export function fetchDropUser(data: { connectionId: string | number; username: s
 }
 
 /** 修改用户密码 */
-export function fetchAlterUserPassword(data: { connectionId: string | number; username: string; host: string; newPassword: string }) {
+export function fetchAlterUserPassword(data: {
+  connectionId: string | number;
+  username: string;
+  host: string;
+  newPassword: string;
+}) {
   return request<void>({
     url: '/database/user/password',
     method: 'post',

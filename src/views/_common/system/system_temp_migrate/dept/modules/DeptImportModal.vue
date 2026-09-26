@@ -1,12 +1,13 @@
-﻿<script setup lang="ts">
-import { h, ref, watch, computed } from 'vue';
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
 import type { UploadFileInfo } from 'naive-ui';
-
 import { getToken } from '@/store/modules/auth/shared';
 import { useDownload } from '@/hooks/business/download';
 import { getServiceBaseURL } from '@/utils/service';
 import type FileUpload from '@/components/custom/file-upload.vue';
 import { $t } from '@/locales';
+
+const emit = defineEmits<Emits>();
 
 defineOptions({
   name: 'DeptImportModal'
@@ -24,8 +25,6 @@ const headers = computed(() => ({
   clientid: import.meta.env.VITE_APP_CLIENT_ID!
 }));
 
-const emit = defineEmits<Emits>();
-
 const uploadRef = ref<typeof FileUpload>();
 const message = ref<string>('');
 const success = ref<boolean>(false);
@@ -39,6 +38,20 @@ const data = ref<Record<string, any>>({
 });
 
 const fileList = ref<UploadFileInfo[]>([]);
+
+/**
+ * 解析上传响应文本。
+ * 网关或代理可能返回非 JSON（如 HTML 错误页、空响应），直接 JSON.parse 会抛异常
+ * 中断上传回调，用户只能看到白屏；这里统一兜底成空对象，由调用方给默认文案。
+ */
+function parseUploadResponse(text?: string | null): { code?: number; msg?: string } {
+  if (!text) return {};
+  try {
+    return JSON.parse(text) as { code?: number; msg?: string };
+  } catch {
+    return {};
+  }
+}
 
 function closeDrawer() {
   visible.value = false;
@@ -55,17 +68,15 @@ async function handleSubmit() {
 }
 
 function isErrorState(xhr: XMLHttpRequest) {
-  const responseText = xhr?.responseText;
-  const response = JSON.parse(responseText);
-  return response.code !== 200;
+  const { code } = parseUploadResponse(xhr?.responseText);
+  return code !== 200;
 }
 
 function handleFinish(options: { file: UploadFileInfo; event?: ProgressEvent }) {
   const { file, event } = options;
   // @ts-expect-error Ignore type errors
-  const responseText = event?.target?.responseText;
-  const response = JSON.parse(responseText);
-  message.value = response.msg;
+  const { msg } = parseUploadResponse(event?.target?.responseText);
+  message.value = msg || '';
   window.$message?.success($t('common.importSuccess'));
   success.value = true;
   return file;
@@ -74,10 +85,10 @@ function handleFinish(options: { file: UploadFileInfo; event?: ProgressEvent }) 
 function handleError(options: { file: UploadFileInfo; event?: ProgressEvent }) {
   const { event } = options;
   // @ts-expect-error Ignore type errors
-  const responseText = event?.target?.responseText;
-  const msg = JSON.parse(responseText).msg;
-  message.value = msg;
-  window.$message?.error(() => h('div', { innerHTML: msg || $t('common.importFail') }));
+  const { msg } = parseUploadResponse(event?.target?.responseText);
+  message.value = msg || $t('common.importFail');
+  // 后端返回的 msg 走文本渲染，不再塞进 innerHTML，避免错误回显携带 HTML 时被当成标签执行
+  window.$message?.error(message.value);
   success.value = false;
 }
 
@@ -140,14 +151,19 @@ watch(visible, () => {
         </NP>
       </NUploadDragger>
     </NUpload>
-    <div class="flex-center mt-16px">
+    <div class="mt-16px flex-center">
       <NCheckbox v-model:checked="data.updateSupport">{{ $t('common.updateExisting') }}</NCheckbox>
     </div>
 
-    <NAlert v-if="message" :title="$t('common.importResult')" :type="success ? 'success' : 'error'" :bordered="false" class="mt-16px">
+    <NAlert
+      v-if="message"
+      :title="$t('common.importResult')"
+      :type="success ? 'success' : 'error'"
+      :bordered="false"
+      class="mt-16px"
+    >
       <NScrollbar class="max-h-200px">
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <span v-html="message" />
+        <span class="whitespace-pre-wrap">{{ message }}</span>
       </NScrollbar>
     </NAlert>
     <template #footer>
