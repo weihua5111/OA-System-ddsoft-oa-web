@@ -32,12 +32,7 @@ import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
 import { isShiftPressed } from '../../core/modifierKeys';
 import { snapRotateDegrees } from '../../core/rotateSnap';
-import {
-  adjustBoxForRotate,
-  clampOrigin,
-  isCenterOrigin,
-  resolveOrigin
-} from '../../core/transformOrigin';
+import { adjustBoxForRotate, clampOrigin, isCenterOrigin, resolveOrigin } from '../../core/transformOrigin';
 import { rotatePoint } from '../../core/geometry';
 import { PROTOTYPE_OVERRIDE_KEY } from '../../core/event/prototypeContext';
 import { capabilityOf } from '../../core/event/triggers';
@@ -96,6 +91,8 @@ import {
   readCheckGap,
   readCheckOptions,
   readCheckboxFlags,
+  readCollapseActive,
+  readCollapseItems,
   readConnectorLabel,
   readControlSize,
   readDash,
@@ -103,6 +100,7 @@ import {
   readDividerOrientationMargin,
   readDividerPlain,
   readDividerText,
+  readDrawerPlacement,
   readEllipseArc,
   readFormAffix,
   readFormStatus,
@@ -127,8 +125,11 @@ import {
   readNavItemWidth,
   readNavMode,
   readNavTheme,
+  readNotifyType,
+  readPathLabels,
   readPoints,
   readPolygonRotate,
+  readPopoverPlacement,
   readProgressColor,
   readProgressStatus,
   readProgressStrokeWidth,
@@ -150,6 +151,7 @@ import {
   readSqlDatasetId,
   readStepsCurrent,
   readStepsItems,
+  readStringList,
   readSwitchLabel,
   readSwitchSize,
   readTabsCentered,
@@ -161,13 +163,6 @@ import {
   readTagItems,
   readTagMode,
   readTagSize,
-  readCollapseActive,
-  readCollapseItems,
-  readDrawerPlacement,
-  readNotifyType,
-  readPathLabels,
-  readPopoverPlacement,
-  readStringList,
   readTimelineItems,
   readTreeLabelNodes,
   selectDisplayFromProps
@@ -356,8 +351,7 @@ function applyTokenBindings(style: Record<string, string>): Record<string, strin
 
 function visualStyle(): Record<string, string> {
   // 命名文本样式作底，节点 style 覆盖。20260923-chenweihua（P3-T39-02）
-  const textStyleId =
-    typeof props.node.props?.textStyleId === 'string' ? props.node.props.textStyleId : undefined;
+  const textStyleId = typeof props.node.props?.textStyleId === 'string' ? props.node.props.textStyleId : undefined;
   const mergedStyle =
     textStyleId && (documentStore.doc?.textStyles?.length ?? 0) > 0
       ? resolveNodeTextStyle(props.node.style, textStyleId, documentStore.doc?.textStyles)
@@ -999,6 +993,38 @@ function paraStyle(index: number): Record<string, string> | undefined {
   if (index === 0) return undefined;
   const gap = props.node.style?.paragraphSpacing ?? 0;
   return gap > 0 ? { marginTop: `${gap}px` } : undefined;
+}
+
+/**
+ * 编辑浮层的垂直居中内边距。
+ * 渲染态文本由 .studio-node__body 的 flex 居中，而 textarea 的内文只能自顶向下排版，
+ * 铺满节点时文字会贴顶、与双击前的画面错位（便签这类高盒最明显）。
+ * 这里按「盒高 − 文本块高」的一半做 padding-top，把文本块压回中线，与渲染态一致。
+ * 盒高取 hug 预览盒（编辑中随草稿变）或节点自身高；文本块高沿用 wrapCached（与 hug 量测同源）。
+ * 20260929-chenweihua
+ */
+function editorPadTop(): number {
+  // 与 .studio-node__editor 的上下内边距同值：文本超出盒子时退化为常规顶排版
+  const PAD = 4;
+  if (!editingText.value) return PAD;
+  const boxH = editHugBox.value?.height ?? props.node.height;
+  const boxW = editHugBox.value?.width ?? props.node.width;
+  const s = props.node.style ?? {};
+  const textH = wrapCached({
+    // 空文本按一个空格量：行数 1，避免除以零式的抖动
+    text: textDraft.value.length > 0 ? textDraft.value : ' ',
+    style: {
+      fontFamily: s.fontFamily,
+      fontSize: s.fontSize,
+      fontWeight: s.fontWeight,
+      fontStyle: s.fontStyle,
+      lineHeight: s.lineHeight,
+      letterSpacing: s.letterSpacing
+    },
+    // 折行宽度对齐 textarea 的内容宽（左右各 6px 内边距），保证行数与编辑框内一致
+    maxWidth: Math.max(1, boxW - 12)
+  }).height;
+  return Math.max(PAD, Math.round((boxH - textH) / 2));
 }
 
 /** 编辑浮层样式：透明底 + 继承节点文本样式，输入时所见即所得 */
@@ -2466,10 +2492,15 @@ function onListSubEnter(index: number) {
         </span>
       </div>
       <div v-else-if="node.type === 'steps'" class="studio-node__steps">
-        <div v-for="(label, i) in stepsView().items" :key="i" class="studio-node__step" :class="{
-          'is-done': i < stepsView().current,
-          'is-current': i === stepsView().current
-        }">
+        <div
+          v-for="(label, i) in stepsView().items"
+          :key="i"
+          class="studio-node__step"
+          :class="{
+            'is-done': i < stepsView().current,
+            'is-current': i === stepsView().current
+          }"
+        >
           <i class="studio-node__step-dot">{{ i < stepsView().current ? '✓' : i + 1 }}</i>
           <span class="studio-node__step-label">{{ label }}</span>
           <i v-if="i < stepsView().items.length - 1" class="studio-node__step-line" />
@@ -2499,11 +2530,11 @@ function onListSubEnter(index: number) {
         </div>
       </div>
       <div v-else-if="node.type === 'date'" class="studio-node__date">
-        <span class="i-lucide-calendar studio-node__date-icon" />
+        <span class="studio-node__date-icon i-lucide-calendar" />
         <span>{{ dateLabel() }}</span>
       </div>
       <div v-else-if="node.type === 'upload'" class="studio-node__upload">
-        <span class="i-lucide-upload studio-node__upload-icon" />
+        <span class="studio-node__upload-icon i-lucide-upload" />
         <strong>{{ uploadView().text }}</strong>
         <span v-if="uploadView().tip" class="studio-node__upload-tip">{{ uploadView().tip }}</span>
       </div>
@@ -2532,7 +2563,7 @@ function onListSubEnter(index: number) {
       </div>
       <!-- 单次求值，避免同帧多次分配。20260923-chenweihua -->
       <div v-else-if="node.type === 'transfer'" class="studio-node__transfer">
-        <template v-for="tv in [transferView()]" :key="'tv'">
+        <template v-for="tv in [transferView()]" key="tv">
           <div class="studio-node__transfer-pane">
             <header>{{ tv.leftTitle }}</header>
             <div v-for="(t, i) in tv.source" :key="`s${i}`" class="studio-node__transfer-row">{{ t }}</div>
@@ -2545,7 +2576,7 @@ function onListSubEnter(index: number) {
         </template>
       </div>
       <div v-else-if="node.type === 'popover'">
-        <template v-for="pv in [popoverView()]" :key="'pv'">
+        <template v-for="pv in [popoverView()]" key="pv">
           <div class="studio-node__popover" :data-place="pv.placement">
             <strong>{{ pv.title }}</strong>
             <p v-if="pv.content">{{ pv.content }}</p>
@@ -3050,8 +3081,9 @@ function onListSubEnter(index: number) {
             class="studio-node__run"
             :style="seg.style"
             :title="seg.href || undefined"
-            >{{ seg.text }}</span
           >
+            {{ seg.text }}
+          </span>
         </template>
         <template v-else-if="textContent() && paraBlocks().length > 1">
           <span v-for="(block, index) in paraBlocks()" :key="index" class="studio-node__para" :style="paraStyle(index)">
@@ -3064,12 +3096,12 @@ function onListSubEnter(index: number) {
         {{ authorChrome()!.text }}
       </span>
       <span v-if="frameLabelChrome()" class="studio-node__frame-label">{{ frameLabelChrome() }}</span>
-      <!-- 双击编辑：textarea 覆盖层居中铺满，透明底继承文本样式；blur 提交、Esc 取消 -->
+      <!-- 双击编辑：textarea 覆盖层铺满，透明底继承文本样式；内文按 editorPadTop 垂直居中 -->
       <textarea
         v-if="editingText"
         ref="textAreaRef"
         class="studio-node__editor"
-        :style="textEditStyle()"
+        :style="[textEditStyle(), { paddingTop: `${editorPadTop()}px` }]"
         :value="textDraft"
         rows="1"
         spellcheck="false"
