@@ -40,7 +40,10 @@ const ALIGN_OPTIONS: { value: LayoutGridAlign; label: string }[] = [
 const view = computed(() => {
   const selected = document.orderedComponents.filter(node => selection.isSelected(node.id));
   const first = selected[0];
-  const canEdit = selected.length > 0 && selected.every(n => capabilitiesOf(n.type).includes('container'));
+  // capabilitiesOf 返回 ReadonlySet：判定成员资格只能用 has。
+  // 20260929-chenweihua 修：原来写成 includes，选中容器时该面板一挂载就抛
+  // 「capabilitiesOf(...).includes is not a function」，整壳被错误边界降级。
+  const canEdit = selected.length > 0 && selected.every(n => capabilitiesOf(n.type).has('container'));
   const grids = first?.layoutGrids ? first.layoutGrids.map(g => ({ ...g })) : [];
   const baseline = first?.baselineGrid ? { ...first.baselineGrid } : defaultBaselineGrid();
   return {
@@ -170,9 +173,7 @@ function onBaselineNum(key: 'spacing' | 'offset', event: Event) {
             <select
               class="studio-select"
               :value="grid.alignment"
-              @change="
-                patchGrid(grid.id, { alignment: ($event.target as HTMLSelectElement).value as LayoutGridAlign })
-              "
+              @change="patchGrid(grid.id, { alignment: ($event.target as HTMLSelectElement).value as LayoutGridAlign })"
             >
               <option v-for="opt in ALIGN_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
@@ -212,7 +213,11 @@ function onBaselineNum(key: 'spacing' | 'offset', event: Event) {
           </label>
         </div>
 
-        <ColorPicker label="颜色" :model-value="grid.color" @update:model-value="patchGrid(grid.id, { color: $event })" />
+        <ColorPicker
+          label="颜色"
+          :model-value="grid.color"
+          @update:model-value="patchGrid(grid.id, { color: $event })"
+        />
       </div>
 
       <header class="studio-layout-grid__head studio-layout-grid__head--sub">

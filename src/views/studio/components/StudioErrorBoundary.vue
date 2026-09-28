@@ -38,9 +38,14 @@ const detail = shallowRef('');
 /** 每次重试 +1，逼子树重新挂载 */
 const epoch = ref(0);
 
-onErrorCaptured(err => {
+onErrorCaptured((err, instance, info) => {
   failed.value = true;
   detail.value = formatBoundaryError(err);
+  // 20260929-chenweihua：边界默认吞掉异常（下面 return false），控制台不留任何痕迹，
+  // 排查时只剩界面上那一句 message，看不出是谁崩的、崩在哪个阶段。
+  // 这里补一条自解释日志：边界名 / 阶段（render、setup 等）/ 来源组件 / 原始错误对象（含栈）。
+  const componentName = instance?.$options.name || '(未命名组件)';
+  console.error(`[studio] 错误边界「${props.title}」捕获异常｜阶段：${info}｜来源组件：${componentName}`, err);
   emit('error', err);
   return props.rethrow;
 });
