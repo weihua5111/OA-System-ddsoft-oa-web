@@ -9,7 +9,7 @@ import type { EventAction, EventActionType } from '../../types/event';
 
 export type ActionGroupId = 'nav' | 'overlay' | 'state' | 'content' | 'data' | 'flow' | 'media' | 'comm' | 'lowcode';
 
-/** 核心 24 + 低代码 6；顺序即下拉默认序 */
+/** 核心 25 + 低代码 6；顺序即下拉默认序 */
 export const CORE_ACTION_TYPES: readonly EventActionType[] = [
   'navigate',
   'back',
