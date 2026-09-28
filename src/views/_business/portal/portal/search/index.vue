@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
-import { NSpin, useMessage, NDropdown } from 'naive-ui';
-import type { DropdownOption } from 'naive-ui';
-
-
-;;;
-import type { SearchParams, SearchResult, SearchHistory, SearchFavorite, FavoriteParams } from '@/types/api/search';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { NPopover, NSpin, useMessage } from 'naive-ui';
 import {
-  fetchSearch,
-  fetchSearchHistory,
-  fetchSearchFavorites,
   addSearchFavorite,
-  removeSearchFavorite,
-  deleteSearchHistory,
+  clearSearchFavorites,
   clearSearchHistory,
-  clearSearchFavorites
+  deleteSearchHistory,
+  fetchSearch,
+  fetchSearchFavorites,
+  fetchSearchHistory,
+  removeSearchFavorite
 } from '@/service/api/search';
+import { useAuthStore } from '@/store/modules/auth';
+import type { FavoriteParams, SearchFavorite, SearchHistory, SearchParams, SearchResult } from '@/types/api/search';
 
 const message = useMessage();
 
-const currentUserId = 'admin';
+// 当前登录用户ID：搜索历史与收藏均按用户维度隔离。
+// 开发时间：2026-09-29
+// 说明：原实现把用户ID硬编码成 'admin'，导致所有登录用户共用同一份搜索历史和收藏，
+// 这里改为从登录态读取真实用户ID。
+const authStore = useAuthStore();
+const currentUserId = computed(() => authStore.userInfo.user?.userId || '');
 
 const keyword = ref('');
 const searchType = ref<string>('all');
@@ -68,18 +70,25 @@ const safeNotices = computed(() => result.value?.notices?.filter(Boolean) ?? [])
 const safeCommunities = computed(() => result.value?.communities?.filter(Boolean) ?? []);
 const safeOthers = computed(() => result.value?.others?.filter(Boolean) ?? []);
 
+// 点击搜索类型下拉框以外的区域时收起下拉框。
+// 开发时间：2026-09-29
+// 说明：原实现传入匿名函数，组件卸载时无法解绑，会持续持有组件引用造成内存泄漏；
+// 抽成具名函数后在 onUnmounted 中移除。
+function handleDocumentClick(e: MouseEvent) {
+  const target = e.target as HTMLElement;
+  if (!target.closest('.search-type-select')) {
+    showTypeDropdown.value = false;
+  }
+}
+
 onMounted(() => {
   loadHistory();
   loadFavorites();
+  document.addEventListener('click', handleDocumentClick);
+});
 
-  // 点击其他地方关闭下拉框
-  document.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    if (!target.closest('.search-type-select')) {
-      showTypeDropdown.value = false;
-    }
-  });
-
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick);
 });
 
 async function handleSearch() {
@@ -94,7 +103,7 @@ async function handleSearch() {
     const params: SearchParams = {
       keyword: keyword.value.trim(),
       searchType: searchType.value !== 'all' ? searchType.value : undefined,
-      userId: currentUserId
+      userId: currentUserId.value
     };
     result.value = await fetchSearch(params);
   } catch {
@@ -105,9 +114,14 @@ async function handleSearch() {
 }
 
 async function loadHistory() {
+  // 未取到登录用户时直接返回，避免用空 userId 请求后端导致参数校验失败
+  if (!currentUserId.value) {
+    historyList.value = [];
+    return;
+  }
   historyLoading.value = true;
   try {
-    const res = await fetchSearchHistory(currentUserId, 20);
+    const res = await fetchSearchHistory(currentUserId.value, 20);
     historyList.value = Array.isArray(res) ? res : [];
   } catch {
     message.warning('加载历史记录失败');
@@ -118,9 +132,14 @@ async function loadHistory() {
 }
 
 async function loadFavorites() {
+  // 未取到登录用户时直接返回，避免用空 userId 请求后端导致参数校验失败
+  if (!currentUserId.value) {
+    favoriteList.value = [];
+    return;
+  }
   favoriteLoading.value = true;
   try {
-    const res = await fetchSearchFavorites(currentUserId);
+    const res = await fetchSearchFavorites(currentUserId.value);
     favoriteList.value = Array.isArray(res) ? res : [];
   } catch {
     message.warning('加载收藏失败');
@@ -147,7 +166,7 @@ async function handleFavoriteClick(item: SearchFavorite) {
 async function handleAddFavorite(keywordStr: string) {
   try {
     const params: FavoriteParams = {
-      userId: currentUserId,
+      userId: currentUserId.value,
       keyword: keywordStr,
       searchType: searchType.value !== 'all' ? searchType.value : undefined
     };
@@ -161,7 +180,7 @@ async function handleAddFavorite(keywordStr: string) {
 
 async function handleRemoveFavorite(id: number) {
   try {
-    await removeSearchFavorite(id, currentUserId);
+    await removeSearchFavorite(id, currentUserId.value);
     message.success('取消收藏成功');
     loadFavorites();
   } catch {
@@ -171,7 +190,7 @@ async function handleRemoveFavorite(id: number) {
 
 async function handleDeleteHistory(keywordStr: string) {
   try {
-    await deleteSearchHistory(currentUserId, keywordStr);
+    await deleteSearchHistory(currentUserId.value, keywordStr);
     message.success('删除成功');
     loadHistory();
   } catch {
@@ -181,7 +200,7 @@ async function handleDeleteHistory(keywordStr: string) {
 
 async function handleClearHistory() {
   try {
-    await clearSearchHistory(currentUserId);
+    await clearSearchHistory(currentUserId.value);
     message.success('清除成功');
     loadHistory();
   } catch {
@@ -191,7 +210,7 @@ async function handleClearHistory() {
 
 async function handleClearFavorites() {
   try {
-    await clearSearchFavorites(currentUserId);
+    await clearSearchFavorites(currentUserId.value);
     message.success('清除成功');
     loadFavorites();
   } catch {
@@ -199,32 +218,9 @@ async function handleClearFavorites() {
   }
 }
 
-function handleTypeChange(type: string) {
-  searchType.value = type;
-}
-
 function selectType(type: string) {
   searchType.value = type;
   showTypeDropdown.value = false;
-}
-
-function getSearchTypeLabel(type?: string) {
-  const map: Record<string, string> = {
-    all: '全部',
-    workflow: '工作流',
-    document: '文档',
-    task: '任务',
-    meeting: '会议',
-    project: '项目',
-    file: '文件',
-    user: '用户',
-    form: '表单',
-    note: '笔记',
-    contract: '合同',
-    notice: '公告',
-    community: '社区'
-  };
-  return map[type || 'all'] || '全部';
 }
 
 function goBack() {
@@ -233,104 +229,148 @@ function goBack() {
   result.value = null;
 }
 
-const historyOptions = computed<DropdownOption[]>(() => {
-  return historyList.value.filter(Boolean).map(item => ({
-    key: item.id,
-    label: item.keyword,
-    tag: item.searchType
-  }));
-});
-
-const favoritesOptions = computed<DropdownOption[]>(() => {
-  return favoriteList.value.filter(Boolean).map(item => ({
-    key: item.id,
-    label: item.keyword,
-    tag: item.searchType
-  }));
-});
-
-function handleHistorySelect(key: number) {
-  const item = historyList.value.find(h => h?.id === key);
-  if (item) handleHistoryClick(item);
-}
-
-function handleFavoritesSelect(key: number) {
-  const item = favoriteList.value.find(f => f?.id === key);
-  if (item) handleFavoriteClick(item);
-}
+// 历史/收藏列表统一过滤空项后再渲染，避免数组中存在 null 项时访问属性报错
+const safeHistoryList = computed(() => historyList.value.filter(Boolean));
+const safeFavoriteList = computed(() => favoriteList.value.filter(Boolean));
 </script>
 
 <template>
-  <div class="search-page" style="--n-color: #f6f6f6;">
+  <div class="search-page" style="--n-color: #f6f6f6">
     <!-- 顶部工具栏 -->
     <div class="search-toolbar">
       <div class="toolbar-left">
         <span class="toolbar-title">全局搜索</span>
       </div>
       <div class="toolbar-right">
-        <NDropdown
+        <NPopover
           trigger="click"
           placement="bottom-end"
-          :options="historyOptions"
-          @select="handleHistorySelect"
-          @update:show="(val) => { showHistoryDropdown = val; showFavoritesDropdown = false }"
+          :show="showHistoryDropdown"
+          @update:show="
+            val => {
+              showHistoryDropdown = val;
+              showFavoritesDropdown = false;
+            }
+          "
         >
-          <button class="toolbar-btn" :class="{ active: showHistoryDropdown }">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M12 7V12L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-            <span>历史</span>
-            <span v-if="historyList.filter(Boolean).length" class="toolbar-badge">
-              {{ historyList.filter(Boolean).length }}
-            </span>
-          </button>
-        </NDropdown>
+          <template #trigger>
+            <button class="toolbar-btn" :class="{ active: showHistoryDropdown }">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" />
+                <path d="M12 7V12L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <span>历史</span>
+              <span v-if="safeHistoryList.length" class="toolbar-badge">
+                {{ safeHistoryList.length }}
+              </span>
+            </button>
+          </template>
+          <div class="quick-panel">
+            <div class="quick-panel-head">
+              <span>搜索历史</span>
+              <button v-if="safeHistoryList.length" class="quick-panel-clear" @click="handleClearHistory">清空</button>
+            </div>
+            <div v-if="!safeHistoryList.length" class="quick-panel-empty">暂无历史记录</div>
+            <div v-for="item in safeHistoryList" :key="item.id" class="quick-panel-item">
+              <span class="quick-panel-keyword" @click="handleHistoryClick(item)">{{ item.keyword }}</span>
+              <button class="quick-panel-del" title="删除该条历史" @click="handleDeleteHistory(item.keyword)">×</button>
+            </div>
+          </div>
+        </NPopover>
 
-        <NDropdown
+        <NPopover
           trigger="click"
           placement="bottom-end"
-          :options="favoritesOptions"
-          @select="handleFavoritesSelect"
-          @update:show="(val) => { showFavoritesDropdown = val; showHistoryDropdown = false }"
+          :show="showFavoritesDropdown"
+          @update:show="
+            val => {
+              showFavoritesDropdown = val;
+              showHistoryDropdown = false;
+            }
+          "
         >
-          <button class="toolbar-btn" :class="{ active: showFavoritesDropdown }">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
-            <span>收藏</span>
-            <span v-if="favoriteList.filter(Boolean).length" class="toolbar-badge">
-              {{ favoriteList.filter(Boolean).length }}
-            </span>
-          </button>
-        </NDropdown>
+          <template #trigger>
+            <button class="toolbar-btn" :class="{ active: showFavoritesDropdown }">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+              </svg>
+              <span>收藏</span>
+              <span v-if="safeFavoriteList.length" class="toolbar-badge">
+                {{ safeFavoriteList.length }}
+              </span>
+            </button>
+          </template>
+          <div class="quick-panel">
+            <div class="quick-panel-head">
+              <span>搜索收藏</span>
+              <button v-if="safeFavoriteList.length" class="quick-panel-clear" @click="handleClearFavorites">
+                清空
+              </button>
+            </div>
+            <div v-if="!safeFavoriteList.length" class="quick-panel-empty">暂无收藏记录</div>
+            <div v-for="item in safeFavoriteList" :key="item.id" class="quick-panel-item">
+              <span class="quick-panel-keyword" @click="handleFavoriteClick(item)">
+                {{ item.name || item.keyword }}
+              </span>
+              <button class="quick-panel-del" title="取消收藏" @click="handleRemoveFavorite(item.id)">×</button>
+            </div>
+          </div>
+        </NPopover>
       </div>
     </div>
 
     <!-- 主搜索区域 -->
     <div class="main-search">
       <div class="search-box">
-        <div class="search-type-select" @click="showTypeDropdown = !showTypeDropdown" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+        <div
+          class="search-type-select"
+          role="button"
+          tabindex="0"
+          @click="showTypeDropdown = !showTypeDropdown"
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           <span class="type-label">{{ typeOptions.find(t => t.value === searchType)?.label || '全部' }}</span>
-          <svg class="type-arrow" :class="{ 'arrow-open': showTypeDropdown }" width="12" height="12" viewBox="0 0 24 24" fill="none">
-            <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg
+            class="type-arrow"
+            :class="{ 'arrow-open': showTypeDropdown }"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M6 9L12 15L18 9"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </div>
-        <div v-if="showTypeDropdown" class="type-dropdown" style="top: 46px;">
+        <div v-if="showTypeDropdown" class="type-dropdown" style="top: 46px">
           <div
             v-for="option in typeOptions"
             :key="option.value"
             class="type-option"
             :class="{ active: searchType === option.value }"
+            role="button"
+            tabindex="0"
             @click.stop="selectType(option.value)"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             {{ option.label }}
           </div>
         </div>
         <div class="search-input-wrapper">
           <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="11" cy="11" r="7" stroke="#999" stroke-width="2"/>
-            <path d="M21 21L16 16" stroke="#999" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="11" cy="11" r="7" stroke="#999" stroke-width="2" />
+            <path d="M21 21L16 16" stroke="#999" stroke-width="2" stroke-linecap="round" />
           </svg>
           <input
             v-model="keyword"
@@ -338,10 +378,10 @@ function handleFavoritesSelect(key: number) {
             class="search-input"
             placeholder="搜索工作流、任务、会议、文档、项目..."
             @keyup.enter="handleSearch"
-          >
+          />
           <button v-if="keyword" class="search-clear" @click="keyword = ''">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
           </button>
         </div>
@@ -353,15 +393,23 @@ function handleFavoritesSelect(key: number) {
       <!-- 搜索结果 -->
       <div v-if="!showHistory" class="results-view">
         <!-- 结果头部 -->
-        <div class="results-header" v-if="result">
+        <div v-if="result" class="results-header">
           <button class="back-btn" @click="goBack">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path
+                d="M19 12H5M12 19L5 12L12 5"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
             返回
           </button>
           <span class="results-info">
-            找到 <strong>{{ result.totalCount }}</strong> 个结果
+            找到
+            <strong>{{ result.totalCount }}</strong>
+            个结果
           </span>
           <span class="results-time">{{ result.costTime }}ms</span>
         </div>
@@ -372,23 +420,27 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeWorkflows.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M9 12H15M9 16H15M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H12.5858C12.851 3 13.1054 3.10536 13.2929 3.29289L18.7071 8.70711C18.8946 8.89464 19 9.149 19 9.41421V19C19 20.1046 18.1046 21 17 21Z" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M9 12H15M9 16H15M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H12.5858C12.851 3 13.1054 3.10536 13.2929 3.29289L18.7071 8.70711C18.8946 8.89464 19 9.149 19 9.41421V19C19 20.1046 18.1046 21 17 21Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
               </svg>
-              工作流 <span class="group-count">{{ safeWorkflows.length }}</span>
+              工作流
+              <span class="group-count">{{ safeWorkflows.length }}</span>
             </div>
-            <div
-              v-for="item in safeWorkflows"
-              :key="item.procId"
-              class="result-item"
-              @click="handleAddFavorite(item.procName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeWorkflows" :key="item.procId" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.procName }}</div>
                 <div class="result-item-desc">{{ item.procCategory }} · {{ item.status }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.procName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -398,24 +450,28 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeDocuments.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M14 2V8H20" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M14 2V8H20" stroke="currentColor" stroke-width="1.5" />
               </svg>
-              文档 <span class="group-count">{{ safeDocuments.length }}</span>
+              文档
+              <span class="group-count">{{ safeDocuments.length }}</span>
             </div>
-            <div
-              v-for="item in safeDocuments"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeDocuments" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.content?.substring(0, 80) }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -425,23 +481,29 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeTasks.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path
+                  d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5M9 12L11 14L15 10"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
               </svg>
-              任务 <span class="group-count">{{ safeTasks.length }}</span>
+              任务
+              <span class="group-count">{{ safeTasks.length }}</span>
             </div>
-            <div
-              v-for="item in safeTasks"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeTasks" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.taskNo }} · {{ item.status }} · {{ item.creator }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -451,23 +513,27 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeMeetings.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M8 7V4C8 3.44772 8.44772 3 9 3H15C15.5523 3 16 3.44772 16 4V7M3 21V19C3 17.8954 3.89543 17 5 17H19C20.1046 17 21 17.8954 21 19V21M5 7H19C20.1046 7 21 7.89543 21 9V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V9C3 7.89543 3.89543 7 5 7Z" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M8 7V4C8 3.44772 8.44772 3 9 3H15C15.5523 3 16 3.44772 16 4V7M3 21V19C3 17.8954 3.89543 17 5 17H19C20.1046 17 21 17.8954 21 19V21M5 7H19C20.1046 7 21 7.89543 21 9V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V9C3 7.89543 3.89543 7 5 7Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
               </svg>
-              会议 <span class="group-count">{{ safeMeetings.length }}</span>
+              会议
+              <span class="group-count">{{ safeMeetings.length }}</span>
             </div>
-            <div
-              v-for="item in safeMeetings"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.meetingTitle)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeMeetings" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.meetingTitle }}</div>
                 <div class="result-item-desc">{{ item.meetingType }} · {{ item.hostName }} · {{ item.startTime }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.meetingTitle)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -477,24 +543,28 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeProjects.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M3 7C3 5.89543 3.89543 5 5 5H19C20.1046 5 21 5.89543 21 7V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V7Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M3 9H21M7 13H10M7 16H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M3 7C3 5.89543 3.89543 5 5 5H19C20.1046 5 21 5.89543 21 7V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V7Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M3 9H21M7 13H10M7 16H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              项目 <span class="group-count">{{ safeProjects.length }}</span>
+              项目
+              <span class="group-count">{{ safeProjects.length }}</span>
             </div>
-            <div
-              v-for="item in safeProjects"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.projectName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeProjects" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.projectName }}</div>
                 <div class="result-item-desc">{{ item.projectNo }} · {{ item.status }} · 进度 {{ item.progress }}%</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.projectName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -504,24 +574,28 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeFiles.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M13 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V9L13 2Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M13 2V9H20" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M13 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V9L13 2Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M13 2V9H20" stroke="currentColor" stroke-width="1.5" />
               </svg>
-              文件 <span class="group-count">{{ safeFiles.length }}</span>
+              文件
+              <span class="group-count">{{ safeFiles.length }}</span>
             </div>
-            <div
-              v-for="item in safeFiles"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.fileName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeFiles" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.fileName }}</div>
                 <div class="result-item-desc">{{ item.fileSuffix }} · {{ item.createBy }} · {{ item.createTime }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.fileName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -531,24 +605,33 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeUsers.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M4 20C4 16.6863 6.68629 14 10 14H14C17.3137 14 20 16.6863 20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M4 20C4 16.6863 6.68629 14 10 14H14C17.3137 14 20 16.6863 20 20"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
               </svg>
-              用户 <span class="group-count">{{ safeUsers.length }}</span>
+              用户
+              <span class="group-count">{{ safeUsers.length }}</span>
             </div>
-            <div
-              v-for="item in safeUsers"
-              :key="item.userId"
-              class="result-item"
-              @click="handleAddFavorite(item.nickName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeUsers" :key="item.userId" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.nickName }} ({{ item.userName }})</div>
                 <div class="result-item-desc">{{ item.email }} · {{ item.phonenumber }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.nickName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -558,24 +641,28 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeForms.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M9 2H15L21 8V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V3C3 2.44772 3.44772 2 4 2H9Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M7 10H17M7 14H17M7 18H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M9 2H15L21 8V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V3C3 2.44772 3.44772 2 4 2H9Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M7 10H17M7 14H17M7 18H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              表单 <span class="group-count">{{ safeForms.length }}</span>
+              表单
+              <span class="group-count">{{ safeForms.length }}</span>
             </div>
-            <div
-              v-for="item in safeForms"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.formName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeForms" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.formName }}</div>
                 <div class="result-item-desc">{{ item.category }} · {{ item.marketStatus }} · {{ item.createBy }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.formName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -585,24 +672,28 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeNotes.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M4 4C4 2.89543 4.89543 2 6 2H18C19.1046 2 20 2.89543 20 4V20C20 21.1046 19.1046 22 18 22H6C4.89543 22 4 21.1046 4 20V4Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M8 6H16M8 10H16M8 14H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M4 4C4 2.89543 4.89543 2 6 2H18C19.1046 2 20 2.89543 20 4V20C20 21.1046 19.1046 22 18 22H6C4.89543 22 4 21.1046 4 20V4Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M8 6H16M8 10H16M8 14H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              笔记 <span class="group-count">{{ safeNotes.length }}</span>
+              笔记
+              <span class="group-count">{{ safeNotes.length }}</span>
             </div>
-            <div
-              v-for="item in safeNotes"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeNotes" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.summary || item.content?.substring(0, 80) }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -612,24 +703,30 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeContracts.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M4 4C4 2.89543 4.89543 2 6 2H14L20 8V20C20 21.1046 19.1046 22 18 22H6C4.89543 22 4 21.1046 4 20V4Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M8 12H16M8 16H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M4 4C4 2.89543 4.89543 2 6 2H14L20 8V20C20 21.1046 19.1046 22 18 22H6C4.89543 22 4 21.1046 4 20V4Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path d="M8 12H16M8 16H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              合同 <span class="group-count">{{ safeContracts.length }}</span>
+              合同
+              <span class="group-count">{{ safeContracts.length }}</span>
             </div>
-            <div
-              v-for="item in safeContracts"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.contractName)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeContracts" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.contractName }}</div>
-                <div class="result-item-desc">{{ item.contractNo }} · {{ item.partyA }} → {{ item.partyB }} · {{ item.status }}</div>
+                <div class="result-item-desc">
+                  {{ item.contractNo }} · {{ item.partyA }} → {{ item.partyB }} · {{ item.status }}
+                </div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.contractName)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -639,24 +736,32 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeNotices.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M3 10C3 6.13401 6.13401 3 10 3H14C17.866 3 21 6.13401 21 10V11C21 11.5523 20.5523 12 20 12H4C3.44772 12 3 11.5523 3 11V10Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M5 12V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V12" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M3 10C3 6.13401 6.13401 3 10 3H14C17.866 3 21 6.13401 21 10V11C21 11.5523 20.5523 12 20 12H4C3.44772 12 3 11.5523 3 11V10Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M5 12V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V12"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
               </svg>
-              公告 <span class="group-count">{{ safeNotices.length }}</span>
+              公告
+              <span class="group-count">{{ safeNotices.length }}</span>
             </div>
-            <div
-              v-for="item in safeNotices"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeNotices" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.noticeType }} · {{ item.createBy }} · {{ item.createTime }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -666,23 +771,27 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeCommunities.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C6.477 2 2 6.477 2 12C2 14.2091 2.713 16.2443 3.927 17.889L2 22L6.111 20.073C7.756 21.287 9.791 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2Z" stroke="currentColor" stroke-width="1.5"/>
+                <path
+                  d="M12 2C6.477 2 2 6.477 2 12C2 14.2091 2.713 16.2443 3.927 17.889L2 22L6.111 20.073C7.756 21.287 9.791 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
               </svg>
-              社区 <span class="group-count">{{ safeCommunities.length }}</span>
+              社区
+              <span class="group-count">{{ safeCommunities.length }}</span>
             </div>
-            <div
-              v-for="item in safeCommunities"
-              :key="item.id"
-              class="result-item"
-              @click="handleAddFavorite(item.title)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div v-for="item in safeCommunities" :key="item.id" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.module }} · {{ item.userName }} · 浏览 {{ item.viewCount }}</div>
               </div>
-              <button class="result-item-action">
+              <button class="result-item-action" @click.stop="handleAddFavorite(item.title)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z" stroke="currentColor" stroke-width="1.5"/>
+                  <path
+                    d="M19 21L12 16L5 21V5C5 3.89543 5.89543 3 7 3H17C18.1046 3 19 3.89543 19 5V21Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  />
                 </svg>
               </button>
             </div>
@@ -692,17 +801,27 @@ function handleFavoritesSelect(key: number) {
           <div v-if="safeOthers.length" class="result-group">
             <div class="result-group-header">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M22 19C22 20.1046 21.1046 21 20 21H4C2.89543 21 2 20.1046 2 19V5C2 3.89543 2.89543 3 4 3H20C21.1046 3 22 3.89543 22 5V19Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M8.5 10C9.32843 10 10 9.32843 10 8.5C10 7.67157 9.32843 7 8.5 7C7.67157 7 7 7.67157 7 8.5C7 9.32843 7.67157 10 8.5 10Z" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M20 15L16 11M16 11L20 7M16 11L12 15M16 11L12 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M22 19C22 20.1046 21.1046 21 20 21H4C2.89543 21 2 20.1046 2 19V5C2 3.89543 2.89543 3 4 3H20C21.1046 3 22 3.89543 22 5V19Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M8.5 10C9.32843 10 10 9.32843 10 8.5C10 7.67157 9.32843 7 8.5 7C7.67157 7 7 7.67157 7 8.5C7 9.32843 7.67157 10 8.5 10Z"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M20 15L16 11M16 11L20 7M16 11L12 15M16 11L12 7"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
               </svg>
-              其他 <span class="group-count">{{ safeOthers.length }}</span>
+              其他
+              <span class="group-count">{{ safeOthers.length }}</span>
             </div>
-            <div
-              v-for="(item, index) in safeOthers"
-              :key="index"
-              class="result-item"
-            >
+            <div v-for="(item, index) in safeOthers" :key="index" class="result-item">
               <div class="result-item-content">
                 <div class="result-item-title">{{ item.title }}</div>
                 <div class="result-item-desc">{{ item.summary }}</div>
@@ -715,16 +834,37 @@ function handleFavoritesSelect(key: number) {
         <div v-else class="empty-view">
           <div class="empty-icon">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
-              <path d="M21 21L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5" />
+              <path d="M21 21L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
           </div>
           <div class="empty-text">未找到相关结果</div>
           <div class="empty-suggestions">
             <span>试试：</span>
-            <button @click="keyword = '请假'; handleSearch()">请假</button>
-            <button @click="keyword = '报销'; handleSearch()">报销</button>
-            <button @click="keyword = '采购'; handleSearch()">采购</button>
+            <button
+              @click="
+                keyword = '请假';
+                handleSearch();
+              "
+            >
+              请假
+            </button>
+            <button
+              @click="
+                keyword = '报销';
+                handleSearch();
+              "
+            >
+              报销
+            </button>
+            <button
+              @click="
+                keyword = '采购';
+                handleSearch();
+              "
+            >
+              采购
+            </button>
           </div>
         </div>
       </div>
@@ -733,8 +873,8 @@ function handleFavoritesSelect(key: number) {
       <div v-else class="init-view">
         <div class="init-hint">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M21 21L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5" />
+            <path d="M21 21L16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
           输入关键词开始搜索
         </div>
@@ -806,7 +946,13 @@ function handleFavoritesSelect(key: number) {
   font-size: 13px;
   color: var(--n-text-color, #666);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .toolbar-btn:hover {
@@ -838,6 +984,92 @@ function handleFavoritesSelect(key: number) {
   background: rgba(255, 255, 255, 0.3);
 }
 
+/* 历史/收藏快捷面板
+   开发时间：2026-09-29
+   说明：原实现用 NDropdown 只能展示列表、无法承载"删除单条/清空"操作，
+   导致 handleDeleteHistory 等函数成为死代码；改为自定义面板后这两个能力才可用。 */
+.quick-panel {
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.quick-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--n-border-color, #f0f0f0);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--n-text-color, #333);
+}
+
+.quick-panel-clear {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  color: var(--n-primary-color, #1890ff);
+  cursor: pointer;
+}
+
+.quick-panel-clear:hover {
+  text-decoration: underline;
+}
+
+.quick-panel-empty {
+  padding: 16px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--n-text-color-3, #999);
+}
+
+.quick-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--app-radius, var(--n-border-radius, 8px));
+}
+
+.quick-panel-item:hover {
+  background: var(--n-color-hover, #f5f5f5);
+}
+
+.quick-panel-keyword {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--n-text-color, #333);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-panel-keyword:hover {
+  color: var(--n-primary-color, #1890ff);
+}
+
+.quick-panel-del {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--n-text-color-3, #999);
+  cursor: pointer;
+}
+
+.quick-panel-del:hover {
+  background: var(--n-border-color, #d9d9d9);
+  color: var(--n-text-color, #333);
+}
+
 /* 主搜索区域 - 不再各自刷白底 */
 .main-search {
   padding: 32px 24px 24px;
@@ -851,7 +1083,13 @@ function handleFavoritesSelect(key: number) {
   height: 50px;
   border: 2px solid var(--n-primary-color, #1890ff);
   border-radius: 25px;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   background: rgb(var(--container-bg-color));
   position: relative;
 }
@@ -962,7 +1200,13 @@ function handleFavoritesSelect(key: number) {
   align-items: center;
   justify-content: center;
   color: var(--n-text-color-3, #999);
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
   flex-shrink: 0;
 }
 
@@ -990,7 +1234,13 @@ function handleFavoritesSelect(key: number) {
   font-size: 14px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .filter-tab:hover {
@@ -1036,7 +1286,13 @@ function handleFavoritesSelect(key: number) {
   font-size: 13px;
   color: var(--n-text-color-2, #666);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .back-btn:hover {
@@ -1106,7 +1362,7 @@ function handleFavoritesSelect(key: number) {
   display: flex;
   align-items: center;
   padding: 14px 16px;
-  cursor: pointer;
+  cursor: default;
   transition: background 0.15s;
   border-bottom: 1px solid var(--n-border-color, #f0f0f0);
 }
@@ -1151,7 +1407,13 @@ function handleFavoritesSelect(key: number) {
   justify-content: center;
   color: var(--n-text-color-3, #999);
   opacity: 0;
-  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition:
+    transform 0.15s,
+    opacity 0.15s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
 }
 
 .result-item:hover .result-item-action {
@@ -1208,7 +1470,13 @@ function handleFavoritesSelect(key: number) {
   font-size: 14px;
   color: var(--n-primary-color, #1890ff);
   cursor: pointer;
-  transition: transform 0.2s, opacity 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
 .empty-suggestions button:hover {
@@ -1237,19 +1505,19 @@ function handleFavoritesSelect(key: number) {
   .search-toolbar {
     padding: 12px 16px;
   }
-  
+
   .main-search {
     padding: 24px 16px 16px;
   }
-  
+
   .search-btn {
     padding: 0 16px;
   }
-  
+
   .search-btn span {
     display: none;
   }
-  
+
   .content-area {
     padding: 0 16px 16px;
   }
