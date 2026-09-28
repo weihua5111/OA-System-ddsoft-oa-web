@@ -3445,6 +3445,18 @@ textarea.studio-input,
     repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100%);
 }
 
+/*
+ * 编辑器画布：通知条与画布上下两块，画布吃掉剩余高度。
+ * 20260929-chenweihua
+ * 原来是块级布局 + .studio-ruler-area{height:100%}：通知条一插进来，画布整体下沉约 36px，
+ * 底部又被 overflow:hidden 裁掉，通知条一走再弹回来 —— 就是那个「弹跳」。
+ * 只作用于编辑器：预览页的 .studio-canvas 是居中舞台（.studio-preview-app__stage），不能吃这套。
+ */
+.studio-body > .studio-canvas {
+  display: flex;
+  flex-direction: column;
+}
+
 /* 画布中央的提示块。M1 用于说明当前是骨架，避免用户误以为功能坏了 */
 .studio-canvas__hint {
   position: absolute;
@@ -3577,6 +3589,8 @@ textarea.studio-input,
 /* 自愈 / 草稿恢复：非阻断条，不挡画布 */
 .studio-canvas__notice {
   display: flex;
+  /* 纵向 flex 里锁住自身高度：多条同时出现时不被画布挤扁。20260929-chenweihua */
+  flex: none;
   align-items: center;
   gap: 8px;
   margin: 0;
@@ -5209,7 +5223,10 @@ textarea.studio-input,
   position: relative;
   display: grid;
   width: 100%;
-  height: 100%;
+  /* 在 .studio-body > .studio-canvas 的纵向 flex 里吃掉通知条之外的剩余高度。
+     不能用 height:100%（那是相对内容高度），否则通知条出现时两者争高度、画布底部被裁。
+     20260929-chenweihua */
+  flex: 1 1 0;
   min-height: 0;
   grid-template-columns: var(--ruler-thickness, 20px) 1fr;
   grid-template-rows: var(--ruler-thickness, 20px) 1fr;

@@ -41,13 +41,13 @@ import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { readViewSession, setViewportPersistHook } from '../core/viewSession';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
+import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
 import { collabConnected, useOnlineCollab } from './useOnlineCollab';
 import { useTabSync } from './useTabSync';
-import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
@@ -127,6 +127,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   let lastSavedPageRevs: Record<string, number> = {};
   /** 页水合去重。20260924-chenweihua */
   const hydrateFlight = new Map<string, Promise<void>>();
+  /**
+   * 前台（用户切到）正在等水合的页 id。
+   * 20260929-chenweihua: 提示条只认这一份集合 —— 后台预热不进这里，
+   * 否则 20+ 个页壳串行水合会让「正在加载页面内容…」反复出现/消失，画布来回弹跳。
+   * 用 Set 而不是计数器：load() 清空后旧请求的 delete 是空操作，不会把计数带歪。
+   */
+  const foregroundHydrateWaiters = new Set<string>();
   /** 水合触发的 markStruct 不进 dirty。20260924-chenweihua */
   let suppressDirtyFromHydrate = false;
 
@@ -229,6 +236,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     dirtyPageIds.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
+    foregroundHydrateWaiters.clear();
     eventPersist.reset();
     loading.value = true;
     pageHydrating.value = false;
@@ -334,40 +342,57 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   /**
    * 页壳 → 详情。并发同 id 共用一个 Promise。
+   *
    * 20260924-chenweihua（D19.14）
+   * 20260929-chenweihua: 增 silent。后台预热（backgroundHydratePages）传 true ——
+   *   它的语义是「顺手把其余页拉回来」，不该打断用户；不传的话 20+ 个页壳串行水合会令
+   *   「正在加载页面内容…」反复插入/移除，画布被顶得来回弹跳。提示条只留给前台：
+   *   用户切到尚未加载的页时才亮。
    */
-  async function ensurePageHydrated(pageId: string): Promise<void> {
+  async function ensurePageHydrated(pageId: string, silent = false): Promise<void> {
     const page = documentStore.doc?.pages.find(p => p.id === pageId);
     if (!page || page.contentReady !== false) return;
-    const flying = hydrateFlight.get(pageId);
-    if (flying) {
-      await flying;
-      return;
-    }
-    const task = (async () => {
+
+    // 只记前台等待：多个前台请求（连点切页）叠加时，等最后一个收尾才收起提示条；
+    // 与页水合本身解耦，后台水合收尾不会误清前台提示条。
+    if (!silent) {
+      foregroundHydrateWaiters.add(pageId);
       pageHydrating.value = true;
-      try {
-        const record = await studioRepository.getPage(pageId);
-        // 脏页壳勿覆盖用户未落库改动（理论上壳不可编辑，双保险）
-        if (dirtyPageIds.has(pageId)) return;
-        const heal = createHealStats();
-        suppressDirtyFromHydrate = true;
-        try {
-          documentStore.hydratePageFromRecord(pageId, record, heal);
-        } finally {
-          suppressDirtyFromHydrate = false;
-        }
-        const notice = formatHealNotice(heal.corruptPages, heal.droppedNodes, 0);
-        if (notice && !noticeText.value) noticeText.value = notice;
-      } catch (error) {
-        console.warn('[studio] 页水合失败', pageId, error);
-      } finally {
-        hydrateFlight.delete(pageId);
-        if (hydrateFlight.size === 0) pageHydrating.value = false;
+    }
+    try {
+      const flying = hydrateFlight.get(pageId);
+      if (flying) {
+        await flying;
+        return;
       }
-    })();
-    hydrateFlight.set(pageId, task);
-    await task;
+      const task = (async () => {
+        try {
+          const record = await studioRepository.getPage(pageId);
+          // 脏页壳勿覆盖用户未落库改动（理论上壳不可编辑，双保险）
+          if (dirtyPageIds.has(pageId)) return;
+          const heal = createHealStats();
+          suppressDirtyFromHydrate = true;
+          try {
+            documentStore.hydratePageFromRecord(pageId, record, heal);
+          } finally {
+            suppressDirtyFromHydrate = false;
+          }
+          const notice = formatHealNotice(heal.corruptPages, heal.droppedNodes, 0);
+          if (notice && !noticeText.value) noticeText.value = notice;
+        } catch (error) {
+          console.warn('[studio] 页水合失败', pageId, error);
+        } finally {
+          hydrateFlight.delete(pageId);
+        }
+      })();
+      hydrateFlight.set(pageId, task);
+      await task;
+    } finally {
+      if (!silent) {
+        foregroundHydrateWaiters.delete(pageId);
+        if (foregroundHydrateWaiters.size === 0) pageHydrating.value = false;
+      }
+    }
   }
 
   /** 空闲时串行水合非当前页，避免打开后抢主线程。20260924-chenweihua */
@@ -383,7 +408,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           setTimeout(resolve, 32);
         }
       });
-      await ensurePageHydrated(pageId);
+      // 静默水合：不亮提示条。20260929-chenweihua
+      await ensurePageHydrated(pageId, true);
     }
   }
 
@@ -486,8 +512,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   function applyPeerSavedNotice(message: TabDocSavedMessage): void {
     const localProj = documentStore.projectRevision;
-    const remoteNewer =
-      message.projectRevision > 0 && message.projectRevision > localProj;
+    const remoteNewer = message.projectRevision > 0 && message.projectRevision > localProj;
     let pageNewer = false;
     for (const [pageId, rev] of Object.entries(message.pageRevisions)) {
       const local = documentStore.pageRevisions[pageId];
