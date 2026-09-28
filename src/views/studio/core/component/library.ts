@@ -7,7 +7,9 @@ import type { ComponentDef, ComponentLibrary, ComponentSetDef } from '../../type
 import type { VariableDef } from '../../types/event';
 import type { TokenCollection } from '../../types/token';
 import type { DataSource } from '../../types/datasource';
+import type { TextStyleDef } from '../../types/textStyle';
 import { emptyComponentLibrary } from '../../types/component';
+import { isTextStyleDef } from '../text/styles';
 
 function isDef(value: unknown): value is ComponentDef {
   if (!value || typeof value !== 'object') return false;
@@ -66,6 +68,7 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
       tokens?: unknown;
       variables?: unknown;
       dataSources?: unknown;
+      textStyles?: unknown;
       workspaceBackground?: unknown;
       canvasWorkspaceBackground?: unknown;
     };
@@ -74,6 +77,9 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
     const tokens = Array.isArray(parsed.tokens) ? (parsed.tokens as TokenCollection[]) : [];
     const variables = Array.isArray(parsed.variables) ? parsed.variables.filter(isVariable) : [];
     const dataSources = Array.isArray(parsed.dataSources) ? parsed.dataSources.filter(isDataSource) : [];
+    const textStyles = Array.isArray(parsed.textStyles)
+      ? (parsed.textStyles as unknown[]).filter(isTextStyleDef)
+      : [];
     const workspaceBackground = normalizeWorkspaceColor(parsed.workspaceBackground);
     const canvasWorkspaceBackground = parseCanvasWorkspaceBackground(parsed.canvasWorkspaceBackground);
     return {
@@ -82,6 +88,7 @@ export function parseLibrary(raw: string | null | undefined): ComponentLibrary {
       tokens,
       variables,
       ...(dataSources.length ? { dataSources } : {}),
+      ...(textStyles.length ? { textStyles: textStyles as TextStyleDef[] } : {}),
       ...(workspaceBackground ? { workspaceBackground } : {}),
       ...(canvasWorkspaceBackground ? { canvasWorkspaceBackground } : {})
     };
@@ -96,9 +103,10 @@ export function serializeLibrary(library: ComponentLibrary): string {
     sets: library.sets,
     tokens: library.tokens ?? []
   };
-  // 有才写：旧项目首次保存不补空 variables / dataSources / workspaceBackground / canvas map
+  // 有才写：旧项目首次保存不补空 variables / dataSources / textStyles / workspaceBackground / canvas map
   if (library.variables?.length) payload.variables = library.variables;
   if (library.dataSources?.length) payload.dataSources = library.dataSources;
+  if (library.textStyles?.length) payload.textStyles = library.textStyles;
   if (library.workspaceBackground) payload.workspaceBackground = library.workspaceBackground;
   if (library.canvasWorkspaceBackground && Object.keys(library.canvasWorkspaceBackground).length) {
     payload.canvasWorkspaceBackground = library.canvasWorkspaceBackground;

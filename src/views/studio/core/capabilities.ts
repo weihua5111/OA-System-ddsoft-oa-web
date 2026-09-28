@@ -53,7 +53,7 @@ const BASE_CAPABILITIES: readonly CapabilityId[] = ['identity', 'arrange', 'geom
 const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   // 设计/原型类 —— 基础形状
   rect: ['fillable', 'strokeable', 'effectable'],
-  ellipse: ['fillable', 'strokeable', 'effectable'],
+  ellipse: ['fillable', 'strokeable', 'effectable', 'parametric'],
   line: ['strokeable', 'effectable', 'linear'],
   polygon: ['fillable', 'strokeable', 'effectable', 'parametric'],
   star: ['fillable', 'strokeable', 'effectable', 'parametric'],
@@ -109,7 +109,7 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   // 白板类 —— 16 种流程图形状
   shapeRect: ['fillable', 'strokeable', 'effectable', 'textual'],
   shapeRound: ['fillable', 'strokeable', 'effectable', 'textual'],
-  shapeEllipse: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeEllipse: ['fillable', 'strokeable', 'effectable', 'textual', 'parametric'],
   shapeTriangle: ['fillable', 'strokeable', 'effectable', 'textual'],
   shapeDiamond: ['fillable', 'strokeable', 'effectable', 'textual'],
   shapeHexagon: ['fillable', 'strokeable', 'effectable', 'textual'],

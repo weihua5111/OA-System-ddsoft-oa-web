@@ -283,7 +283,7 @@ export function drawLayoutGridBands(
 
 /**
  * 设备安全区参考线（帧本地 insets → 屏幕）。
- * 复用布局网格线段裁剪口径。20260923-chenweihua（P2-T34-02）
+ * 与布局网格同裁剪/抽稀口径；单色直绘，零临时对象。20260923-chenweihua（P2-T34-02）
  */
 export function drawSafeAreaGuides(
   target: PaintTarget,
@@ -291,10 +291,37 @@ export function drawSafeAreaGuides(
   color: string
 ): void {
   if (lines.length === 0) return;
-  drawLayoutGridBands(
-    target,
-    lines.map(line => ({ ...line, color }))
-  );
+  const { ctx, size, view } = target;
+  const zoom = view.zoom > 0 ? view.zoom : 1;
+  const minWorld = 2 / zoom;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  let prevX = Number.NaN;
+  let prevY = Number.NaN;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]!;
+    if (line.axis === 'x') {
+      if (Number.isFinite(prevX) && Math.abs(line.pos - prevX) < minWorld) continue;
+      prevX = line.pos;
+      const x = Math.round(line.pos * zoom + view.x) + 0.5;
+      if (x < -1 || x > size.width + 1) continue;
+      const y0 = Math.round(line.from * zoom + view.y) + 0.5;
+      const y1 = Math.round(line.to * zoom + view.y) + 0.5;
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y1);
+    } else {
+      if (Number.isFinite(prevY) && Math.abs(line.pos - prevY) < minWorld) continue;
+      prevY = line.pos;
+      const y = Math.round(line.pos * zoom + view.y) + 0.5;
+      if (y < -1 || y > size.height + 1) continue;
+      const x0 = Math.round(line.from * zoom + view.x) + 0.5;
+      const x1 = Math.round(line.to * zoom + view.x) + 0.5;
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x1, y);
+    }
+  }
+  ctx.stroke();
 }
 
 /**

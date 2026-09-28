@@ -98,6 +98,7 @@ describe('M10 panels', () => {
     expect(wrapper.text()).toContain('变量');
     expect(wrapper.text()).toContain('样式');
     expect(wrapper.find('[data-assets-search]').exists()).toBe(true);
+    expect(wrapper.text()).toContain('还没有文本样式');
     wrapper.unmount();
   });
 

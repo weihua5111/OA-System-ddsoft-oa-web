@@ -3,11 +3,13 @@
  * 均匀网格空间索引：按矩形范围快速取候选节点。
  *
  * 依赖：types/schema.ts（NodeBox）、types/geometry.ts（Rect）、core/constants.ts、./geometry（boxRect）
- * 被依赖：composables/useMarquee.ts（框选）、useMeasureHover、CanvasDom 点命中、对齐候选裁剪
+ * 被依赖：composables/useMarquee.ts（框选）、useMeasureHover、CanvasDom 点命中、对齐候选裁剪、culling
  * 约束：
  *   1. 索引是**一次性快照**：构建后不接受增量更新。调用方在对象集合变化时重建。
  *   2. 对象会登记到它覆盖的**每一个格子**；矩形 query 必须去重，点 query 单格无需 Set。
  *   3. 只索引 AABB，不考虑 rotate；精判由调用方补。
+ * 选型（D19.11 / 20260924-chenweihua）：对齐 09 §5.3 实测口径用均匀网格，不换 rBush。
+ *   命中/裁剪/框选已接满；`cullSpatial10kMs≤8` 门禁绿。白板吸附另用 design 侧 rbush，职责分离。
  */
 
 import type { Point, Rect } from '../types/geometry';

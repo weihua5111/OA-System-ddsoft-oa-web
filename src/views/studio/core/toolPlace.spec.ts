@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createPlacedNode, materialKeyForTool } from './toolPlace';
+import { createPlacedNode, createNodeFromRect, materialKeyForTool } from './toolPlace';
 
 describe('toolPlace', () => {
   it('materialKeyForTool 映射创建类 / 非创建类', () => {
@@ -19,5 +19,18 @@ describe('toolPlace', () => {
     expect(node!.left).toBeGreaterThanOrEqual(0);
     expect(node!.top).toBeGreaterThanOrEqual(0);
     expect(node!.left + node!.width).toBeLessThanOrEqual(800);
+  });
+
+  it('createNodeFromRect 覆盖宽高', () => {
+    const node = createNodeFromRect(
+      'whiteboard.shapeRect',
+      { left: 20, top: 30, width: 120, height: 80 },
+      { width: 800, height: 600 }
+    );
+    expect(node).toBeTruthy();
+    expect(node!.left).toBe(20);
+    expect(node!.top).toBe(30);
+    expect(node!.width).toBe(120);
+    expect(node!.height).toBe(80);
   });
 });

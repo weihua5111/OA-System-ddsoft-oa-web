@@ -4,10 +4,10 @@
  * 20260917-chenweihua
  * 这里守四条不变式：
  *   1. 默认 select + rect：进编辑器不切工具时点击/框选/拖拽必须可用；
- *   2. 13 工具全部进 TOOL_GROUPS 且不重复、不漏配；
+ *   2. 全部工具进 TOOL_GROUPS 且不重复、不漏配；
  *   3. 16 形状 SHAPE_TO_COMPONENT 映射唯一且都落在 schema 的 shape* 系列
  *      （工具条每个形状点击都必须能生成对应节点）；
- *   4. 快捷键映射覆盖 13 工具（与 miro-whiteboard 的 interact.js 一致）。
+ *   4. 裸键 TOOL_SHORTCUTS 覆盖除激光外全部工具（激光 Shift+K）；K→scale（D2.21）。
  */
 
 import { createPinia, setActivePinia } from 'pinia';
@@ -71,7 +71,7 @@ describe('stores/tool', () => {
     expect(store.shape).toBe('rect');
   });
 
-  it('TOOL_GROUPS 恰好覆盖 13 工具：不重复、不漏配', () => {
+  it('TOOL_GROUPS 恰好覆盖全部工具：不重复、不漏配', () => {
     const flat = TOOL_GROUPS.flat();
     expect(flat).toHaveLength(TOOL_IDS.length);
     expect(new Set(flat).size).toBe(TOOL_IDS.length);
@@ -89,12 +89,14 @@ describe('stores/tool', () => {
     }
   });
 
-  it('TOOL_SHORTCUTS 覆盖 13 工具且快捷键不冲突', () => {
+  it('TOOL_SHORTCUTS：裸键覆盖除激光外工具；K→scale', () => {
     const mapped = Object.values(TOOL_SHORTCUTS);
-    expect(mapped).toHaveLength(TOOL_IDS.length);
-    expect(new Set(mapped).size).toBe(TOOL_IDS.length);
+    expect(new Set(mapped).size).toBe(mapped.length);
     for (const id of TOOL_IDS) {
+      if (id === 'laser') continue;
       expect(mapped).toContain(id);
     }
+    expect(mapped).not.toContain('laser');
+    expect(TOOL_SHORTCUTS.k).toBe('scale');
   });
 });

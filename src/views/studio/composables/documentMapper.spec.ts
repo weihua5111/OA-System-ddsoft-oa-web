@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { StudioPage } from '../types';
-import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument, toPageContent } from './documentMapper';
+import { createHealStats, parsePageContent, serializePage, serializePageAsync, applyPageRecordContent, pageStubFromMeta, toDocument, toPageContent } from './documentMapper';
 
 /** 造一个字段齐全的项目记录，默认值即后端新建项目后的典型形态 */
 function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjectRecord {
@@ -147,6 +147,34 @@ describe('toPageContent', () => {
 });
 
 describe('toDocument', () => {
+  it('列表壳无 content → contentReady=false 页壳（D19.14）', () => {
+    const meta = makePageRecord({ id: 'pg-shell', pageName: '壳页', content: undefined });
+    const doc = toDocument(makeProject(), [meta]);
+    expect(doc.pages[0].contentReady).toBe(false);
+    expect(doc.pages[0].components).toEqual([]);
+    expect(doc.pages[0].name).toBe('壳页');
+  });
+
+  it('pageStubFromMeta + applyPageRecordContent 水合后 contentReady=true', () => {
+    const stub = pageStubFromMeta(makePageRecord({ id: 'pg1', pageName: 'A', content: undefined }));
+    expect(stub.contentReady).toBe(false);
+    const detail = makePageRecord({
+      id: 'pg1',
+      pageName: 'A-详情',
+      content: JSON.stringify({
+        nodes: [{ id: 'n1', type: 'rect', left: 0, top: 0, width: 10, height: 10, rotate: 0, zIndex: 0, locked: false, hidden: false, opacity: 1 }],
+        comments: [],
+        view: { x: 1, y: 2, zoom: 1 },
+        background: null
+      })
+    });
+    applyPageRecordContent(stub, detail);
+    expect(stub.contentReady).toBe(true);
+    expect(stub.name).toBe('A-详情');
+    expect(stub.components).toHaveLength(1);
+    expect(stub.view).toEqual({ x: 1, y: 2, zoom: 1 });
+  });
+
   it('项目与页面字段逐项映射正确', () => {
     const page = makePageRecord({
       id: 'pg9',

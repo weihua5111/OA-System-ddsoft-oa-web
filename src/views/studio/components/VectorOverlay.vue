@@ -10,13 +10,21 @@
  *   3. pointerup 才提交 schema（一条撤销）；拖动中只改本层与节点 path 的 d。
  *   4. move/up 挂 window：capture 后事件不一定冒泡到 svg。
  * 20260918-chenweihua
+ * 20260924-chenweihua：端点三态视觉 + 双击轮换（D3.20）；钢笔橡皮筋预览。
  */
 
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { worldToLocal } from '../core/coords';
 import { closestPoint } from '../core/geom/bezier';
 import { worldToLocalPoint } from '../core/geom/bool';
-import { cloneSubPath, dragHandle, insertAnchor } from '../core/geom/pathEdit';
+import {
+  cloneSubPath,
+  cycleAnchorKind,
+  dragHandle,
+  insertAnchor,
+  mapAnchorsInSub,
+  resolveAnchorKind
+} from '../core/geom/pathEdit';
 import { subPathToCubics } from '../core/geom/pathFlat';
 import { subPathsToD } from '../core/geom/pathSvg';
 import { nodeRegistry } from '../engine/dom/nodeRegistry';
@@ -38,6 +46,8 @@ const vectorEdit = useVectorEditStore();
 
 const draft = ref<SubPath[] | null>(null);
 const draftTick = ref(0);
+/** 钢笔追加预览：光标世界坐标。20260924-chenweihua（D3.20） */
+const penCursor = ref<Point | null>(null);
 
 const node = computed(() => {
   const id = vectorEdit.nodeId;
@@ -60,6 +70,8 @@ interface HandleView {
   x: number;
   y: number;
   selected: boolean;
+  /** 仅锚点：角点/平滑/对称外形 */
+  anchorKind?: 'corner' | 'smooth' | 'symmetric';
   lineX?: number;
   lineY?: number;
 }
@@ -98,7 +110,8 @@ const handles = computed<HandleView[]>(() => {
         anchorId: anchor.id,
         x: p.x,
         y: p.y,
-        selected: selected.has(anchor.id)
+        selected: selected.has(anchor.id),
+        anchorKind: resolveAnchorKind(anchor)
       });
       if (selected.has(anchor.id) && anchor.hIn) {
         const h = screenOf({ x: anchor.x + anchor.hIn.x, y: anchor.y + anchor.hIn.y }, host);
@@ -131,6 +144,17 @@ const handles = computed<HandleView[]>(() => {
     }
   });
   return out;
+});
+
+/** 钢笔橡皮筋：末锚点 → 光标。20260924-chenweihua（D3.20） */
+const penRubber = computed(() => {
+  if (!vectorEdit.penArmed || !penCursor.value || !node.value) return null;
+  const sub = node.value.subPaths[0];
+  const last = sub?.anchors[sub.anchors.length - 1];
+  if (!last) return null;
+  const a = screenOf(last, node.value);
+  const b = worldToLocal(penCursor.value, viewport.view);
+  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
 });
 
 function paintPath(subPaths: SubPath[]) {
@@ -235,9 +259,24 @@ function onUp(event: PointerEvent) {
   if (id && next) document.commitVectorPaths(id, next.map(cloneSubPath));
 }
 
+/** 双击锚点：轮换角点/平滑/对称（文档 07 §1.2.2）。20260924-chenweihua（D3.20） */
+function onAnchorDblClick(event: MouseEvent, item: HandleView) {
+  event.stopPropagation();
+  event.preventDefault();
+  const host = node.value;
+  if (!host || item.kind !== 'anchor') return;
+  const ids = new Set([item.anchorId]);
+  const next = host.subPaths.map(sub =>
+    mapAnchorsInSub(sub, ids, (anchor, prev, nextA) => cycleAnchorKind(anchor, { prev, next: nextA }))
+  );
+  document.commitVectorPaths(host.id, next);
+  vectorEdit.selectAnchor(item.anchorId, 'replace');
+}
+
 function onDblClick(event: MouseEvent) {
   const host = node.value;
   if (!host) return;
+  if ((event.target as Element).closest?.('.studio-vector-anchor')) return;
   const local = worldToLocalPoint(props.toWorld(event as unknown as PointerEvent), host);
   const tol = 8 / viewport.view.zoom;
   let bestSub = -1;
@@ -263,14 +302,41 @@ function onDblClick(event: MouseEvent) {
   document.commitVectorPaths(host.id, current);
 }
 
+function onOverlayPointerMove(event: PointerEvent) {
+  if (!vectorEdit.penArmed || !vectorEdit.nodeId) {
+    if (penCursor.value) penCursor.value = null;
+    return;
+  }
+  penCursor.value = props.toWorld(event);
+}
+
+function onOverlayPointerLeave() {
+  penCursor.value = null;
+}
+
 onBeforeUnmount(() => {
   detachDragListeners();
   drag = null;
+  penCursor.value = null;
 });
 </script>
 
 <template>
-  <svg v-if="node" class="studio-vector-overlay" @dblclick="onDblClick">
+  <svg
+    v-if="node"
+    class="studio-vector-overlay"
+    @dblclick="onDblClick"
+    @pointermove="onOverlayPointerMove"
+    @pointerleave="onOverlayPointerLeave"
+  >
+    <line
+      v-if="penRubber"
+      class="studio-vector-pen-preview"
+      :x1="penRubber.x1"
+      :y1="penRubber.y1"
+      :x2="penRubber.x2"
+      :y2="penRubber.y2"
+    />
     <g v-for="item in handles" :key="item.key">
       <line
         v-if="item.lineX != null"
@@ -280,8 +346,9 @@ onBeforeUnmount(() => {
         :x2="item.x"
         :y2="item.y"
       />
+      <!-- 角点方 / 平滑圆 / 对称菱。20260924-chenweihua（D3.20） -->
       <rect
-        v-if="item.kind === 'anchor'"
+        v-if="item.kind === 'anchor' && item.anchorKind === 'corner'"
         class="studio-vector-anchor"
         :class="{ 'is-selected': item.selected }"
         :x="item.x - 3"
@@ -289,6 +356,29 @@ onBeforeUnmount(() => {
         width="6"
         height="6"
         @pointerdown="onDown($event, item)"
+        @dblclick="onAnchorDblClick($event, item)"
+      />
+      <circle
+        v-else-if="item.kind === 'anchor' && item.anchorKind === 'smooth'"
+        class="studio-vector-anchor is-smooth"
+        :class="{ 'is-selected': item.selected }"
+        :cx="item.x"
+        :cy="item.y"
+        r="3.5"
+        @pointerdown="onDown($event, item)"
+        @dblclick="onAnchorDblClick($event, item)"
+      />
+      <rect
+        v-else-if="item.kind === 'anchor'"
+        class="studio-vector-anchor is-symmetric"
+        :class="{ 'is-selected': item.selected }"
+        :x="item.x - 3"
+        :y="item.y - 3"
+        width="6"
+        height="6"
+        :transform="`rotate(45 ${item.x} ${item.y})`"
+        @pointerdown="onDown($event, item)"
+        @dblclick="onAnchorDblClick($event, item)"
       />
       <circle
         v-else

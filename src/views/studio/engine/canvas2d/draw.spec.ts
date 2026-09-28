@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../../types/schema';
-import { clearImageDrawCache, hitTableCell, resolveSolidFill } from './draw';
+import { clearImageDrawCache, drawWrappedText, hitTableCell, resolveSolidFill } from './draw';
 
 function node(partial: Partial<ComponentSchema> & { id: string }): ComponentSchema {
   return {
@@ -58,5 +58,38 @@ describe('canvas2d/draw', () => {
     expect(hitTableCell(t, { x: 150, y: 10 })).toEqual({ row: 0, col: 1 });
     expect(hitTableCell(t, { x: 10, y: 60 })).toEqual({ row: 1, col: 0 });
     expect(hitTableCell(t, { x: -1, y: 0 })).toBeNull();
+  });
+
+  it('drawWrappedText 有 runs 时按段 fillText', () => {
+    const calls: string[] = [];
+    const ctx = {
+      save() {},
+      restore() {},
+      beginPath() {},
+      rect() {},
+      clip() {},
+      fillText(text: string) {
+        calls.push(text);
+      },
+      measureText(text: string) {
+        return { width: text.length * 8 };
+      },
+      moveTo() {},
+      lineTo() {},
+      stroke() {}
+    } as unknown as CanvasRenderingContext2D;
+    const t = node({
+      id: 'tx',
+      type: 'text',
+      width: 200,
+      height: 40,
+      style: { fontSize: 14, fontFamily: 'sans-serif', fontWeight: 400 },
+      props: {
+        text: 'ab',
+        runs: [{ start: 0, end: 1, style: { fontWeight: 700 } }]
+      }
+    });
+    drawWrappedText(ctx, t, 'ab');
+    expect(calls).toEqual(['a', 'b']);
   });
 });

@@ -17,3 +17,4 @@ export type * from './component';
 export type * from './token';
 export type * from './datasource';
 export type * from './breakpoints';
+export type * from './textStyle';

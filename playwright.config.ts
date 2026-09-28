@@ -45,6 +45,11 @@ export default defineConfig({
   },
   timeout: 30000,
   expect: {
-    timeout: 5000
+    timeout: 5000,
+    // Studio 视觉回归（T38-02）：允许轻微抗锯齿差。20260923-chenweihua
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.04,
+      animations: 'disabled'
+    }
   }
 });

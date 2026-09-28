@@ -18,6 +18,7 @@
  */
 
 import type { ComponentType } from '../types/schema';
+import { ellipseArcPath } from './specific/geom';
 import type { ArrowDirection } from './specific/read';
 
 /** 需要走 SVG path 渲染的白板形状类型。shapeRect / shapeRound 由 CSS border-radius 处理 */
@@ -76,12 +77,18 @@ export function shapePathD(
   type: ComponentType,
   w: number,
   h: number,
-  opts?: { arrowDirection?: ArrowDirection }
+  opts?: {
+    arrowDirection?: ArrowDirection;
+    /** 椭圆弧参数；缺省整椭圆。20260924-chenweihua（D3.15） */
+    ellipseArc?: { startAngle: number; endAngle: number; innerRatio: number };
+  }
 ): string | null {
   if (w <= 0 || h <= 0) return null;
 
   switch (type) {
     case 'shapeEllipse': {
+      const arc = opts?.ellipseArc;
+      if (arc) return ellipseArcPath(w, h, arc.startAngle, arc.endAngle, arc.innerRatio);
       const rx = w / 2;
       const ry = h / 2;
       // 椭圆用两条半圆弧拼合，避免 SVG arc 的 flag 歧义

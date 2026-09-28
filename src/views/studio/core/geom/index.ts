@@ -14,4 +14,19 @@ export { toVector, canConvertToVector } from './toVector';
 export { booleanOperate, localToWorld, worldToLocalPoint, polygonArea, vectorWorldArea } from './bool';
 export { estimateBoolPoints, shouldOffloadBool } from './boolCost';
 export { fitCubic, cubicsToSubPath } from './fit';
-export { cloneSubPath, insertAnchor, removeAnchors, toggleSmooth, dragHandle, breakAt, closeSubPath } from './pathEdit';
+export {
+  cloneSubPath,
+  insertAnchor,
+  removeAnchors,
+  toggleSmooth,
+  dragHandle,
+  breakAt,
+  closeSubPath,
+  reverseSubPath,
+  simplifySubPath,
+  resolveAnchorKind,
+  setAnchorKind,
+  cycleAnchorKind,
+  mapAnchorsInSub
+} from './pathEdit';
+export type { AnchorKind } from './pathEdit';

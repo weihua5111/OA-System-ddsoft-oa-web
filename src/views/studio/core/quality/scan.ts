@@ -7,9 +7,11 @@ import { NAMING_REASON_LABEL, scanNaming } from '../namingLint';
 import { scanTextOverflow, TEXT_OVERFLOW_REASON_LABEL } from '../textOverflowLint';
 import { scanContrast } from './scanContrast';
 import { scanStructure } from './scanStructure';
-import type { QualityIssue, QualityRuleId, QualityScanPage } from './types';
+import type { QualityIssue, QualityRuleId, QualityScanPage, QualitySettings } from './types';
+import { normalizeQualitySettings } from './types';
 
-export type { QualityIssue, QualityRuleId, QualityScanPage, QualityScanNode } from './types';
+export type { QualityIssue, QualityRuleId, QualityScanPage, QualityScanNode, QualitySettings } from './types';
+export { DEFAULT_QUALITY_SETTINGS, normalizeQualitySettings, scoreQuality } from './types';
 export { QUALITY_RULE_LABEL } from './types';
 export {
   COLOR_BLIND_OPTIONS,
@@ -20,8 +22,13 @@ export {
 export { TOUCH_MIN_PX, TEXT_MIN_PX } from './scanStructure';
 
 /** 全规则扫描；页序稳定，同页内按规则固定顺序拼接。 */
-export function scanQuality(pages: readonly QualityScanPage[]): QualityIssue[] {
-  const naming = scanNaming(pages).map(
+export function scanQuality(
+  pages: readonly QualityScanPage[],
+  options?: Partial<QualitySettings> | unknown
+): QualityIssue[] {
+  const settings = normalizeQualitySettings(options);
+  const enabled = (rule: QualityRuleId) => settings[rule].enabled;
+  const naming = enabled('naming') ? scanNaming(pages).map(
     (item): QualityIssue => ({
       key: `naming:${item.pageId}:${item.nodeId}`,
       rule: 'naming',
@@ -37,9 +44,9 @@ export function scanQuality(pages: readonly QualityScanPage[]): QualityIssue[] {
       width: item.width,
       height: item.height
     })
-  );
+  ) : [];
 
-  const overflow = scanTextOverflow(pages).map(
+  const overflow = enabled('text-overflow') ? scanTextOverflow(pages).map(
     (item): QualityIssue => ({
       key: `text-overflow:${item.pageId}:${item.nodeId}`,
       rule: 'text-overflow',
@@ -55,9 +62,16 @@ export function scanQuality(pages: readonly QualityScanPage[]): QualityIssue[] {
       width: item.width,
       height: item.height
     })
-  );
+  ) : [];
 
-  return [...naming, ...overflow, ...scanContrast(pages), ...scanStructure(pages)];
+  return [
+    ...naming,
+    ...overflow,
+    ...(enabled('contrast') ? scanContrast(pages) : []),
+    ...(enabled('touch-target') || enabled('text-size') || enabled('zero-size')
+      ? scanStructure(pages).filter(issue => enabled(issue.rule))
+      : [])
+  ];
 }
 
 /** 按规则过滤；rule 为空或 all 返回全部 */

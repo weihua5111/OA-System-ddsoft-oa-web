@@ -21,6 +21,8 @@
  *      而且内联样式里明明写着正确的 left/top，从 DOM 上极难看出问题。
  *      但原生 draggable 会抢占 mousedown→mousemove 序列，让 es-drager 的鼠标拖拽失效
  *      （实测位移只剩 7px），所以必须再 prevent 掉 dragstart。
+ *   6. 20260924-chenweihua：开启 rotatable；Shift 旋转按 ROTATE_SNAP_STEP（15°）吸附（D2.28）。
+ *   7. 20260924-chenweihua：自定义旋转原点手柄 + 旋转校正 left/top（D2.29）。
  */
 
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -28,16 +30,26 @@ import type { ComponentPublicInstance } from 'vue';
 import { ESDrager } from 'es-drager';
 import 'es-drager/lib/style.css';
 import { SNAP_THRESHOLD_SCREEN } from '../../core/constants';
+import { isShiftPressed } from '../../core/modifierKeys';
+import { snapRotateDegrees } from '../../core/rotateSnap';
+import {
+  adjustBoxForRotate,
+  clampOrigin,
+  isCenterOrigin,
+  resolveOrigin
+} from '../../core/transformOrigin';
+import { rotatePoint } from '../../core/geometry';
 import { PROTOTYPE_OVERRIDE_KEY } from '../../core/event/prototypeContext';
 import { capabilityOf } from '../../core/event/triggers';
 import { canConvertToVector } from '../../core/geom';
 import { subPathsToD } from '../../core/geom/pathSvg';
+import { findMaskFor, isActiveMask, maskClipPathCss } from '../../core/mask';
 import { isVirtualInstanceChildId } from '../../core/component/model';
 import { nodeVisualStyle, paintToCss } from '../../core/paint';
 import { applyTokenPaintToCss, resolveTokenPaint } from '../../core/token/applyBindings';
 import { resolveToken } from '../../core/token/resolve';
 import { isShapePathType, shapePathD } from '../../core/shapePath';
-import { commentClipPath, lineDraw, polygonPath, starPath } from '../../core/specific/geom';
+import { commentClipPath, ellipseArcPath, lineDraw, polygonPath, starPath } from '../../core/specific/geom';
 import {
   CARD_COVER_HEIGHT,
   CHECK_CONTROL_SIZE,
@@ -91,6 +103,7 @@ import {
   readDividerOrientationMargin,
   readDividerPlain,
   readDividerText,
+  readEllipseArc,
   readFormAffix,
   readFormStatus,
   readFrameClip,
@@ -172,6 +185,7 @@ import {
 } from '../../core/connector/route';
 import { type TableFrame, buildTableFrame, dragColWidths, setCell } from '../../core/table/cells';
 import { textEditRequest } from '../../core/text/intent';
+import { clearTextCaretRange, syncTextCaretFromTextarea } from '../../core/text/selection';
 import {
   createImeEditGate,
   imeCancel,
@@ -183,6 +197,8 @@ import {
 import { resolveTextOverflow, splitMiddleEllipsis } from '../../core/text/overflow';
 import { DEFAULT_TEXT_FONT, cssFontFamily } from '../../core/text/fontStack';
 import { wrapCached } from '../../core/text/wrapCached';
+import { readTextRuns, resolveSpanVisual, textToSegments } from '../../core/text/runs';
+import { resolveNodeTextStyle } from '../../core/text/styles';
 import { useDocumentStore } from '../../stores/document';
 import type { DragPayload } from '../../composables/useBatchDrag';
 import type { ComponentSchema, VectorNode } from '../../types/schema';
@@ -339,8 +355,24 @@ function applyTokenBindings(style: Record<string, string>): Record<string, strin
 }
 
 function visualStyle(): Record<string, string> {
-  const style = applyTokenBindings(nodeVisualStyle(props.node));
-  if (props.node.type === 'ellipse') style.borderRadius = '50%';
+  // 命名文本样式作底，节点 style 覆盖。20260923-chenweihua（P3-T39-02）
+  const textStyleId =
+    typeof props.node.props?.textStyleId === 'string' ? props.node.props.textStyleId : undefined;
+  const mergedStyle =
+    textStyleId && (documentStore.doc?.textStyles?.length ?? 0) > 0
+      ? resolveNodeTextStyle(props.node.style, textStyleId, documentStore.doc?.textStyles)
+      : props.node.style;
+  const style = applyTokenBindings(
+    nodeVisualStyle({
+      style: mergedStyle,
+      radius: props.node.radius,
+      opacity: props.node.opacity
+    })
+  );
+  if (props.node.type === 'ellipse') {
+    // 有弧参数时走 SVG path，不再用 CSS 整圆。20260924-chenweihua（D3.15）
+    if (readEllipseArc(props.node.props).legacy) style.borderRadius = '50%';
+  }
   if (props.node.type === 'comment') {
     const radius = typeof props.node.radius === 'number' ? props.node.radius : 8;
     style.clipPath = commentClipPath(props.node.width, props.node.height, radius);
@@ -433,7 +465,10 @@ function visualStyle(): Record<string, string> {
 }
 
 function isPathNode(): boolean {
-  return isShape() || props.node.type === 'polygon' || props.node.type === 'star';
+  if (isShape() || props.node.type === 'polygon' || props.node.type === 'star') return true;
+  // 椭圆写过弧参数后走 path。20260924-chenweihua（D3.15）
+  if (props.node.type === 'ellipse' && !readEllipseArc(props.node.props).legacy) return true;
+  return false;
 }
 
 /** 自绘外壳的类型：线段与表单，不再用整块矩形冒充。20260920-chenweihua */
@@ -765,6 +800,7 @@ function startTextEdit() {
     if (el) {
       el.focus();
       el.select();
+      syncTextCaretFromTextarea(props.node.id, el);
     }
   });
 }
@@ -819,8 +855,14 @@ function syncEditHugBox() {
 
 /** 键盘输入实时同步草稿；Enter 默认换行（多行文本），点外部 blur 提交 */
 function onEditInput(event: Event) {
-  textDraft.value = (event.target as HTMLTextAreaElement).value;
+  const el = event.target as HTMLTextAreaElement;
+  textDraft.value = el.value;
+  syncTextCaretFromTextarea(props.node.id, el);
   syncEditHugBox();
+}
+
+function onEditSelect(event: Event) {
+  syncTextCaretFromTextarea(props.node.id, event.target as HTMLTextAreaElement);
 }
 
 /** Esc：回滚草稿、退出编辑；置 cancelledByEsc 防 blur 处理器重复提交 */
@@ -829,6 +871,7 @@ function cancelEditing() {
   imeCancel(imeGate);
   editingText.value = false;
   editHugBox.value = null;
+  clearTextCaretRange(props.node.id);
 }
 
 function onCompositionStart() {
@@ -917,6 +960,37 @@ function paraBlocks(): string[] {
   return text.split(/\n\n/);
 }
 
+/** 区间样式分段；无 runs 时返回空（走纯文本分支）。20260923-chenweihua（P3-T39-02） */
+function richSegments(): { key: string; text: string; style: Record<string, string>; href?: string }[] {
+  const text = textContent();
+  if (!text) return [];
+  const runs = readTextRuns(props.node.props?.runs, text.length);
+  if (runs.length === 0) return [];
+  const base = props.node.style ?? {};
+  const textStyleId = typeof props.node.props?.textStyleId === 'string' ? props.node.props.textStyleId : undefined;
+  const merged =
+    textStyleId && (documentStore.doc?.textStyles?.length ?? 0) > 0
+      ? resolveNodeTextStyle(base, textStyleId, documentStore.doc?.textStyles)
+      : base;
+  return textToSegments(text, runs).map((seg, i) => {
+    const v = resolveSpanVisual(merged, seg.style);
+    const css: Record<string, string> = {
+      fontFamily: cssFontFamily(v.fontFamily),
+      fontSize: `${v.fontSize}px`,
+      fontWeight: String(v.fontWeight),
+      fontStyle: v.fontStyle,
+      color: v.color,
+      letterSpacing: `${v.letterSpacing}px`
+    };
+    if (v.textDecoration && v.textDecoration !== 'none') css.textDecoration = v.textDecoration;
+    if (v.href) {
+      css.textDecoration = css.textDecoration ? `${css.textDecoration} underline` : 'underline';
+      css.cursor = 'pointer';
+    }
+    return { key: `${seg.start}-${i}`, text: seg.text, style: css, href: v.href };
+  });
+}
+
 function textHalves(): { start: string; end: string } {
   return splitMiddleEllipsis(textContent());
 }
@@ -989,6 +1063,24 @@ function shapeD(): string | null {
   if (node.type === 'shapeStar') {
     const star = readShapeStar(node.props);
     if (!star.legacy) return starPath(node.width, node.height, star.points, star.innerRatio);
+  }
+  // 椭圆弧/扇形。20260924-chenweihua（D3.15）
+  if (node.type === 'ellipse') {
+    const arc = readEllipseArc(node.props);
+    if (arc.legacy) return null;
+    return ellipseArcPath(node.width, node.height, arc.startAngle, arc.endAngle, arc.innerRatio);
+  }
+  if (node.type === 'shapeEllipse') {
+    const arc = readEllipseArc(node.props);
+    if (!arc.legacy) {
+      return shapePathD(node.type, node.width, node.height, {
+        ellipseArc: {
+          startAngle: arc.startAngle,
+          endAngle: arc.endAngle,
+          innerRatio: arc.innerRatio
+        }
+      });
+    }
   }
   if (!isShape()) return null;
   return shapePathD(node.type, node.width, node.height, {
@@ -1723,6 +1815,128 @@ function onTransformEnd(data: { left: number; top: number; width: number; height
   emit('transformEnd', props.node, data);
 }
 
+/**
+ * Shift 旋转吸附（D2.28）+ 自定义原点校正 left/top（D2.29）。
+ * 改 payload（es-drager dragData 活引用）即时反映到 DOM。20260924-chenweihua
+ */
+function applyRotateSnap(data: DragPayload) {
+  if (!isShiftPressed()) return;
+  data.angle = snapRotateDegrees(data.angle);
+}
+
+/** 旋转起手快照：全程相对起手角校正。20260924-chenweihua（D2.29） */
+let rotateGesture: {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  angle: number;
+  ox: number;
+  oy: number;
+} | null = null;
+
+function applyOriginRotateAdjust(data: DragPayload) {
+  const g = rotateGesture;
+  if (!g || isCenterOrigin({ x: g.ox, y: g.oy })) return;
+  const adj = adjustBoxForRotate(
+    { left: g.left, top: g.top, width: g.width, height: g.height },
+    { x: g.ox, y: g.oy },
+    g.angle,
+    data.angle
+  );
+  data.left = adj.left;
+  data.top = adj.top;
+}
+
+function onRotateStart(data: DragPayload) {
+  if (props.readonly) return;
+  const origin = resolveOrigin(props.node);
+  rotateGesture = {
+    left: data.left,
+    top: data.top,
+    width: data.width,
+    height: data.height,
+    angle: data.angle,
+    ox: origin.x,
+    oy: origin.y
+  };
+}
+
+function onRotate(data: DragPayload) {
+  if (props.readonly) return;
+  applyRotateSnap(data);
+  applyOriginRotateAdjust(data);
+}
+
+function onRotateEnd(data: DragPayload) {
+  applyRotateSnap(data);
+  applyOriginRotateAdjust(data);
+  rotateGesture = null;
+  onTransformEnd(data);
+}
+
+/** 原点手柄：拖中用 draft，松手一次写入。20260924-chenweihua（D2.29） */
+const originDraft = ref<{ x: number; y: number } | null>(null);
+let originDrag: { lastX: number; lastY: number } | null = null;
+
+function originHandleStyle(): Record<string, string> {
+  const o = originDraft.value ?? resolveOrigin(props.node);
+  return { left: `${o.x * 100}%`, top: `${o.y * 100}%` };
+}
+
+function showOriginHandle(): boolean {
+  return (
+    props.selected &&
+    !props.readonly &&
+    !props.node.locked &&
+    !props.dragBlocked &&
+    !props.pathEditing &&
+    !editingText.value &&
+    editingCell.value === null
+  );
+}
+
+function onOriginPointerDown(event: PointerEvent) {
+  if (!showOriginHandle()) return;
+  event.stopPropagation();
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  originDrag = { lastX: event.clientX, lastY: event.clientY };
+  originDraft.value = resolveOrigin(props.node);
+}
+
+function onOriginPointerMove(event: PointerEvent) {
+  if (!originDrag || !originDraft.value) return;
+  const zoom = props.zoom || 1;
+  const dx = (event.clientX - originDrag.lastX) / zoom;
+  const dy = (event.clientY - originDrag.lastY) / zoom;
+  originDrag.lastX = event.clientX;
+  originDrag.lastY = event.clientY;
+  const local = rotatePoint({ x: dx, y: dy }, { x: 0, y: 0 }, -(props.node.rotate ?? 0));
+  const w = Math.max(1, props.node.width);
+  const h = Math.max(1, props.node.height);
+  originDraft.value = clampOrigin(originDraft.value.x + local.x / w, originDraft.value.y + local.y / h);
+}
+
+function onOriginPointerUp(event: PointerEvent) {
+  if (!originDrag) return;
+  originDrag = null;
+  const draft = originDraft.value;
+  originDraft.value = null;
+  if (!draft) return;
+  const cur = resolveOrigin(props.node);
+  if (Math.abs(draft.x - cur.x) < 1e-6 && Math.abs(draft.y - cur.y) < 1e-6) return;
+  documentStore.setNodeField([props.node.id], {
+    transformOriginX: draft.x,
+    transformOriginY: draft.y
+  });
+  try {
+    (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+  } catch {
+    /* already released */
+  }
+}
+
 function nodeChrome(): string {
   if (isVirtualInstanceChildId(props.node.id)) return 'is-instance-child';
   if (props.node.componentId) return 'is-instance';
@@ -1769,15 +1983,38 @@ function clippingAncestors(): Array<{ left: number; top: number; width: number; 
   return out;
 }
 
+/**
+ * 同级蒙版 clip-path（P3-T39-01）。与祖先 inset 冲突时优先蒙版 path。
+ * 20260923-chenweihua
+ */
+function siblingMaskClipPath(boxW: number, boxH: number): string | null {
+  if (isActiveMask(props.node)) return null;
+  const mask = findMaskFor(props.node, documentStore.orderedComponents);
+  if (!mask) return null;
+  return maskClipPathCss(mask, {
+    left: props.node.left,
+    top: props.node.top,
+    width: boxW,
+    height: boxH,
+    rotate: props.node.rotate
+  });
+}
+
 function nodeRootStyle(): Record<string, string> {
   const style: Record<string, string> = {};
   const boxW = editHugBox.value?.width ?? props.node.width;
   const boxH = editHugBox.value?.height ?? props.node.height;
-  const path = ancestorClipPath(
-    { left: props.node.left, top: props.node.top, width: boxW, height: boxH },
-    clippingAncestors()
-  );
-  if (path) style.clipPath = path;
+  // 蒙版 path 优先于祖先矩形 inset（Figma：形状蒙版压过 frame clip）
+  const maskClip = siblingMaskClipPath(boxW, boxH);
+  if (maskClip) {
+    style.clipPath = maskClip;
+  } else {
+    const path = ancestorClipPath(
+      { left: props.node.left, top: props.node.top, width: boxW, height: boxH },
+      clippingAncestors()
+    );
+    if (path) style.clipPath = path;
+  }
   if (props.node.type === 'modal' && readBool(props.node.props?.mask, false) && props.node.parentId) {
     style.overflow = 'visible';
   }
@@ -2042,6 +2279,7 @@ function onListSubEnter(index: number) {
     :angle="node.rotate"
     :scale-ratio="zoom"
     :equal-proportion="Boolean(node.aspectLock)"
+    :rotatable="true"
     :snap="false"
     :markline="false"
     :border="false"
@@ -2069,7 +2307,8 @@ function onListSubEnter(index: number) {
         'is-text-overflow-visible': textOverflowMode() === 'visible',
         'is-marquee-hit': marqueeHit,
         'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
-        'is-frame-label': Boolean(frameLabelChrome())
+        'is-frame-label': Boolean(frameLabelChrome()),
+        'is-mask': isActiveMask(node)
       },
       nodeChrome()
     ]"
@@ -2085,7 +2324,9 @@ function onListSubEnter(index: number) {
     @resize-start="onResizeStart"
     @resize="onResize"
     @resize-end="onResizeEnd"
-    @rotate-end="onTransformEnd"
+    @rotate-start="onRotateStart"
+    @rotate="onRotate"
+    @rotate-end="onRotateEnd"
     @pointerdown="onPointerDown"
     @dblclick="onDblClick"
   >
@@ -2802,6 +3043,16 @@ function onListSubEnter(index: number) {
           <span class="studio-node__text-start">{{ textHalves().start }}</span>
           <span class="studio-node__text-end">{{ textHalves().end }}</span>
         </template>
+        <template v-else-if="textContent() && richSegments().length">
+          <span
+            v-for="seg in richSegments()"
+            :key="seg.key"
+            class="studio-node__run"
+            :style="seg.style"
+            :title="seg.href || undefined"
+            >{{ seg.text }}</span
+          >
+        </template>
         <template v-else-if="textContent() && paraBlocks().length > 1">
           <span v-for="(block, index) in paraBlocks()" :key="index" class="studio-node__para" :style="paraStyle(index)">
             {{ block }}
@@ -2823,6 +3074,9 @@ function onListSubEnter(index: number) {
         rows="1"
         spellcheck="false"
         @input="onEditInput"
+        @select="onEditSelect"
+        @keyup="onEditSelect"
+        @mouseup="onEditSelect"
         @compositionstart="onCompositionStart"
         @compositionend="onCompositionEnd"
         @keydown.esc="cancelEditing"
@@ -2834,5 +3088,16 @@ function onListSubEnter(index: number) {
       />
       <i v-if="scrollShowsBar()" class="studio-node__scroll-bar" aria-hidden="true" />
     </div>
+    <!-- 旋转原点手柄（D2.29）。stop 防触发节点拖拽。20260924-chenweihua -->
+    <i
+      v-if="showOriginHandle()"
+      class="studio-node__origin"
+      :style="originHandleStyle()"
+      title="旋转原点"
+      @pointerdown="onOriginPointerDown"
+      @pointermove="onOriginPointerMove"
+      @pointerup="onOriginPointerUp"
+      @pointercancel="onOriginPointerUp"
+    />
   </ESDrager>
 </template>

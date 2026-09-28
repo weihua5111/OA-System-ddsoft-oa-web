@@ -3,13 +3,19 @@
  * 加锚点走 de Casteljau，形状不变。
  *
  * 20260918-chenweihua
+ * 20260924-chenweihua：角点/平滑/对称三态（D3.20）。
  */
 
 import { nextId } from '../id';
 import type { Point } from '../../types/geometry';
 import type { PathAnchor, SubPath } from '../../types/schema';
 import { splitCubic } from './bezier';
+import { flattenSubPath } from './pathFlat';
+import { simplify } from './simplify';
 import type { CubicSeg } from './types';
+
+/** 端点类型：角点 / 平滑（独立长度）/ 对称（等长）。文档 11 §7.2 3.20 */
+export type AnchorKind = 'corner' | 'smooth' | 'symmetric';
 
 function cloneAnchor(a: PathAnchor): PathAnchor {
   return {
@@ -18,7 +24,8 @@ function cloneAnchor(a: PathAnchor): PathAnchor {
     y: a.y,
     hIn: a.hIn ? { ...a.hIn } : null,
     hOut: a.hOut ? { ...a.hOut } : null,
-    smooth: a.smooth
+    smooth: a.smooth,
+    ...(a.symmetric ? { symmetric: true } : {})
   };
 }
 
@@ -46,6 +53,81 @@ function toSeg(a: PathAnchor, b: PathAnchor): CubicSeg {
 
 function nearlyZero(p: Point): boolean {
   return Math.hypot(p.x, p.y) < 1e-4;
+}
+
+export function resolveAnchorKind(a: PathAnchor): AnchorKind {
+  if (!a.smooth) return 'corner';
+  if (a.symmetric) return 'symmetric';
+  return 'smooth';
+}
+
+/** 无手柄时按邻点合成默认切线手柄（转平滑/对称用） */
+function ensureHandles(anchor: PathAnchor, prev?: PathAnchor | null, next?: PathAnchor | null): PathAnchor {
+  const out = cloneAnchor(anchor);
+  if (out.hIn || out.hOut) return out;
+  const px = prev ? prev.x : out.x - 20;
+  const py = prev ? prev.y : out.y;
+  const nx = next ? next.x : out.x + 20;
+  const ny = next ? next.y : out.y;
+  const tx = (nx - px) / 6;
+  const ty = (ny - py) / 6;
+  if (Math.hypot(tx, ty) < 1e-4) {
+    out.hOut = { x: 20, y: 0 };
+    out.hIn = { x: -20, y: 0 };
+  } else {
+    out.hOut = { x: tx, y: ty };
+    out.hIn = { x: -tx, y: -ty };
+  }
+  return out;
+}
+
+/**
+ * 设端点类型。neighbors 用于角点→平滑时合成手柄。
+ * 20260924-chenweihua（D3.20）
+ */
+export function setAnchorKind(
+  anchor: PathAnchor,
+  kind: AnchorKind,
+  neighbors?: { prev?: PathAnchor | null; next?: PathAnchor | null }
+): PathAnchor {
+  if (kind === 'corner') {
+    const next = cloneAnchor(anchor);
+    next.smooth = false;
+    delete next.symmetric;
+    return next;
+  }
+  const next = ensureHandles(anchor, neighbors?.prev, neighbors?.next);
+  next.smooth = true;
+  if (kind === 'symmetric') {
+    next.symmetric = true;
+    const src = next.hOut ?? next.hIn;
+    if (src) {
+      const len = Math.hypot(src.x, src.y) || 1;
+      const ux = src.x / len;
+      const uy = src.y / len;
+      next.hOut = { x: ux * len, y: uy * len };
+      next.hIn = { x: -ux * len, y: -uy * len };
+    }
+  } else {
+    delete next.symmetric;
+    if (next.hOut) {
+      const len = next.hIn ? Math.hypot(next.hIn.x, next.hIn.y) : Math.hypot(next.hOut.x, next.hOut.y);
+      const src = Math.hypot(next.hOut.x, next.hOut.y) || 1;
+      const s = len / src;
+      next.hIn = { x: -next.hOut.x * s, y: -next.hOut.y * s };
+    }
+  }
+  return next;
+}
+
+/** 角点 → 平滑 → 对称 → 角点 */
+export function cycleAnchorKind(
+  anchor: PathAnchor,
+  neighbors?: { prev?: PathAnchor | null; next?: PathAnchor | null }
+): PathAnchor {
+  const order: AnchorKind[] = ['corner', 'smooth', 'symmetric'];
+  const i = (order.indexOf(resolveAnchorKind(anchor)) + 1) % order.length;
+  return setAnchorKind(anchor, order[i]!, neighbors);
 }
 
 /**
@@ -89,24 +171,21 @@ export function removeAnchors(sub: SubPath, ids: ReadonlySet<string>): SubPath {
 
 /** 平滑开关：开启时把出手柄镜像到入手柄（保持入手柄长度）。 */
 export function toggleSmooth(anchor: PathAnchor): PathAnchor {
-  const next = cloneAnchor(anchor);
-  next.smooth = !next.smooth;
-  if (next.smooth && next.hOut) {
-    const len = next.hIn ? Math.hypot(next.hIn.x, next.hIn.y) : Math.hypot(next.hOut.x, next.hOut.y);
-    const src = Math.hypot(next.hOut.x, next.hOut.y) || 1;
-    const s = len / src;
-    next.hIn = { x: -next.hOut.x * s, y: -next.hOut.y * s };
-  }
-  return next;
+  if (anchor.smooth) return setAnchorKind(anchor, 'corner');
+  return setAnchorKind(anchor, 'smooth');
 }
 
 /**
- * 拖手柄。smooth 且未按 Alt 时，对侧按切线镜像（保留对侧长度）。
+ * 拖手柄。smooth/symmetric 且未按 Alt 时，对侧按切线镜像。
+ * symmetric 时等长；smooth 时保留对侧长度。
  * which='in' | 'out'，offset 为相对锚点的新手柄。
  */
 export function dragHandle(anchor: PathAnchor, which: 'in' | 'out', offset: Point, altBreak: boolean): PathAnchor {
   const next = cloneAnchor(anchor);
-  if (altBreak) next.smooth = false;
+  if (altBreak) {
+    next.smooth = false;
+    delete next.symmetric;
+  }
   if (which === 'out') next.hOut = offset;
   else next.hIn = offset;
   if (next.smooth && !altBreak) {
@@ -114,7 +193,7 @@ export function dragHandle(anchor: PathAnchor, which: 'in' | 'out', offset: Poin
     const other = which === 'out' ? next.hIn : next.hOut;
     if (src) {
       const srcLen = Math.hypot(src.x, src.y) || 1;
-      const keep = other ? Math.hypot(other.x, other.y) : srcLen;
+      const keep = next.symmetric ? srcLen : other ? Math.hypot(other.x, other.y) : srcLen;
       const mirrored = { x: (-src.x / srcLen) * keep, y: (-src.y / srcLen) * keep };
       if (which === 'out') next.hIn = mirrored;
       else next.hOut = mirrored;
@@ -146,4 +225,64 @@ export function closeSubPath(sub: SubPath): SubPath {
   const next = cloneSubPath(sub);
   if (next.anchors.length >= 3) next.closed = true;
   return next;
+}
+
+/**
+ * 反转子路径方向：锚点顺序倒置，并交换出入手柄。
+ * 20260924-chenweihua（D3.21）
+ */
+export function reverseSubPath(sub: SubPath): SubPath {
+  const next = cloneSubPath(sub);
+  next.anchors.reverse();
+  for (const a of next.anchors) {
+    const hin = a.hIn;
+    a.hIn = a.hOut;
+    a.hOut = hin;
+  }
+  return next;
+}
+
+/**
+ * 展平后 Douglas-Peucker 简化为折线角点（布尔同口径 tol）。
+ * 20260924-chenweihua（D3.21）
+ */
+export function simplifySubPath(sub: SubPath, tol = 0.2): SubPath {
+  if (sub.anchors.length < 3) return cloneSubPath(sub);
+  const pts = flattenSubPath(sub, tol);
+  const simplified = simplify(pts, tol);
+  if (simplified.length < 2) return cloneSubPath(sub);
+  const minPts = sub.closed ? 3 : 2;
+  if (simplified.length < minPts) return cloneSubPath(sub);
+  return {
+    id: sub.id,
+    closed: sub.closed,
+    anchors: simplified.map(p => ({
+      id: nextId('an'),
+      x: p.x,
+      y: p.y,
+      hIn: null,
+      hOut: null,
+      smooth: false
+    }))
+  };
+}
+
+/** 在子路径内对指定锚点应用 map，回写邻居上下文。 */
+export function mapAnchorsInSub(
+  sub: SubPath,
+  ids: ReadonlySet<string>,
+  map: (a: PathAnchor, prev: PathAnchor | null, next: PathAnchor | null) => PathAnchor
+): SubPath {
+  const out = cloneSubPath(sub);
+  const n = out.anchors.length;
+  for (let i = 0; i < n; i++) {
+    const a = out.anchors[i]!;
+    if (!ids.has(a.id)) continue;
+    const prev = n > 1 ? out.anchors[(i - 1 + n) % n]! : null;
+    const next = n > 1 ? out.anchors[(i + 1) % n]! : null;
+    const prevA = !sub.closed && i === 0 ? null : prev;
+    const nextA = !sub.closed && i === n - 1 ? null : next;
+    out.anchors[i] = map(a, prevA, nextA);
+  }
+  return out;
 }

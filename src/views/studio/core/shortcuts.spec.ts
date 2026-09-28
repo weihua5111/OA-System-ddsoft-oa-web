@@ -29,6 +29,26 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(e, group)).toBe(false);
   });
 
+  it('Ctrl+; / Ctrl+Alt+; / Ctrl+Shift+; / Ctrl+\' 互不误命中', () => {
+    const guides = shortcutById('toggle-guides')!;
+    const lock = shortcutById('lock-guides')!;
+    const clear = shortcutById('guide-clear-all')!;
+    const grid = shortcutById('toggle-grid')!;
+    const semi = fakeEvent({ code: 'Semicolon', ctrlKey: true });
+    const lockE = fakeEvent({ code: 'Semicolon', ctrlKey: true, altKey: true });
+    const clearE = fakeEvent({ code: 'Semicolon', ctrlKey: true, shiftKey: true });
+    const quote = fakeEvent({ code: 'Quote', ctrlKey: true });
+    expect(matchShortcut(semi, guides)).toBe(true);
+    expect(matchShortcut(semi, lock)).toBe(false);
+    expect(matchShortcut(semi, clear)).toBe(false);
+    expect(matchShortcut(lockE, lock)).toBe(true);
+    expect(matchShortcut(lockE, guides)).toBe(false);
+    expect(matchShortcut(clearE, clear)).toBe(true);
+    expect(matchShortcut(clearE, guides)).toBe(false);
+    expect(matchShortcut(quote, grid)).toBe(true);
+    expect(matchShortcut(quote, guides)).toBe(false);
+  });
+
   it('Shift+R 命中标尺，不误命中工具 R', () => {
     const ruler = shortcutById('toggle-ruler')!;
     const shape = shortcutById('tool-shape')!;

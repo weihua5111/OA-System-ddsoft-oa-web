@@ -18,6 +18,7 @@
  *      本地模式横幅由外壳订 studioStorageMode，不塞进可关闭 notice。
  *   6. 20260923-chenweihua（P2-T35-02）：保存成功 BroadcastChannel 广播 revision；
  *      对端较新且本机无脏 → peerSaveNotice；内容仍走服务端，不经频道。
+ *   7. 20260924-chenweihua（D19.14）：打开只拉当前页详情，其余页壳懒水合；骨架屏替代纯文案。
  */
 
 import { computed, onScopeDispose, ref, watch } from 'vue';
@@ -51,6 +52,8 @@ import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 export interface UseDocumentSessionReturn {
   /** 文档正在加载 */
   loading: Ref<boolean>;
+  /** 当前页内容水合中（切到未加载页壳时）。20260924-chenweihua */
+  pageHydrating: Ref<boolean>;
   /** 仅「加载失败」——会挡住画布；保存/改名失败勿写入 */
   errorText: Ref<string>;
   /** 非阻断提示（自愈 / 草稿恢复） */
@@ -109,6 +112,8 @@ function formatHealNotice(corruptPages: number, droppedNodes: number, skippedFet
 export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionReturn {
   const documentStore = useDocumentStore();
   const loading = ref(false);
+  /** 当前页壳正在拉详情。20260924-chenweihua（D19.14） */
+  const pageHydrating = ref(false);
   const errorText = ref('');
   const noticeText = ref('');
   const peerSaveNotice = ref('');
@@ -120,6 +125,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   let pendingPeerSaved: TabDocSavedMessage | null = null;
   /** 最近一次成功落库的页 revision（供 BC 只广播本次涉及页）。20260923-chenweihua */
   let lastSavedPageRevs: Record<string, number> = {};
+  /** 页水合去重。20260924-chenweihua */
+  const hydrateFlight = new Map<string, Promise<void>>();
+  /** 水合触发的 markStruct 不进 dirty。20260924-chenweihua */
+  let suppressDirtyFromHydrate = false;
 
   /**
    * HTTP 事件/变量独立表会话。
@@ -219,15 +228,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     documentStore.reset();
     dirtyPageIds.clear();
     pendingPeerSaved = null;
+    hydrateFlight.clear();
     eventPersist.reset();
     loading.value = true;
+    pageHydrating.value = false;
     errorText.value = '';
     noticeText.value = '';
     peerSaveNotice.value = '';
     saveErrorText.value = '';
 
     try {
-      // 项目 / 页 / 画布 / 文件夹互不依赖，并行拉以缩短首屏
+      // 项目 / 页列表 / 画布 / 文件夹互不依赖，并行拉以缩短首屏
       const [project, pageRecords, canvasRecords, folderRecords] = await Promise.all([
         studioRepository.getProject(id),
         studioRepository.listPages(id),
@@ -235,22 +246,30 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         studioRepository.listFolders(id)
       ]);
 
-      // 单页失败跳过（T21-04），不因一页坏掉整项目白屏
+      const sorted = pageRecords.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+      const primaryId = sorted[0]?.id;
       const detailed: StudioPageRecord[] = [];
       let skippedFetches = 0;
-      const settled = await Promise.all(
-        pageRecords.map(record =>
-          studioRepository.getPage(record.id).then(
-            page => ({ ok: true as const, page }),
-            () => ({ ok: false as const })
-          )
-        )
-      );
-      for (const item of settled) {
-        if (item.ok) detailed.push(item.page);
-        else skippedFetches += 1;
+      const pendingHydrateIds: string[] = [];
+
+      // D19.14：只拉首页详情；其余用列表壳，空闲/切页再水合。20260924-chenweihua
+      for (const meta of sorted) {
+        if (meta.id === primaryId) {
+          try {
+            detailed.push(await studioRepository.getPage(meta.id));
+          } catch {
+            skippedFetches += 1;
+            detailed.push({ ...meta, content: undefined });
+          }
+          continue;
+        }
+        if (meta.content != null && meta.content !== '') {
+          detailed.push(meta);
+        } else {
+          detailed.push({ ...meta, content: undefined });
+          pendingHydrateIds.push(meta.id);
+        }
       }
-      detailed.sort((a, b) => a.sortOrder - b.sortOrder);
 
       const pageRevisions: PageRevisionMap = {};
       for (const record of detailed) {
@@ -294,6 +313,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         .filter(Boolean)
         .join('。');
       noticeText.value = notices;
+
+      // 首屏已出：后台空闲水合其余页壳。20260924-chenweihua
+      if (pendingHydrateIds.length > 0) {
+        void backgroundHydratePages(pendingHydrateIds);
+      }
     } catch (error) {
       // 可重试故障 → 切本地仓储再载一次（P1-T27-08）
       if (allowLocalFallback && !isLocalDraftMode() && isRetriableBackendError(error)) {
@@ -305,6 +329,61 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       errorText.value = toMessage(error, '加载项目失败');
     } finally {
       loading.value = false;
+    }
+  }
+
+  /**
+   * 页壳 → 详情。并发同 id 共用一个 Promise。
+   * 20260924-chenweihua（D19.14）
+   */
+  async function ensurePageHydrated(pageId: string): Promise<void> {
+    const page = documentStore.doc?.pages.find(p => p.id === pageId);
+    if (!page || page.contentReady !== false) return;
+    const flying = hydrateFlight.get(pageId);
+    if (flying) {
+      await flying;
+      return;
+    }
+    const task = (async () => {
+      pageHydrating.value = true;
+      try {
+        const record = await studioRepository.getPage(pageId);
+        // 脏页壳勿覆盖用户未落库改动（理论上壳不可编辑，双保险）
+        if (dirtyPageIds.has(pageId)) return;
+        const heal = createHealStats();
+        suppressDirtyFromHydrate = true;
+        try {
+          documentStore.hydratePageFromRecord(pageId, record, heal);
+        } finally {
+          suppressDirtyFromHydrate = false;
+        }
+        const notice = formatHealNotice(heal.corruptPages, heal.droppedNodes, 0);
+        if (notice && !noticeText.value) noticeText.value = notice;
+      } catch (error) {
+        console.warn('[studio] 页水合失败', pageId, error);
+      } finally {
+        hydrateFlight.delete(pageId);
+        if (hydrateFlight.size === 0) pageHydrating.value = false;
+      }
+    })();
+    hydrateFlight.set(pageId, task);
+    await task;
+  }
+
+  /** 空闲时串行水合非当前页，避免打开后抢主线程。20260924-chenweihua */
+  async function backgroundHydratePages(ids: string[]): Promise<void> {
+    for (const pageId of ids) {
+      if (!documentStore.doc) return;
+      await new Promise<void>(resolve => {
+        const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+          .requestIdleCallback;
+        if (typeof ric === 'function') {
+          ric(() => resolve(), { timeout: 1500 });
+        } else {
+          setTimeout(resolve, 32);
+        }
+      });
+      await ensurePageHydrated(pageId);
     }
   }
 
@@ -334,7 +413,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 已被删除的页直接出队；无 revision 的本地幽灵页也出队，避免拖死整条保存链
     dirtyPageIds.forEach(pageId => {
       const page = doc.pages.find(item => item.id === pageId);
-      if (!page || revisions[pageId] === undefined) {
+      // 未水合页壳不可落库（会写成空 content）。20260924-chenweihua
+      if (!page || revisions[pageId] === undefined || page.contentReady === false) {
         dirtyPageIds.delete(pageId);
         return;
       }
@@ -497,8 +577,19 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       // reset() 之后 doc 为空，不应再排期保存
       if (!page) return;
       if (collabConnected.value) return;
+      if (suppressDirtyFromHydrate) return;
+      // 未水合页壳不应进脏队列。20260924-chenweihua
+      if (page.contentReady === false) return;
       dirtyPageIds.add(page.id);
       autosave.schedule();
+    }
+  );
+
+  // 切到页壳时拉详情（覆盖右键外的 setCurrentPage 路径）。20260924-chenweihua
+  watch(
+    () => documentStore.doc?.currentPageId,
+    id => {
+      if (id) void ensurePageHydrated(id);
     }
   );
 
@@ -567,6 +658,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   return {
     loading,
+    pageHydrating,
     errorText,
     noticeText,
     saveErrorText,

@@ -12,6 +12,7 @@
  *      一旦这里也去改主对象，两处写入会互相拉扯，表现为抖动。
  *   3. 成员起始坐标取自 store（权威数据），不取 DOM 的 computed style ——
  *      DOM 值是上一帧的结果，缩放态下换算回来还会有浮点误差。
+ *   4. 20260924-chenweihua：松手记住位移/旋转，供 Ctrl+Shift+D 重复变换（D2.30）。
  */
 
 import { useTransientStore } from '../stores/transient';
@@ -19,6 +20,7 @@ import type { DragMember } from '../stores/transient';
 import { nodeRegistry } from '../engine/dom/nodeRegistry';
 import type { ComponentGeometry } from '../stores/document';
 import type { ComponentSchema } from '../types/schema';
+import { rememberMove, rememberRotate } from '../core/lastTransform';
 
 /** es-drager 的 `drag` / `*-end` 事件载荷 */
 export interface DragPayload {
@@ -112,6 +114,10 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
     transient.endBatch();
     if (!delta) return;
 
+    // commit 前取旧角，否则 getNode 已是新值。20260924-chenweihua（D2.30）
+    const primaryBefore = options.getNode(node.id);
+    const oldRotate = primaryBefore?.rotate ?? 0;
+
     const entries: { id: string; geometry: ComponentGeometry }[] = [];
     for (const member of members) {
       const item = options.getNode(member.id);
@@ -137,6 +143,11 @@ export function useBatchDrag(options: UseBatchDragOptions): UseBatchDragReturn {
       }
     }
     options.commitMany(entries);
+    if (delta.dx !== 0 || delta.dy !== 0) {
+      rememberMove(delta.dx, delta.dy);
+    } else {
+      rememberRotate(payload.angle - oldRotate);
+    }
   }
 
   return { onDragStart, onDrag, onDragEnd };

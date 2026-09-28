@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ComponentSchema } from '../types';
 import {
+  SAFE_AREA_LINE_CAP,
+  beginSafeAreaCollect,
   collectSafeAreaGuideLines,
   insetsToGuideLines
 } from './deviceSafeArea';
@@ -80,16 +82,43 @@ describe('deviceSafeArea / framePresets 横竖屏', () => {
 
   it('collectSafeAreaGuideLines 只收集命中预设的顶层画板', () => {
     const out: ReturnType<typeof insetsToGuideLines> = [];
+    beginSafeAreaCollect();
     collectSafeAreaGuideLines(
-      [
-        frame('a', 393, 852),
-        frame('b', 1440, 1024),
-        frame('d', 360, 800),
-        { ...frame('c', 360, 800), parentId: 'a' }
-      ],
+      [frame('a', 393, 852), frame('b', 1440, 1024), frame('d', 360, 800), { ...frame('c', 360, 800), parentId: 'a' }],
       out
     );
-    // iPhone 16 + Android Compact：各上下两条；桌面无；子节点跳过
+    // iPhone 16 + Android Compact：各上下两条；桌面无 safeArea；子节点跳过
     expect(out.length).toBe(4);
+  });
+
+  it('skip 统一裁剪 effectiveHidden；不重复看 node.hidden', () => {
+    const out: ReturnType<typeof insetsToGuideLines> = [];
+    const hidden = { ...frame('h', 393, 852), hidden: true };
+    beginSafeAreaCollect();
+    collectSafeAreaGuideLines([hidden], out, SAFE_AREA_LINE_CAP);
+    // 自身 hidden 不在收集侧拦截：由 skip 传 effectiveHidden
+    expect(out.length).toBe(2);
+
+    out.length = 0;
+    beginSafeAreaCollect();
+    collectSafeAreaGuideLines([hidden], out, SAFE_AREA_LINE_CAP, () => true);
+    expect(out.length).toBe(0);
+  });
+
+  it('尺寸命中设备预设即出线（产品口径：按宽高匹配，不另判设备标记）', () => {
+    const out: ReturnType<typeof insetsToGuideLines> = [];
+    beginSafeAreaCollect();
+    // 任意顶层 frame，宽高等于 iPhone 16
+    collectSafeAreaGuideLines([frame('custom', 393, 852)], out);
+    expect(out.length).toBe(2);
+    expect(out[0]?.pos).toBe(20 + 59);
+  });
+
+  it('cap 截断超限线段', () => {
+    const many = Array.from({ length: 40 }, (_, i) => frame(`f${i}`, 393, 852));
+    const out: ReturnType<typeof insetsToGuideLines> = [];
+    beginSafeAreaCollect();
+    collectSafeAreaGuideLines(many, out, 5);
+    expect(out.length).toBe(5);
   });
 });

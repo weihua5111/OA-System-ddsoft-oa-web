@@ -270,6 +270,20 @@ describe('stores/document', () => {
     expect(store.version).toBe(before);
   });
 
+  it('setNodeMask：可转曲节点用作/释放；text 拒绝', () => {
+    const { store, page } = pageWith(['a', 'b']);
+    const text = page.components.find(n => n.id === 'b')!;
+    text.type = 'text';
+
+    expect(store.setNodeMask(['a'], true)).toBe(true);
+    expect(page.components.find(n => n.id === 'a')?.isMask).toBe(true);
+    expect(store.setNodeMask(['b'], true)).toBe(false);
+    expect(page.components.find(n => n.id === 'b')?.isMask).toBeUndefined();
+
+    expect(store.setNodeMask(['a'], false)).toBe(true);
+    expect(page.components.find(n => n.id === 'a')?.isMask).toBeUndefined();
+  });
+
   it('commitGeometries 批量提交多个成员，只推进一次版本', () => {
     // 「整组移动只压一条历史」的实现基础：逐个 commitGeometry 会推进 N 次版本
     const { store, page } = pageWith(['a', 'b']);
@@ -994,6 +1008,42 @@ describe('stores/document', () => {
       expect(entry?.label).toBe('数据绑定');
       if (entry) store.applyPageEdit(entry.pageId, entry.before);
       expect(store.currentPage!.components.find(c => c.id === 't1')!.bindings).toBeUndefined();
+    });
+  });
+
+  describe('P3-T39-02 区间样式与文本样式库', () => {
+    it('setNodeTextRunStyle 可撤销；create/apply 文本样式', () => {
+      const store = useDocumentStore();
+      const history = useHistoryStore();
+      const page = createPage('p1');
+      const text = makeNode('t1');
+      text.type = 'text';
+      text.props = { text: 'hello' };
+      text.style = { fontSize: 16, fontWeight: 400, color: '#111' };
+      page.components.push(text);
+      store.load({ document: makeDocument([page], page.id) });
+
+      expect(store.setNodeTextRunStyle(['t1'], { start: 0, end: 2 }, { fontWeight: 700 })).toBe(true);
+      expect(store.currentPage!.components[0]!.props.runs).toEqual([
+        { start: 0, end: 2, style: { fontWeight: 700 } }
+      ]);
+      const runEntry = history.popPast();
+      expect(runEntry?.label).toBe('区间样式');
+      if (runEntry) store.applyPageEdit(runEntry.pageId, runEntry.before);
+      expect(store.currentPage!.components[0]!.props.runs).toBeUndefined();
+
+      const id = store.createTextStyleFromNodes(['t1'], '标题');
+      expect(id).toBeTruthy();
+      expect(store.textStyles().some(s => s.name === '标题')).toBe(true);
+      expect(store.currentPage!.components[0]!.props.textStyleId).toBe(id);
+
+      const t2 = makeNode('t2');
+      t2.type = 'text';
+      t2.props = { text: 'world' };
+      store.currentPage!.components.push(t2);
+      expect(store.applyTextStyle(['t2'], id!)).toBe(true);
+      expect(store.currentPage!.components.find(c => c.id === 't2')!.props.textStyleId).toBe(id);
+      expect(store.currentPage!.components.find(c => c.id === 't2')!.style.fontSize).toBe(16);
     });
   });
 });

@@ -9,6 +9,8 @@
 
 import { nextId } from '../id';
 import { isShapePathType, shapePathD } from '../shapePath';
+import { ellipseArcPath } from '../specific/geom';
+import { readEllipseArc } from '../specific/read';
 import type { ComponentSchema, PathAnchor, SubPath, VectorNode } from '../../types/schema';
 
 const KAPPA = 0.5522847498307936;
@@ -274,9 +276,17 @@ export function toVector(node: ComponentSchema): VectorNode | null {
       break;
     }
     case 'ellipse':
-    case 'shapeEllipse':
-      sub = ellipseSubPath(w, h);
+    case 'shapeEllipse': {
+      // 有弧参数时走 path 折线采样；否则四段 κ 椭圆。20260924-chenweihua（D3.15）
+      const arc = readEllipseArc(node.props);
+      if (arc.legacy) {
+        sub = ellipseSubPath(w, h);
+      } else {
+        const d = ellipseArcPath(w, h, arc.startAngle, arc.endAngle, arc.innerRatio);
+        sub = parsePathDToSubPath(d, w, h);
+      }
       break;
+    }
     case 'polygon': {
       const sides = Number(node.props?.sides ?? 6) || 6;
       sub = regularPolygon(w, h, sides);

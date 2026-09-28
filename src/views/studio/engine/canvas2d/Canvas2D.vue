@@ -6,6 +6,8 @@
  * 能力：渲染 / 命中 / 拖移 / 双击改字 / 画笔·橡皮·激光·连线 / Tab 导图 /
  *       工具点放 + 左栏投放 / 中键平移 / 滚轮缩放。
  * 20260923-chenweihua
+ * 20260924-chenweihua：Shift 拖移轴向约束（D2.23，与 Dom 同口径）。
+ * 20260924-chenweihua：拖移松手记 lastTransform（D2.30）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -14,6 +16,15 @@ import { layoutConnector, nearestPort, pickAttachTarget } from '../../core/conne
 import { clientToWorld } from '../../core/coords';
 import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
 import { VIEWPORT_CULL_THRESHOLD } from '../../core/constants';
+import { rememberMove } from '../../core/lastTransform';
+import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
+import {
+  constrainMoveDelta,
+  resolveMoveAxisLock,
+  type MoveAxis
+} from '../../core/moveAxis';
+import { isSelectLikeTool, useToolStore } from '../../stores/tool';
+import { buildSpatialIndex, type SpatialIndex } from '../../core/spatial';
 import {
   beginBandCollect,
   collectBaselineLines,
@@ -27,9 +38,22 @@ import {
   type GridBandLine
 } from '../../core/layoutGrid/bands';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
+import {
+  SAFE_AREA_LINE_CAP,
+  beginSafeAreaCollect,
+  collectSafeAreaGuideLines,
+  safeAreaGuideColor,
+  type SafeAreaGuideLine
+} from '../../core/deviceSafeArea';
 import { planCtrlSelectTarget } from '../../core/selectionOps';
 import { textEditRequest } from '../../core/text/intent';
-import { createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
+import { clearTextCaretRange, syncTextCaretFromTextarea } from '../../core/text/selection';
+import { createPlacedNode, createNodeFromRect, materialKeyForTool } from '../../core/toolPlace';
+import {
+  canDragCreateTool,
+  isDragCreateGesture,
+  planDragCreateRect
+} from '../../core/dragCreate';
 import { normalizeCells, setCell } from '../../core/table/cells';
 import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { nodesBounds } from '../../templates/apply';
@@ -38,7 +62,6 @@ import { getMaterial } from '../../materials';
 import { useDocumentStore } from '../../stores/document';
 import { usePrefsStore } from '../../stores/prefs';
 import { useSelectionStore } from '../../stores/selection';
-import { useToolStore } from '../../stores/tool';
 import { useViewportStore } from '../../stores/viewport';
 import type { Point } from '../../types/geometry';
 import type { ComponentSchema } from '../../types/schema';
@@ -70,6 +93,7 @@ import {
   type DraftConnector,
   type DraftPenStroke,
   type LayoutGridOverlayPaint,
+  type SafeAreaOverlayPaint,
   type NodeOffset,
   createCanvas2DRenderer
 } from './renderer';
@@ -116,11 +140,14 @@ useCanvasDropTarget({
 
 let renderer: Canvas2DRenderer | null = null;
 let hitIndex = buildHitIndex([]);
+/** 裁剪空间索引：随 document.version 重建，平移帧只 query。20260924-chenweihua */
+let cullSpatial: SpatialIndex = buildSpatialIndex([]);
 let resizeObserver: ResizeObserver | null = null;
 
 /** 布局网格覆盖层缓冲（池化对象，paint 热路径零分配）。20260923-chenweihua */
 const layoutGridLineBuf: GridBandLine[] = [];
 const layoutGridFillBuf: GridBandFill[] = [];
+const safeAreaLineBuf: SafeAreaGuideLine[] = [];
 let layoutGridInherit: ReturnType<typeof buildInheritMap> | null = null;
 let layoutGridInheritVer = -1;
 
@@ -163,6 +190,28 @@ function collectLayoutGridOverlayPaint(): LayoutGridOverlayPaint | null {
   return { lines: layoutGridLineBuf, fills: layoutGridFillBuf };
 }
 
+/**
+ * 收集可见设备安全区参考线。
+ * 与布局网格同口径：effectiveHidden + 视口 cull；收集侧池化线段。20260923-chenweihua
+ */
+function collectSafeAreaOverlayPaint(): SafeAreaOverlayPaint | null {
+  safeAreaLineBuf.length = 0;
+  if (!prefs.prefs.safeAreaGuidesVisible) return null;
+  beginSafeAreaCollect();
+  const inherit = layoutGridInheritMap();
+  const stage = stageEl.value;
+  const cssW = stage?.clientWidth || viewport.size.width;
+  const cssH = stage?.clientHeight || viewport.size.height;
+  const viewRect = viewportWorldRect(viewport.peek(), { width: cssW, height: cssH });
+  collectSafeAreaGuideLines(
+    document.orderedComponents,
+    safeAreaLineBuf,
+    SAFE_AREA_LINE_CAP,
+    node => inheritOf(inherit, node.id).effectiveHidden || !hostIntersectsView(node, viewRect)
+  );
+  return safeAreaLineBuf.length ? { lines: safeAreaLineBuf, color: safeAreaGuideColor() } : null;
+}
+
 const selectedIds = computed(() => new Set(selection.selectedIds));
 
 const dragOffsets = new Map<string, NodeOffset>();
@@ -170,6 +219,8 @@ let dragging = false;
 let dragPrimaryId: string | null = null;
 let dragStartWorld = { x: 0, y: 0 };
 const dragMemberStarts = new Map<string, { left: number; top: number }>();
+/** Shift 移动钉轴；与 Dom 同口径。20260924-chenweihua（D2.23） */
+let moveAxisLock: MoveAxis | null = null;
 
 /** 按下待决：超过 slop 才进入拖移，避免吞掉双击。20260923-chenweihua */
 let press: {
@@ -273,10 +324,15 @@ function rebuildHit() {
   hitIndex = buildHitIndex(visibleNodes());
 }
 
+/** 与 orderedComponents 同源；版本变化才重建。20260924-chenweihua（P2-T38-01） */
+function rebuildCullSpatial() {
+  cullSpatial = buildSpatialIndex(document.orderedComponents);
+}
+
 /**
  * 绘制/命中用节点：橡皮暂隐 → 大文档视口裁剪（与 Dom 同口径）。
  * 保活：选中 / 拖移成员 / 就地编辑，避免拖出视口后几何断档。
- * 20260923-chenweihua（P2-T38-01）
+ * 20260923-chenweihua（P2-T38-01）；20260924 接空间粗筛。
  */
 function visibleNodes(): readonly ComponentSchema[] {
   const all = document.orderedComponents;
@@ -297,7 +353,8 @@ function visibleNodes(): readonly ComponentSchema[] {
     worldRect,
     keep,
     canvasLogicalSize(),
-    n => !inheritOf(inherit, n.id).effectiveHidden && !n.hidden
+    n => !inheritOf(inherit, n.id).effectiveHidden && !n.hidden,
+    { index: cullSpatial }
   );
 }
 
@@ -327,6 +384,27 @@ function placeFromTool(world: Point): boolean {
   document.addComponent(node);
   selection.set([node.id]);
   return true;
+}
+
+function placeFromDragRect(rect: { left: number; top: number; width: number; height: number }): boolean {
+  const key = materialKeyForTool(tool.tool, tool.shape);
+  if (!key) return false;
+  const node = createNodeFromRect(key, rect, canvasLogicalSize());
+  if (!node) return false;
+  document.addComponent(node);
+  selection.set([node.id]);
+  return true;
+}
+
+/** 拖拽创建会话（D3.13/3.14）。20260924-chenweihua */
+let dragCreate: { origin: Point; current: Point } | null = null;
+
+function draftCreateRect() {
+  if (!dragCreate) return null;
+  return planDragCreateRect(dragCreate.origin, dragCreate.current, {
+    shift: isShiftPressed(),
+    alt: isAltPressed()
+  });
 }
 
 function bindRenderer() {
@@ -360,10 +438,13 @@ function bindRenderer() {
             route: getConnToolRoute()
           }
         : null,
+    getDraftCreateRect: () => draftCreateRect(),
     getLaserTrail: () => laserTrail,
     getLayoutGridOverlay: collectLayoutGridOverlayPaint,
+    getSafeAreaOverlay: collectSafeAreaOverlayPaint,
     getTokenCollections: () => document.tokenCollections(),
     getTokenMode: () => document.tokenMode,
+    getTextStyles: () => document.textStyles(),
     viewportCullActive
   });
   rebuildHit();
@@ -525,10 +606,15 @@ function endConnector() {
   setConnToolRoute(node.props?.route);
 }
 
-watch(version, () => {
-  rebuildHit();
-  renderer?.requestRender();
-});
+watch(
+  version,
+  () => {
+    rebuildCullSpatial();
+    rebuildHit();
+    renderer?.requestRender();
+  },
+  { immediate: true }
+);
 
 watch(
   () => [viewport.view.x, viewport.view.y] as const,
@@ -549,7 +635,11 @@ watch(
 watch(selectedIds, () => renderer?.requestOverlay(), { deep: true });
 
 watch(
-  [() => prefs.prefs.layoutGridsVisible, () => document.version],
+  [
+    () => prefs.prefs.layoutGridsVisible,
+    () => prefs.prefs.safeAreaGuidesVisible,
+    () => document.version
+  ],
   () => renderer?.requestOverlay()
 );
 
@@ -599,6 +689,7 @@ function beginDrag(hitId: string, world: { x: number; y: number }, shiftKey: boo
   }
   if (dragMemberStarts.size === 0) return;
   dragging = true;
+  moveAxisLock = null;
   dragPrimaryId = primary;
   dragStartWorld = { x: world.x, y: world.y };
   document.bringToFront(primary);
@@ -632,13 +723,17 @@ function endDrag() {
   });
   dragging = false;
   dragPrimaryId = null;
+  moveAxisLock = null;
   dragActiveIds = [];
   dragOffsets.clear();
   dragMemberStarts.clear();
-  if (entries.length === 1) {
-    document.commitGeometry(entries[0]!.id, entries[0]!.geometry);
-  } else if (entries.length > 1) {
-    document.commitGeometries(entries);
+  if (entries.length >= 1) {
+    // commit 前 store 仍是旧位，差即本次位移。20260924-chenweihua（D2.30）
+    const first = entries[0]!;
+    const cur = document.orderedComponents.find(c => c.id === first.id);
+    if (cur) rememberMove(first.geometry.left - cur.left, first.geometry.top - cur.top);
+    if (entries.length === 1) document.commitGeometry(first.id, first.geometry);
+    else document.commitGeometries(entries);
   } else {
     renderer?.requestRender();
   }
@@ -657,6 +752,7 @@ function startTextEdit(nodeId: string) {
     const el = editAreaRef.value;
     el?.focus();
     if (el && 'select' in el) el.select();
+    if (el) syncTextCaretFromTextarea(nodeId, el);
   });
 }
 
@@ -688,12 +784,14 @@ function commitEdit() {
   if (!session) return;
   if (editCancel) {
     editCancel = false;
+    if (session.kind === 'text') clearTextCaretRange(session.nodeId);
     editSession.value = null;
     renderer?.requestRender();
     return;
   }
   const node = document.orderedComponents.find(n => n.id === session.nodeId);
   if (!node) {
+    if (session.kind === 'text') clearTextCaretRange(session.nodeId);
     editSession.value = null;
     return;
   }
@@ -711,9 +809,17 @@ function commitEdit() {
 }
 
 function cancelEdit() {
+  const session = editSession.value;
+  if (session?.kind === 'text') clearTextCaretRange(session.nodeId);
   editCancel = true;
   editSession.value = null;
   renderer?.requestRender();
+}
+
+function onEditSelect(event: Event) {
+  const session = editSession.value;
+  if (!session || session.kind !== 'text') return;
+  syncTextCaretFromTextarea(session.nodeId, event.target as HTMLTextAreaElement);
 }
 
 function onPointerDown(event: PointerEvent) {
@@ -772,7 +878,16 @@ function onPointerDown(event: PointerEvent) {
     return;
   }
 
+  // 图形等：空白拖拽定尺寸。20260924-chenweihua（D3.13/3.14）
   const hit = hitNodeAt(world, document.orderedComponents, hitIndex);
+  if (!hit && canDragCreateTool(tool.tool)) {
+    event.preventDefault();
+    dragCreate = { origin: world, current: world };
+    renderer?.requestOverlay();
+    stageEl.value?.setPointerCapture(event.pointerId);
+    return;
+  }
+
   press = {
     x: event.clientX,
     y: event.clientY,
@@ -820,7 +935,15 @@ function onPointerMove(event: PointerEvent) {
     }
     return;
   }
-  if (press && !dragging && tool.tool === 'select' && press.hitId) {
+  if (dragCreate) {
+    const loc = stageLocal(event);
+    if (loc) {
+      dragCreate.current = loc.world;
+      renderer?.requestOverlay();
+    }
+    return;
+  }
+  if (press && !dragging && isSelectLikeTool(tool.tool) && press.hitId) {
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
     if (dx * dx + dy * dy >= CLICK_SLOP * CLICK_SLOP) {
@@ -842,8 +965,14 @@ function onPointerMove(event: PointerEvent) {
   if (!dragging || !dragPrimaryId) return;
   const loc = stageLocal(event);
   if (!loc) return;
-  const dx = loc.world.x - dragStartWorld.x;
-  const dy = loc.world.y - dragStartWorld.y;
+  let dx = loc.world.x - dragStartWorld.x;
+  let dy = loc.world.y - dragStartWorld.y;
+  moveAxisLock = resolveMoveAxisLock(moveAxisLock, dx, dy, isShiftPressed());
+  if (moveAxisLock) {
+    const locked = constrainMoveDelta(dx, dy, moveAxisLock);
+    dx = locked.dx;
+    dy = locked.dy;
+  }
   dragMemberStarts.forEach((_, id) => {
     dragOffsets.set(id, { dx, dy });
   });
@@ -899,6 +1028,31 @@ function onPointerUp(event: PointerEvent) {
     }
     return;
   }
+  if (dragCreate) {
+    const session = dragCreate;
+    dragCreate = null;
+    const loc = stageLocal(event);
+    const current = loc?.world ?? session.current;
+    let created = false;
+    if (isDragCreateGesture(session.origin, current)) {
+      const rect = planDragCreateRect(session.origin, current, {
+        shift: event.shiftKey || isShiftPressed(),
+        alt: event.altKey || isAltPressed()
+      });
+      created = placeFromDragRect(rect);
+    } else {
+      created = placeFromTool(session.origin);
+    }
+    if (created) tool.setTool('select');
+    else selection.clear();
+    renderer?.requestOverlay();
+    try {
+      stageEl.value?.releasePointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
   if (dragging) {
     endDrag();
     try {
@@ -930,11 +1084,13 @@ function onPointerUp(event: PointerEvent) {
           selection.set(document.expandToGroups([targetId]));
         }
       } else if (!shiftKey) {
-        // 空白单击：创建类工具落点，否则清选中。20260923-chenweihua
+        // 空白单击：创建类工具落点，否则清选中。拖拽创建工具已在 dragCreate 处理。
         if (tool.tool === 'comment') {
           const id = document.addCommentPin(worldX, worldY);
           if (id) selection.set([id]);
           tool.setTool('select');
+        } else if (canDragCreateTool(tool.tool)) {
+          /* no-op */
         } else if (placeFromTool({ x: worldX, y: worldY })) {
           tool.setTool('select');
         } else {
@@ -977,7 +1133,7 @@ function onPointerLeave() {
 }
 
 function onDblClick(event: MouseEvent) {
-  if (tool.tool !== 'select') return;
+  if (!isSelectLikeTool(tool.tool)) return;
   const stage = stageEl.value;
   if (!stage) return;
   const rect = stage.getBoundingClientRect();
@@ -1085,6 +1241,9 @@ onBeforeUnmount(() => {
       :style="editBoxStyle"
       :value="editDraft"
       @input="editDraft = ($event.target as HTMLTextAreaElement).value"
+      @select="onEditSelect"
+      @keyup="onEditSelect"
+      @mouseup="onEditSelect"
       @blur="commitEdit"
       @keydown="onEditKeydown"
     />

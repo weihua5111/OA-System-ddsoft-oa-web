@@ -13,13 +13,16 @@ import { computed, ref } from 'vue';
 import { findDefByMain } from '../core/component/model';
 import { resolveComponentRoot } from '../core/component/ops';
 import { canConvertToVector } from '../core/geom';
+import { canUseAsMask } from '../core/mask';
 import { canWrapInFrame } from '../core/wrapInFrame';
 import { shortcutById } from '../core/shortcuts';
+import { getLastTransform } from '../core/lastTransform';
 import { useClipboardStore } from '../stores/clipboard';
 import { useDocumentStore } from '../stores/document';
 import { useGuidesStore } from '../stores/guides';
 import { usePrefsStore } from '../stores/prefs';
 import { useSelectionStore } from '../stores/selection';
+import { useVectorEditStore } from '../stores/vectorEdit';
 import { planSelectParent, planSelectSameType } from '../core/selectionOps';
 
 export type ContextMenuKind = 'node' | 'empty' | 'guide';
@@ -188,6 +191,20 @@ function buildNodeItems(): ContextMenuItem[] {
   const canBool = nodes.length >= 2 && nodes.every(n => canConvertToVector(n));
   const canConvert = nodes.some(n => n.type !== 'vector' && canConvertToVector(n));
   const canRefit = nodes.some(n => n.type === 'vector');
+  const canSimplify = canRefit;
+  const canReverse = canRefit;
+  const canClose = nodes.some(n => {
+    if (n.type !== 'vector') return false;
+    const subs = (n as import('../types/schema').VectorNode).subPaths;
+    return subs.some(sp => !sp.closed && sp.anchors.length >= 3);
+  });
+  // 路径编辑下有选中锚点才可轮换端点类型。20260924-chenweihua（D3.20）
+  const vectorEdit = useVectorEditStore();
+  const canCycleAnchor =
+    Boolean(vectorEdit.nodeId) && vectorEdit.anchorIds.length > 0;
+  // 蒙版：可转曲且尚未 isMask 才能「用作」；已 isMask 才能「释放」。20260923-chenweihua
+  const canUseMask = nodes.some(n => canUseAsMask(n) && !n.isMask);
+  const canReleaseMask = nodes.some(n => Boolean(n.isMask));
   const clipEmpty = !clip.hasContent;
   const styleEmpty = !clip.hasStyleContent;
   const componentRoot = resolveComponentRoot(pageNodes, ids);
@@ -412,6 +429,18 @@ function buildNodeItems(): ContextMenuItem[] {
       children: boolChildren
     },
     {
+      id: 'use-as-mask',
+      label: '用作蒙版',
+      icon: 'i-lucide-box-select',
+      disabled: !canUseMask
+    },
+    {
+      id: 'release-mask',
+      label: '释放蒙版',
+      icon: 'i-lucide-square-dashed',
+      disabled: !canReleaseMask
+    },
+    {
       id: 'convert-vector',
       label: '转为矢量',
       icon: 'i-lucide-vector-square',
@@ -419,9 +448,34 @@ function buildNodeItems(): ContextMenuItem[] {
     },
     {
       id: 'refit-vector',
-      label: '重拟合为曲线',
+      label: '平滑路径',
       icon: 'i-lucide-spline',
       disabled: !canRefit
+    },
+    {
+      id: 'simplify-vector',
+      label: '简化路径',
+      icon: 'i-lucide-git-commit-horizontal',
+      disabled: !canSimplify
+    },
+    {
+      id: 'reverse-vector',
+      label: '反转路径',
+      icon: 'i-lucide-repeat',
+      disabled: !canReverse
+    },
+    {
+      id: 'close-vector',
+      label: '闭合路径',
+      icon: 'i-lucide-circle',
+      disabled: !canClose
+    },
+    {
+      id: 'cycle-anchor-kind',
+      label: '切换端点类型',
+      icon: 'i-lucide-circle-dot',
+      chord: chordOf('cycle-anchor-kind'),
+      disabled: !canCycleAnchor
     },
     {
       id: 'vector-pen',
@@ -476,6 +530,13 @@ function buildNodeItems(): ContextMenuItem[] {
       icon: 'i-lucide-copy-plus',
       chord: chordOf('duplicate'),
       disabled: !hasSel
+    },
+    {
+      id: 'transform-again',
+      label: '重复上次变换',
+      icon: 'i-lucide-redo-2',
+      chord: chordOf('transform-again'),
+      disabled: !hasSel || !getLastTransform()
     },
     {
       id: 'delete',

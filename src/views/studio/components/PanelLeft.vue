@@ -29,6 +29,8 @@ import ComponentLibraryPanel from './panels/ComponentLibraryPanel.vue';
 import AssetsPanel from './panels/AssetsPanel.vue';
 import TokenLibraryPanel from './panels/TokenLibraryPanel.vue';
 import PluginPanel from './panels/PluginPanel.vue';
+import AIAssistantPanel from './panels/AIAssistantPanel.vue';
+import StudioAiConfigDialog from './StudioAiConfigDialog.vue';
 import TemplatePanel from './panels/TemplatePanel.vue';
 import CommentPanel from './panels/CommentPanel.vue';
 import VersionPanel from './panels/VersionPanel.vue';
@@ -58,7 +60,8 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
   { value: 'templates', label: '模板', icon: 'i-lucide-layout-template', hint: '' },
   { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
   { value: 'versions', label: '版本', icon: 'i-lucide-clock', hint: '' },
-  { value: 'plugins', label: '插件', icon: 'i-lucide-puzzle', hint: '' }
+  { value: 'plugins', label: '插件', icon: 'i-lucide-puzzle', hint: '' },
+  { value: 'ai', label: 'AI 助手', icon: 'i-lucide-sparkles', hint: '' }
 ];
 
 const { bind, unbind } = useMaterialDrag();
@@ -73,6 +76,8 @@ const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
 };
 
 const keyword = ref('');
+const aiConfigOpen = ref(false);
+const aiPanelRef = ref<InstanceType<typeof AIAssistantPanel> | null>(null);
 
 const groups = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
@@ -104,6 +109,10 @@ function isCollapsed(category: MaterialCategory): boolean {
 
 function onSelectTab(value: LeftPanelTab) {
   emit('update:activeTab', value);
+}
+
+function onAiConfigSaved() {
+  aiPanelRef.value?.reloadModels?.();
 }
 </script>
 
@@ -154,10 +163,15 @@ function onSelectTab(value: LeftPanelTab) {
       <div
         v-if="activeTab !== 'structure'"
         class="studio-panel__head"
-        :class="{ 'is-float-drag': floating }"
+        :class="{ 'is-float-drag': floating, 'studio-panel__head--with-actions': activeTab === 'ai' }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
         <span class="studio-panel__title">{{ currentTab().label }}</span>
+        <div v-if="activeTab === 'ai'" class="studio-panel__head-actions">
+          <button type="button" class="studio-icon-btn" title="AI 模型配置" @click="aiConfigOpen = true">
+            <span class="i-lucide-settings" />
+          </button>
+        </div>
       </div>
 
       <div class="studio-panel__content" :class="{ 'is-nav': activeTab === 'structure' }">
@@ -206,6 +220,7 @@ function onSelectTab(value: LeftPanelTab) {
         <CommentPanel v-else-if="activeTab === 'comments'" />
         <VersionPanel v-else-if="activeTab === 'versions'" />
         <PluginPanel v-else-if="activeTab === 'plugins'" />
+        <AIAssistantPanel v-else-if="activeTab === 'ai'" ref="aiPanelRef" />
 
         <p v-else class="studio-panel__empty">{{ currentTab().hint }}</p>
       </div>
@@ -219,5 +234,6 @@ function onSelectTab(value: LeftPanelTab) {
       @pointerdown="emit('resizeStart', $event)"
       @dblclick.prevent="emit('resizeReset')"
     />
+    <StudioAiConfigDialog :open="aiConfigOpen" @close="aiConfigOpen = false" @saved="onAiConfigSaved" />
   </aside>
 </template>

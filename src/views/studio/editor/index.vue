@@ -48,9 +48,9 @@ import HelpMenu from '../components/HelpMenu.vue';
 import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
 import ShareDialog from '../components/ShareDialog.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
+import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StatusBreakpoint from '../components/StatusBreakpoint.vue';
 import StatusZoom from '../components/StatusZoom.vue';
-import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import StudioCanvas2D from '../engine/canvas2d/Canvas2D.vue';
 import Minimap from '../components/Minimap.vue';
@@ -96,6 +96,9 @@ import type { ShortcutHandler } from '../composables/useShortcuts';
 import { useContextMenu } from '../composables/useContextMenu';
 import { alignItems, distributeItems, unionRect } from '../core/arrange';
 import type { AlignMode, ArrangeItem, DistributeAxis, RectMove } from '../core/arrange';
+import { canConvertToVector } from '../core/geom';
+import { findDefByMain } from '../core/component/model';
+import { resolveComponentRoot } from '../core/component/ops';
 import { buildAlignIndex } from '../core/align';
 import { spacingIndexOf } from '../core/spacingCache';
 import { composeAssistMarks } from '../core/assistMarks';
@@ -111,6 +114,13 @@ import { extractAttributes } from '../core/styleClipboard';
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
+import {
+  getLastTransform,
+  planApplyLastTransform,
+  rememberFlip,
+  rememberMove,
+  rememberRotate
+} from '../core/lastTransform';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import type { Rect } from '../types/geometry';
 import '../styles/studio.css';
@@ -249,6 +259,7 @@ watch(
 // 文档会话：载入、自动保存、底栏文案都在这里，外壳只消费
 const {
   loading,
+  pageHydrating,
   errorText,
   noticeText,
   peerSaveNotice,
@@ -397,6 +408,32 @@ const selectedTypes = computed(() => {
 
 /** 选中节点是否处于某父容器内（右面板约束分组据此决定启用态） */
 const hasParent = computed(() => selectedNodes.value.some(node => node.parentId != null));
+
+/** 与右键布尔菜单同口径：≥2 且均可转曲。20260924-chenweihua */
+const canBool = computed(
+  () => selectedNodes.value.length >= 2 && selectedNodes.value.every(n => canConvertToVector(n))
+);
+
+/** 与右键「创建组件」同口径。20260924-chenweihua */
+const canCreateComponent = computed(() => {
+  const ids = selection.selectedIds;
+  if (ids.length === 0) return false;
+  const pageNodes = document.orderedComponents;
+  const rootId = resolveComponentRoot(pageNodes, ids);
+  if (!rootId) return false;
+  if (pageNodes.find(n => n.id === rootId)?.componentId) return false;
+  const library = {
+    defs: document.doc?.componentDefs ?? [],
+    sets: document.doc?.componentSets ?? [],
+    tokens: document.doc?.tokenCollections ?? []
+  };
+  return !findDefByMain(library, rootId);
+});
+
+function onCreateComponent() {
+  if (!canCreateComponent.value) return;
+  document.createMainComponent(selectedIds());
+}
 
 function selectedIds(): string[] {
   return [...selection.selectedIds];
@@ -680,6 +717,12 @@ function handleNudgeKey(event: KeyboardEvent): boolean {
     });
   }
   document.commitGeometries(entries);
+  // 记量化后的实际位移，供 Ctrl+Shift+D。20260924-chenweihua（D2.30）
+  const seed = nodes[0];
+  const committed = entries[0];
+  if (seed && committed) {
+    rememberMove(committed.geometry.left - seed.left, committed.geometry.top - seed.top);
+  }
   // 用本次写入的几何算缝，不读 store（避免浅响应时序差导致仍按旧盒子出同距）。
   // paint 进 nudgeSession，version watch 洗 selectionGaps 也不影响绘制。20260922-chenweihua
   const committedBox = unionRect(
@@ -757,6 +800,28 @@ function runEditCommand(id: string): boolean {
     case 'duplicate':
       onDuplicateSelected();
       return true;
+    case 'transform-again': {
+      // 再应用上次移动/旋转/翻转（文档 11 §7.1 2.30）。20260924-chenweihua
+      const last = getLastTransform();
+      if (!last) return false;
+      const nodes = selectedNodes.value.filter(n => !n.locked && !n.hidden);
+      const planned = planApplyLastTransform(
+        nodes.map(n => ({
+          id: n.id,
+          left: n.left,
+          top: n.top,
+          width: n.width,
+          height: n.height,
+          rotate: n.rotate ?? 0,
+          transformOriginX: n.transformOriginX,
+          transformOriginY: n.transformOriginY
+        })),
+        last
+      );
+      if (planned.length === 0) return false;
+      document.commitGeometries(planned.map(g => ({ id: g.id, geometry: g })));
+      return true;
+    }
     case 'copy-attributes':
       onCopyAttributes();
       return true;
@@ -812,14 +877,22 @@ function runEditCommand(id: string): boolean {
       if (gid) guidesStore.removeById(gid);
       return true;
     }
-    case 'guide-clear-all':
+    case 'guide-clear-all': {
+      // 快捷键/菜单共用：有线才确认，避免空页弹窗。20260923-chenweihua
+      if (guidesStore.pageGuides.length === 0) return true;
+      const ok = window.confirm(`清除当前页全部 ${guidesStore.pageGuides.length} 条参考线？`);
+      if (!ok) return true;
       guidesStore.clearAll();
       return true;
+    }
     case 'guide-toggle-lock': {
       const gid = contextMenu.guideId.value;
       if (gid) guidesStore.toggleLocked(gid);
       return true;
     }
+    case 'lock-guides':
+      guidesStore.toggleAllLocked();
+      return true;
     default:
       return false;
   }
@@ -838,6 +911,9 @@ function runViewCommand(id: string): boolean {
       return true;
     case 'toggle-grid':
       prefs.updatePrefs({ showGrid: !prefs.prefs.showGrid });
+      return true;
+    case 'lock-guides':
+      guidesStore.toggleAllLocked();
       return true;
     case 'toggle-snap-guide':
       prefs.updatePrefs({ snapToGuide: !prefs.prefs.snapToGuide });
@@ -936,6 +1012,12 @@ function runArrangeCommand(id: string): boolean {
     case 'bool-exclude':
       onBoolean('exclude');
       return true;
+    case 'use-as-mask':
+      document.setNodeMask(selectedIds(), true);
+      return true;
+    case 'release-mask':
+      document.setNodeMask(selectedIds(), false);
+      return true;
     case 'convert-vector':
       document.convertToVector(selectedIds());
       return true;
@@ -944,33 +1026,59 @@ function runArrangeCommand(id: string): boolean {
       vectorEdit.armPen();
       return true;
     case 'refit-vector': {
-      const id = selectedIds()[0];
+      const id = vectorEdit.nodeId ?? selectedIds()[0];
       if (id) document.refitVector(id);
       return true;
     }
-    // 变换：每节点独立映射角度（P1-T26-21）
+    case 'simplify-vector': {
+      const id = vectorEdit.nodeId ?? selectedIds()[0];
+      if (id) document.simplifyVector(id);
+      return true;
+    }
+    case 'reverse-vector': {
+      const id = vectorEdit.nodeId ?? selectedIds()[0];
+      if (id) document.reverseVector(id);
+      return true;
+    }
+    case 'close-vector': {
+      const id = vectorEdit.nodeId ?? selectedIds()[0];
+      if (id) document.closeVector(id);
+      return true;
+    }
+    // 路径编辑下轮换选中端点类型（角点/平滑/对称）。20260924-chenweihua（D3.20）
+    case 'cycle-anchor-kind': {
+      const nid = vectorEdit.nodeId;
+      if (!nid || vectorEdit.anchorIds.length === 0) return false;
+      document.cycleVectorAnchorKinds(nid, vectorEdit.anchorIds);
+      return true;
+    }
+    // 变换：每节点独立映射角度（P1-T26-21）；并记 lastTransform（D2.30）
     case 'flip-h': {
       const ids = selectedIds();
       if (ids.length === 0) return false;
       document.mapNodeRotate(ids, r => -r);
+      rememberFlip('horizontal');
       return true;
     }
     case 'flip-v': {
       const ids = selectedIds();
       if (ids.length === 0) return false;
       document.mapNodeRotate(ids, r => r + 180);
+      rememberFlip('vertical');
       return true;
     }
     case 'rotate-90-cw': {
       const ids = selectedIds();
       if (ids.length === 0) return false;
       document.mapNodeRotate(ids, r => r + 90);
+      rememberRotate(90);
       return true;
     }
     case 'rotate-90-ccw': {
       const ids = selectedIds();
       if (ids.length === 0) return false;
       document.mapNodeRotate(ids, r => r - 90);
+      rememberRotate(-90);
       return true;
     }
     default:
@@ -999,6 +1107,12 @@ function runSelectionCommand(id: string): boolean {
       return true;
     case 'send-back':
       document.moveLayer(selectedIds(), 'back');
+      return true;
+    case 'selection-history-back':
+      selection.historyBack();
+      return true;
+    case 'selection-history-forward':
+      selection.historyForward();
       return true;
     case 'bring-forward':
       document.moveLayer(selectedIds(), 'up');
@@ -1129,6 +1243,7 @@ const onMindmapShortcut: ShortcutHandler = (event, def) => {
 function bindToolHandlers(): Record<string, ShortcutHandler> {
   const ids: StudioToolId[] = [
     'select',
+    'scale',
     'hand',
     'sticky',
     'text',
@@ -1162,6 +1277,7 @@ useShortcuts({
     cut: onShortcut,
     paste: onShortcut,
     duplicate: onShortcut,
+    'transform-again': onShortcut,
     group: onShortcut,
     'wrap-in-frame': onShortcut,
     ungroup: onShortcut,
@@ -1180,6 +1296,8 @@ useShortcuts({
     escape: onShortcut,
     'bring-front': onShortcut,
     'send-back': onShortcut,
+    'selection-history-back': onShortcut,
+    'selection-history-forward': onShortcut,
     'select-all': onShortcut,
     'invert-selection': onShortcut,
     'select-parent': onShortcut,
@@ -1196,6 +1314,8 @@ useShortcuts({
     'align-vcenter': onArrangeShortcut,
     'distribute-h': onArrangeShortcut,
     'distribute-v': onArrangeShortcut,
+    // 路径编辑端点类型；不绑 onArrangeShortcut（依赖 vector 锚点选中非节点选中）。20260924-chenweihua
+    'cycle-anchor-kind': onShortcut,
     ...bindToolHandlers()
   },
   beforeMatch: event => {
@@ -1376,8 +1496,14 @@ function toggleBrowserFullscreen() {
         />
 
         <main class="studio-canvas">
-          <!-- 加载 / 出错优先于形态提示：这两种状态下画布没有数据，展示提示反而误导 -->
-          <p v-if="loading" class="studio-canvas__state">加载项目中…</p>
+          <!-- 加载骨架：网格呼吸，替代纯文案（D19.14）。20260924-chenweihua -->
+          <div v-if="loading" class="studio-canvas__skeleton" role="status" aria-live="polite" aria-label="加载项目中">
+            <div class="studio-canvas__skeleton-artboard" />
+            <div class="studio-canvas__skeleton-grid" aria-hidden="true">
+              <span v-for="i in 12" :key="i" class="studio-canvas__skeleton-cell" />
+            </div>
+            <p class="studio-canvas__skeleton-label">加载项目中…</p>
+          </div>
 
           <div v-else-if="errorText" class="studio-canvas__state is-error">
             <p>
@@ -1389,6 +1515,10 @@ function toggleBrowserFullscreen() {
 
           <!-- 画布边界：画布崩了顶栏/左右栏仍可用 -->
           <template v-else>
+            <p v-if="pageHydrating" class="studio-canvas__notice is-page-hydrate" role="status">
+              <span class="i-lucide-loader-circle studio-spin" />
+              正在加载页面内容…
+            </p>
             <p v-if="localDraftMode" class="studio-canvas__notice is-local-draft" role="status">
               <span class="i-lucide-hard-drive" />
               {{ LOCAL_DRAFT_BANNER }}
@@ -1431,6 +1561,8 @@ function toggleBrowserFullscreen() {
           :has-parent="hasParent"
           :all-locked="allLocked"
           :all-hidden="allHidden"
+          :can-bool="canBool"
+          :can-create-component="canCreateComponent"
           @toggle-collapse="ui.toggleRightCollapse()"
           @toggle-float="toggleRightFloat"
           @resize-start="startResize('right', $event)"
@@ -1441,6 +1573,8 @@ function toggleBrowserFullscreen() {
           @move-layer="onMoveLayer"
           @align="onAlign"
           @distribute="onDistribute"
+          @boolean="onBoolean"
+          @create-component="onCreateComponent"
         />
       </div>
 

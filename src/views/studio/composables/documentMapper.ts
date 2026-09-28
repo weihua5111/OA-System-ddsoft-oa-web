@@ -229,6 +229,79 @@ export function createHealStats(): DocumentHealStats {
   return { corruptPages: 0, droppedNodes: 0 };
 }
 
+/**
+ * 列表壳页：无 content，打开时不解析大 JSON。
+ * contentReady=false，切页 / 空闲时再 hydrate。20260924-chenweihua（D19.14）
+ */
+export function pageStubFromMeta(record: StudioPageRecord, index = 0): StudioPage {
+  return {
+    id: record.id,
+    canvasId: record.canvasId ?? '',
+    name: record.pageName,
+    sortOrder: record.sortOrder ?? index,
+    components: [],
+    comments: [],
+    view: { x: 0, y: 0, zoom: 1 },
+    background: null,
+    guides: [],
+    contentReady: false
+  };
+}
+
+/**
+ * 详情记录 → 完整页（含 content 解析与自愈计数）。
+ * 20260924-chenweihua（D19.14）
+ */
+export function pageFromRecord(record: StudioPageRecord, index = 0, heal?: DocumentHealStats): StudioPage {
+  const parsed = parsePageContent(record.content);
+  if (heal) {
+    if (parsed.corrupt) heal.corruptPages += 1;
+    heal.droppedNodes += parsed.droppedNodes;
+  }
+  const content = parsed.content;
+  const page: StudioPage = {
+    id: record.id,
+    canvasId: record.canvasId ?? '',
+    name: record.pageName,
+    sortOrder: record.sortOrder ?? index,
+    components: content.nodes,
+    comments: content.comments,
+    view: content.view,
+    background: content.background,
+    guides: content.guides ?? [],
+    contentReady: true
+  };
+  if (content.events) page.events = content.events;
+  if (content.variables) page.variables = content.variables;
+  if (content.preview) page.preview = content.preview;
+  if (content.workspaceBackground) page.workspaceBackground = content.workspaceBackground;
+  if (content.breakpoints?.length) page.breakpoints = content.breakpoints;
+  if (content.activeBreakpointId) page.activeBreakpointId = content.activeBreakpointId;
+  return page;
+}
+
+/**
+ * 把详情 content 写进已有页壳（保 id/canvasId/name/sortOrder）。
+ * 返回 false 表示页不存在。20260924-chenweihua（D19.14）
+ */
+export function applyPageRecordContent(page: StudioPage, record: StudioPageRecord, heal?: DocumentHealStats): void {
+  const hydrated = pageFromRecord(record, page.sortOrder ?? 0, heal);
+  page.components = hydrated.components;
+  page.comments = hydrated.comments;
+  page.view = hydrated.view;
+  page.background = hydrated.background;
+  page.guides = hydrated.guides;
+  page.events = hydrated.events;
+  page.variables = hydrated.variables;
+  page.preview = hydrated.preview;
+  page.workspaceBackground = hydrated.workspaceBackground;
+  page.breakpoints = hydrated.breakpoints;
+  page.activeBreakpointId = hydrated.activeBreakpointId;
+  page.contentReady = true;
+  // 名称以服务端为准（列表与详情可能短暂不一致）
+  if (record.pageName?.trim()) page.name = record.pageName.trim();
+}
+
 export function toDocument(
   project: StudioProjectRecord,
   pageRecords: StudioPageRecord[],
@@ -237,32 +310,11 @@ export function toDocument(
   heal?: DocumentHealStats
 ): StudioDocument {
   const pages: StudioPage[] = pageRecords.map((record, index) => {
-    const parsed = parsePageContent(record.content);
-    if (heal) {
-      if (parsed.corrupt) heal.corruptPages += 1;
-      heal.droppedNodes += parsed.droppedNodes;
+    // 列表壳无 content → stub；详情有 content → 完整页。20260924-chenweihua
+    if (record.content == null || record.content === '') {
+      return pageStubFromMeta(record, index);
     }
-    const content = parsed.content;
-    const page: StudioPage = {
-      id: record.id,
-      // 缺 canvasId 时先空串；有画布列表则 orphans 回填，否则 ensureDocumentCanvasTree 包进默认画布
-      canvasId: record.canvasId ?? '',
-      name: record.pageName,
-      sortOrder: record.sortOrder ?? index,
-      components: content.nodes,
-      comments: content.comments,
-      view: content.view,
-      background: content.background,
-      guides: content.guides ?? []
-    };
-    // 页面事件/变量/预览：content 有才挂，旧页保持 undefined
-    if (content.events) page.events = content.events;
-    if (content.variables) page.variables = content.variables;
-    if (content.preview) page.preview = content.preview;
-    if (content.workspaceBackground) page.workspaceBackground = content.workspaceBackground;
-    if (content.breakpoints?.length) page.breakpoints = content.breakpoints;
-    if (content.activeBreakpointId) page.activeBreakpointId = content.activeBreakpointId;
-    return page;
+    return pageFromRecord(record, index, heal);
   });
 
   const canvases = canvasRecords.length > 0 ? buildCanvasesFromRecords(canvasRecords, pages) : [];
@@ -305,9 +357,10 @@ export function toDocument(
     componentDefs: library.defs,
     componentSets: library.sets,
     tokenCollections: library.tokens,
-    // 全局运行期变量 / 数据源 / 非画布底色随 libraryJson；无则不写字段
+    // 全局运行期变量 / 数据源 / 文本样式 / 非画布底色随 libraryJson；无则不写字段
     ...(library.variables?.length ? { variables: library.variables } : {}),
     ...(library.dataSources?.length ? { dataSources: library.dataSources } : {}),
+    ...(library.textStyles?.length ? { textStyles: library.textStyles } : {}),
     ...(library.workspaceBackground ? { workspaceBackground: library.workspaceBackground } : {}),
     currentCanvasId: firstActive?.id ?? '',
     pages,

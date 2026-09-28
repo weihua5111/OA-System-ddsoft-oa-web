@@ -16,6 +16,61 @@ export function ellipsePath(w: number, h: number): string {
   return `M${rx} 0 A${rx} ${ry} 0 1 1 ${rx} ${h} A${rx} ${ry} 0 1 1 ${rx} 0 Z`;
 }
 
+/**
+ * 椭圆弧 / 扇形 / 环扇。0°=顶点（上），角度逆时针增大（与 polygon/star 一致）。
+ * innerRatio=0 为扇形；>0 为环扇；扫角≈360° 且内径=0 退回整椭圆。
+ * 20260924-chenweihua（D3.15）
+ */
+export function ellipseArcPath(
+  w: number,
+  h: number,
+  startDeg: number,
+  endDeg: number,
+  innerRatio = 0
+): string {
+  const start = ((startDeg % 360) + 360) % 360;
+  const end = ((endDeg % 360) + 360) % 360;
+  let sweep = end - start;
+  if (sweep <= 0) sweep += 360;
+  const ir = Math.min(0.95, Math.max(0, innerRatio));
+  if (sweep >= 359.9 && ir < 1e-6) return ellipsePath(w, h);
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const rx = w / 2;
+  const ry = h / 2;
+  const pt = (deg: number, scale: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return { x: round(cx + Math.cos(a) * rx * scale), y: round(cy + Math.sin(a) * ry * scale) };
+  };
+  const large = sweep > 180 ? 1 : 0;
+  const o0 = pt(start, 1);
+  const o1 = pt(end, 1);
+  const srx = round(rx);
+  const sry = round(ry);
+
+  if (ir < 1e-6) {
+    return `M${o0.x} ${o0.y} A${srx} ${sry} 0 ${large} 0 ${o1.x} ${o1.y} L${round(cx)} ${round(cy)} Z`;
+  }
+
+  const i0 = pt(start, ir);
+  const i1 = pt(end, ir);
+  const irx = round(rx * ir);
+  const iry = round(ry * ir);
+
+  if (sweep >= 359.9) {
+    // 整环：外顺时针/内逆时针由两整椭圆相对绕向打洞。20260924-chenweihua
+    const midO = pt(start + 180, 1);
+    const midI = pt(start + 180, ir);
+    return [
+      `M${o0.x} ${o0.y} A${srx} ${sry} 0 1 0 ${midO.x} ${midO.y} A${srx} ${sry} 0 1 0 ${o0.x} ${o0.y} Z`,
+      `M${i0.x} ${i0.y} A${irx} ${iry} 0 1 1 ${midI.x} ${midI.y} A${irx} ${iry} 0 1 1 ${i0.x} ${i0.y} Z`
+    ].join(' ');
+  }
+
+  return `M${o0.x} ${o0.y} A${srx} ${sry} 0 ${large} 0 ${o1.x} ${o1.y} L${i1.x} ${i1.y} A${irx} ${iry} 0 ${large} 1 ${i0.x} ${i0.y} Z`;
+}
+
 /** 内接于节点矩形的正多边形。第一顶点默认朝上；rotateDeg 为起始角偏移。20260922-chenweihua */
 export function polygonPath(w: number, h: number, sides: number, rotateDeg = 0): string {
   return radialPath(w, h, sides, rotateDeg);

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CULL_BUFFER_PX, cullVisibleNodes, rectsIntersect, viewportWorldRect } from './culling';
+import { buildSpatialIndex } from './spatial';
 
 describe('viewportWorldRect 视口世界矩形推导', () => {
   it('zoom=1 且 view 在原点：矩形即视口尺寸 + 缓冲带', () => {
@@ -134,8 +135,26 @@ describe('cullVisibleNodes 裁剪', () => {
   });
 });
 
-describe('性能基线：10000 节点裁剪（P2-T38-01）', () => {
-  it('一万节点单次裁剪耗时可控', () => {
+describe('cullVisibleNodes 空间索引加速（P2-T38-01 二刀）', () => {
+  it('有 index 时结果与线性裁剪一致（含保活）', () => {
+    const many = Array.from({ length: 500 }, (_, i) => ({
+      id: `n${i}`,
+      left: (i % 50) * 200,
+      top: Math.floor(i / 50) * 200,
+      width: 80,
+      height: 80
+    }));
+    const rect = { left: 0, top: 0, width: 800, height: 600 };
+    const canvas = { width: 20000, height: 20000 };
+    const keep = new Set(['n499']);
+    const index = buildSpatialIndex(many);
+    const linear = cullVisibleNodes(many, rect, keep, canvas, undefined, { minCount: 0 });
+    const spatial = cullVisibleNodes(many, rect, keep, canvas, undefined, { minCount: 0, index });
+    expect(spatial.map(n => n.id)).toEqual(linear.map(n => n.id));
+    expect(spatial.some(n => n.id === 'n499')).toBe(true);
+  });
+
+  it('一万节点 + 索引：裁剪结果正确且耗时可控', () => {
     const many = Array.from({ length: 10_000 }, (_, i) => ({
       id: `n${i}`,
       left: (i % 100) * 200,
@@ -144,13 +163,15 @@ describe('性能基线：10000 节点裁剪（P2-T38-01）', () => {
       height: 80
     }));
     const rect = { left: 0, top: 0, width: 1920, height: 1080 };
+    const index = buildSpatialIndex(many);
     const start = performance.now();
     const out = cullVisibleNodes(many, rect, new Set(), { width: 20000, height: 20000 }, undefined, {
-      minCount: 0
+      minCount: 0,
+      index
     });
     const cost = performance.now() - start;
     expect(out.length).toBeGreaterThan(0);
     expect(out.length).toBeLessThan(many.length);
-    expect(cost).toBeLessThan(16); // 单帧预算内；本机通常远低于此
+    expect(cost).toBeLessThan(16);
   });
 });

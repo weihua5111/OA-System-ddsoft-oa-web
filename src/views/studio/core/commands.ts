@@ -40,6 +40,13 @@ export const COMMANDS: CommandDef[] = [
   { id: 'paste-here', title: '粘贴到此处', group: 'edit', keywords: ['paste'] },
   { id: 'duplicate', title: '创建副本', group: 'edit', shortcutId: 'duplicate', keywords: ['duplicate'] },
   {
+    id: 'transform-again',
+    title: '重复上次变换',
+    group: 'edit',
+    shortcutId: 'transform-again',
+    keywords: ['transform', 'again', '重复', '变换']
+  },
+  {
     id: 'copy-attributes',
     title: '复制属性',
     group: 'edit',
@@ -80,7 +87,29 @@ export const COMMANDS: CommandDef[] = [
 
   { id: 'toggle-ruler', title: '显示/隐藏标尺', group: 'view', shortcutId: 'toggle-ruler' },
   { id: 'toggle-guides', title: '显示/隐藏参考线', group: 'view', shortcutId: 'toggle-guides' },
-  { id: 'toggle-grid', title: '显示/隐藏网格', group: 'view', keywords: ['grid'] },
+  // 像素网格：与 shortcuts.toggle-grid / Ctrl+' 同源。20260923-chenweihua
+  { id: 'toggle-grid', title: '显示/隐藏像素网格', group: 'view', shortcutId: 'toggle-grid', keywords: ['grid', '像素网格'] },
+  {
+    id: 'toggle-layout-grids',
+    title: '显示/隐藏布局网格',
+    group: 'view',
+    shortcutId: 'toggle-layout-grids',
+    keywords: ['layout', 'grid', '布局网格', '基线']
+  },
+  {
+    id: 'lock-guides',
+    title: '锁定/解锁全部参考线',
+    group: 'view',
+    shortcutId: 'lock-guides',
+    keywords: ['guide', 'lock', '参考线', '锁定']
+  },
+  {
+    id: 'guide-clear-all',
+    title: '清除全部参考线',
+    group: 'view',
+    shortcutId: 'guide-clear-all',
+    keywords: ['guide', 'clear', '参考线', '清除']
+  },
   { id: 'toggle-snap-guide', title: '开关参考线吸附', group: 'view' },
   { id: 'toggle-snap-grid', title: '开关网格吸附', group: 'view' },
   { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
@@ -156,9 +185,41 @@ export const COMMANDS: CommandDef[] = [
   { id: 'bool-subtract', title: '布尔差集', group: 'arrange', keywords: ['subtract', 'difference'] },
   { id: 'bool-intersect', title: '布尔交集', group: 'arrange', keywords: ['intersect'] },
   { id: 'bool-exclude', title: '布尔排除', group: 'arrange', keywords: ['exclude', 'xor'] },
+  { id: 'use-as-mask', title: '用作蒙版', group: 'arrange', keywords: ['mask', '蒙版'] },
+  { id: 'release-mask', title: '释放蒙版', group: 'arrange', keywords: ['mask', 'unmask', '蒙版'] },
   { id: 'convert-vector', title: '转为矢量', group: 'arrange', keywords: ['vector', 'outline'] },
   { id: 'vector-pen', title: '钢笔', group: 'arrange', keywords: ['pen', 'path'] },
-  { id: 'refit-vector', title: '重拟合为曲线', group: 'arrange', keywords: ['fit', 'curve'] },
+  {
+    id: 'refit-vector',
+    title: '平滑路径',
+    group: 'arrange',
+    keywords: ['fit', 'curve', 'smooth', '平滑', '重拟合']
+  },
+  {
+    id: 'simplify-vector',
+    title: '简化路径',
+    group: 'arrange',
+    keywords: ['simplify', '简化', 'douglas']
+  },
+  {
+    id: 'reverse-vector',
+    title: '反转路径',
+    group: 'arrange',
+    keywords: ['reverse', '反转', '方向']
+  },
+  {
+    id: 'close-vector',
+    title: '闭合路径',
+    group: 'arrange',
+    keywords: ['close', '闭合', 'closed']
+  },
+  {
+    id: 'cycle-anchor-kind',
+    title: '切换端点类型（角点/平滑/对称）',
+    group: 'arrange',
+    shortcutId: 'cycle-anchor-kind',
+    keywords: ['anchor', 'smooth', 'corner', '对称', '平滑']
+  },
   { id: 'flip-h', title: '水平翻转', group: 'arrange', keywords: ['flip', 'horizontal', '翻转'] },
   { id: 'flip-v', title: '垂直翻转', group: 'arrange', keywords: ['flip', 'vertical', '翻转'] },
   {

@@ -145,6 +145,22 @@ export const useGuidesStore = defineStore('studio-guides', () => {
     useDocumentStore().setGuides(list, wasLocked ? '解锁参考线' : '锁定参考线');
   }
 
+  /**
+   * 全页参考线锁定/解锁（文档 11 §4.10 Ctrl+Alt+;）。
+   * 有未锁 → 全锁；已全锁 → 全开。无参考线直接返回。
+   * 20260923-chenweihua
+   */
+  function toggleAllLocked() {
+    const prev = pageGuides.value;
+    if (prev.length === 0) return;
+    const allLocked = prev.every(g => Boolean(g.locked));
+    const nextLocked = !allLocked;
+    const list = prev.map(g => (Boolean(g.locked) === nextLocked ? g : { ...g, locked: nextLocked }));
+    // 无实际变化不写历史
+    if (list.every((g, i) => g === prev[i])) return;
+    useDocumentStore().setGuides(list, nextLocked ? '锁定全部参考线' : '解锁全部参考线');
+  }
+
   // 隐藏参考线时清掉拖中态，避免幽灵线
   watch(
     () => usePrefsStore().prefs.guidesVisible,
@@ -179,6 +195,7 @@ export const useGuidesStore = defineStore('studio-guides', () => {
     removeSelected,
     clearAll,
     removeById,
-    toggleLocked
+    toggleLocked,
+    toggleAllLocked
   };
 });

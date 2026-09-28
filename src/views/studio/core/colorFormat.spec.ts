@@ -2,7 +2,7 @@
  * 颜色格式 / 渐变预设 / 吸管单测。20260923-chenweihua
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   commitColorText,
   formatByColorFormat,
@@ -13,7 +13,7 @@ import {
   rgbaToHsl
 } from './colorFormat';
 import { GRADIENT_PRESETS } from './gradientPresets';
-import { isEyeDropperSupported } from './eyedropper';
+import { isEyeDropperSupported, pickScreenColor } from './eyedropper';
 
 describe('colorFormat', () => {
   it('nextColorFormat 循环', () => {
@@ -55,7 +55,58 @@ describe('gradientPresets', () => {
 });
 
 describe('eyedropper', () => {
-  it('无 EyeDropper 时 unsupported（jsdom）', () => {
+  it('无 EyeDropper 时 unsupported（jsdom）', async () => {
     expect(isEyeDropperSupported()).toBe(false);
+    await expect(pickScreenColor()).resolves.toEqual({ ok: false, reason: 'unsupported' });
+  });
+
+  it('成功取色后统一为小写 HEX', async () => {
+    vi.stubGlobal(
+      'EyeDropper',
+      class {
+        open() {
+          return Promise.resolve({ sRGBHex: '#A1B2C3' });
+        }
+      }
+    );
+    try {
+      await expect(pickScreenColor()).resolves.toEqual({ ok: true, color: '#a1b2c3' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('用户取消返回 aborted', async () => {
+    vi.stubGlobal(
+      'EyeDropper',
+      class {
+        open() {
+          const err = new Error('cancel');
+          err.name = 'AbortError';
+          return Promise.reject(err);
+        }
+      }
+    );
+    try {
+      await expect(pickScreenColor()).resolves.toEqual({ ok: false, reason: 'aborted' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('非法色值返回 failed', async () => {
+    vi.stubGlobal(
+      'EyeDropper',
+      class {
+        open() {
+          return Promise.resolve({ sRGBHex: 'not-a-color' });
+        }
+      }
+    );
+    try {
+      await expect(pickScreenColor()).resolves.toEqual({ ok: false, reason: 'failed' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -61,6 +61,7 @@ const dragList = ref<
     type: ComponentType;
     hidden: boolean;
     locked: boolean;
+    isMask: boolean;
     inheritHidden: boolean;
     inheritLocked: boolean;
     thumb: LayerThumb;
@@ -82,6 +83,7 @@ function syncDragList() {
       type: row.node.type,
       hidden: row.node.hidden,
       locked: row.node.locked,
+      isMask: Boolean(row.node.isMask),
       inheritHidden: st.effectiveHidden && !row.node.hidden,
       inheritLocked: st.selectBlocked,
       thumb: layerThumbOf(row.node)
@@ -204,7 +206,8 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
           :class="{
             'is-active': selectedSet.has(element.id),
             'is-inherit-hidden': element.inheritHidden,
-            'is-inherit-locked': element.inheritLocked
+            'is-inherit-locked': element.inheritLocked,
+            'is-mask': element.isMask
           }"
           :style="{ paddingLeft: `${8 + element.depth * 12}px` }"
           @click="onRowClick(element.id, $event)"
@@ -213,7 +216,7 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
           <span
             class="studio-layer-tree__thumb"
             :class="`is-${element.thumb.kind}`"
-            :title="element.type"
+            :title="element.isMask ? `${element.type} · 蒙版` : element.type"
             aria-hidden="true"
           >
             <img
@@ -246,7 +249,10 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
             @keydown.esc.prevent="editingId = null"
             @blur="commitRename"
           />
-          <span v-else class="studio-nav__row-name">{{ element.name }}</span>
+          <span v-else class="studio-nav__row-name">
+            {{ element.name }}
+            <i v-if="element.isMask" class="studio-layer-tree__mask-badge" title="蒙版">M</i>
+          </span>
           <div class="studio-nav__row-ops studio-layer-tree__ops" @click.stop>
             <button
               type="button"

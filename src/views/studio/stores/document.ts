@@ -46,14 +46,33 @@ import {
   stylePatchNeedsLayoutReflow
 } from '../core/layout/reflow';
 import { companionSize } from '../core/aspectLock';
+import { planContentScale } from '../core/scaleProps';
+import { applyRotateKeepingOrigin, resolveOrigin } from '../core/transformOrigin';
+import { canUseAsMask } from '../core/mask';
 import { defaultAutoLayout, isAutoLayoutActive } from '../core/layout/types';
 import { sameBaselineGrid, sameLayoutGrids } from '../core/layoutGrid/bands';
 import type { AutoLayout, BaselineGrid, LayoutGrid } from '../types/layout';
 import { booleanOperate, canConvertToVector, toVector, worldToLocalPoint } from '../core/geom';
 import { estimateBoolPoints, shouldOffloadBool } from '../core/geom/boolCost';
+import {
+  applyTextRunPatch,
+  normalizeTextRuns,
+  readTextRuns,
+  remapTextRunsOnTextChange
+} from '../core/text/runs';
+import {
+  createTextStyleDef,
+  extractTextStylePayload,
+  removeTextStyleDef,
+  renameTextStyleDef,
+  scrubDocumentTextStyleIds,
+  textStylePayloadToStylePatch,
+  updateTextStyleDefPayload
+} from '../core/text/styles';
+import type { TextRun, TextSpanStyle, TextStylePayload } from '../types/textStyle';
 import { cubicsToSubPath, fitCubic } from '../core/geom/fit';
 import { flattenSubPath } from '../core/geom/pathFlat';
-import { closeSubPath, removeAnchors } from '../core/geom/pathEdit';
+import { closeSubPath, cycleAnchorKind, mapAnchorsInSub, removeAnchors, reverseSubPath, simplifySubPath } from '../core/geom/pathEdit';
 import { booleanOperateOffthread } from '../core/worker/boolClient';
 import {
   buildDisplayComponents,
@@ -128,6 +147,8 @@ import {
 import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
 import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
+import type { StudioPageRecord } from '../repository/types';
+import { applyPageRecordContent, type DocumentHealStats } from '../composables/documentMapper';
 import { useHistoryStore } from './history';
 
 /** 从画布树收成 libraryJson 用的 canvasId→色 map；空则 undefined。20260923-chenweihua */
@@ -410,6 +431,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       tokens: cloneValue(value.tokenCollections ?? []),
       ...(value.variables?.length ? { variables: cloneValue(value.variables) } : {}),
       ...(value.dataSources?.length ? { dataSources: cloneValue(value.dataSources) } : {}),
+      ...(value.textStyles?.length ? { textStyles: cloneValue(value.textStyles) } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: cloneValue(canvasMap) } : {})
     };
@@ -425,6 +447,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       tokens: value.tokenCollections ?? [],
       ...(value.variables?.length ? { variables: value.variables } : {}),
       ...(value.dataSources?.length ? { dataSources: value.dataSources } : {}),
+      ...(value.textStyles?.length ? { textStyles: value.textStyles } : {}),
       ...(value.workspaceBackground ? { workspaceBackground: value.workspaceBackground } : {}),
       ...(canvasMap ? { canvasWorkspaceBackground: canvasMap } : {})
     });
@@ -697,6 +720,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
       value.tokenCollections = cloneValue(library.tokens ?? []);
       if (library.variables?.length) value.variables = cloneValue(library.variables);
       else delete value.variables;
+      if (library.dataSources?.length) value.dataSources = cloneValue(library.dataSources);
+      else delete value.dataSources;
+      if (library.textStyles?.length) value.textStyles = cloneValue(library.textStyles);
+      else delete value.textStyles;
       if (library.workspaceBackground) value.workspaceBackground = library.workspaceBackground;
       else delete value.workspaceBackground;
       applyCanvasWorkspaceBackgroundMap(value.canvases ?? [], library.canvasWorkspaceBackground);
@@ -809,6 +836,28 @@ export const useDocumentStore = defineStore('studio-document', () => {
     // 换页后旧池指纹可能撞上新页同几何，清掉间距索引缓存。20260922-chenweihua
     resetSpacingIndexCache();
     markStruct();
+  }
+
+  /**
+   * 把详情记录写进页壳（懒加载水合）。已 contentReady 则跳过。
+   * 20260924-chenweihua（D19.14）
+   */
+  function hydratePageFromRecord(pageId: string, record: StudioPageRecord, heal?: DocumentHealStats): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const page = value.pages.find(p => p.id === pageId);
+    if (!page) return false;
+    if (page.contentReady !== false) return true;
+    applyPageRecordContent(page, record, heal);
+    // 画布树内嵌 pages 与 flat pages 通常同源；若曾拆开则补写嵌套引用
+    const canvas = findCanvas(value, page.canvasId);
+    if (canvas) {
+      const nested = canvas.pages.find(p => p.id === pageId);
+      if (nested && nested !== page) applyPageRecordContent(nested, record);
+    }
+    pageRevisions.value = { ...pageRevisions.value, [pageId]: record.revision };
+    markStruct();
+    return true;
   }
 
   /**
@@ -1376,6 +1425,64 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * Scale 工具：几何 + 字号/圆角/描边等同一次撤销。
+   * factor 为 newW/oldW；≈1 时退化为 commitGeometry。20260924-chenweihua（D2.21）
+   */
+  function commitScaledGeometry(id: string, geometry: ComponentGeometry, factor: number) {
+    runUndoable('比例缩放', () => {
+      const page = currentPage.value;
+      const node = findComponent(id);
+      if (!page || !node) return false;
+      const oldBox = { left: node.left, top: node.top, width: node.width, height: node.height };
+      Object.assign(node, geometry);
+      const plan = planContentScale(
+        { radius: node.radius, style: node.style, props: node.props },
+        factor
+      );
+      if (plan) {
+        node.radius = plan.radius;
+        if (Object.keys(plan.style).length > 0) {
+          node.style = { ...node.style, ...plan.style };
+        }
+        if (plan.props) {
+          node.props = { ...(node.props ?? {}), ...plan.props };
+        }
+      }
+      const sizeChanged = oldBox.width !== node.width || oldBox.height !== node.height;
+      if (sizeChanged) {
+        applyParentResizeConstraints(node.autoLayout, listDirectChildren(page.components, id), oldBox, {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height
+        });
+        if (oldBox.width !== node.width) {
+          syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
+        }
+      }
+      reflowFromIds(page.components, [id]);
+      touchMainsContaining([id]);
+      syncConnectors(page.components, new Set([id]));
+      markStruct();
+      emitCollab('node.patch', page.id, {
+        id,
+        fields: {
+          left: node.left,
+          top: node.top,
+          width: node.width,
+          height: node.height,
+          rotate: node.rotate,
+          radius: node.radius,
+          style: node.style,
+          ...(plan?.props ? { props: node.props } : {}),
+          ...(node.responsive ? { responsive: node.responsive } : {})
+        }
+      });
+      return true;
+    });
+  }
+
+  /**
    * 把组件提到同页最上层（需求第 7 条：重叠时选中项置顶）
    *
    * zIndex 取当前最大值 +1，而不是重排整页的 zIndex ——
@@ -1439,6 +1546,40 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       return changed;
     });
+  }
+
+  /**
+   * 用作蒙版 / 释放蒙版（P3-T39-01）。
+   * 仅 canUseAsMask 的节点可 true；释放时清 isMask。
+   * 20260923-chenweihua
+   */
+  function setNodeMask(ids: string[], isMask: boolean): boolean {
+    let ok = false;
+    runUndoable(isMask ? '用作蒙版' : '释放蒙版', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        if (isMask) {
+          if (!canUseAsMask(node)) continue;
+          if (node.isMask) continue;
+          node.isMask = true;
+          changed = true;
+        } else if (node.isMask) {
+          delete node.isMask;
+          changed = true;
+        }
+      }
+      if (changed) {
+        markStruct();
+        emitLive(page.id, ids, ['isMask']);
+      }
+      ok = changed;
+      return changed;
+    });
+    return ok;
   }
 
   /** 把升序索引合并成连续段，用于把「连续选中的一批」当作整体移动 */
@@ -2009,7 +2150,17 @@ export const useDocumentStore = defineStore('studio-document', () => {
     patch: Partial<
       Pick<
         ComponentSchema,
-        'radius' | 'opacity' | 'name' | 'left' | 'top' | 'width' | 'height' | 'rotate' | 'aspectLock'
+        | 'radius'
+        | 'opacity'
+        | 'name'
+        | 'left'
+        | 'top'
+        | 'width'
+        | 'height'
+        | 'rotate'
+        | 'aspectLock'
+        | 'transformOriginX'
+        | 'transformOriginY'
       >
     >
   ) {
@@ -2100,6 +2251,26 @@ export const useDocumentStore = defineStore('studio-document', () => {
           if (Object.keys(ovPatch).length > 0) mergeInstanceOverride(node, '', ovPatch);
           if (Object.keys(shellPatch).length > 0) Object.assign(node, shellPatch);
         } else {
+          // 改角度时绕自定义原点校正 left/top（D2.29）。20260924-chenweihua
+          if (next.rotate !== undefined && next.rotate !== (node.rotate ?? 0)) {
+            const applied = applyRotateKeepingOrigin(
+              {
+                left: node.left,
+                top: node.top,
+                width: node.width,
+                height: node.height,
+                rotate: node.rotate ?? 0
+              },
+              resolveOrigin({
+                transformOriginX: next.transformOriginX ?? node.transformOriginX,
+                transformOriginY: next.transformOriginY ?? node.transformOriginY
+              }),
+              next.rotate
+            );
+            next.left = applied.left;
+            next.top = applied.top;
+            next.rotate = applied.rotate;
+          }
           Object.assign(node, next);
           // 主组件图层改名且与 def 同名 → 联动 def + 未定制名的实例。20260923-chenweihua
           if (clean.name !== undefined && clean.name !== nameBefore) {
@@ -2188,7 +2359,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
   /**
    * 按节点各自当前角度映射新旋转（翻转 / ±90°），一次撤销。
    * 与 setNodeField 不同：多选时每个节点独立算，避免用首个角度盖掉其余。
-   * 20260922-chenweihua（P1-T26-21）
+   * 自定义原点：同步校正 left/top（D2.29）。20260922-chenweihua（P1-T26-21）
    */
   function mapNodeRotate(ids: string[], map: (rotate: number) => number) {
     runUndoable('变换', () => {
@@ -2198,9 +2369,23 @@ export const useDocumentStore = defineStore('studio-document', () => {
       let changed = false;
       for (const node of page.components) {
         if (!target.has(node.id)) continue;
-        const next = map(node.rotate ?? 0);
-        if (next === (node.rotate ?? 0)) continue;
-        node.rotate = next;
+        const oldAngle = node.rotate ?? 0;
+        const next = map(oldAngle);
+        if (next === oldAngle) continue;
+        const applied = applyRotateKeepingOrigin(
+          {
+            left: node.left,
+            top: node.top,
+            width: node.width,
+            height: node.height,
+            rotate: oldAngle
+          },
+          resolveOrigin(node),
+          next
+        );
+        node.left = applied.left;
+        node.top = applied.top;
+        node.rotate = applied.rotate;
         changed = true;
       }
       if (!changed) return false;
@@ -2209,7 +2394,81 @@ export const useDocumentStore = defineStore('studio-document', () => {
       for (const id of ids) {
         const node = page.components.find(item => item.id === id);
         if (!node) continue;
-        emitCollab('node.patch', page.id, { id, fields: { rotate: node.rotate } });
+        emitCollab('node.patch', page.id, {
+          id,
+          fields: { left: node.left, top: node.top, rotate: node.rotate }
+        });
+      }
+      return true;
+    });
+  }
+
+  /**
+   * 几何字段相对加减（面板 scrub / ↑↓），多选各加同一 delta，一次撤销可合并。
+   * 宽高钳到 ≥1。20260924-chenweihua（D2.19）
+   */
+  function adjustNodeField(
+    ids: string[],
+    field: 'left' | 'top' | 'width' | 'height' | 'rotate',
+    delta: number
+  ) {
+    if (!Number.isFinite(delta) || delta === 0 || ids.length === 0) return;
+    runUndoable('外观', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const target = new Set(ids);
+      let changed = false;
+      for (const node of page.components) {
+        if (!target.has(node.id)) continue;
+        const cur =
+          field === 'left'
+            ? (node.left ?? 0)
+            : field === 'top'
+              ? (node.top ?? 0)
+              : field === 'width'
+                ? (node.width ?? 0)
+                : field === 'height'
+                  ? (node.height ?? 0)
+                  : (node.rotate ?? 0);
+        let next = cur + delta;
+        if (field === 'width' || field === 'height') next = Math.max(1, next);
+        if (next === cur) continue;
+        if (field === 'left') node.left = next;
+        else if (field === 'top') node.top = next;
+        else if (field === 'width') node.width = next;
+        else if (field === 'height') node.height = next;
+        else {
+          // 相对旋转绕自定义原点。20260924-chenweihua（D2.29）
+          const applied = applyRotateKeepingOrigin(
+            {
+              left: node.left,
+              top: node.top,
+              width: node.width,
+              height: node.height,
+              rotate: cur
+            },
+            resolveOrigin(node),
+            next
+          );
+          node.left = applied.left;
+          node.top = applied.top;
+          node.rotate = applied.rotate;
+        }
+        changed = true;
+      }
+      if (!changed) return false;
+      touchMainsContaining(ids);
+      markStruct();
+      for (const id of ids) {
+        const node = page.components.find(item => item.id === id);
+        if (!node) continue;
+        emitCollab('node.patch', page.id, {
+          id,
+          fields:
+            field === 'rotate'
+              ? { left: node.left, top: node.top, rotate: node.rotate }
+              : { [field]: node[field] }
+        });
       }
       return true;
     });
@@ -2276,13 +2535,25 @@ export const useDocumentStore = defineStore('studio-document', () => {
           touchedShells.set(target.instance.id, target.instance);
           changed = true;
         } else {
-          target.node.props = { ...target.node.props, ...clean };
+          const nextProps: Record<string, unknown> = { ...target.node.props, ...clean };
+          // 改 text 时按公共前缀重映射区间 runs，避免样式错位。20260923-chenweihua（P3-T39-02）
+          if (typeof clean.text === 'string') {
+            const oldText = typeof target.node.props?.text === 'string' ? target.node.props.text : '';
+            const nextRuns = remapTextRunsOnTextChange(
+              readTextRuns(target.node.props?.runs, oldText.length),
+              oldText,
+              clean.text
+            );
+            if (nextRuns.length) nextProps.runs = nextRuns;
+            else delete nextProps.runs;
+          }
+          target.node.props = nextProps;
           touchedShells.set(target.node.id, target.node);
           changed = true;
         }
       }
       if (!changed) return false;
-      if ('text' in clean) reflowFromIds(page.components, [...touchedShells.keys()]);
+      if ('text' in clean || 'runs' in clean) reflowFromIds(page.components, [...touchedShells.keys()]);
       if ('route' in clean) syncConnectors(page.components, new Set(touchedShells.keys()));
       touchMainsContaining([...touchedShells.keys()]);
       markStruct();
@@ -2295,6 +2566,256 @@ export const useDocumentStore = defineStore('studio-document', () => {
       }
       return true;
     });
+  }
+
+  /**
+   * 选区叠区间样式（P3-T39-02）。写入 props.runs；空 runs 删除字段。
+   * 20260923-chenweihua
+   */
+  function setNodeTextRunStyle(
+    ids: string[],
+    range: { start: number; end: number },
+    patch: TextSpanStyle,
+    opts?: { clearKeys?: readonly (keyof TextSpanStyle)[] }
+  ): boolean {
+    let ok = false;
+    runUndoable('区间样式', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const touched: string[] = [];
+      let changed = false;
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind === 'override') continue;
+        const node = target.node;
+        const text = typeof node.props?.text === 'string' ? node.props.text : '';
+        if (!text) continue;
+        const prev = readTextRuns(node.props?.runs, text.length);
+        const next = applyTextRunPatch(prev, text.length, range, patch, opts);
+        if (JSON.stringify(prev) === JSON.stringify(next)) continue;
+        if (next.length) node.props = { ...node.props, runs: next };
+        else {
+          const { runs: _drop, ...rest } = node.props;
+          node.props = rest;
+        }
+        touched.push(node.id);
+        changed = true;
+      }
+      if (!changed) return false;
+      reflowFromIds(page.components, touched);
+      touchMainsContaining(touched);
+      markStruct();
+      for (const id of touched) {
+        const node = page.components.find(n => n.id === id);
+        if (node) emitCollab('node.patch', page.id, { id, fields: { props: { runs: node.props.runs } } });
+      }
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /** 整段替换 runs（规范化后写入）。20260923-chenweihua */
+  function setNodeTextRuns(ids: string[], runs: TextRun[] | null): boolean {
+    let ok = false;
+    runUndoable('区间样式', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      const touched: string[] = [];
+      let changed = false;
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind === 'override') continue;
+        const node = target.node;
+        const text = typeof node.props?.text === 'string' ? node.props.text : '';
+        const next = runs ? normalizeTextRuns(runs, text.length) : [];
+        const prev = readTextRuns(node.props?.runs, text.length);
+        if (JSON.stringify(prev) === JSON.stringify(next)) continue;
+        if (next.length) node.props = { ...node.props, runs: next };
+        else {
+          const { runs: _drop, ...rest } = node.props;
+          node.props = rest;
+        }
+        touched.push(node.id);
+        changed = true;
+      }
+      if (!changed) return false;
+      reflowFromIds(page.components, touched);
+      touchMainsContaining(touched);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /** 项目文本样式列表（只读视图）。20260923-chenweihua */
+  function textStyles() {
+    return doc.value?.textStyles ?? [];
+  }
+
+  /**
+   * 从当前选中节点外观创建命名文本样式，并挂 props.textStyleId。
+   * 20260923-chenweihua（P3-T39-02）
+   */
+  function createTextStyleFromNodes(ids: string[], name?: string): string | null {
+    const value = doc.value;
+    if (!value || ids.length === 0) return null;
+    const page = currentPage.value;
+    if (!page) return null;
+    const first = page.components.find(n => n.id === ids[0]);
+    if (!first) return null;
+    const payload = extractTextStylePayload(first.style);
+    if (Object.keys(payload).length === 0) return null;
+    const styleName = (name?.trim() || first.name || '文本样式').trim();
+    const libraryBefore = librarySnapshot(value);
+    let createdId: string | null = null;
+    runUndoable(
+      '新建文本样式',
+      () => {
+        const current = doc.value;
+        const pg = currentPage.value;
+        if (!current || !pg) return false;
+        const def = createTextStyleDef(styleName, payload);
+        const list = current.textStyles ? current.textStyles.slice() : [];
+        list.push(def);
+        current.textStyles = list;
+        for (const id of ids) {
+          const node = pg.components.find(n => n.id === id);
+          if (!node) continue;
+          node.props = { ...node.props, textStyleId: def.id };
+        }
+        markLibraryDirty();
+        markStruct();
+        createdId = def.id;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return createdId;
+  }
+
+  /** 应用命名文本样式：写 style 字段 + props.textStyleId。20260923-chenweihua */
+  function applyTextStyle(ids: string[], styleId: string): boolean {
+    const value = doc.value;
+    if (!value || ids.length === 0) return false;
+    const def = (value.textStyles ?? []).find(s => s.id === styleId);
+    if (!def) return false;
+    const patch = textStylePayloadToStylePatch(def.style);
+    let ok = false;
+    runUndoable('应用文本样式', () => {
+      const page = currentPage.value;
+      if (!page) return false;
+      const touched: string[] = [];
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind === 'override') continue;
+        target.node.style = { ...target.node.style, ...patch };
+        target.node.props = { ...target.node.props, textStyleId: styleId };
+        touched.push(target.node.id);
+      }
+      if (touched.length === 0) return false;
+      reflowFromIds(page.components, touched);
+      touchMainsContaining(touched);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /** 断开命名样式引用（保留当前 style 字面量）。20260923-chenweihua */
+  function detachTextStyle(ids: string[]): boolean {
+    let ok = false;
+    runUndoable('断开文本样式', () => {
+      const page = currentPage.value;
+      if (!page || ids.length === 0) return false;
+      let changed = false;
+      for (const id of ids) {
+        const target = resolveOverrideWriteTarget(id, page.components);
+        if (!target || target.kind === 'override') continue;
+        if (target.node.props?.textStyleId == null) continue;
+        const { textStyleId: _drop, ...rest } = target.node.props;
+        target.node.props = rest;
+        changed = true;
+      }
+      if (!changed) return false;
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  function renameTextStyle(styleId: string, name: string): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '重命名文本样式',
+      () => {
+        const current = doc.value;
+        if (!current?.textStyles) return false;
+        const next = renameTextStyleDef(current.textStyles, styleId, name);
+        if (!next) return false;
+        current.textStyles = next;
+        markLibraryDirty();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function updateTextStyle(styleId: string, style: TextStylePayload): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '更新文本样式',
+      () => {
+        const current = doc.value;
+        if (!current?.textStyles) return false;
+        const next = updateTextStyleDefPayload(current.textStyles, styleId, style);
+        if (!next) return false;
+        current.textStyles = next;
+        markLibraryDirty();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
+  }
+
+  function removeTextStyle(styleId: string): boolean {
+    const value = doc.value;
+    if (!value) return false;
+    const libraryBefore = librarySnapshot(value);
+    let changed = false;
+    runUndoable(
+      '删除文本样式',
+      () => {
+        const current = doc.value;
+        if (!current?.textStyles) return false;
+        const next = removeTextStyleDef(current.textStyles, styleId);
+        if (!next) return false;
+        current.textStyles = next.length ? next : undefined;
+        if (!current.textStyles) delete current.textStyles;
+        scrubDocumentTextStyleIds(current.pages, new Set([styleId]));
+        markLibraryDirty();
+        markStruct();
+        changed = true;
+        return true;
+      },
+      { libraryBefore }
+    );
+    return changed;
   }
 
   /**
@@ -2864,6 +3385,96 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (pts.length < 2) return sub;
         return { ...cubicsToSubPath(fitCubic(pts, 0.5), sub.closed), id: sub.id };
       });
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /**
+   * 选中锚点轮换角点 → 平滑 → 对称。
+   * 20260924-chenweihua（D3.20）
+   */
+  function cycleVectorAnchorKinds(nodeId: string, ids: string[]): boolean {
+    if (ids.length === 0) return false;
+    let ok = false;
+    runUndoable('端点类型', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      const idSet = new Set(ids);
+      vector.subPaths = vector.subPaths.map(sub =>
+        mapAnchorsInSub(sub, idSet, (anchor, prev, next) => cycleAnchorKind(anchor, { prev, next }))
+      );
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /**
+   * 路径简化：展平 → Douglas-Peucker → 折线角点。
+   * 20260924-chenweihua（D3.21）
+   */
+  function simplifyVector(nodeId: string): boolean {
+    let ok = false;
+    runUndoable('简化路径', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      vector.subPaths = vector.subPaths.map(sub => simplifySubPath(sub, 0.2));
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /**
+   * 反转路径方向（锚点顺序 + 出入手柄对调）。
+   * 20260924-chenweihua（D3.21）
+   */
+  function reverseVector(nodeId: string): boolean {
+    let ok = false;
+    runUndoable('反转路径', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      vector.subPaths = vector.subPaths.map(reverseSubPath);
+      reframeVector(vector);
+      markStruct();
+      ok = true;
+      return true;
+    });
+    return ok;
+  }
+
+  /**
+   * 闭合开放子路径（≥3 锚点）。
+   * 20260924-chenweihua（D3.21）
+   */
+  function closeVector(nodeId: string): boolean {
+    let ok = false;
+    runUndoable('闭合路径', () => {
+      const page = currentPage.value;
+      const node = page?.components.find(n => n.id === nodeId);
+      if (!node || node.type !== 'vector') return false;
+      const vector = node as VectorNode;
+      let changed = false;
+      vector.subPaths = vector.subPaths.map(sub => {
+        if (sub.closed || sub.anchors.length < 3) return sub;
+        changed = true;
+        return closeSubPath(sub);
+      });
+      if (!changed) return false;
       reframeVector(vector);
       markStruct();
       ok = true;
@@ -4129,6 +4740,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     markStruct,
     applyPageEdit,
     setCurrentPage,
+    hydratePageFromRecord,
     setCurrentCanvas,
     addCanvas,
     addCanvasWithPage,
@@ -4158,17 +4770,29 @@ export const useDocumentStore = defineStore('studio-document', () => {
     commitPluginEdits,
     removeComponents,
     commitGeometry,
+    commitScaledGeometry,
     commitGeometries,
     bringToFront,
     setLocked,
     setHidden,
+    setNodeMask,
     setBackground,
     applyBackgroundToAllPages,
     setNodeStyle,
     setNodeField,
     mapNodeRotate,
+    adjustNodeField,
     pasteNodeAttributes,
     setNodeProps,
+    setNodeTextRunStyle,
+    setNodeTextRuns,
+    textStyles,
+    createTextStyleFromNodes,
+    applyTextStyle,
+    detachTextStyle,
+    renameTextStyle,
+    updateTextStyle,
+    removeTextStyle,
     setNodeCells,
     setNodeColWidths,
     addCommentPin,
@@ -4195,6 +4819,10 @@ export const useDocumentStore = defineStore('studio-document', () => {
     commitVectorPaths,
     deleteVectorAnchors,
     refitVector,
+    cycleVectorAnchorKinds,
+    simplifyVector,
+    reverseVector,
+    closeVector,
     beginVectorPen,
     appendVectorPen,
     expandToGroups,

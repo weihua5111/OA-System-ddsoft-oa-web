@@ -22,7 +22,8 @@ import type { ConnectorRouteKind } from '../../core/connector/route';
 import { type LaserPoint, type LaserTrail, laserTrailLength, paintLaserTrail } from './laserTrail';
 import { PEN_DEFAULT_COLOR, PEN_DEFAULT_WIDTH } from './penStroke';
 import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
-import { drawLayoutGridBands, drawLayoutGridFills, type OverlayPalette, type PaintTarget } from '../dom/overlayPainter';
+import type { SafeAreaGuideLine } from '../../core/deviceSafeArea';
+import { drawLayoutGridBands, drawLayoutGridFills, drawSafeAreaGuides, drawMarquee, type OverlayPalette, type PaintTarget } from '../dom/overlayPainter';
 import {
   type RenderRequestState,
   clearFrameFlags,
@@ -72,6 +73,11 @@ export interface LayoutGridOverlayPaint {
   fills: readonly GridBandFill[];
 }
 
+export interface SafeAreaOverlayPaint {
+  lines: readonly SafeAreaGuideLine[];
+  color: string;
+}
+
 export interface RendererHost {
   scene: HTMLCanvasElement;
   overlay: HTMLCanvasElement;
@@ -87,13 +93,19 @@ export interface RendererHost {
   getDraftPen?: () => DraftPenStroke | null;
   /** 连线预览（世界坐标） */
   getDraftConnector?: () => DraftConnector | null;
+  /** 拖拽创建预览矩形（世界坐标，D3.13）。20260924-chenweihua */
+  getDraftCreateRect?: () => import('../../types/geometry').Rect | null;
   /** 激光轨迹（屏幕局部坐标） */
   getLaserTrail?: () => LaserTrail | readonly LaserPoint[];
   /** 布局/基线网格覆盖层（与 DOM 引擎同口径）。20260923-chenweihua */
   getLayoutGridOverlay?: () => LayoutGridOverlayPaint | null;
+  /** 设备安全区参考线（P2-T34-02）。20260923-chenweihua */
+  getSafeAreaOverlay?: () => SafeAreaOverlayPaint | null;
   /** Design Token 集合（绘制时解析绑定）。20260923-chenweihua（P2-T36-02） */
   getTokenCollections?: () => readonly import('../../types/token').TokenCollection[];
   getTokenMode?: () => string;
+  /** 命名文本样式库（绘制时作字级底）。20260923-chenweihua（P3-T39-02） */
+  getTextStyles?: () => readonly import('../../types/textStyle').TextStyleDef[];
   /**
    * 视口裁剪开启：平移后可见集变，禁止 blit 旧全画布静态层。
    * 20260923-chenweihua（P2-T38-01）
@@ -264,12 +276,13 @@ function drawNodesWithOffsets(
   index?: DrawIndex | null,
   tokenCollections?: readonly import('../../types/token').TokenCollection[] | null,
   tokenMode?: string | null,
-  zoom = 1
+  zoom = 1,
+  textStyles?: readonly import('../../types/textStyle').TextStyleDef[] | null
 ): void {
   // 连线跟手：统一走 drawNodesWorld（端口解析 + offset）。20260923-chenweihua（T28-05）
   const idx = index ?? null;
   if (!onlyIds || onlyIds.size === 0) {
-    drawNodesWorld(ctx, nodes, null, getOffset, idx, tokenCollections, tokenMode, zoom);
+    drawNodesWorld(ctx, nodes, null, getOffset, idx, tokenCollections, tokenMode, zoom, textStyles);
     return;
   }
   drawNodesWorld(
@@ -280,7 +293,8 @@ function drawNodesWithOffsets(
     idx,
     tokenCollections,
     tokenMode,
-    zoom
+    zoom,
+    textStyles
   );
 }
 
@@ -460,17 +474,19 @@ function paintOverlayExtras(
 ): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
+  const target: PaintTarget = {
+    ctx,
+    size: { width: cssW, height: cssH },
+    view,
+    palette: LAYOUT_GRID_PALETTE
+  };
   const layoutGrid = host.getLayoutGridOverlay?.() ?? null;
   if (layoutGrid && (layoutGrid.fills.length > 0 || layoutGrid.lines.length > 0)) {
-    const target: PaintTarget = {
-      ctx,
-      size: { width: cssW, height: cssH },
-      view,
-      palette: LAYOUT_GRID_PALETTE
-    };
     drawLayoutGridFills(target, layoutGrid.fills);
     drawLayoutGridBands(target, layoutGrid.lines);
   }
+  const safeArea = host.getSafeAreaOverlay?.() ?? null;
+  if (safeArea?.lines.length) drawSafeAreaGuides(target, safeArea.lines, safeArea.color);
   const nodes = host.getNodes();
   paintSelectionOverlay(
     ctx,
@@ -490,6 +506,8 @@ function paintOverlayExtras(
       route: draftConn.route
     });
   }
+  const draftCreate = host.getDraftCreateRect?.() ?? null;
+  if (draftCreate) drawMarquee(target, draftCreate);
   const laser = host.getLaserTrail?.();
   if (laser && laserTrailLength(laser) > 0) paintLaserTrail(ctx, laser);
 }
@@ -554,7 +572,8 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
       nodesIndex(host.getNodes()),
       host.getTokenCollections?.() ?? null,
       host.getTokenMode?.() ?? null,
-      view.zoom
+      view.zoom,
+      host.getTextStyles?.() ?? null
     );
     state.bufValid = true;
   }
@@ -593,6 +612,7 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
     const index = nodesIndex(nodes);
     const tokenCollections = host.getTokenCollections?.() ?? null;
     const tokenMode = host.getTokenMode?.() ?? null;
+    const textStyles = host.getTextStyles?.() ?? null;
 
     if (state.needScene) {
       const sizeChanged = canvasSize.width !== worldW || canvasSize.height !== worldH;
@@ -608,7 +628,7 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
         // 矢量精修：直接画到场景，并回写静态层供后续平移 blit
         applyViewTransform(sctx, view, dpr);
         paintWorldBackground(sctx, host.getBackground?.(), canvasSize.width, canvasSize.height, view.zoom);
-        drawNodesWithOffsets(sctx, nodes, getOffset, null, index, tokenCollections, tokenMode, view.zoom);
+        drawNodesWithOffsets(sctx, nodes, getOffset, null, index, tokenCollections, tokenMode, view.zoom, textStyles);
         rebuildStaticLayer(dpr, view);
         sharpVector = false;
       } else {
@@ -625,7 +645,8 @@ export function createCanvas2DRenderer(host: RendererHost): Canvas2DRenderer {
             index,
             tokenCollections,
             tokenMode,
-            view.zoom
+            view.zoom,
+            textStyles
           );
         }
       }

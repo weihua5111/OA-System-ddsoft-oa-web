@@ -20,6 +20,8 @@
  *      覆盖层用屏幕像素绘制，线宽恒定。
  *   6. **吸附修正只能写在 es-drager 传出的 payload 上**（它是库内部 dragData 的活引用）。
  *      去改节点的 el.style 会被库随后那次渲染覆盖回来 —— 表现为「吸住了又弹开」。
+ *   7. 20260924-chenweihua：Shift 移动轴向约束（D2.23）——先钉轴再吸附，松开 Shift 恢复自由。
+ *   8. 20260924-chenweihua：旋转/缩放松手记 lastTransform（D2.30；纯缩放不记）。
  */
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -36,29 +38,34 @@ import {
 import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { useBatchDrag } from '../../composables/useBatchDrag';
 import type { DragPayload } from '../../composables/useBatchDrag';
+import { rememberMove, rememberRotate } from '../../core/lastTransform';
+import { scaleFactorFromBoxes } from '../../core/scaleProps';
+import { isSelectLikeTool } from '../../stores/tool';
 import { useSnapEngine } from '../../composables/useSnapEngine';
 import { useMeasureHover } from '../../composables/useMeasureHover';
 import { useMarquee } from '../../composables/useMarquee';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { clampToCanvas, clientToWorld } from '../../core/coords';
 import type { ContainerSize } from '../../core/coords';
-import { createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
+import { createNodeFromRect, createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
+import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from '../../core/dragCreate';
+import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
 import { nodesBounds } from '../../templates/apply';
 import { placeTemplateAtWorld, templateInsertLabel } from '../../templates/resolve';
 import {
+  MAX_BANDS_PAGE,
+  MAX_FILLS_PAGE,
   beginBandCollect,
   collectBaselineLines,
   collectLayoutGridFills,
   collectLayoutGridLines,
   collectPageLayoutGridCandidates,
   hostHasVisibleGrids,
-  hostIntersectsView,
-  MAX_BANDS_PAGE,
-  MAX_FILLS_PAGE
+  hostIntersectsView
 } from '../../core/layoutGrid/bands';
 import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
 import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
-import { buildDataRoots } from '../../core/data/buildContext';
+import { filterContainerQueryNodes } from '../../core/containerQueries';
 import { expandRepeatsForPreview } from '../../core/data/expandRepeat';
 import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import { applyAspectLockAfterResize } from '../../core/aspectLock';
@@ -73,6 +80,7 @@ import { inferResizeSide } from '../../core/snap';
 import { lastSpacingBuildMs, spacingIndexOf } from '../../core/spacingCache';
 import { composeAssistMarks } from '../../core/assistMarks';
 import { SIZE_MATCH_THRESHOLD_SCREEN, SNAP_THRESHOLD_SCREEN, ZOOM_STEP } from '../../core/constants';
+import { type MoveAxis, constrainMoveDelta, resolveMoveAxisLock } from '../../core/moveAxis';
 import { buildSpatialIndex, hitTopIdAt } from '../../core/spatial';
 import type { HitNodeBox, SpatialDebugCell, SpatialIndex } from '../../core/spatial';
 import { drawDebugCullRect, drawDebugSnapCandidates, drawDebugSpatialCells } from '../../core/debugPaint';
@@ -103,6 +111,13 @@ import { hitCommentRoot } from '../../core/comment/pins';
 import { activeCommentId, focusComment } from '../../core/comment/focus';
 import { collabPeers, publishCursor } from '../../composables/useCollabSync';
 import {
+  SAFE_AREA_LINE_CAP,
+  type SafeAreaGuideLine,
+  beginSafeAreaCollect,
+  collectSafeAreaGuideLines,
+  safeAreaGuideColor
+} from '../../core/deviceSafeArea';
+import {
   clearStaticGapCache,
   drawCommentPins,
   drawGaps,
@@ -120,11 +135,6 @@ import {
   drawSafeAreaGuides
 } from './overlayPainter';
 import type { OverlayPalette, PaintTarget } from './overlayPainter';
-import {
-  collectSafeAreaGuideLines,
-  safeAreaGuideColor,
-  type SafeAreaGuideLine
-} from '../../core/deviceSafeArea';
 import DomNode from './DomNode.vue';
 import CanvasBackground from './CanvasBackground.vue';
 // 模板里的组件由插件自动导入，但脚本里取组件类型必须显式 import，
@@ -258,8 +268,8 @@ function buildPreviewDataRoots() {
 const canvasDisplayComponents = computed(() => {
   void document.version;
   const base = document.displayComponents;
-  if (!props.readonly) return base;
-  return expandRepeatsForPreview(base, buildPreviewDataRoots());
+  const responsive = props.readonly ? expandRepeatsForPreview(base, buildPreviewDataRoots()) : base;
+  return filterContainerQueryNodes(responsive);
 });
 
 // ============================================================
@@ -304,6 +314,12 @@ function onTransformEnd(
     { left: data.left, top: data.top, width: data.width, height: data.height },
     canvasSize.value
   );
+  // 纯缩放不记；有位移优先记 move，否则记旋转差。20260924-chenweihua（D2.30）
+  const dx = rect.left - node.left;
+  const dy = rect.top - node.top;
+  const dAngle = data.angle - (node.rotate ?? 0);
+  if (dx !== 0 || dy !== 0) rememberMove(dx, dy);
+  else if (dAngle !== 0) rememberRotate(dAngle);
   document.commitGeometry(node.id, { ...rect, rotate: data.angle });
 }
 
@@ -838,6 +854,8 @@ watch(
  */
 // 画笔状态须早于 measure：isBusy 闭包会读到它
 let drawing: { kind: 'pen' | 'connector'; pts: Point[] } | null = null;
+/** 创建类工具拖拽定尺寸预览（D3.13/3.14）。20260924-chenweihua */
+let dragCreate: { origin: Point; current: Point } | null = null;
 const laserPts: Point[] = [];
 let laserTimer: number | null = null;
 
@@ -847,6 +865,8 @@ let laserTimer: number | null = null;
  * 20260918-chenweihua
  */
 let hitSpatial: SpatialIndex = buildSpatialIndex([]);
+/** 裁剪专用索引：与 canvasDisplayComponents 同源，勿复用 hit（hit 会跳过 selectBlocked）。20260924-chenweihua */
+let cullSpatial: SpatialIndex = buildSpatialIndex([]);
 /** 调试：非空格子缓存，随 rebuildHitSpatial 刷新 */
 let spatialDebugCells: SpatialDebugCell[] = [];
 /** 调试 HUD：格子数（响应式，因 cells 数组本身非 ref） */
@@ -877,7 +897,8 @@ const measure = useMeasureHover({
     width: canvasSize.value.width,
     height: canvasSize.value.height
   }),
-  isBusy: () => props.readonly || transient.isDragging || guidesStore.transient !== null || drawing !== null,
+  isBusy: () =>
+    props.readonly || transient.isDragging || guidesStore.transient !== null || drawing !== null || dragCreate !== null,
   isEnabled: () => !props.readonly,
   onInvalidate: () => overlayRef.value?.requestDraw()
 });
@@ -1160,27 +1181,56 @@ function paintLayoutGrids(target: PaintTarget) {
 /** 设备安全区参考线缓冲。20260923-chenweihua（P2-T34-02） */
 const safeAreaDrawBuf: SafeAreaGuideLine[] = [];
 
+/**
+ * 设备安全区：effectiveHidden + 视口 cull，与布局网格同口径。
+ * 20260923-chenweihua（P2-T34-02）
+ */
 function paintSafeAreaGuides(target: PaintTarget) {
   if (!prefs.prefs.safeAreaGuidesVisible) return;
+  beginSafeAreaCollect();
   safeAreaDrawBuf.length = 0;
-  collectSafeAreaGuideLines(document.orderedComponents, safeAreaDrawBuf);
+  const inherit = inheritById.value;
+  const viewRect = viewportWorldRect(viewport.peek(), target.size);
+  collectSafeAreaGuideLines(
+    document.orderedComponents,
+    safeAreaDrawBuf,
+    SAFE_AREA_LINE_CAP,
+    node => inheritOf(inherit, node.id).effectiveHidden || !hostIntersectsView(node, viewRect)
+  );
   drawSafeAreaGuides(target, safeAreaDrawBuf, safeAreaGuideColor());
 }
 
 function onNodeDragStart(node: ComponentSchema) {
   if (props.readonly) return;
+  moveAxisLock = null;
   batchDrag.onDragStart(node);
   beginReorderSession(node);
   beginDragSession();
 }
 
+/**
+ * 移动帧：Shift → 钉轴约束 → 吸附 → 量化。
+ * 钉轴在手势内保持，松开 Shift 清锁（「改为自由」）。20260924-chenweihua（D2.23）
+ */
+let moveAxisLock: MoveAxis | null = null;
+
 function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
   const start = transient.primaryStart;
   if (start) {
+    let dx = payload.left - start.left;
+    let dy = payload.top - start.top;
+    moveAxisLock = resolveMoveAxisLock(moveAxisLock, dx, dy, isShiftPressed());
+    if (moveAxisLock) {
+      const locked = constrainMoveDelta(dx, dy, moveAxisLock);
+      dx = locked.dx;
+      dy = locked.dy;
+      payload.left = start.left + dx;
+      payload.top = start.top + dy;
+    }
     // 修正量直接叠加到 payload：它是 es-drager 内部 dragData 的活引用，
     // 改它既改变了本帧渲染，也会带进 drag-end 的最终提交值（见文件头约束 6）
-    const adjust = snap.move({ dx: payload.left - start.left, dy: payload.top - start.top });
+    const adjust = snap.move({ dx, dy });
     payload.left += adjust.dx;
     payload.top += adjust.dy;
     // es-drager 用 parseInt 画 DOM：整数化后边与参考线像素级贴齐
@@ -1196,6 +1246,7 @@ function onNodeDrag(node: ComponentSchema, payload: DragPayload) {
 
 function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
+  moveAxisLock = null;
   // 不再重复算一次吸附：drag-end 的 payload 就是最后一次 drag 里被改过的那个对象，
   // 已经带上了修正量，再算一遍会变成双倍偏移
   snap.end();
@@ -1213,6 +1264,8 @@ function onNodeDragEnd(node: ComponentSchema, payload: DragPayload) {
 
 /** resize 起手时的盒子，用来反推抓的是哪条边 */
 let resizeStart: Rect | null = null;
+/** Scale 工具下手势：强制等比 + 松手写内容缩放。20260924-chenweihua（D2.21） */
+let resizeContentScale = false;
 
 function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
@@ -1223,6 +1276,7 @@ function onNodeResizeStart(node: ComponentSchema, payload: DragPayload) {
   payload.width = q.width;
   payload.height = q.height;
   resizeStart = { left: q.left, top: q.top, width: q.width, height: q.height };
+  resizeContentScale = tool.tool === 'scale';
   beginResizeSession(node, resizeStart);
 }
 
@@ -1237,6 +1291,7 @@ function onNodeResize(node: ComponentSchema, payload: DragPayload) {
   const preRatio = current.height > 0 ? current.width / current.height : Number.NaN;
   const ratioTol = Math.max(1e-6, Math.abs(startRatio) * 0.02);
   const keepAspect =
+    resizeContentScale ||
     Boolean(node.aspectLock) ||
     (startRatio > 0 && Number.isFinite(preRatio) && Math.abs(preRatio - startRatio) <= ratioTol);
 
@@ -1270,8 +1325,21 @@ function onNodeResizeEnd(node: ComponentSchema, payload: DragPayload) {
   if (props.readonly) return;
   snap.end();
   snapSession = false;
+  const start = resizeStart;
+  const doContentScale = resizeContentScale;
   resizeStart = null;
+  resizeContentScale = false;
   refreshSelectionGaps();
+  if (doContentScale && start) {
+    // Scale：几何 + 字号/圆角/描边一次提交。20260924-chenweihua（D2.21）
+    const rect = clampToCanvas(
+      { left: payload.left, top: payload.top, width: payload.width, height: payload.height },
+      canvasSize.value
+    );
+    const factor = scaleFactorFromBoxes(start, rect);
+    document.commitScaledGeometry(node.id, { ...rect, rotate: payload.angle }, factor);
+    return;
+  }
   onTransformEnd(node, payload);
 }
 
@@ -1307,6 +1375,11 @@ function rebuildHitSpatial() {
     spatialDebugCells = [];
     debugSpatialCellCount.value = 0;
   }
+}
+
+/** 裁剪索引：显示源全量 AABB，供大文档视口粗筛。20260924-chenweihua（P2-T38-01） */
+function rebuildCullSpatial() {
+  cullSpatial = buildSpatialIndex(canvasDisplayComponents.value);
 }
 
 function hitNodeAt(world: Point, skipLocked: boolean): ComponentSchema | null {
@@ -1391,7 +1464,8 @@ const visibleNodes = computed(() => {
     viewportWorldRectCulled.value,
     culledKeepIds.value,
     canvasSize.value,
-    node => !inheritOf(inherit, node.id).effectiveHidden
+    node => !inheritOf(inherit, node.id).effectiveHidden,
+    { index: cullSpatial }
   );
 });
 
@@ -1510,6 +1584,13 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   }
   // 工具预览与激光轨迹压在最上层：它们是最临时的反馈，不该被参考线盖住
   if (drawing) drawPolyline(target, drawing.pts, palette.marquee, 2);
+  if (dragCreate) {
+    const draft = planDragCreateRect(dragCreate.origin, dragCreate.current, {
+      shift: isShiftPressed(),
+      alt: isAltPressed()
+    });
+    drawMarquee(target, draft);
+  }
   if (laserPts.length > 1) drawLaser(target, laserPts);
   drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
   drawPeerCursors(target, collabPeers.value);
@@ -1570,6 +1651,7 @@ watch(
   () => {
     measure.rebuildIndex();
     rebuildHitSpatial();
+    rebuildCullSpatial();
   },
   { immediate: true }
 );
@@ -2044,6 +2126,53 @@ function placeFromTool(world: Point): boolean {
   return true;
 }
 
+/** 拖出矩形创建；失败则 false。20260924-chenweihua（D3.13） */
+function placeFromDragRect(rect: { left: number; top: number; width: number; height: number }): boolean {
+  const key = materialKeyForTool(tool.tool, tool.shape);
+  if (!key) return false;
+  const node = createNodeFromRect(key, rect, canvasSize.value);
+  if (!node) return false;
+  document.addComponent(node);
+  selection.select(node.id);
+  return true;
+}
+
+function onDragCreateMove(event: PointerEvent) {
+  if (!dragCreate) return;
+  dragCreate.current = eventWorld(event);
+  overlayRef.value?.requestDraw();
+}
+
+function onDragCreateModKey() {
+  if (!dragCreate) return;
+  overlayRef.value?.requestDraw();
+}
+
+function onDragCreateEnd(event: PointerEvent) {
+  window.removeEventListener('pointermove', onDragCreateMove);
+  window.removeEventListener('pointerup', onDragCreateEnd);
+  window.removeEventListener('keydown', onDragCreateModKey, true);
+  window.removeEventListener('keyup', onDragCreateModKey, true);
+  if (!dragCreate) return;
+  const session = dragCreate;
+  dragCreate = null;
+  overlayRef.value?.requestDraw();
+  const current = eventWorld(event);
+  let created = false;
+  if (isDragCreateGesture(session.origin, current)) {
+    const rect = planDragCreateRect(session.origin, current, {
+      shift: event.shiftKey || isShiftPressed(),
+      alt: event.altKey || isAltPressed()
+    });
+    created = placeFromDragRect(rect);
+  } else {
+    created = placeFromTool(session.origin);
+  }
+  if (created) tool.setTool('select');
+  else selection.clear();
+  downOnEmpty = false;
+}
+
 /**
  * 画笔 / 连线的拖拽绘制会话。
  * kind 决定提交语义：pen 提交折线 points，connector 提交首尾两点连线。
@@ -2223,7 +2352,7 @@ function onPointerDown(event: PointerEvent) {
   downOnEmpty = isBackground(event.target);
   downWorld = eventWorld(event);
 
-  if (tool.tool === 'select') {
+  if (isSelectLikeTool(tool.tool)) {
     const hit = hitCommentRoot(document.currentPage?.comments ?? [], downWorld.x, downWorld.y, viewport.view.zoom);
     if (hit) {
       downOnEmpty = false;
@@ -2252,7 +2381,7 @@ function onPointerDown(event: PointerEvent) {
   }
 
   // 持久参考线命中：优先于框选 / 空白点击
-  if (prefs.prefs.guidesVisible && tool.tool === 'select' && downOnEmpty) {
+  if (prefs.prefs.guidesVisible && isSelectLikeTool(tool.tool) && downOnEmpty) {
     const threshold = GUIDE_HIT_SCREEN / viewport.view.zoom;
     const hitId = hitTestGuide(guidesStore.pageGuides, downWorld, threshold);
     if (hitId) {
@@ -2293,6 +2422,17 @@ function onPointerDown(event: PointerEvent) {
     drawing = { kind: tool.tool, pts: [downWorld] };
     window.addEventListener('pointermove', onDrawMove);
     window.addEventListener('pointerup', onDrawEnd);
+    event.preventDefault();
+    return;
+  }
+
+  // 图形等创建类：空白拖拽定尺寸（Shift 正方 / Alt 从中心）。20260924-chenweihua（D3.13/3.14）
+  if (downOnEmpty && canDragCreateTool(tool.tool)) {
+    dragCreate = { origin: downWorld, current: downWorld };
+    window.addEventListener('pointermove', onDragCreateMove);
+    window.addEventListener('pointerup', onDragCreateEnd);
+    window.addEventListener('keydown', onDragCreateModKey, true);
+    window.addEventListener('keyup', onDragCreateModKey, true);
     event.preventDefault();
     return;
   }
@@ -2345,6 +2485,8 @@ function onGuideUp(event: PointerEvent) {
 function onPointerUp(event: PointerEvent) {
   if (props.readonly) return;
   if (event.button !== 0 || !downOnEmpty) return;
+  // 拖拽创建已在 onDragCreateEnd 收尾
+  if (dragCreate) return;
   downOnEmpty = false;
   // 没有产生框选区域 = 只是点了一下空白。
   // Shift 时保留选中（用户正在加选）；否则创建类工具在此放置节点，
@@ -2359,6 +2501,8 @@ function onPointerUp(event: PointerEvent) {
       tool.setTool('select');
       return;
     }
+    // shape/frame 等已走 dragCreate；此处仅 text 等点放
+    if (canDragCreateTool(tool.tool)) return;
     const created = placeFromTool(downWorld);
     if (created) {
       tool.setTool('select');

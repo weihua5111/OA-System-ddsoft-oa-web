@@ -18,7 +18,8 @@ import type { CanvasBackground, ComponentStyle } from './paint';
 import type { Axis, Point, Rect } from './geometry';
 import type { StudioEvent, VariableDef } from './event';
 import type { DataBinding, DataSource, RenderCondition, RepeatConfig } from './datasource';
-import type { DesignBreakpoint, FrameResponsiveMeta } from './breakpoints';
+import type { ContainerQuery, DesignBreakpoint, FrameResponsiveMeta } from './breakpoints';
+import type { TextStyleDef } from './textStyle';
 
 /** 事件类型 re-export，避免调用方散落 import（文档 34 §12） */
 export type {
@@ -44,6 +45,11 @@ export interface PathAnchor {
   hOut: Point | null;
   /** 平滑：拖一侧手柄时另一侧按切线反向联动 */
   smooth: boolean;
+  /**
+   * 对称：在 smooth 基础上两侧手柄等长（Illustrator 对称点）。
+   * 缺省 false；仅 smooth=true 时有意义。20260924-chenweihua（D3.20）
+   */
+  symmetric?: boolean;
 }
 
 /** 一条子路径。closed 时最后一个锚点的 hOut 连回第一个锚点的 hIn。 */
@@ -153,6 +159,12 @@ export interface ComponentSchema {
   /** 旋转角度，顺时针为正，单位度 */
   rotate: number;
   /**
+   * 旋转原点（相对宽高 0~1）。缺省 0.5/0.5 = 几何中心。
+   * es-drager 仍绕中心转；提交时校正 left/top 使该点世界坐标固定。20260924-chenweihua（D2.29）
+   */
+  transformOriginX?: number;
+  transformOriginY?: number;
+  /**
    * 锁定宽高比：缩放 / 面板改一边尺寸时另一边按当前比联动。
    * 缺省 false；与 sizeH/sizeV 的 hug/fill 无关（文档 11 §7.3 4.37 固定比例另开）。
    * 20260922-chenweihua
@@ -174,6 +186,13 @@ export interface ComponentSchema {
   locked: boolean;
   /** 隐藏后不渲染、不参与对齐候选 */
   hidden: boolean;
+  /**
+   * 用作蒙版（P3-T39-01 / Figma Use as Mask）。
+   * 同 parent 下、zIndex 更高的兄弟被本节点轮廓裁切，直到再遇到下一个蒙版。
+   * 缺省 false；不可转曲类型即使写了 true 也不生效。
+   * 20260923-chenweihua
+   */
+  isMask?: boolean;
   groupId: string | null;
   /** 所属容器（frame / scroll / group） */
   parentId: string | null;
@@ -199,6 +218,12 @@ export interface ComponentSchema {
    * 20260923-chenweihua
    */
   responsive?: FrameResponsiveMeta;
+
+  /**
+   * 最近容器的宽度查询；不改变节点几何，只决定当前设备布局是否渲染。
+   * 20260923-chenweihua（P3-T39-08）
+   */
+  containerQuery?: ContainerQuery;
 
   // —— 组件实例（文档 07 §3；缺省 = 普通节点）——
   /** 指向 ComponentDef.id；有值则为实例根 */
@@ -412,6 +437,11 @@ export interface StudioPage {
    * 20260923-chenweihua
    */
   activeBreakpointId?: string;
+  /**
+   * 页内容是否已水合。`false` = 仅元数据壳（打开时懒加载非当前页）；
+   * 缺省 / `true` = 可编辑完整内容。20260924-chenweihua（D19.14）
+   */
+  contentReady?: boolean;
 }
 
 /**
@@ -456,6 +486,11 @@ export interface StudioDocument {
    * 缺省 []；编辑态只用 mock/static。20260923-chenweihua
    */
   dataSources?: DataSource[];
+  /**
+   * 命名文本样式（P3-T39-02；落 libraryJson.textStyles）。
+   * 缺省 []。节点通过 props.textStyleId 引用。20260923-chenweihua
+   */
+  textStyles?: TextStyleDef[];
   currentCanvasId: string;
   /**
    * 扁平页列表：与活跃画布内 pages **同一对象引用**，供旧调用方遍历。

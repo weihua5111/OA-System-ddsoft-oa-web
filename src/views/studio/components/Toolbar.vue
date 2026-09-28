@@ -93,10 +93,11 @@ const themeTitle = computed(() => {
 // 工具条
 // ============================================================
 
-/** 按钮的 title = 工具名 + 快捷键，与 miro 的提示风格一致 */
+/** 按钮的 title = 工具名 + 快捷键 */
 function toolTitle(id: StudioToolId): string {
-  const shortcut = TOOL_SHORTCUTS[id];
-  return shortcut ? `${TOOL_LABELS[id]} (${shortcut.toUpperCase()})` : TOOL_LABELS[id];
+  if (id === 'laser') return `${TOOL_LABELS[id]} (Shift+K)`;
+  const entry = Object.entries(TOOL_SHORTCUTS).find(([, tool]) => tool === id);
+  return entry ? `${TOOL_LABELS[id]} (${entry[0]!.toUpperCase()})` : TOOL_LABELS[id];
 }
 
 /** 图形弹出菜单开关。点击舞台外 / Escape 关闭，逻辑见下方事件监听 */
@@ -247,7 +248,7 @@ function cancelRename() {
       <PageSwitcher />
     </div>
 
-    <!-- 中部工具条：13 工具按 miro-whiteboard 的分组排布（选择类 | 创建类 | 关系与演示类） -->
+    <!-- 中部工具条：选择/Scale/手型 | 创建 | 关系与演示（含激光 Shift+K） -->
     <div class="studio-topbar__center">
       <div class="studio-toolbar">
         <div v-for="(group, groupIndex) in TOOL_GROUPS" :key="`group-${groupIndex}`" class="studio-toolbar__block">
@@ -360,7 +361,7 @@ function cancelRename() {
         预览
       </button>
 
-      <button type="button" class="studio-share-btn" title="分享" @click="emit('share')">
+      <button type="button" class="studio-text-btn is-primary" title="分享" @click="emit('share')">
         <span class="i-lucide-share-2" />
         分享
       </button>

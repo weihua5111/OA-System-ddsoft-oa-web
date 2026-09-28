@@ -3,27 +3,32 @@
  * 20260917-chenweihua
  * 对象外观面板：填充 / 描边 / 圆角 / 阴影 / 透明度 / 混合模式（用户需求第 4 条）。
  * 20260922：画板选中时挂载 FramePresetPicker（P1-T26-12）。
+ * 20260924：位置/尺寸/旋转多选混合占位（文档 11 §7.1 2.20）；±90°/翻转走 mapNodeRotate。
+ * 20260924：几何数值框改 NumberField（scrub + 精确键入，D2.19）。
+ * 20260924：面板相对几何/±90°/翻转记 lastTransform（D2.30）。
  *
- * 依赖：stores/document.ts、stores/selection.ts、core/paint.ts、components/commons/*
+ * 依赖：stores/document.ts、stores/selection.ts、core/paint.ts、core/panelMixed.ts、components/commons/*
  * 被依赖：components/PanelRight.vue
  * 约束：
  *   1. 面板直接读 store（理由见 BackgroundPanel 的文件头约束 1）。
- *   2. **多选时以第一个选中对象的取值回显，修改则应用到全部选中对象**。
- *      Figma 的多选会显示「混合值」占位符，那需要为每个字段引入三态；
- *      本项目先取前者，但要保证写操作始终作用于整批 —— 否则「看着改了但只改了一个」。
+ *   2. 几何 X/Y/W/H/旋转：多选不一致显示「混合」；写入仍整批。填充等其它字段仍回显首项。
  *   3. 写入一律走 `setNodeStyle` / `setNodeField` 的合并语义：
  *      覆盖式写入会在只改填充色时把描边、阴影一起清空。
  *   4. 填充为「无」时不写 `type:'none'` 而是**不设 fill**：
  *      两种写法渲染结果相同，但后者让数据结构更干净（缺省即无）。
  *   5. 填充/描边/文本色可绑变量。绑上后色值由变量决定，取色器收起，先解绑再改字面量。
+ *   6. 几何：键入 commit 绝对值；scrub/↑↓ 走 adjustNodeField 相对量。
  */
 
 import { computed, ref } from 'vue';
 import type { ComponentStyle, Paint, StrokeStyle } from '../../types/paint';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import { cloneComponentStyle } from '../../core/styleClone';
+import { isUniformRounded } from '../../core/panelMixed';
+import { rememberFlip, rememberMove, rememberRotate } from '../../core/lastTransform';
 import ColorPicker from '../commons/ColorPicker.vue';
 import GradientEditor from '../commons/GradientEditor.vue';
+import NumberField from '../commons/NumberField.vue';
 import type { TokenBinding } from '../../types/token';
 import { hidesFill, hidesRadius } from '../../core/specific/read';
 import FramePresetPicker from './FramePresetPicker.vue';
@@ -118,6 +123,12 @@ const view = computed(() => {
   }
   const first = selected[0];
   const style = copyStyle(first?.style);
+  // 几何混合：与展示取整口径一致。20260924-chenweihua（D2.20）
+  const lefts = selected.map(n => n.left ?? 0);
+  const tops = selected.map(n => n.top ?? 0);
+  const widths = selected.map(n => n.width ?? 0);
+  const heights = selected.map(n => n.height ?? 0);
+  const rotates = selected.map(n => n.rotate ?? 0);
   return {
     ids: selected.map(node => node.id),
     count: selected.length,
@@ -129,12 +140,16 @@ const view = computed(() => {
     radius: first?.radius,
     opacity: first?.opacity ?? 1,
     blendMode: style.blendMode ?? 'normal',
-    // 几何属性
     left: first?.left ?? 0,
     top: first?.top ?? 0,
     width: first?.width ?? 0,
     height: first?.height ?? 0,
     rotate: first?.rotate ?? 0,
+    leftMixed: !isUniformRounded(lefts),
+    topMixed: !isUniformRounded(tops),
+    widthMixed: !isUniformRounded(widths),
+    heightMixed: !isUniformRounded(heights),
+    rotateMixed: !isUniformRounded(rotates),
     aspectLock: Boolean(first?.aspectLock),
     type: first?.type ?? ''
   };
@@ -434,37 +449,43 @@ function onBlendMode(event: Event) {
 // 位置与尺寸（Figma 风格 Position / Layout）
 // ============================================================
 
-function onPositionField(field: 'left' | 'top', event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || ids.value.length === 0) return;
+function onPositionCommit(field: 'left' | 'top', value: number) {
+  if (ids.value.length === 0) return;
   document.setNodeField(ids.value, { [field]: value });
 }
 
-function onDimensionField(field: 'width' | 'height', event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || value <= 0 || ids.value.length === 0) return;
-  // aspectLock 时 setNodeField 按各节点当前比补另一边。20260922-chenweihua
+function onDimensionCommit(field: 'width' | 'height', value: number) {
+  if (ids.value.length === 0 || value <= 0) return;
   document.setNodeField(ids.value, { [field]: value });
 }
 
-function onRotate(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  if (!Number.isFinite(value) || ids.value.length === 0) return;
+function onRotateCommit(value: number) {
+  if (ids.value.length === 0) return;
   document.setNodeField(ids.value, { rotate: value });
 }
 
-/** 旋转预设角度 */
-function rotateBy(delta: number) {
+function onGeomAdjust(field: 'left' | 'top' | 'width' | 'height' | 'rotate', delta: number) {
   if (ids.value.length === 0) return;
-  const current = view.value.rotate ?? 0;
-  document.setNodeField(ids.value, { rotate: current + delta });
+  document.adjustNodeField(ids.value, field, delta);
+  // scrub/↑↓ 相对量记入上次变换（缩放不记）。20260924-chenweihua（D2.30）
+  if (field === 'left') rememberMove(delta, 0);
+  else if (field === 'top') rememberMove(0, delta);
+  else if (field === 'rotate') rememberRotate(delta);
 }
 
-/** 水平 / 垂直翻转 */
+/** ±90°：每节点相对自身角度，避免多选被首项盖掉。20260924-chenweihua */
+function rotateBy(delta: number) {
+  if (ids.value.length === 0) return;
+  document.mapNodeRotate(ids.value, r => r + delta);
+  rememberRotate(delta);
+}
+
+/** 水平取负角 / 垂直 +180：各节点独立映射。20260924-chenweihua */
 function flip(axis: 'horizontal' | 'vertical') {
   if (ids.value.length === 0) return;
-  const current = view.value.rotate ?? 0;
-  document.setNodeField(ids.value, { rotate: axis === 'horizontal' ? -current : current + 180 });
+  if (axis === 'horizontal') document.mapNodeRotate(ids.value, r => -r);
+  else document.mapNodeRotate(ids.value, r => r + 180);
+  rememberFlip(axis);
 }
 
 /** 切换固定宽高比；比例取各节点当前宽/高，不另存 ratio 字段。20260922-chenweihua */
@@ -481,42 +502,35 @@ function toggleAspectLock() {
     <!-- ===== 位置 ===== -->
     <h4 class="studio-group__title">位置</h4>
     <div class="studio-prop--duo">
-      <div class="studio-field">
-        <span class="studio-prop__label">X 轴</span>
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          :value="Math.round(view.left)"
-          @input="onPositionField('left', $event)"
-        />
-      </div>
-      <div class="studio-field">
-        <span class="studio-prop__label">Y 轴</span>
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          :value="Math.round(view.top)"
-          @input="onPositionField('top', $event)"
-        />
-      </div>
+      <NumberField
+        label="X 轴"
+        :model-value="view.left"
+        :mixed="view.leftMixed"
+        @commit="onPositionCommit('left', $event)"
+        @adjust="onGeomAdjust('left', $event)"
+      />
+      <NumberField
+        label="Y 轴"
+        :model-value="view.top"
+        :mixed="view.topMixed"
+        @commit="onPositionCommit('top', $event)"
+        @adjust="onGeomAdjust('top', $event)"
+      />
     </div>
-    <div class="studio-prop">
-      <span class="studio-prop__label">旋转</span>
-      <div class="studio-prop__body">
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          step="1"
-          :value="Math.round(view.rotate)"
-          @input="onRotate"
-        />
-        <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
-          <span class="i-lucide-rotate-ccw" />
-        </button>
-        <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
-          <span class="i-lucide-rotate-cw" />
-        </button>
-      </div>
+    <div class="studio-prop studio-prop--rotate-row">
+      <NumberField
+        label="旋转"
+        :model-value="view.rotate"
+        :mixed="view.rotateMixed"
+        @commit="onRotateCommit"
+        @adjust="onGeomAdjust('rotate', $event)"
+      />
+      <button type="button" class="studio-icon-btn" title="逆时针旋转 90°" @click="rotateBy(-90)">
+        <span class="i-lucide-rotate-ccw" />
+      </button>
+      <button type="button" class="studio-icon-btn" title="顺时针旋转 90°" @click="rotateBy(90)">
+        <span class="i-lucide-rotate-cw" />
+      </button>
     </div>
     <div class="studio-prop">
       <span class="studio-prop__label">翻转</span>
@@ -533,26 +547,22 @@ function toggleAspectLock() {
     <!-- ===== 尺寸 ===== -->
     <h4 class="studio-group__title">尺寸</h4>
     <div class="studio-prop--duo">
-      <div class="studio-field">
-        <span class="studio-prop__label">宽</span>
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          min="1"
-          :value="Math.round(view.width)"
-          @input="onDimensionField('width', $event)"
-        />
-      </div>
-      <div class="studio-field">
-        <span class="studio-prop__label">高</span>
-        <input
-          class="studio-input studio-input--num"
-          type="number"
-          min="1"
-          :value="Math.round(view.height)"
-          @input="onDimensionField('height', $event)"
-        />
-      </div>
+      <NumberField
+        label="宽"
+        :model-value="view.width"
+        :mixed="view.widthMixed"
+        :min="1"
+        @commit="onDimensionCommit('width', $event)"
+        @adjust="onGeomAdjust('width', $event)"
+      />
+      <NumberField
+        label="高"
+        :model-value="view.height"
+        :mixed="view.heightMixed"
+        :min="1"
+        @commit="onDimensionCommit('height', $event)"
+        @adjust="onGeomAdjust('height', $event)"
+      />
       <button
         type="button"
         class="studio-icon-btn studio-field__action"

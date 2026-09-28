@@ -107,6 +107,16 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+D'
   },
   {
+    id: 'transform-again',
+    label: '重复上次变换',
+    group: 'edit',
+    codes: ['KeyD'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Ctrl+Shift+D'
+  },
+  {
     id: 'copy-attributes',
     label: '复制属性',
     group: 'edit',
@@ -217,6 +227,28 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+;'
   },
   {
+    // 文档 11 §4.10 / P1-T22-08：全页参考线锁定。20260923-chenweihua
+    id: 'lock-guides',
+    label: '锁定/解锁全部参考线',
+    group: 'view',
+    codes: ['Semicolon'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'global',
+    chord: 'Ctrl+Alt+;'
+  },
+  {
+    // 文档 11 §4.10 / P1-T22-08：清除当前页全部参考线（执行侧二次确认）。20260923-chenweihua
+    id: 'guide-clear-all',
+    label: '清除全部参考线',
+    group: 'view',
+    codes: ['Semicolon'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'global',
+    chord: 'Ctrl+Shift+;'
+  },
+  {
     id: 'toggle-layout-grids',
     label: '显示/隐藏布局网格',
     group: 'view',
@@ -225,6 +257,16 @@ export const SHORTCUTS: ShortcutDef[] = [
     shift: true,
     when: 'global',
     chord: 'Ctrl+Shift+4'
+  },
+  {
+    // 文档 11 §4.10 / P1-T22-08：像素网格显隐（prefs.showGrid）。20260923-chenweihua
+    id: 'toggle-grid',
+    label: '显示/隐藏像素网格',
+    group: 'view',
+    codes: ['Quote'],
+    ctrlOrMeta: true,
+    when: 'global',
+    chord: "Ctrl+'"
   },
   {
     id: 'command-palette',
@@ -313,6 +355,26 @@ export const SHORTCUTS: ShortcutDef[] = [
     shift: true,
     when: 'canvas',
     chord: 'Shift+Ctrl+↓'
+  },
+  {
+    id: 'selection-history-back',
+    label: '上一次选区',
+    group: 'selection',
+    codes: ['ArrowLeft'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Ctrl+Shift+←'
+  },
+  {
+    id: 'selection-history-forward',
+    label: '下一次选区',
+    group: 'selection',
+    codes: ['ArrowRight'],
+    ctrlOrMeta: true,
+    shift: true,
+    when: 'canvas',
+    chord: 'Ctrl+Shift+→'
   },
   {
     id: 'nudge',
@@ -449,6 +511,16 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: 'tool-text', label: '文本', group: 'tool', codes: ['KeyT'], bare: true, when: 'canvas', chord: 'T' },
   { id: 'tool-shape', label: '图形', group: 'tool', codes: ['KeyR'], bare: true, when: 'canvas', chord: 'R' },
   { id: 'tool-pen', label: '画笔', group: 'tool', codes: ['KeyP'], bare: true, when: 'canvas', chord: 'P' },
+  {
+    id: 'cycle-anchor-kind',
+    label: '切换端点类型',
+    group: 'arrange',
+    codes: ['KeyM'],
+    ctrlOrMeta: true,
+    alt: true,
+    when: 'canvas',
+    chord: 'Ctrl+Alt+M'
+  },
   { id: 'tool-eraser', label: '橡皮', group: 'tool', codes: ['KeyE'], bare: true, when: 'canvas', chord: 'E' },
   { id: 'tool-connector', label: '连线', group: 'tool', codes: ['KeyL'], bare: true, when: 'canvas', chord: 'L' },
   { id: 'tool-frame', label: '画框', group: 'tool', codes: ['KeyF'], bare: true, when: 'canvas', chord: 'F' },
@@ -462,7 +534,16 @@ export const SHORTCUTS: ShortcutDef[] = [
     when: 'canvas',
     chord: 'Shift+I'
   },
-  { id: 'tool-laser', label: '激光笔', group: 'tool', codes: ['KeyK'], bare: true, when: 'canvas', chord: 'K' },
+  { id: 'tool-scale', label: '比例缩放', group: 'tool', codes: ['KeyK'], bare: true, when: 'canvas', chord: 'K' },
+  {
+    id: 'tool-laser',
+    label: '激光笔',
+    group: 'tool',
+    codes: ['KeyK'],
+    shift: true,
+    when: 'canvas',
+    chord: 'Shift+K'
+  },
   { id: 'tool-comment', label: '评论', group: 'tool', codes: ['KeyC'], bare: true, when: 'canvas', chord: 'C' },
   { id: 'tool-table', label: '表格', group: 'tool', codes: ['KeyB'], bare: true, when: 'canvas', chord: 'B' }
 ];

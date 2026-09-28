@@ -146,8 +146,29 @@ describe('useContextMenu buildContextMenuItems', () => {
     expect(items.find(i => i.id === 'align-menu')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'bool-menu')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'convert-vector')?.disabled).toBe(false);
+    expect(items.find(i => i.id === 'use-as-mask')?.disabled).toBe(false);
+    expect(items.find(i => i.id === 'release-mask')?.disabled).toBe(true);
     expect(items.find(i => i.id === 'paste')?.disabled).toBe(false);
     expect(items.find(i => i.id === 'paste-here')?.disabled).toBe(false);
+  });
+
+  it('isMask 节点：释放可用、用作灰显', () => {
+    const page: StudioPage = {
+      id: 'pg1',
+      name: 'p',
+      canvasId: 'cv1',
+      sortOrder: 0,
+      background: null,
+      components: [makeNode('a', { isMask: true })],
+      comments: [],
+      view: { x: 0, y: 0, zoom: 1 },
+      guides: []
+    };
+    useDocumentStore().load({ document: makeDocument([page]) });
+    useSelectionStore().set(['a']);
+    const items = buildContextMenuItems('node', null);
+    expect(items.find(i => i.id === 'use-as-mask')?.disabled).toBe(true);
+    expect(items.find(i => i.id === 'release-mask')?.disabled).toBe(false);
   });
 
   it('单选便签：露出添加子级', () => {

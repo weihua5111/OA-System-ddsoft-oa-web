@@ -5,13 +5,26 @@
  */
 
 import { isShapePathType, shapePathD } from '../../core/shapePath';
-import { readFrameShowLabel } from '../../core/specific/read';
+import { isActiveMask, maskByTargetId, maskPath2DForChild } from '../../core/mask';
+import { ellipseArcPath, polygonPath, starPath } from '../../core/specific/geom';
+import {
+  readEllipseArc,
+  readFrameShowLabel,
+  readInnerRatio,
+  readPoints,
+  readPolygonRotate,
+  readShapeStar,
+  readSides
+} from '../../core/specific/read';
 import { cellSize, normalizeCells, readTableHeader } from '../../core/table/cells';
 import { wrapCached } from '../../core/text/wrapCached';
+import { readTextRuns, resolveSpanVisual, textToSegments } from '../../core/text/runs';
+import { resolveNodeTextStyle } from '../../core/text/styles';
 import { nodeWithResolvedTokens } from '../../core/token/applyBindings';
 import type { TokenCollection } from '../../types/token';
 import type { Paint } from '../../types/paint';
 import type { ComponentSchema } from '../../types/schema';
+import type { TextStyleDef } from '../../types/textStyle';
 import { paintConnectorWorld, type NodeOffset2 } from './connectorGeom';
 
 /** 图片解码缓存：同 URL 共用，避免每帧 new Image。20260923-chenweihua */
@@ -131,22 +144,121 @@ function drawFrameTitle(ctx: CanvasRenderingContext2D, node: ComponentSchema, ti
 
 /**
  * 多行文本：复用 wrapCached（与 DOM 布局同算法）。
+ * 有 props.runs 时按段绘制字级样式（P3-T39-02）。
  * 20260923-chenweihua（T28-03）
  */
 export function drawWrappedText(
   ctx: CanvasRenderingContext2D,
   node: ComponentSchema,
   text: string,
-  opts?: { pad?: number; maxLines?: number }
+  opts?: { pad?: number; maxLines?: number; textStyles?: readonly TextStyleDef[] | null }
 ): void {
   if (!text) return;
-  const st = node.style;
+  const baseStyle =
+    typeof node.props?.textStyleId === 'string' && opts?.textStyles?.length
+      ? resolveNodeTextStyle(node.style, node.props.textStyleId, opts.textStyles)
+      : node.style;
+  const st = baseStyle ?? {};
   const size = st?.fontSize ?? 14;
   const family = st?.fontFamily ?? 'system-ui, sans-serif';
   const weight = st?.fontWeight ?? 400;
   const lineHeight = st?.lineHeight ?? 1.4;
   const pad = opts?.pad ?? 8;
   const maxW = Math.max(1, node.width - pad * 2);
+  const runs = readTextRuns(node.props?.runs, text.length);
+
+  // 有区间样式：按段量测并逐段 fillText（同行内多 run）。20260923-chenweihua
+  if (runs.length > 0) {
+    const segments = textToSegments(text, runs);
+    const lh = size * lineHeight;
+    const maxLines = opts?.maxLines ?? Math.max(1, Math.floor((node.height - pad * 2) / lh));
+    const align = st?.textAlign ?? 'left';
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, node.width, node.height);
+    ctx.clip();
+    ctx.textBaseline = 'top';
+    // 先按基线字号折行：用基样式 wrap 得行边界，再在行内切段绘制
+    const wrapped = wrapCached({
+      text,
+      style: {
+        fontFamily: family,
+        fontSize: size,
+        fontWeight: weight,
+        fontStyle: st?.fontStyle,
+        lineHeight,
+        letterSpacing: st?.letterSpacing
+      },
+      maxWidth: maxW
+    });
+    let charAt = 0;
+    const lines = wrapped.lines.slice(0, maxLines);
+    for (let li = 0; li < lines.length; li += 1) {
+      const line = lines[li]!;
+      const lineStart = charAt;
+      const lineEnd = charAt + line.length;
+      charAt = lineEnd;
+      // 跳过换行符（wrap 按 \n 分段时 lines 不含 \n，但原文可能多 1）
+      if (text[charAt] === '\n') charAt += 1;
+      const y = pad + li * lh;
+      if (y > node.height - pad) break;
+      // 行内 runs：只取与 [lineStart,lineEnd) 相交的段
+      const parts: { text: string; style: ReturnType<typeof resolveSpanVisual> }[] = [];
+      for (const seg of segments) {
+        const a = Math.max(seg.start, lineStart);
+        const b = Math.min(seg.end, lineEnd);
+        if (b <= a) continue;
+        parts.push({
+          text: text.slice(a, b),
+          style: resolveSpanVisual(st, seg.style)
+        });
+      }
+      if (parts.length === 0) continue;
+      let totalW = 0;
+      const widths: number[] = [];
+      for (const part of parts) {
+        ctx.font = `${part.style.fontStyle === 'italic' ? 'italic ' : ''}${part.style.fontWeight} ${part.style.fontSize}px ${part.style.fontFamily}`;
+        const w = ctx.measureText(part.text).width + part.style.letterSpacing * Math.max(0, part.text.length - 1);
+        widths.push(w);
+        totalW += w;
+      }
+      let x =
+        align === 'center'
+          ? (node.width - totalW) / 2
+          : align === 'right'
+            ? node.width - pad - totalW
+            : pad;
+      for (let pi = 0; pi < parts.length; pi += 1) {
+        const part = parts[pi]!;
+        ctx.fillStyle = part.style.color;
+        ctx.font = `${part.style.fontStyle === 'italic' ? 'italic ' : ''}${part.style.fontWeight} ${part.style.fontSize}px ${part.style.fontFamily}`;
+        if (part.style.letterSpacing) ctx.letterSpacing = `${part.style.letterSpacing}px`;
+        else ctx.letterSpacing = '0px';
+        ctx.fillText(part.text, x, y);
+        if (part.style.textDecoration === 'underline' || part.style.href) {
+          ctx.strokeStyle = part.style.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, y + part.style.fontSize);
+          ctx.lineTo(x + widths[pi]!, y + part.style.fontSize);
+          ctx.stroke();
+        }
+        if (part.style.textDecoration === 'line-through') {
+          ctx.strokeStyle = part.style.color;
+          ctx.lineWidth = 1;
+          const mid = y + part.style.fontSize * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(x, mid);
+          ctx.lineTo(x + widths[pi]!, mid);
+          ctx.stroke();
+        }
+        x += widths[pi]!;
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
   const wrapped = wrapCached({
     text,
     style: {
@@ -244,15 +356,20 @@ function drawTable(ctx: CanvasRenderingContext2D, node: ComponentSchema): void {
 /**
  * 在节点局部坐标绘制单个节点（原点=左上）。
  */
-export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSchema): void {
+export function drawNodeLocal(
+  ctx: CanvasRenderingContext2D,
+  node: ComponentSchema,
+  textStyles?: readonly TextStyleDef[] | null
+): void {
   if (node.hidden) return;
   const prevAlpha = applyNodeAlpha(ctx, node);
+  const wrapBase = textStyles?.length ? { textStyles } : undefined;
   try {
     const type = node.type;
     if (type === 'sticky') {
       fillAndStroke(ctx, node, null, '#fef08a');
       const text = String(node.props?.text ?? node.name ?? '');
-      if (text) drawWrappedText(ctx, node, text);
+      if (text) drawWrappedText(ctx, node, text, wrapBase);
       return;
     }
     if (type === 'table') {
@@ -294,11 +411,56 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
       return;
     }
     if (isShapePathType(type)) {
-      const d = shapePathD(type, node.width, node.height);
+      // shapeEllipse 可带弧参数。20260924-chenweihua（D3.15）
+      let d: string | null = null;
+      if (type === 'shapeEllipse') {
+        const arc = readEllipseArc(node.props);
+        d = shapePathD(type, node.width, node.height, {
+          ellipseArc: arc.legacy
+            ? undefined
+            : { startAngle: arc.startAngle, endAngle: arc.endAngle, innerRatio: arc.innerRatio }
+        });
+      } else if (type === 'shapeStar') {
+        const star = readShapeStar(node.props);
+        d = star.legacy
+          ? shapePathD(type, node.width, node.height)
+          : starPath(node.width, node.height, star.points, star.innerRatio);
+      } else {
+        d = shapePathD(type, node.width, node.height);
+      }
       const path = d ? new Path2D(d) : null;
       fillAndStroke(ctx, node, path, '#93c5fd');
       const label = String(node.props?.text ?? '');
-      if (label) drawWrappedText(ctx, node, label, { pad: 6 });
+      if (label) drawWrappedText(ctx, node, label, { pad: 6, ...wrapBase });
+      return;
+    }
+    // 基础椭圆/多边形/星形与 Dom 同径。20260924-chenweihua（D3.15）
+    if (type === 'ellipse') {
+      const arc = readEllipseArc(node.props);
+      const d = arc.legacy
+        ? ellipseArcPath(node.width, node.height, 0, 360, 0)
+        : ellipseArcPath(node.width, node.height, arc.startAngle, arc.endAngle, arc.innerRatio);
+      fillAndStroke(ctx, node, new Path2D(d), '#93c5fd');
+      return;
+    }
+    if (type === 'polygon') {
+      const d = polygonPath(
+        node.width,
+        node.height,
+        readSides(node.props?.sides),
+        readPolygonRotate(node.props?.rotate)
+      );
+      fillAndStroke(ctx, node, new Path2D(d), '#93c5fd');
+      return;
+    }
+    if (type === 'star') {
+      const d = starPath(
+        node.width,
+        node.height,
+        readPoints(node.props?.points),
+        readInnerRatio(node.props?.innerRatio)
+      );
+      fillAndStroke(ctx, node, new Path2D(d), '#93c5fd');
       return;
     }
     if (type === 'shapeRound' || type === 'shapeRect' || type === 'rect' || type === 'frame' || type === 'frameBoard') {
@@ -310,14 +472,14 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
         if (title) drawFrameTitle(ctx, node, title);
       } else {
         const label = String(node.props?.text ?? '');
-        if (label) drawWrappedText(ctx, node, label, { pad: 6 });
+        if (label) drawWrappedText(ctx, node, label, { pad: 6, ...wrapBase });
       }
       return;
     }
     if (type === 'text' || type === 'button' || type === 'comment' || type === 'badge' || type === 'tag') {
       fillAndStroke(ctx, node, null, type === 'button' ? '#2563eb' : 'transparent');
       const text = String(node.props?.text ?? node.props?.label ?? node.name ?? '');
-      if (text) drawWrappedText(ctx, node, text);
+      if (text) drawWrappedText(ctx, node, text, wrapBase);
       return;
     }
     if (type === 'image') {
@@ -330,13 +492,13 @@ export function drawNodeLocal(ctx: CanvasRenderingContext2D, node: ComponentSche
         }
       }
       fillAndStroke(ctx, node, null, '#e5e7eb');
-      drawWrappedText(ctx, node, '图片');
+      drawWrappedText(ctx, node, '图片', wrapBase);
       return;
     }
     // 非白板专用类型（tabs/input/card/nav 等）占位：色块 + 名称，避免拖入后「看不见」。20260923-chenweihua
     fillAndStroke(ctx, node, null, '#e5e7eb');
     const stub = String(node.name || node.props?.label || node.props?.title || node.type || '').trim();
-    if (stub) drawWrappedText(ctx, node, stub);
+    if (stub) drawWrappedText(ctx, node, stub, wrapBase);
   } finally {
     ctx.globalAlpha = prevAlpha;
   }
@@ -350,7 +512,10 @@ export function drawNodeWorld(
   ctx: CanvasRenderingContext2D,
   node: ComponentSchema,
   tokenCollections?: readonly TokenCollection[] | null,
-  tokenMode?: string | null
+  tokenMode?: string | null,
+  /** 同级蒙版节点；有则 clip 到其轮廓（P3-T39-01）。20260923-chenweihua */
+  maskNode?: ComponentSchema | null,
+  textStyles?: readonly TextStyleDef[] | null
 ): void {
   if (node.hidden || node.type === 'connector') return;
   const paintNode =
@@ -368,7 +533,20 @@ export function drawNodeWorld(
   } else {
     ctx.translate(paintNode.left, paintNode.top);
   }
-  drawNodeLocal(ctx, paintNode);
+  // 蒙版：在 child 局部坐标系 clip（与 DOM clip-path path() 同口径）
+  if (maskNode && !isActiveMask(paintNode)) {
+    const clip = maskPath2DForChild(maskNode, {
+      left: paintNode.left,
+      top: paintNode.top,
+      width: paintNode.width,
+      height: paintNode.height,
+      rotate: paintNode.rotate
+    });
+    if (clip) {
+      ctx.clip(clip);
+    }
+  }
+  drawNodeLocal(ctx, paintNode, textStyles);
   ctx.restore();
 }
 
@@ -398,11 +576,14 @@ export function drawNodesWorld(
   index?: DrawIndex | null,
   tokenCollections?: readonly TokenCollection[] | null,
   tokenMode?: string | null,
-  zoom = 1
+  zoom = 1,
+  textStyles?: readonly TextStyleDef[] | null
 ): void {
   const idx = index && index.nodes === nodes ? index : buildDrawIndex(nodes);
   const byId = idx.byId;
   const list = idx.sorted;
+  // 一页一次蒙版决议；无 isMask 时 map 为空，开销可忽略。20260923-chenweihua
+  const masks = maskByTargetId(nodes);
   for (let i = 0; i < list.length; i += 1) {
     const n = list[i]!;
     if (visibleIds && !visibleIds.has(n.id)) continue;
@@ -415,14 +596,15 @@ export function drawNodesWorld(
       ctx.globalAlpha = prev;
       continue;
     }
+    const mask = masks.get(n.id) ?? null;
     const off = getOffset?.(n.id);
     if (off && (off.dx !== 0 || off.dy !== 0)) {
       ctx.save();
       ctx.translate(off.dx, off.dy);
-      drawNodeWorld(ctx, n, tokenCollections, tokenMode);
+      drawNodeWorld(ctx, n, tokenCollections, tokenMode, mask, textStyles);
       ctx.restore();
     } else {
-      drawNodeWorld(ctx, n, tokenCollections, tokenMode);
+      drawNodeWorld(ctx, n, tokenCollections, tokenMode, mask, textStyles);
     }
   }
 }

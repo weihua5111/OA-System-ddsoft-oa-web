@@ -16,9 +16,12 @@
  *      批量移动的几何就断了。这就是 keep 参数的来源。
  *   3. 本模块只做纯计算，不碰 DOM；filter 保序，不改变 zIndex 层叠顺序。
  *   4. 20260923-chenweihua（P2-T38-01）：节点数 < VIEWPORT_CULL_THRESHOLD 跳过视口求交。
+ *   5. 20260924-chenweihua（P2-T38-01 二刀）：可选 SpatialIndex 粗筛，平移帧从 O(n) 降到
+ *      O(视口格子候选)；索引由调用方在 document.version 变化时重建，勿每帧重建。
  */
 
 import { VIEWPORT_CULL_THRESHOLD } from './constants';
+import type { SpatialIndex } from './spatial';
 
 /** 视口「可见区域 + 缓冲带」的世界矩形 */
 export interface WorldViewportRect {
@@ -53,6 +56,11 @@ export interface RectNodeLike {
 export interface CullOptions {
   /** 覆盖默认 VIEWPORT_CULL_THRESHOLD；单测可传 0 强制走求交 */
   minCount?: number;
+  /**
+   * 已建好的空间索引（与 nodes 同源快照）。
+   * 有则先 query 视口再精判；无则线性扫。20260924-chenweihua
+   */
+  index?: SpatialIndex;
 }
 
 /**
@@ -125,6 +133,33 @@ export function cullVisibleNodes<T extends RectNodeLike>(
       worldRect.top + worldRect.height >= canvas.height;
     if (coversCanvas) return nodes as T[];
   }
+
+  const index = options?.index;
+  // 空间粗筛：视口有限时才有意义；Infinity 视口走线性。20260924-chenweihua
+  if (
+    index &&
+    index.size > 0 &&
+    Number.isFinite(worldRect.left) &&
+    Number.isFinite(worldRect.top) &&
+    Number.isFinite(worldRect.width) &&
+    Number.isFinite(worldRect.height)
+  ) {
+    const candidate = new Set(
+      index.query({
+        left: worldRect.left,
+        top: worldRect.top,
+        width: worldRect.width,
+        height: worldRect.height
+      })
+    );
+    for (const id of keep) candidate.add(id);
+    return nodes.filter(node => {
+      if (!candidate.has(node.id)) return false;
+      if (predicate && !predicate(node)) return false;
+      return shouldRenderNode(node, worldRect, keep);
+    });
+  }
+
   return nodes.filter(node => {
     if (predicate && !predicate(node)) return false;
     return shouldRenderNode(node, worldRect, keep);

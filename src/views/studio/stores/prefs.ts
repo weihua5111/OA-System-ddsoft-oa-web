@@ -21,6 +21,8 @@ import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../rou
 import { GRID_DEFAULT_SIZE, PANEL_WIDTH_DEFAULT } from '../core/constants';
 import { defaultLeftFloat, readFloatPoint, readPanelWidth } from '../core/panelLayout';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
+import type { QualitySettings } from '../core/quality/types';
+import { DEFAULT_QUALITY_SETTINGS, normalizeQualitySettings } from '../core/quality/types';
 import type { StudioUnit } from '../core/unit';
 import { STUDIO_UNITS } from '../core/unit';
 
@@ -74,6 +76,8 @@ export interface StudioPrefs {
   rightFloatX: number;
   /** 右浮动面板屏幕坐标 y */
   rightFloatY: number;
+  /** 质量扫描规则开关与评分权重；本机偏好，不进入文档数据。20260923-chenweihua */
+  qualityRules: QualitySettings;
 }
 
 const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
@@ -101,7 +105,8 @@ export const DEFAULT_PREFS: StudioPrefs = {
   leftFloatY: DEFAULT_LEFT_FLOAT.y,
   // 右浮动默认 x 用大数，挂载时按视口钳到贴右；未开浮动前不必精确
   rightFloatX: 100_000,
-  rightFloatY: DEFAULT_LEFT_FLOAT.y
+  rightFloatY: DEFAULT_LEFT_FLOAT.y,
+  qualityRules: DEFAULT_QUALITY_SETTINGS
 };
 
 const THEME_MODES: ThemeMode[] = ['auto', 'light', 'dark'];
@@ -241,7 +246,8 @@ export function readPrefs(): StudioPrefs {
     leftFloatX: leftFloat.x,
     leftFloatY: leftFloat.y,
     rightFloatX: rightFloat.x,
-    rightFloatY: rightFloat.y
+    rightFloatY: rightFloat.y,
+    qualityRules: normalizeQualitySettings(source.qualityRules)
   };
 }
 

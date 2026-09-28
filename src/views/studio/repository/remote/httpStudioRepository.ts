@@ -42,8 +42,24 @@ import type {
   StudioPreviewBundle
 } from '../types';
 import { asCreatedId, asPathId } from './asCreatedId';
+import {
+  normalizeCanvas,
+  normalizeFolder,
+  normalizeList,
+  normalizePage,
+  normalizeProject,
+  toNumber
+} from './wireNormalize';
 
 export { asCreatedId } from './asCreatedId';
+export {
+  normalizeCanvas,
+  normalizeFolder,
+  normalizeList,
+  normalizePage,
+  normalizeProject,
+  toNumber
+} from './wireNormalize';
 
 /** 扁平请求结果：拦截器已把 R<T> 解包，`error` 非空即失败 */
 type FlatResult<T> = Promise<{ data: T | null; error: unknown }>;
@@ -57,20 +73,6 @@ const BASE = '/studio';
  * 除了避免「数据正在处理」误报，还顺带省掉拦截器对请求体的整份 JSON.stringify。
  */
 const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
-
-/**
- * 把任意值还原成 number
- *
- * 后端所有数字都是字符串，这里统一转换；转换不出有限数时用兜底值，
- * 避免 `NaN` 流进坐标计算，把整块画布渲染成空白。
- */
-function toNumber(value: unknown, fallback = 0): number {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : fallback;
-  }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
 
 /** 解包响应并返回业务数据 */
 async function unwrap<T>(result: FlatResult<T>): Promise<T> {
@@ -87,68 +89,6 @@ async function invoke(result: FlatResult<unknown>): Promise<void> {
   if (error) {
     throw error;
   }
-}
-
-/** 归一化项目记录的所有数字字段 */
-function normalizeProject(raw: unknown): StudioProjectRecord {
-  const source = raw as StudioProjectRecord;
-  return {
-    ...source,
-    canvasWidth: toNumber(source.canvasWidth),
-    canvasHeight: toNumber(source.canvasHeight),
-    revision: toNumber(source.revision),
-    starred: (source.starred ?? '0') as Flag,
-    status: (source.status ?? '0') as Flag,
-    libraryJson: source.libraryJson ?? null
-  };
-}
-
-/** 归一化页面记录的所有数字字段 */
-function normalizePage(raw: unknown): StudioPageRecord {
-  const source = raw as StudioPageRecord & { canvasId?: string | number | null };
-  const canvasRaw = source.canvasId;
-  return {
-    ...source,
-    canvasId: canvasRaw === undefined || canvasRaw === null || canvasRaw === '' ? null : String(canvasRaw),
-    sortOrder: toNumber(source.sortOrder),
-    width: toNumber(source.width),
-    height: toNumber(source.height),
-    revision: toNumber(source.revision)
-  };
-}
-
-/** 归一化画布记录 */
-function normalizeCanvas(raw: unknown): StudioCanvasRecord {
-  const source = raw as StudioCanvasRecord & { folderId?: string | number | null; deletedAt?: string | null };
-  const folderRaw = source.folderId;
-  return {
-    ...source,
-    id: String(source.id),
-    projectId: String(source.projectId),
-    folderId: folderRaw === undefined || folderRaw === null || folderRaw === '' ? null : String(folderRaw),
-    sortOrder: toNumber(source.sortOrder),
-    width: toNumber(source.width),
-    height: toNumber(source.height),
-    revision: toNumber(source.revision),
-    deletedAt: source.deletedAt ?? null
-  };
-}
-
-/** 归一化文件夹记录（文档 17 C9） */
-function normalizeFolder(raw: unknown): StudioFolderRecord {
-  const source = raw as StudioFolderRecord;
-  return {
-    ...source,
-    id: String(source.id),
-    projectId: String(source.projectId),
-    folderName: source.folderName ?? '文件夹',
-    sortOrder: toNumber(source.sortOrder)
-  };
-}
-
-/** 批量归一化（后端异常返回非数组时退化为空数组，避免调用方拿到 undefined 后到处判空） */
-function normalizeList<T>(raw: unknown, normalizeOne: (item: unknown) => T): T[] {
-  return Array.isArray(raw) ? raw.map(item => normalizeOne(item)) : [];
 }
 
 // ===================== 项目 =====================

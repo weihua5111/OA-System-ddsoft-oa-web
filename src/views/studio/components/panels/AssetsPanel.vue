@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 资产面板：组件 / 变量 / 样式统一入口（文档 11 §7.59–7.60 / P2-T32-02）。
- * 样式库属 P3，此处占位说明；组件缩略图走离屏 canvas。
+ * 样式页接文本样式库（P3-T39-02）。
  * 20260923-chenweihua
  */
 
@@ -9,6 +9,7 @@ import { nextTick, onMounted, ref, watch } from 'vue';
 import { useUiStore } from '../../stores';
 import ComponentLibraryPanel from './ComponentLibraryPanel.vue';
 import TokenLibraryPanel from './TokenLibraryPanel.vue';
+import TextStyleLibraryPanel from './TextStyleLibraryPanel.vue';
 
 defineOptions({ name: 'StudioAssetsPanel' });
 
@@ -48,7 +49,7 @@ defineExpose({ focusSearch: focusSearchInput });
       v-model="keyword"
       class="studio-search__input"
       type="search"
-      placeholder="搜索组件 / 变量"
+      placeholder="搜索组件 / 变量 / 样式"
       data-assets-search
     />
   </label>
@@ -88,9 +89,9 @@ defineExpose({ focusSearch: focusSearchInput });
   <div v-show="section === 'variables'" class="studio-assets__section">
     <TokenLibraryPanel :keyword="keyword" />
   </div>
-  <p v-show="section === 'styles'" class="studio-panel__empty">
-    样式库（颜色 / 文本 / 效果）属 P3，将在后续里程碑接入。当前请用右栏外观与变量绑定。
-  </p>
+  <div v-show="section === 'styles'" class="studio-assets__section">
+    <TextStyleLibraryPanel :keyword="keyword" />
+  </div>
 </template>
 
 <style scoped>

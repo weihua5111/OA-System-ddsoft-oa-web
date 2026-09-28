@@ -87,6 +87,9 @@ import {
   readDividerOrientationMargin,
   readDividerPlain,
   readDividerText,
+  readEllipseAngle,
+  readEllipseArc,
+  readEllipseInnerRatio,
   readFieldPath,
   readFormAffix,
   readFormStatus,
@@ -206,6 +209,8 @@ const KINDS = new Set([
   'polygon',
   'star',
   'shapeStar',
+  'ellipse',
+  'shapeEllipse',
   'shapeArrow',
   'progress',
   'input',
@@ -251,6 +256,8 @@ const TITLES: Record<string, string> = {
   polygon: '多边形',
   star: '星形',
   shapeStar: '星形',
+  ellipse: '椭圆',
+  shapeEllipse: '圆形',
   shapeArrow: '箭头',
   progress: '进度条',
   steps: '步骤条',
@@ -391,6 +398,27 @@ const ratioMixed = computed(() => {
     return nodes.some(node => readShapeStar(node.props).innerRatio !== head);
   }
   return !same(value => readInnerRatio(value), 'innerRatio');
+});
+
+/** 椭圆弧/扇形参数。20260924-chenweihua（D3.15） */
+const ellipseArc = computed(() => readEllipseArc(first.value?.props));
+const ellipseStartMixed = computed(() => {
+  const nodes = selected.value.filter(n => n.type === 'ellipse' || n.type === 'shapeEllipse');
+  if (nodes.length <= 1) return false;
+  const head = readEllipseArc(nodes[0].props).startAngle;
+  return nodes.some(n => readEllipseArc(n.props).startAngle !== head);
+});
+const ellipseEndMixed = computed(() => {
+  const nodes = selected.value.filter(n => n.type === 'ellipse' || n.type === 'shapeEllipse');
+  if (nodes.length <= 1) return false;
+  const head = readEllipseArc(nodes[0].props).endAngle;
+  return nodes.some(n => readEllipseArc(n.props).endAngle !== head);
+});
+const ellipseInnerMixed = computed(() => {
+  const nodes = selected.value.filter(n => n.type === 'ellipse' || n.type === 'shapeEllipse');
+  if (nodes.length <= 1) return false;
+  const head = readEllipseArc(nodes[0].props).innerRatio;
+  return nodes.some(n => readEllipseArc(n.props).innerRatio !== head);
 });
 
 const progressValue = computed(() => readProgressValue(propOf(first.value, 'value')));
@@ -927,6 +955,28 @@ function onRatio(event: Event) {
   const innerRatio = readInnerRatio((event.target as HTMLInputElement).value);
   if (first.value?.type === 'shapeStar') write({ points: starParams.value.points, innerRatio });
   else write({ innerRatio });
+}
+
+/** 写椭圆弧三参，任一改动即脱离 legacy 整圆。20260924-chenweihua（D3.15） */
+function writeEllipseArc(patch: Partial<{ startAngle: number; endAngle: number; innerRatio: number }>) {
+  const cur = ellipseArc.value;
+  write({
+    startAngle: patch.startAngle ?? cur.startAngle,
+    endAngle: patch.endAngle ?? cur.endAngle,
+    innerRatio: patch.innerRatio ?? cur.innerRatio
+  });
+}
+
+function onEllipseStart(event: Event) {
+  writeEllipseArc({ startAngle: readEllipseAngle((event.target as HTMLInputElement).value, 0) });
+}
+
+function onEllipseEnd(event: Event) {
+  writeEllipseArc({ endAngle: readEllipseAngle((event.target as HTMLInputElement).value, 360) });
+}
+
+function onEllipseInner(event: Event) {
+  writeEllipseArc({ innerRatio: readEllipseInnerRatio((event.target as HTMLInputElement).value) });
 }
 
 function onDividerText(event: Event) {
@@ -2442,6 +2492,52 @@ function onCardActionText(index: number, event: Event) {
             :value="ratioMixed ? '' : starParams.innerRatio"
             :placeholder="ratioMixed ? '混合' : ''"
             @change="onRatio"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-if="first.type === 'ellipse' || first.type === 'shapeEllipse'">
+      <div class="studio-prop">
+        <span class="studio-prop__label">起始角</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="360"
+            :value="ellipseStartMixed ? '' : ellipseArc.startAngle"
+            :placeholder="ellipseStartMixed ? '混合' : ''"
+            @change="onEllipseStart"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">结束角</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="360"
+            :value="ellipseEndMixed ? '' : ellipseArc.endAngle"
+            :placeholder="ellipseEndMixed ? '混合' : ''"
+            @change="onEllipseEnd"
+          />
+        </div>
+      </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">内径比</span>
+        <div class="studio-prop__body">
+          <input
+            class="studio-input studio-input--num"
+            type="number"
+            min="0"
+            max="0.95"
+            step="0.05"
+            :value="ellipseInnerMixed ? '' : ellipseArc.innerRatio"
+            :placeholder="ellipseInnerMixed ? '混合' : ''"
+            @change="onEllipseInner"
           />
         </div>
       </div>

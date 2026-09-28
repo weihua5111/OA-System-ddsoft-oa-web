@@ -58,4 +58,30 @@ describe('core/ruler', () => {
     expect(majors).toContain(100);
     expect(majors).toContain(200);
   });
+
+  /**
+   * P1-T22-09：阶梯 + 可见刻度纯函数预算。
+   * 画布重绘含 DOM/合成；此处守住「每帧内核 ≤0.3ms」量级（1000 次均值）。
+   * 20260923-chenweihua
+   */
+  it('性能：1000 次 computeSteps+visibleTicks 均值 ≤0.3ms', () => {
+    const buffers = {
+      minor: new Float32Array(512),
+      major: new Float32Array(128)
+    };
+    const zooms = [0.25, 1, 4, 16];
+    // 预热
+    for (let i = 0; i < 50; i += 1) {
+      const steps = computeSteps(zooms[i % zooms.length]);
+      visibleTicks({ from: -2000, to: 4000 }, steps, buffers);
+    }
+    const n = 1000;
+    const t0 = performance.now();
+    for (let i = 0; i < n; i += 1) {
+      const steps = computeSteps(zooms[i % zooms.length]);
+      visibleTicks({ from: -2000, to: 4000 }, steps, buffers);
+    }
+    const avg = (performance.now() - t0) / n;
+    expect(avg).toBeLessThanOrEqual(0.3);
+  });
 });

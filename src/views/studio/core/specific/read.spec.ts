@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { shapePathD } from '../shapePath';
-import { commentClipPath, ellipsePath, lineDraw, penSamplePoints, polygonPath, starPath } from './geom';
+import { commentClipPath, ellipseArcPath, ellipsePath, lineDraw, penSamplePoints, polygonPath, starPath } from './geom';
 import {
   CONTROL_SIZE,
   IMAGE_SLIDE_MAX,
@@ -74,6 +74,9 @@ import {
   readDividerOrientationMargin,
   readDividerPlain,
   readDividerText,
+  readEllipseAngle,
+  readEllipseArc,
+  readEllipseInnerRatio,
   readFieldPath,
   readFormAffix,
   readFormStatus,
@@ -170,6 +173,16 @@ describe('read', () => {
     expect(readShapeStar({}).legacy).toBe(true);
     expect(readShapeStar({ points: 6 }).legacy).toBe(false);
     expect(readShapeStar({ points: 6 }).innerRatio).toBe(0.4);
+  });
+
+  it('椭圆弧未写参为 legacy；写过任一角/内径则参数化', () => {
+    expect(readEllipseArc(undefined).legacy).toBe(true);
+    expect(readEllipseArc({}).legacy).toBe(true);
+    expect(readEllipseArc({ startAngle: 0 }).legacy).toBe(false);
+    expect(readEllipseArc({ startAngle: 90, endAngle: 270 }).endAngle).toBe(270);
+    expect(readEllipseInnerRatio(-1)).toBe(0);
+    expect(readEllipseInnerRatio(2)).toBe(0.95);
+    expect(readEllipseAngle(400, 0)).toBe(360);
   });
 
   it('直线和文本隐藏填充，椭圆隐藏圆角，圆角矩形保留圆角', () => {
@@ -540,5 +553,16 @@ describe('geom', () => {
     expect(arrowR).toBeTruthy();
     expect(arrowL).toBeTruthy();
     expect(arrowR).not.toBe(arrowL);
+  });
+
+  it('D3.15 椭圆弧 path：半扇含中心；整圆退回 ellipsePath', () => {
+    const full = ellipseArcPath(100, 80, 0, 360, 0);
+    expect(full).toBe(ellipsePath(100, 80));
+    const pie = ellipseArcPath(100, 80, 0, 90, 0);
+    expect(pie).toContain('L50 40');
+    expect(pie.endsWith('Z')).toBe(true);
+    const ring = ellipseArcPath(100, 80, 0, 90, 0.5);
+    expect(ring).toMatch(/A/);
+    expect(ring.split('A').length).toBeGreaterThan(2);
   });
 });

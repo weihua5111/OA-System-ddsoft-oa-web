@@ -120,6 +120,42 @@ export function readInnerRatio(value: unknown): number {
   return Math.min(0.9, Math.max(0.1, n));
 }
 
+/** 椭圆扇形内径比 0–0.95；缺省 0=实心扇。20260924-chenweihua（D3.15） */
+export function readEllipseInnerRatio(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(0.95, Math.max(0, Math.round(n * 100) / 100));
+}
+
+/** 椭圆弧角度 0–360。20260924-chenweihua（D3.15） */
+export function readEllipseAngle(value: unknown, fallback = 0): number {
+  return clampInt(value, fallback, 0, 360);
+}
+
+/**
+ * 椭圆/圆形弧参数。未写过角/内径 → legacy 整椭圆。
+ * 20260924-chenweihua（D3.15）
+ */
+export function readEllipseArc(props: Record<string, unknown> | undefined): {
+  legacy: boolean;
+  startAngle: number;
+  endAngle: number;
+  innerRatio: number;
+} {
+  const hasStart = props != null && Object.hasOwn(props, 'startAngle');
+  const hasEnd = props != null && Object.hasOwn(props, 'endAngle');
+  const hasInner = props != null && Object.hasOwn(props, 'innerRatio');
+  if (!hasStart && !hasEnd && !hasInner) {
+    return { legacy: true, startAngle: 0, endAngle: 360, innerRatio: 0 };
+  }
+  return {
+    legacy: false,
+    startAngle: readEllipseAngle(hasStart ? props?.startAngle : 0, 0),
+    endAngle: readEllipseAngle(hasEnd ? props?.endAngle : 360, 360),
+    innerRatio: readEllipseInnerRatio(hasInner ? props?.innerRatio : 0)
+  };
+}
+
 /**
  * 白板星形：两个字段都没写过时保持旧路径（内径 0.42）。
  * 写过任意一个就按新参数画，缺的那个用默认。

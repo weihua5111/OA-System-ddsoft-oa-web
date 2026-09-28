@@ -10,8 +10,10 @@
  * 如果前端直接当 number 用，会出现「revision 12 + 1 = 121」这类静默错算 —— 类型检查也拦不住，
  * 因为它们在 TS 里都会被标成期望的类型。
  *
- * 因此本目录的约定是：**归一化只发生在 remote 实现里**（见 `remote/httpStudioRepository.ts` 的
- * `toNumber`），类型定义对外一律声明为 number / string，业务代码拿到手就是干净的。
+ * 因此本目录的约定是：**归一化只发生在 remote 层**（`remote/wireNormalize.ts` 的 `toNumber` /
+ * `normalize*`；`httpStudioRepository` 调用并 re-export）。类型定义对外一律声明为 number /
+ * string，业务代码拿到手就是干净的。契约单测见 `wireNormalize.spec.ts`（P2-T38-02 / D20.14）。
+ * 20260923-chenweihua
  */
 
 /** 项目类型：设计 / 原型 / 白板，与后端 `StudioProjectApplicationService` 的校验白名单一致 */

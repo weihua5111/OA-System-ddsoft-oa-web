@@ -22,11 +22,12 @@
  *      自动切换组件事件 / 页面事件，不再拆两个事件 Tab。
  *   5. 20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  *   6. 20260922-chenweihua: 折叠后只留右 rail，展开钮沉底（与左栏对称，避免顶栏挤没）。
+ *   7. 20260924-chenweihua: 标题栏接通布尔四运算 + 创建组件；快速栏不重复布尔图标，避免挤占。
  */
 
-import { type Component, computed, ref } from 'vue';
+import { type Component, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
-import type { ComponentType } from '../types/schema';
+import type { BoolOp, ComponentType } from '../types/schema';
 import { type AttrSectionId, sectionsForSelection } from '../core/attributeRegistry';
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import PreviewSettingsPanel from './panels/PreviewSettingsPanel.vue';
@@ -64,6 +65,13 @@ const props = defineProps<{
   allLocked: boolean;
   /** 选中对象是否全部隐藏 */
   allHidden: boolean;
+  /**
+   * 当前选中是否可做布尔（≥2 且均可转曲）。
+   * 由外壳按 canConvertToVector 计算，与右键菜单同口径。20260924-chenweihua
+   */
+  canBool?: boolean;
+  /** 当前选中是否可「创建组件」。与右键同口径。20260924-chenweihua */
+  canCreateComponent?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -78,6 +86,10 @@ const emit = defineEmits<{
   (e: 'moveLayer', direction: 'up' | 'down' | 'front' | 'back'): void;
   (e: 'align', mode: AlignMode): void;
   (e: 'distribute', axis: DistributeAxis): void;
+  /** 矢量布尔：多选可转曲形状。20260924-chenweihua */
+  (e: 'boolean', op: BoolOp): void;
+  /** 将选区作成主组件。20260924-chenweihua */
+  (e: 'createComponent'): void;
 }>();
 
 const RIGHT_TABS: { id: RightPanelTab; label: string }[] = [
@@ -86,6 +98,11 @@ const RIGHT_TABS: { id: RightPanelTab; label: string }[] = [
 ];
 
 const activeTab = ref<RightPanelTab>('appearance');
+/** 标题栏布尔菜单开合。点击外部关闭。20260924-chenweihua */
+const boolMenuOpen = ref(false);
+/** 与右键 canBool 同口径；缺省按选中数兜底，避免旧调用方漏传。20260924-chenweihua */
+const boolEnabled = computed(() => (props.canBool ?? props.selectedCount > 1));
+
 /** 层级按钮。图标与快捷键一并声明，避免模板里散落魔法字符串 */
 const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; title: string }[] = [
   { value: 'front', icon: 'i-lucide-chevrons-up', title: '置顶 Ctrl+Shift+]' },
@@ -93,6 +110,44 @@ const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; ti
   { value: 'down', icon: 'i-lucide-chevron-down', title: '下移一层 Ctrl+[' },
   { value: 'back', icon: 'i-lucide-chevrons-down', title: '置底 Ctrl+Shift+[' }
 ];
+
+/** 布尔四运算：与命令面板 / 右键菜单同口径。20260924-chenweihua */
+const BOOL_ACTIONS: { op: BoolOp; icon: string; title: string; label: string }[] = [
+  { op: 'union', icon: 'i-lucide-circle-plus', title: '并集', label: '并集' },
+  { op: 'subtract', icon: 'i-lucide-circle-minus', title: '差集（上层减下层）', label: '差集' },
+  { op: 'intersect', icon: 'i-lucide-circles-intersect', title: '交集', label: '交集' },
+  { op: 'exclude', icon: 'i-lucide-circle-x', title: '排除（异或）', label: '排除' }
+];
+
+function onBoolean(op: BoolOp) {
+  if (!boolEnabled.value) return;
+  boolMenuOpen.value = false;
+  emit('boolean', op);
+}
+
+function onDocPointerDown(event: PointerEvent) {
+  if (!boolMenuOpen.value) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest('.studio-bool-menu')) return;
+  boolMenuOpen.value = false;
+}
+
+/** 选区不足或面板折叠时关掉菜单，避免 v-if 卸掉后状态残留再弹开。20260924-chenweihua */
+watch(
+  () => [props.selectedCount, props.collapsed, boolEnabled.value] as const,
+  ([count, collapsed, enabled]) => {
+    if (collapsed || count < 2 || !enabled) boolMenuOpen.value = false;
+  }
+);
+
+onMounted(() => {
+  window.document.addEventListener('pointerdown', onDocPointerDown, true);
+});
+
+onBeforeUnmount(() => {
+  window.document.removeEventListener('pointerdown', onDocPointerDown, true);
+});
 
 /**
  * 排列按钮。按「先水平后竖直」分两行排布，与 Figma 的排列面板一致，
@@ -197,12 +252,44 @@ const visibleSections = computed(() =>
           </button>
         </nav>
         <div class="studio-panel__head-actions">
-          <button v-if="selectedCount > 0" type="button" class="studio-icon-btn" title="创建组件">
+          <button
+            v-if="selectedCount > 0"
+            type="button"
+            class="studio-icon-btn"
+            title="创建组件"
+            :disabled="!canCreateComponent"
+            @click="emit('createComponent')"
+          >
             <span class="i-lucide-component" />
           </button>
-          <button v-if="selectedCount > 1" type="button" class="studio-icon-btn" title="布尔运算">
-            <span class="i-lucide-figma" />
-          </button>
+          <div v-if="selectedCount > 1" class="studio-dropdown studio-bool-menu">
+            <button
+              type="button"
+              class="studio-icon-btn"
+              :class="{ 'is-active': boolMenuOpen }"
+              title="布尔运算"
+              aria-haspopup="menu"
+              :aria-expanded="boolMenuOpen"
+              :disabled="!boolEnabled"
+              @click="boolMenuOpen = !boolMenuOpen"
+            >
+              <span class="i-lucide-circles-intersect" />
+            </button>
+            <div v-if="boolMenuOpen && boolEnabled" class="studio-dropdown__menu" role="menu" @mousedown.stop>
+              <button
+                v-for="action in BOOL_ACTIONS"
+                :key="action.op"
+                type="button"
+                class="studio-dropdown__item"
+                role="menuitem"
+                :title="action.title"
+                @click="onBoolean(action.op)"
+              >
+                <span :class="action.icon" />
+                <span>{{ action.label }}</span>
+              </button>
+            </div>
+          </div>
           <button
             type="button"
             class="studio-icon-btn"
@@ -275,6 +362,9 @@ const visibleSections = computed(() =>
               </button>
             </div>
             <p v-if="selectedCount < 3" class="studio-panel__hint">等距分布需要选中 3 个以上对象。</p>
+            <p v-if="selectedCount >= 2 && !boolEnabled" class="studio-panel__hint">
+              布尔运算需要选中的对象均可转曲（矩形、椭圆、多边形、矢量等）；入口在标题栏。
+            </p>
 
             <component :is="REGISTRY[section]" v-for="section in visibleSections" :key="section" />
           </template>

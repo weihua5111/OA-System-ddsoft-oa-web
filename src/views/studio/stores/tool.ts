@@ -1,6 +1,6 @@
 /**
  * 20260917-chenweihua
- * 工具状态：当前激活工具与图形子类型（从 miro-whiteboard 迁移的 13 工具）。
+ * 工具状态：当前激活工具与图形子类型（从 miro-whiteboard 迁移；含 Scale）。
  *
  * 依赖：types/schema.ts（ComponentType）
  * 被依赖：components/Toolbar.vue、editor/index.vue、engine/dom/CanvasDom.vue
@@ -11,15 +11,17 @@
  *   2. 默认 select：进入编辑器没有主动切工具时，点击 / 框选 / 拖拽必须可用。
  *   3. shape 子类型独立于工具状态：按 R 切到图形任何一次，都沿用上次选中的形状
  *      （与 miro 的 S.tool / S.shape 双状态一致）。
+ *   4. 20260924-chenweihua：`scale` 按比例缩放（D2.21）；裸 K→scale，激光 Shift+K。
  */
 
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { ComponentType } from '../types/schema';
 
-/** 13 个工具。数组顺序即顶栏分组展示顺序（分组见 TOOL_GROUPS） */
+/** 工具列表。数组顺序即顶栏分组展示顺序（分组见 TOOL_GROUPS） */
 export const TOOL_IDS = [
   'select',
+  'scale',
   'hand',
   'sticky',
   'text',
@@ -35,6 +37,10 @@ export const TOOL_IDS = [
 ] as const;
 export type StudioToolId = (typeof TOOL_IDS)[number];
 
+/** 选择类：可点选/框选/拖移/缩放手柄（Scale 额外缩放内容） */
+export function isSelectLikeTool(id: StudioToolId): boolean {
+  return id === 'select' || id === 'scale';
+}
 /** 图形子类型：16 种，与 miro 的 CB.SHAPES 一一对应，映射到 schema 的 shape* 系列 */
 export const SHAPE_IDS = [
   'rect',
@@ -79,6 +85,7 @@ export const SHAPE_TO_COMPONENT: Record<ShapeTypeId, ComponentType> = {
 /** 工具显示名。title 提示用 */
 export const TOOL_LABELS: Record<StudioToolId, string> = {
   select: '选择',
+  scale: '比例缩放',
   hand: '手型',
   sticky: '便签',
   text: '文本',
@@ -99,6 +106,7 @@ export const TOOL_LABELS: Record<StudioToolId, string> = {
  */
 export const TOOL_ICONS: Record<StudioToolId, string> = {
   select: 'i-lucide-mouse-pointer',
+  scale: 'i-lucide-scaling',
   hand: 'i-lucide-hand',
   sticky: 'i-lucide-sticky-note',
   text: 'i-lucide-type',
@@ -113,9 +121,13 @@ export const TOOL_ICONS: Record<StudioToolId, string> = {
   laser: 'i-lucide-highlighter'
 };
 
-/** 快捷键 → 工具，与 miro-whiteboard 的 interact.js 快捷键映射完全一致 */
+/**
+ * 裸字母 → 工具。激光笔无裸键（Shift+K，见 shortcuts.ts）。
+ * 20260924-chenweihua（D2.21）
+ */
 export const TOOL_SHORTCUTS: Record<string, StudioToolId> = {
   v: 'select',
+  k: 'scale',
   h: 'hand',
   n: 'sticky',
   t: 'text',
@@ -125,17 +137,16 @@ export const TOOL_SHORTCUTS: Record<string, StudioToolId> = {
   l: 'connector',
   f: 'frame',
   i: 'image',
-  k: 'laser',
   c: 'comment',
   b: 'table'
 };
 
 /**
- * 工具条分组（miro 的 #tool-group 三组排布）：
- * 选择类 | 创建类（含编辑/擦除） | 关系与演示类
+ * 工具条分组：
+ * 选择类（含 Scale）| 创建类（含编辑/擦除）| 关系与演示类
  */
 export const TOOL_GROUPS: StudioToolId[][] = [
-  ['select', 'hand'],
+  ['select', 'scale', 'hand'],
   ['sticky', 'text', 'shape', 'table', 'pen', 'eraser'],
   ['connector', 'frame', 'image', 'comment', 'laser']
 ];

@@ -16,6 +16,7 @@ import {
   filterQualityIssues,
   QUALITY_RULE_LABEL,
   scanQuality,
+  scoreQuality,
   type ColorBlindMode,
   type QualityIssue,
   type QualityRuleId
@@ -36,6 +37,32 @@ const ui = useUiStore();
 
 const ruleFilter = ref<QualityRuleId | 'all'>('all');
 const colorBlind = ref<ColorBlindMode>('off');
+const settingsOpen = ref(false);
+
+const score = computed(() => scoreQuality(issues.value, ui.prefs.qualityRules));
+const scanSettings = computed(() => Object.fromEntries(
+  (Object.keys(QUALITY_RULE_LABEL) as QualityRuleId[]).map(rule => [
+    rule,
+    { enabled: ui.prefs.qualityRules[rule].enabled }
+  ])
+));
+
+function updateRule(rule: QualityRuleId, patch: { enabled?: boolean; weight?: number }) {
+  const current = ui.prefs.qualityRules[rule];
+  const weight = patch.weight;
+  ui.updatePrefs({
+    qualityRules: {
+      ...ui.prefs.qualityRules,
+      [rule]: {
+        ...current,
+        ...patch,
+        ...(weight === undefined ? {} : {
+          weight: Number.isFinite(weight) ? Math.min(10, Math.max(0, weight)) : current.weight
+        })
+      }
+    }
+  });
+}
 
 const RULE_FILTERS: { value: QualityRuleId | 'all'; label: string }[] = [
   { value: 'all', label: '全部' },
@@ -72,7 +99,7 @@ const pages = computed(() => {
 
 const issues = computed(() => {
   void document.version;
-  return scanQuality(pages.value);
+  return scanQuality(pages.value, scanSettings.value);
 });
 
 const counts = computed(() => countByRule(issues.value));
@@ -139,11 +166,49 @@ onBeforeUnmount(() => {
     <header class="studio-quality__head">
       <span class="i-lucide-shield-check studio-quality__icon" aria-hidden="true" />
       <span class="studio-quality__title">质量检查</span>
+      <span class="studio-quality__score" :class="score < 60 ? 'is-low' : score < 85 ? 'is-mid' : 'is-high'">
+        {{ score }} 分
+      </span>
       <span class="studio-quality__count">{{ counts.all }}</span>
       <button type="button" class="studio-quality__close" title="关闭" @click="emit('close')">
         <span class="i-lucide-x" />
       </button>
     </header>
+
+    <section class="studio-quality__settings" aria-label="规则配置">
+      <button
+        type="button"
+        class="studio-quality__settings-toggle"
+        :aria-expanded="settingsOpen"
+        @click="settingsOpen = !settingsOpen"
+      >
+        规则与权重
+        <span class="i-lucide-chevron-down" :class="{ 'is-open': settingsOpen }" aria-hidden="true" />
+      </button>
+      <div v-if="settingsOpen" class="studio-quality__settings-list">
+        <div v-for="(label, rule) in QUALITY_RULE_LABEL" :key="rule" class="studio-quality__setting">
+          <input
+            :id="`quality-rule-${rule}`"
+            type="checkbox"
+            :checked="ui.prefs.qualityRules[rule].enabled"
+            :aria-label="`启用${label}规则`"
+            @change="updateRule(rule, { enabled: ($event.target as HTMLInputElement).checked })"
+          />
+          <label class="studio-quality__setting-name" :for="`quality-rule-${rule}`">{{ label }}</label>
+          <span class="studio-quality__setting-weight">权重</span>
+          <input
+            class="studio-quality__weight-input"
+            type="number"
+            min="0"
+            max="10"
+            step="1"
+            :aria-label="`${label}权重`"
+            :value="ui.prefs.qualityRules[rule].weight"
+            @change="updateRule(rule, { weight: Number(($event.target as HTMLInputElement).value) })"
+          />
+        </div>
+      </div>
+    </section>
 
     <section class="studio-quality__blind" aria-label="色盲模拟">
       <span class="studio-quality__blind-label">色盲模拟</span>
