@@ -109,6 +109,20 @@ function formatHealNotice(corruptPages: number, droppedNodes: number, skippedFet
   return parts.length > 0 ? `数据已自愈：${parts.join('；')}` : '';
 }
 
+/**
+ * 首屏非阻断提示的拼装：自愈 / 草稿恢复 / 事件迁出，可同时出现。
+ * 20260929-chenweihua（从 load 抽出，纯函数，便于控制 load 的圈复杂度）
+ */
+function formatLoadNotices(healNotice: string, restoredDraft: boolean, migratedEvents: boolean): string {
+  return [
+    healNotice,
+    restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '',
+    migratedEvents ? '已将内嵌事件/变量迁出到独立表' : ''
+  ]
+    .filter(Boolean)
+    .join('。');
+}
+
 export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionReturn {
   const documentStore = useDocumentStore();
   const loading = ref(false);
@@ -177,15 +191,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   function applyViewSessionCache(): void {
     const doc = documentStore.doc;
     if (!doc) return;
-    const projectId = doc.id;
     let touched = false;
     for (const page of doc.pages) {
-      const cached = readViewSession(projectId, page.id);
-      if (!cached) continue;
-      const cur = page.view;
-      if (cur.x === cached.x && cur.y === cached.y && cur.zoom === cached.zoom) continue;
-      page.view = { x: cached.x, y: cached.y, zoom: cached.zoom };
-      touched = true;
+      const cached = readViewSession(doc.id, page.id);
+      if (cached) {
+        const cur = page.view;
+        // 与文档里的视口完全一致就不动它，省掉一次无谓的 markStruct
+        if (cur.x !== cached.x || cur.y !== cached.y || cur.zoom !== cached.zoom) {
+          page.view = { x: cached.x, y: cached.y, zoom: cached.zoom };
+          touched = true;
+        }
+      }
     }
     if (touched) documentStore.markStruct();
     // 无论是否 markStruct，都把当前页视口抄进 live（load 后 CanvasDom 才挂载）
@@ -200,22 +216,23 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     let applied = 0;
     for (const [pageId, snap] of Object.entries(draft.pages)) {
       const page = doc.pages.find(item => item.id === pageId);
-      if (!page) continue;
-      const parsed = parsePageContent(snap.content);
-      page.components = parsed.content.nodes;
-      page.comments = parsed.content.comments;
-      page.view = parsed.content.view;
-      page.background = parsed.content.background;
-      page.guides = parsed.content.guides ?? [];
-      if (parsed.content.events) page.events = parsed.content.events;
-      else delete page.events;
-      if (parsed.content.variables) page.variables = parsed.content.variables;
-      else delete page.variables;
-      if (parsed.content.preview) page.preview = parsed.content.preview;
-      else delete page.preview;
-      if (snap.pageName?.trim()) page.name = snap.pageName.trim();
-      dirtyPageIds.add(pageId);
-      applied += 1;
+      if (page) {
+        const parsed = parsePageContent(snap.content);
+        page.components = parsed.content.nodes;
+        page.comments = parsed.content.comments;
+        page.view = parsed.content.view;
+        page.background = parsed.content.background;
+        page.guides = parsed.content.guides ?? [];
+        if (parsed.content.events) page.events = parsed.content.events;
+        else delete page.events;
+        if (parsed.content.variables) page.variables = parsed.content.variables;
+        else delete page.variables;
+        if (parsed.content.preview) page.preview = parsed.content.preview;
+        else delete page.preview;
+        if (snap.pageName?.trim()) page.name = snap.pageName.trim();
+        dirtyPageIds.add(pageId);
+        applied += 1;
+      }
     }
     if (applied === 0) return false;
     documentStore.markStruct();
@@ -261,17 +278,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       const pendingHydrateIds: string[] = [];
 
       // D19.14：只拉首页详情；其余用列表壳，空闲/切页再水合。20260924-chenweihua
-      for (const meta of sorted) {
-        if (meta.id === primaryId) {
-          try {
-            detailed.push(await studioRepository.getPage(meta.id));
-          } catch {
-            skippedFetches += 1;
-            detailed.push({ ...meta, content: undefined });
-          }
-          continue;
+      // 首页单独拉，循环里就不再出现 await（no-await-in-loop）；拼装顺序与原实现一致。
+      const primary = sorted.find(meta => meta.id === primaryId);
+      if (primary) {
+        try {
+          detailed.push(await studioRepository.getPage(primary.id));
+        } catch {
+          skippedFetches += 1;
+          detailed.push({ ...primary, content: undefined });
         }
-        if (meta.content != null && meta.content !== '') {
+      }
+      for (const meta of sorted.filter(item => item.id !== primaryId)) {
+        if (meta.content) {
           detailed.push(meta);
         } else {
           detailed.push({ ...meta, content: undefined });
@@ -313,18 +331,11 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       const restoredDraft = applyDraftIfAny(id);
       // 草稿合并后再叠 session：同标签 F5 时平移比库里的旧 view 新。20260922-chenweihua
       applyViewSessionCache();
-      const notices = [
-        healNotice,
-        restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '',
-        migratedEvents ? '已将内嵌事件/变量迁出到独立表' : ''
-      ]
-        .filter(Boolean)
-        .join('。');
-      noticeText.value = notices;
+      noticeText.value = formatLoadNotices(healNotice, restoredDraft, migratedEvents);
 
       // 首屏已出：后台空闲水合其余页壳。20260924-chenweihua
       if (pendingHydrateIds.length > 0) {
-        void backgroundHydratePages(pendingHydrateIds);
+        backgroundHydratePages(pendingHydrateIds).catch(() => undefined);
       }
     } catch (error) {
       // 可重试故障 → 切本地仓储再载一次（P1-T27-08）
@@ -395,22 +406,30 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
   }
 
-  /** 空闲时串行水合非当前页，避免打开后抢主线程。20260924-chenweihua */
-  async function backgroundHydratePages(ids: string[]): Promise<void> {
-    for (const pageId of ids) {
-      if (!documentStore.doc) return;
-      await new Promise<void>(resolve => {
-        const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
-          .requestIdleCallback;
-        if (typeof ric === 'function') {
-          ric(() => resolve(), { timeout: 1500 });
-        } else {
-          setTimeout(resolve, 32);
-        }
-      });
-      // 静默水合：不亮提示条。20260929-chenweihua
-      await ensurePageHydrated(pageId, true);
-    }
+  /** 等一次浏览器空闲；无 requestIdleCallback 的浏览器退化为 32ms 延时 */
+  function nextIdle(): Promise<void> {
+    return new Promise<void>(resolve => {
+      const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+        .requestIdleCallback;
+      if (typeof ric === 'function') {
+        ric(() => resolve(), { timeout: 1500 });
+      } else {
+        setTimeout(resolve, 32);
+      }
+    });
+  }
+
+  /**
+   * 空闲时串行水合非当前页，避免打开后抢主线程。20260924-chenweihua
+   * 用递归而不是 for：项目 ESLint 禁用 no-await-in-loop，且必须一页等一页（并发拉会抢主线程）。
+   * 20260929-chenweihua
+   */
+  async function backgroundHydratePages(ids: string[], index = 0): Promise<void> {
+    if (index >= ids.length || !documentStore.doc) return;
+    await nextIdle();
+    // 静默水合：不亮提示条。20260929-chenweihua
+    await ensurePageHydrated(ids[index], true);
+    await backgroundHydratePages(ids, index + 1);
   }
 
   /**
@@ -582,7 +601,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (!page) return;
     dirtyPageIds.add(page.id);
     if (collabConnected.value) return;
-    void autosave.flush();
+    autosave.flush().catch(() => undefined);
   });
   onScopeDispose(() => setViewportPersistHook(null));
 
@@ -614,7 +633,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   watch(
     () => documentStore.doc?.currentPageId,
     id => {
-      if (id) void ensurePageHydrated(id);
+      if (id) ensurePageHydrated(id).catch(() => undefined);
     }
   );
 
