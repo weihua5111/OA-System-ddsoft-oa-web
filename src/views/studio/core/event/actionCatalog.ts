@@ -134,56 +134,61 @@ export function actionLabel(t: EventActionType): string {
 }
 
 /**
+ * 必须指定目标对象的动作：targetId 为空即「未设置」。
+ * 20260929-chenweihua
+ * 用集合表达「哪些动作认 targetId」，比在 switch 里堆 19 个 case 更直白：
+ * 新增动作时要么进这张表，要么进下面 INCOMPLETE_PREDICATES，漏配一眼可见。
+ */
+const TARGET_REQUIRED_ACTIONS: ReadonlySet<EventActionType> = new Set<EventActionType>([
+  'navigate',
+  'scrollTo',
+  'openOverlay',
+  'swapOverlay',
+  'showHide',
+  'changeVariant',
+  'focus',
+  'resize',
+  'move',
+  'rotate',
+  'zOrder',
+  'mediaPlay',
+  'setText',
+  'setImage',
+  'enableDisable',
+  'setSelected',
+  'setOpacity',
+  'openDrawer',
+  'refreshComponent'
+]);
+
+/**
+ * 动作专属的「必填参数缺失」判定，返回 true 表示未设置完整。
+ * 20260929-chenweihua（原为 isActionIncomplete 里的大 switch，等价拆成数据表）
+ * 未列出的动作一律视为完整：无参动作（back / closeOverlay）与
+ * 低代码未接线动作（fetchData / submitForm / validateForm）都走这条兜底。
+ */
+const INCOMPLETE_PREDICATES: Partial<Record<EventActionType, (action: EventAction) => boolean>> = {
+  openUrl: action => !action.url?.trim(),
+  wait: action => {
+    // T27-04 旧数据可能把 delayMs 落成 null 或数字字符串，统一转换后再判有限性
+    const delay = action.delayMs as number | string | null | undefined;
+    return delay === null || delay === undefined || !Number.isFinite(Number(delay));
+  },
+  setVariable: action => !action.variable?.id?.trim() || action.variable.value === undefined,
+  setVariableMode: action =>
+    (typeof action.params?.modeId !== 'string' || !action.params.modeId.trim()) &&
+    (typeof action.params?.mode !== 'string' || !action.params.mode.trim()),
+  conditional: action => !action.conditions?.length,
+  raiseEvent: action => !action.eventName?.trim(),
+  toast: action => typeof action.params?.message !== 'string' || !action.params.message.trim()
+};
+
+/**
  * 动作必填参数是否缺失（面板「未设置」橙标）。
- * 无参动作（back / closeOverlay）恒完整。
+ * 查找顺序：专属校验 → 认 targetId 的动作 → 其余恒完整。
  */
 export function isActionIncomplete(action: EventAction): boolean {
-  switch (action.type) {
-    case 'back':
-    case 'closeOverlay':
-      return false;
-    case 'navigate':
-    case 'scrollTo':
-    case 'openOverlay':
-    case 'swapOverlay':
-    case 'showHide':
-    case 'changeVariant':
-    case 'focus':
-    case 'resize':
-    case 'move':
-    case 'rotate':
-    case 'zOrder':
-    case 'mediaPlay':
-    case 'setText':
-    case 'setImage':
-    case 'enableDisable':
-    case 'setSelected':
-    case 'setOpacity':
-    case 'openDrawer':
-    case 'refreshComponent':
-      return !action.targetId?.trim();
-    case 'openUrl':
-      return !action.url?.trim();
-    case 'wait':
-      return action.delayMs == null || !Number.isFinite(Number(action.delayMs));
-    case 'setVariable':
-      return !action.variable?.id?.trim() || action.variable.value === undefined;
-    case 'setVariableMode':
-      return (
-        (typeof action.params?.modeId !== 'string' || !action.params.modeId.trim()) &&
-        (typeof action.params?.mode !== 'string' || !action.params.mode.trim())
-      );
-    case 'conditional':
-      return !action.conditions?.length;
-    case 'raiseEvent':
-      return !action.eventName?.trim();
-    case 'toast':
-      return typeof action.params?.message !== 'string' || !action.params.message.trim();
-    case 'fetchData':
-    case 'submitForm':
-    case 'validateForm':
-      return false;
-    default:
-      return false;
-  }
+  const check = INCOMPLETE_PREDICATES[action.type];
+  if (check) return check(action);
+  return TARGET_REQUIRED_ACTIONS.has(action.type) ? !action.targetId?.trim() : false;
 }
