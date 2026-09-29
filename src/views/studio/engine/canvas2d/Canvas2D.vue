@@ -101,6 +101,8 @@ import {
 defineOptions({ name: 'StudioCanvas2D' });
 
 const EDITABLE_TEXT = new Set(['sticky', 'text', 'button', 'comment', 'badge', 'tag']);
+/** 矩形家族：与 DomNode 同口径，双击即可在矩形里打字（miro 的矩形带文字）。20260929-chenweihua */
+const RECT_TEXT_TYPES = new Set(['rect', 'shapeRect', 'shapeRound']);
 const CLICK_SLOP = 4;
 
 const document = useDocumentStore();
@@ -742,7 +744,11 @@ function endDrag() {
 function startTextEdit(nodeId: string) {
   const node = document.orderedComponents.find(n => n.id === nodeId);
   if (!node || node.locked) return;
-  const canEdit = EDITABLE_TEXT.has(node.type) || node.type.startsWith('shape') || typeof node.props?.text === 'string';
+  const canEdit =
+    EDITABLE_TEXT.has(node.type) ||
+    RECT_TEXT_TYPES.has(node.type) ||
+    node.type.startsWith('shape') ||
+    typeof node.props?.text === 'string';
   if (!canEdit) return;
   editCancel = false;
   editSession.value = { nodeId, kind: 'text' };
@@ -1146,9 +1152,14 @@ function onDblClick(event: MouseEvent) {
     if (cell) startCellEdit(hit.id, cell.row, cell.col);
     return;
   }
-  if (EDITABLE_TEXT.has(hit.type) || isShapePathTypeLocal(hit.type) || hit.type.startsWith('shape')) {
-    // 形状也可挂 text 标签
-    if (EDITABLE_TEXT.has(hit.type) || typeof hit.props?.text === 'string') {
+  if (
+    EDITABLE_TEXT.has(hit.type) ||
+    RECT_TEXT_TYPES.has(hit.type) ||
+    isShapePathTypeLocal(hit.type) ||
+    hit.type.startsWith('shape')
+  ) {
+    // 形状也可挂 text 标签；矩形家族即使还没有文字也允许起字。20260929-chenweihua
+    if (EDITABLE_TEXT.has(hit.type) || RECT_TEXT_TYPES.has(hit.type) || typeof hit.props?.text === 'string') {
       startTextEdit(hit.id);
     }
   }

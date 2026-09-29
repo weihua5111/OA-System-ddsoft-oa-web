@@ -322,6 +322,13 @@ function onResizeEnd(payload: DragPayload) {
 
 /** 需要显示文案的节点类型。其余按纯色块渲染 */
 const TEXTUAL_TYPES = new Set(['text', 'button', 'badge', 'tag', 'sticky', 'comment', 'checkbox', 'radio']);
+/**
+ * 矩形家族：基础矩形 + 白板 shapeRect/shapeRound。
+ * miro 的矩形同样带文字（矩形里可以直接打字），故与文本类同口径参与「渲染文案 / 双击改字」，
+ * 只是不进 TEXTUAL_TYPES —— 那是文本组件的集合，矩形本质仍是形状（能力表里也不含 textual）。
+ * 20260929-chenweihua
+ */
+const RECT_TEXT_TYPES = new Set(['rect', 'shapeRect', 'shapeRound']);
 
 defineOptions({ name: 'StudioDomNode' });
 
@@ -514,8 +521,8 @@ function textContent(): string {
     }
   }
   // 白板参数化形状也允许携带文本（miro 的 shape 均支持文字），
-  // 文本渲染在形状路径之上、居中显示
-  const textual = TEXTUAL_TYPES.has(props.node.type) || isShape();
+  // 文本渲染在形状路径之上、居中显示；矩形家族同口径。20260929-chenweihua
+  const textual = TEXTUAL_TYPES.has(props.node.type) || isShape() || RECT_TEXT_TYPES.has(props.node.type);
   if (!textual) return '';
   const value = rawText();
   if (isTextPlaceholder(value)) return '文字内容';
@@ -613,14 +620,14 @@ const imeGate = createImeEditGate();
 const textAreaRef = ref<HTMLTextAreaElement | null>(null);
 const cellInputRef = ref<HTMLInputElement | null>(null);
 
-/** 哪些类型允许双击输入文字：文本类组件 + 白板参数化形状（miro 的形状都带文字） */
+/** 哪些类型允许双击输入文字：文本类组件 + 白板参数化形状 + 矩形家族（miro 的形状都带文字） */
 function canEditText(): boolean {
   if (props.dragBlocked || props.node.locked) return false;
   if (props.node.type === 'badge' && readBadgeVariant(nodeVariantSource()) !== 'text') return false;
   // 标签、多选项勾选类文案在专属面板改，不在画布双击
   if (props.node.type === 'tag') return false;
   if (isCheckControl() && readCheckOptions(props.node.props).length > 1) return false;
-  return TEXTUAL_TYPES.has(props.node.type) || isShape();
+  return TEXTUAL_TYPES.has(props.node.type) || isShape() || RECT_TEXT_TYPES.has(props.node.type);
 }
 
 /** 拖列宽中的草稿；松手再写 store。20260921-chenweihua */
