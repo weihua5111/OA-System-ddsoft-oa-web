@@ -510,21 +510,38 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 不快照的话后续页会误判「缺少版本号」。
    */
   /**
+   * 逐页刷事件/变量独立表，成功一页从待刷名单里去掉一页。
+   * 失败就留在名单里等下一轮（autosave 的 onError 会提示并写草稿），不会连累其余页。
+   * 用递归而不是 for-await：项目 ESLint 禁 no-await-in-loop，与 savePagesLimited 同一处理。20260929-chenweihua
+   */
+  async function flushSidePages(docId: string, ids: string[], index = 0): Promise<void> {
+    if (index >= ids.length) return;
+    const pageId = ids[index];
+    const page = documentStore.doc?.pages.find(item => item.id === pageId);
+    // 页没了 / 还是未水合页壳：事件表还没接管，这一轮不会有它的改动，直接销账
+    if (!page || page.contentReady === false) {
+      pendingSideFlush.delete(pageId);
+    } else {
+      await eventPersist.flushPage(docId, page);
+      pendingSideFlush.delete(pageId);
+    }
+    await flushSidePages(docId, ids, index + 1);
+  }
+
+  /**
    * 协作连接期间只刷「不在 op 通道职责内」的落库：页级事件/变量独立表 + 项目库。
    * 整页内容仍由服务端压实写库，这里不碰。20260929-chenweihua
    */
   async function flushSideStoresWhileCollab(): Promise<void> {
     const doc = documentStore.doc;
     if (!doc) return;
-    if (!isLocalDraftMode()) {
-      for (const pageId of pendingSideFlush) {
-        const page = doc.pages.find(item => item.id === pageId);
-        // 未水合页壳的事件表还没接管，跳过；它这一轮也不会有事件改动
-        if (!page || page.contentReady === false) continue;
-        await eventPersist.flushPage(doc.id, page);
-      }
+    if (isLocalDraftMode()) {
+      // 本地草稿模式的表只在本机，不刷独立表；标记销掉避免下次再走一遍
+      pendingSideFlush.clear();
+    } else {
+      // 先快照再刷：刷的过程中新标脏的页留在集合里，交给下一轮
+      await flushSidePages(doc.id, [...pendingSideFlush]);
     }
-    pendingSideFlush.clear();
     await persistLibrary();
   }
 

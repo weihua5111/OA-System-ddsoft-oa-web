@@ -87,6 +87,18 @@ function sealComponentCells(components: readonly ComponentSchema[]) {
   for (const node of components) sealNodeCells(node);
 }
 
+/** 对端用 null 表示「删掉这个字段」（undefined 在 JSON 里传不过去）。 */
+function isCleared(value: unknown): boolean {
+  return value === null || value === undefined;
+}
+
+/** 删节点字段；本来就没有则返回 false —— 没有净变化就不该算一次修改。 */
+function removeNodeField(target: Record<string, unknown>, key: string): boolean {
+  if (!(key in target)) return false;
+  Reflect.deleteProperty(target, key);
+  return true;
+}
+
 /**
  * 把远端字段写进节点。
  * 未知键直接忽略（不 reject）：本机只是回放对端的已存结果，服务端才是字段真源；
@@ -108,12 +120,8 @@ function patchNode(node: ComponentSchema, fields: Record<string, unknown>): bool
       continue;
     }
     if (REPLACE_FIELDS.has(key)) {
-      if (value == null) {
-        // null = 对端清空该字段；本来就没有则不算一次改动
-        if (key in target) {
-          delete target[key];
-          changed = true;
-        }
+      if (isCleared(value)) {
+        if (removeNodeField(target, key)) changed = true;
       } else {
         target[key] = value;
         changed = true;
@@ -134,11 +142,8 @@ function patchNode(node: ComponentSchema, fields: Record<string, unknown>): bool
     }
     if (key === 'layoutGrids') {
       // 只认数组：非数组当成对端的脏值，宁可不写也不要把渲染喂坏
-      if (value == null) {
-        if (key in target) {
-          delete target[key];
-          changed = true;
-        }
+      if (isCleared(value)) {
+        if (removeNodeField(target, key)) changed = true;
       } else if (Array.isArray(value)) {
         target.layoutGrids = value.map(item => (item && typeof item === 'object' ? { ...(item as object) } : item));
         changed = true;

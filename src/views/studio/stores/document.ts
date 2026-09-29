@@ -4456,7 +4456,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!next) delete page.workspaceBackground;
         else page.workspaceBackground = next;
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { workspaceBackground: page.workspaceBackground } });
+        emitCollab('page.patch', page.id, { fields: { workspaceBackground: page.workspaceBackground ?? null } });
         return true;
       },
       needsLibrary ? { libraryBefore, merge: false } : { merge: false }
@@ -4490,7 +4490,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (!next) delete page.preview;
         else page.preview = cloneValue(next);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { preview: page.preview } });
+        emitCollab('page.patch', page.id, { fields: { preview: page.preview ?? null } });
         return true;
       },
       { merge: false }
@@ -4516,7 +4516,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         rematchOrphanFrameBreakpoints(page.components, next);
         markStruct();
         emitCollab('page.patch', page.id, {
-          fields: { breakpoints: page.breakpoints, activeBreakpointId: page.activeBreakpointId }
+          fields: { breakpoints: page.breakpoints ?? null, activeBreakpointId: page.activeBreakpointId ?? null }
         });
         return true;
       },
@@ -4545,7 +4545,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       page.activeBreakpointId = breakpointId;
     }
     markStruct();
-    emitCollab('page.patch', page.id, { fields: { activeBreakpointId: page.activeBreakpointId } });
+    emitCollab('page.patch', page.id, { fields: { activeBreakpointId: page.activeBreakpointId ?? null } });
   }
 
   /**
@@ -4708,9 +4708,9 @@ export const useDocumentStore = defineStore('studio-document', () => {
           emitCollab('node.patch', page.id, {
             id: node.id,
             fields: {
-              bindings: node.bindings,
-              condition: node.condition,
-              repeat: node.repeat
+              bindings: node.bindings ?? null,
+              condition: node.condition ?? null,
+              repeat: node.repeat ?? null
             }
           });
         }

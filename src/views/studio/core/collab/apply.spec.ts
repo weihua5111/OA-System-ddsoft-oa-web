@@ -130,4 +130,37 @@ describe('collab/apply', () => {
     );
     expect(pages[0].components[0].responsive?.breakpointId).toBe('bp_mobile');
   });
+
+  // 20260929-chenweihua：与服务端 CollabApplier 的字段集对齐后，这里守住「null 即删除」的口径 ——
+  // 少认一个键或把 null 当普通值写下去，都会让对端的删除/清空永远落不到本机。
+  it('整值替换字段：null 删字段，普通键直接写', () => {
+    const pages = [page()];
+    pages[0].components[0].events = [{ id: 'e1' }] as unknown as NonNullable<StudioPage['components'][0]['events']>;
+    applyCollabOp(pages, op('node.patch', { id: 'n1', fields: { events: null, aspectLock: true, isMask: true } }));
+    expect(pages[0].components[0].events).toBeUndefined();
+    expect(pages[0].components[0].aspectLock).toBe(true);
+    expect(pages[0].components[0].isMask).toBe(true);
+    // 本来就没有该字段时删它不算一次改动
+    expect(applyCollabOp(pages, op('node.patch', { id: 'n1', fields: { events: null } })).type).toBe('noop');
+  });
+
+  it('page.patch 页级事件 / 变量 / 预览', () => {
+    const pages = [page()];
+    applyCollabOp(
+      pages,
+      op('page.patch', {
+        fields: {
+          events: [{ id: 'pe1' }],
+          variables: null,
+          preview: { contentMode: 'fixed', layout: 'centered' }
+        }
+      })
+    );
+    expect(pages[0].events).toHaveLength(1);
+    expect(pages[0].variables).toBeUndefined();
+    expect(pages[0].preview?.layout).toBe('centered');
+    applyCollabOp(pages, op('page.patch', { fields: { preview: null, events: [] } }));
+    expect(pages[0].preview).toBeUndefined();
+    expect(pages[0].events).toBeUndefined();
+  });
 });
