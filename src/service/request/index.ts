@@ -1,12 +1,12 @@
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
 import { useAuthStore } from '@/store/modules/auth';
+import { getToken } from '@/store/modules/auth/shared';
 import { localStg, sessionStg } from '@/utils/storage';
 import { getServiceBaseURL } from '@/utils/service';
 import { getLoginUser } from '@/utils/sso';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
-import { getToken } from '@/store/modules/auth/shared';
 import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
 import type { RequestInstanceState } from './type';
 
@@ -100,11 +100,11 @@ export const request = createFlatRequest(
         const code = error.code;
         if (!status && !code) return false; // 配置要求忽略的不重试
         return (
-          !status ||                                    // 网络断开
-          status === 429 ||                              // 限流
-          (status >= 500 && status < 600) ||           // 服务器错误
-          code === 'ECONNABORTED' ||                     // 超时
-          code === 'ERR_NETWORK'                         // 网络错误
+          !status || // 网络断开
+          status === 429 || // 限流
+          (status >= 500 && status < 600) || // 服务器错误
+          code === 'ECONNABORTED' || // 超时
+          code === 'ERR_NETWORK' // 网络错误
         );
       }
     }
@@ -206,9 +206,7 @@ export const request = createFlatRequest(
       // 兼容 0 和 200 两种成功码（严格判断，null/undefined 不视为成功）
       // 注意：response.data 已经是 parse 后的对象，直接取 code 字段
       // R.ok() -> code=200（int），R.fail() -> code=500（int），但 axios 可能按字符串序列化
-      const code = response.data && response.data.code !== undefined
-        ? String(response.data.code)
-        : undefined;
+      const code = response.data && response.data.code !== undefined ? String(response.data.code) : undefined;
       return code === '0' || code === '200';
     },
     async onBackendFail(response, instance) {
@@ -334,7 +332,11 @@ export const request = createFlatRequest(
 function handleRepeatSubmit(config: InternalAxiosRequestConfig) {
   // 是否需要防止数据重复提交（兼容 boolean/string/number 传值）
   const repeatSubmitHeader = config.headers?.repeatSubmit as boolean | string | number | undefined;
-  const isRepeatSubmitDisabled = repeatSubmitHeader === false || repeatSubmitHeader === 'false' || repeatSubmitHeader === 0 || repeatSubmitHeader === '0';
+  const isRepeatSubmitDisabled =
+    repeatSubmitHeader === false ||
+    repeatSubmitHeader === 'false' ||
+    repeatSubmitHeader === 0 ||
+    repeatSubmitHeader === '0';
 
   if (!isRepeatSubmitDisabled && (config.method === 'post' || config.method === 'put')) {
     const requestObj = {
@@ -381,4 +383,3 @@ function handleEncrypt(config: InternalAxiosRequestConfig) {
     }
   }
 }
-
