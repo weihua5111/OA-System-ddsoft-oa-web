@@ -24,6 +24,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
+import { contentHash } from '../core/contentHash';
 import { isStudioRevisionConflict, toMessage } from '../core/message';
 import { clearSaveDraft, readSaveDraft, writeSaveDraft } from '../core/saveDraft';
 import {
@@ -135,6 +136,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   /** 自上次成功保存后被改过的页 id。见文件头约束 1 */
   const dirtyPageIds = new Set<string>();
+  /**
+   * 已成功落库的页 content 指纹（pageId → contentHash）。P2：内容无净变化就不发 PUT。
+   * 只在 HTTP 路径读写 —— 本地草稿那份内容服务端并没有，拿它短路会漏写。
+   * 20260929-chenweihua
+   */
+  const savedContentHash = new Map<string, string>();
   /** 本机脏时暂存对端 docSaved，落库后再提示。20260923-chenweihua（审计 P1） */
   let pendingPeerSaved: TabDocSavedMessage | null = null;
   /** 最近一次成功落库的页 revision（供 BC 只广播本次涉及页）。20260923-chenweihua */
@@ -251,6 +258,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
     dirtyPageIds.clear();
+    // 换了文档：旧文档的指纹对新文档的页 id 毫无意义。20260929-chenweihua
+    savedContentHash.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
     foregroundHydrateWaiters.clear();
@@ -479,11 +488,24 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         await eventPersist.flushPage(doc.id, page);
       }
       const omitRuntimeEvents = !isLocalDraftMode() && eventPersist.shouldOmitPageRuntime(page.id);
+      const content = await serializePageAsync(page, { omitRuntimeEvents });
+      // P2 短路：序列化后的 content 与上次成功落库的一致，服务端已持有同一份内容，
+      // 这次 PUT 只会白涨一次 revision。指纹比对放在序列化之后而非之前 ——
+      // 要省的是 MB 级上行与整页覆盖写，本地这次 stringify 无论如何都要做。
+      // 本地草稿模式不参与：那份内容只在本机，服务端没有，短路等于漏写。20260929-chenweihua
+      const fingerprint = contentHash(content);
+      if (!isLocalDraftMode() && savedContentHash.get(page.id) === fingerprint) {
+        // revision 未变，无需回写 store（值本就是它），只需清脏并计入本次广播
+        dirtyPageIds.delete(page.id);
+        lastSavedPageRevs[page.id] = revision;
+        return revision;
+      }
       const nextRevision = await studioRepository.savePage({
         id: page.id,
         revision,
-        content: await serializePageAsync(page, { omitRuntimeEvents })
+        content
       });
+      if (!isLocalDraftMode()) savedContentHash.set(page.id, fingerprint);
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
       lastSavedPageRevs[page.id] = nextRevision;
