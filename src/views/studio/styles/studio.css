@@ -5481,6 +5481,18 @@ textarea.studio-input,
   color: var(--st-text-3);
 }
 
+/* 组件头：右面板顶部的「名称(id)」；长 id 就地折行，避免撑破面板。20260929-chenweihua */
+.studio-panel__node-head {
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border-radius: var(--studio-radius-sm);
+  background: var(--st-fill-2, rgb(0 0 0 / 4%));
+  font-size: var(--st-font-size-xs);
+  line-height: 1.45;
+  color: var(--st-text-2);
+  overflow-wrap: anywhere;
+}
+
 /* ============================================================
    画布背景层（M6）
    ============================================================ */

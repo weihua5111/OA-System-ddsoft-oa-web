@@ -78,16 +78,6 @@ const view = computed(() => {
 
 const ids = computed(() => view.value.ids);
 
-/**
- * 分组标题：单选中时在名字后面带上组件 id，便于对照画布/接口排查。
- * 多选或未选中时保持纯标题，避免一长串 id 刷满面板。
- * 20260929-chenweihua
- */
-const title = computed(() => {
-  const id = ids.value.length === 1 ? ids.value[0] : '';
-  return id ? `自动布局(${id})` : '自动布局';
-});
-
 function toggleLayout(on: boolean) {
   if (ids.value.length === 0) return;
   if (on) document.setAutoLayout(ids.value, defaultAutoLayout('horizontal'));
@@ -142,7 +132,7 @@ function toggleAbsolute() {
 
 <template>
   <div class="studio-auto-layout-panel">
-    <h4 class="studio-group__title">{{ title }}</h4>
+    <h4 class="studio-group__title">自动布局</h4>
     <div class="studio-btn-row">
       <button
         type="button"

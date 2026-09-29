@@ -59,6 +59,8 @@ const props = defineProps<{
   selectedType: string;
   /** 全部选中对象的类型（能力注册表据此推导可见分组） */
   selectedTypes: ComponentType[];
+  /** 组件头文案：「名称(id)」，多选给数量；未传或空串则不渲染该行 */
+  nodeHead?: string;
   /** 选中对象是否处于父容器内（约束面板是否激活） */
   hasParent: boolean;
   /** 选中对象是否全部处于锁定态（全锁才显示「已锁定」） */
@@ -307,6 +309,8 @@ const visibleSections = computed(() =>
       <div class="studio-panel__content">
         <template v-if="activeTab === 'appearance'">
           <template v-if="selectedCount > 0">
+            <!-- 组件头：选中组件的名称 + id，便于对照画布与后端接口排查。20260929-chenweihua -->
+            <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
             <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
             <div class="studio-quick-bar">
               <button

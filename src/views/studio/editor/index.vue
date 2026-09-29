@@ -409,6 +409,18 @@ const selectedTypes = computed(() => {
 /** 选中节点是否处于某父容器内（右面板约束分组据此决定启用态） */
 const hasParent = computed(() => selectedNodes.value.some(node => node.parentId != null));
 
+/**
+ * 右面板组件头文案：单个选中显示「名称(id)」，多选显示数量，未选为空串（面板不渲染该行）。
+ * 名称口径与图层面板一致（name 缺省回落 type），id 便于对照画布与后端接口排查。20260929-chenweihua
+ */
+const nodeHead = computed(() => {
+  const nodes = selectedNodes.value;
+  if (nodes.length === 0) return '';
+  if (nodes.length > 1) return `已选 ${nodes.length} 个对象`;
+  const first = nodes[0]!;
+  return `${first.name || first.type}(${first.id})`;
+});
+
 /** 与右键布尔菜单同口径：≥2 且均可转曲。20260924-chenweihua */
 const canBool = computed(
   () => selectedNodes.value.length >= 2 && selectedNodes.value.every(n => canConvertToVector(n))
@@ -1558,6 +1570,7 @@ function toggleBrowserFullscreen() {
           :selected-count="selectedNodes.length"
           :selected-type="selectedType"
           :selected-types="selectedTypes"
+          :node-head="nodeHead"
           :has-parent="hasParent"
           :all-locked="allLocked"
           :all-hidden="allHidden"
