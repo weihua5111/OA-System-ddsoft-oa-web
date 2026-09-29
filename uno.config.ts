@@ -585,7 +585,19 @@ export default defineConfig<Theme>({
     'i-lucide-text-cursor-input',
     'i-lucide-square-check',
     'i-lucide-circle-dot',
-    'i-lucide-picture-in-picture'
+    'i-lucide-picture-in-picture',
+    // 素材卡片图标补全（20260929-chenweihua）：以下类名仅出现在 .ts 数据文件字符串里，
+    // 未在任何 .vue 模板中静态出现，会被 UnoCSS 摇掉导致素材面板缺图标；
+    // 对应素材：穿梭框/折叠面板/富文本/树形/时间轴/步骤条/级联选择/抽屉/胶囊
+    'i-lucide-arrow-left-right',
+    'i-lucide-chevrons-down-up',
+    'i-lucide-file-type',
+    'i-lucide-folder-tree',
+    'i-lucide-history',
+    'i-lucide-list-ordered',
+    'i-lucide-list-tree',
+    'i-lucide-panel-right-open',
+    'i-lucide-pill'
   ],
   theme: {
     ...themeVars,
