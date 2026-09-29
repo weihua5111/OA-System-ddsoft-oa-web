@@ -14,6 +14,7 @@ import Draggable from 'vuedraggable';
 import { useLayerActions } from '../../composables/useLayerActions';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { layerTypeIcon } from '../../core/layerIcons';
+import { materialTypeLabel } from '../../materials';
 import { layerThumbOf, type LayerThumb } from '../../core/layerThumb';
 import { useDocumentStore } from '../../stores';
 import type { ComponentType } from '../../types';
@@ -79,7 +80,8 @@ function syncDragList() {
     return {
       id: row.id,
       depth: row.depth,
-      name: row.node.name || row.node.type,
+      // 无名节点（AI 生成 / 旧数据）回落素材中文名，与右面板组件头同口径；同时作为重命名输入框初值
+      name: (row.node.name || '').trim() || materialTypeLabel(row.node.type),
       type: row.node.type,
       hidden: row.node.hidden,
       locked: row.node.locked,

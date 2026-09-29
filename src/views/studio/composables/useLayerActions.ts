@@ -14,7 +14,7 @@ import { buildLayerRows } from '../core/layerTree';
 import type { LayerRow } from '../core/layerTree';
 import { resolveLayerToggleIds } from '../core/layerBatch';
 import { clampFrameSide } from '../core/framePresets';
-import { getMaterial } from '../materials';
+import { getMaterial, materialTypeLabel } from '../materials';
 import { useDocumentStore, useSelectionStore } from '../stores';
 
 export interface UseLayerActionsReturn {
@@ -50,7 +50,8 @@ export function useLayerActions(): UseLayerActionsReturn {
     const q = search.value.trim().toLowerCase();
     if (!q) return rows.value;
     return rows.value.filter(row => {
-      const name = (row.node.name || row.node.type).toLowerCase();
+      // 与图层显示同口径：无名节点按素材中文名参与搜索；type 原名仍可命中（如搜 rect）
+      const name = ((row.node.name || '').trim() || materialTypeLabel(row.node.type)).toLowerCase();
       return name.includes(q) || row.node.type.toLowerCase().includes(q);
     });
   });
