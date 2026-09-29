@@ -67,6 +67,7 @@ import {
   planSelectSiblings
 } from '../core/selectionOps';
 import { buildInheritMap, inheritOf } from '../core/lockHideInherit';
+import { materialTypeLabel } from '../materials';
 import { focusComment } from '../core/comment/focus';
 import {
   useClipboardStore,
@@ -411,14 +412,17 @@ const hasParent = computed(() => selectedNodes.value.some(node => node.parentId 
 
 /**
  * 右面板组件头文案：单个选中显示「名称(id)」，多选显示数量，未选为空串（面板不渲染该行）。
- * 名称口径与图层面板一致（name 缺省回落 type），id 便于对照画布与后端接口排查。20260929-chenweihua
+ * 名称优先取节点名（拖入时即素材标签，如「矩形」）；无名旧数据回落素材中文名，
+ * 内部类型（未登记素材）再回落 type 本身。id 便于对照画布与后端接口排查。20260929-chenweihua
  */
 const nodeHead = computed(() => {
   const nodes = selectedNodes.value;
   if (nodes.length === 0) return '';
+  // 多选只给数量：一堆长 id 会把面板撑爆，排查时逐层选中即可
   if (nodes.length > 1) return `已选 ${nodes.length} 个对象`;
   const first = nodes[0]!;
-  return `${first.name || first.type}(${first.id})`;
+  const name = (first.name || '').trim() || materialTypeLabel(first.type);
+  return `${name}(${first.id})`;
 });
 
 /** 与右键布尔菜单同口径：≥2 且均可转曲。20260924-chenweihua */

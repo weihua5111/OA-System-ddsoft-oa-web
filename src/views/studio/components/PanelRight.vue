@@ -307,10 +307,10 @@ const visibleSections = computed(() =>
       </div>
 
       <div class="studio-panel__content">
+        <!-- 组件头：选中上下文的「名称(id)」，外观与事件两个分区都要显示，故放在分区切换之外。20260929-chenweihua -->
+        <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
         <template v-if="activeTab === 'appearance'">
           <template v-if="selectedCount > 0">
-            <!-- 组件头：选中组件的名称 + id，便于对照画布与后端接口排查。20260929-chenweihua -->
-            <p v-if="nodeHead" class="studio-panel__node-head" :title="nodeHead">{{ nodeHead }}</p>
             <!-- 快速操作栏：锁定 / 隐藏 / 层级 / 排列 -->
             <div class="studio-quick-bar">
               <button

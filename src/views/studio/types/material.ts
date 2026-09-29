@@ -8,7 +8,7 @@
  *       不允许出现"半成品节点 + 后续补全"的写法，否则拖入瞬间会渲染出残缺图形。
  */
 
-import type { ComponentSchema } from './schema';
+import type { ComponentSchema, ComponentType } from './schema';
 
 /**
  * 素材分类。只影响面板分组展示，不影响渲染方式，也不做任何能力门禁 ——
@@ -22,6 +22,11 @@ export interface MaterialItem {
   key: string;
   /** 面板显示名 */
   label: string;
+  /**
+   * 该素材生成的节点类型。
+   * 供「类型 → 面板显示名」反查（素材标签是全站唯一的中文命名来源）。
+   */
+  type: ComponentType;
   category: MaterialCategory;
   /** 图标类名，必须带 i- 前缀供 UnoCSS presetIcons 解析 */
   icon: string;

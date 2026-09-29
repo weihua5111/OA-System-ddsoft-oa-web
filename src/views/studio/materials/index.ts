@@ -96,6 +96,7 @@ function item(
   return {
     key: `${meta.category}.${meta.name}`,
     label: meta.label,
+    type: meta.type,
     category: meta.category,
     icon: meta.icon,
     defaultSize: { ...size },
@@ -904,6 +905,22 @@ export const MATERIAL_GROUPS: { category: MaterialCategory; label: string }[] = 
 ];
 
 const MATERIAL_BY_KEY = new Map(MATERIALS.map(material => [material.key, material]));
+
+/**
+ * 类型 → 中文名。同一类型可能登记了多个素材（如 rect 与白板 shapeRect 都叫「矩形」），
+ * 取首个登记项，与左侧素材面板的称呼保持一致。
+ * 用途：节点没有 name 时（AI 生成 / 旧数据）面板显示中文，而不是露出英文 type。
+ * 20260929-chenweihua
+ */
+const MATERIAL_LABEL_BY_TYPE = new Map<ComponentType, string>();
+for (const material of MATERIALS) {
+  if (!MATERIAL_LABEL_BY_TYPE.has(material.type)) MATERIAL_LABEL_BY_TYPE.set(material.type, material.label);
+}
+
+/** 取类型的中文显示名；未登记的内部类型回落原类型名，保证空值安全 */
+export function materialTypeLabel(type: ComponentType | string): string {
+  return MATERIAL_LABEL_BY_TYPE.get(type as ComponentType) ?? type;
+}
 
 /** 按 key 取素材。拖拽落点只带 key（source data 要跨窗口序列化，不能带函数） */
 export function getMaterial(key: string): MaterialItem | undefined {
