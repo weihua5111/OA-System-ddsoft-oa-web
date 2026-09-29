@@ -31,8 +31,16 @@ import { usePrefsStore } from '../stores/prefs';
 import { useUiStore } from '../stores/ui';
 
 const RESIZING_CLASS = 'is-resizing-panel';
-/** 与 studio.css --studio-rail-w 对齐；浮动外框含 rail */
-const RAIL_W = 40;
+/**
+ * 浮动外框宽度按「内容区 + rail」算，两个宽度必须跟 studio.css 对齐：
+ * 左栏 rail 随 20260929 的「图标+文字」改造加宽到 60px（--studio-rail-w），
+ * 右栏折叠后只剩 40px 窄条（--studio-panel-w-collapsed）。
+ * 原来左右共用 RAIL_W=40，CSS 加宽后左浮动外框会少算 20px（贴右溢出视口、拖动钳制边界错位），
+ * 这里按侧拆开。20260929-chenweihua
+ */
+const RAIL_W_LEFT = 60;
+/** 右栏折叠窄条宽度，与 --studio-panel-w-collapsed 一致 */
+const COLLAPSED_W_RIGHT = 40;
 
 export function usePanelLayout() {
   const prefsStore = usePrefsStore();
@@ -50,7 +58,7 @@ export function usePanelLayout() {
   }));
 
   function leftOuterWidth(): number {
-    return prefs.value.leftPanelWidth + RAIL_W;
+    return prefs.value.leftPanelWidth + RAIL_W_LEFT;
   }
 
   function rightOuterWidth(): number {
@@ -64,7 +72,7 @@ export function usePanelLayout() {
   /** 左浮动面板的 fixed 定位样式 */
   const leftFloatStyle = computed<CSSProperties>(() => {
     if (!leftFloating.value) return {};
-    const w = leftCollapsed.value ? RAIL_W : leftOuterWidth();
+    const w = leftCollapsed.value ? RAIL_W_LEFT : leftOuterWidth();
     const h = floatHeight();
     const pos = clampFloatPosition(
       { x: prefs.value.leftFloatX, y: prefs.value.leftFloatY },
@@ -82,7 +90,7 @@ export function usePanelLayout() {
 
   const rightFloatStyle = computed<CSSProperties>(() => {
     if (!rightFloating.value) return {};
-    const w = rightCollapsed.value ? RAIL_W : rightOuterWidth();
+    const w = rightCollapsed.value ? COLLAPSED_W_RIGHT : rightOuterWidth();
     const h = floatHeight();
     const raw = { x: prefs.value.rightFloatX, y: prefs.value.rightFloatY };
     const seed = raw.x >= 50_000 ? defaultRightFloat(window.innerWidth, w) : raw;
