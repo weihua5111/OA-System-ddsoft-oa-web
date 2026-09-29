@@ -110,7 +110,6 @@ import {
 } from '@/service/api/filemanager';
 import { fetchCopyFile, fetchCreateDoc } from '@/service/api/file';
 import { fetchGetUserList as fetchUserList } from '@/service/api/system/user';
-import { fetchGetAllRoleList as fetchRoleList } from '@/service/api/system/role';
 import { uploadFile as uploadUnifiedFile } from '@/service/api/system/personal-setting';
 import { useThemeStore } from '@/store/modules/theme';
 import { useAuthStore } from '@/store/modules/auth';
@@ -324,9 +323,6 @@ const logTypes = ref<Record<number, string>>({});
 
 // ✅ 20260604-新增：分享给用户对话框状态
 const userList = ref<any[]>([]);
-
-// ✅ 20260604-新增：角色列表（用于权限设置）
-const roleList = ref<any[]>([]);
 
 // ✅ 20260604-100%对齐：权限设置相关状态（8个Tab对话框）
 const fileAuthDialogVisible = ref(false);
@@ -839,7 +835,6 @@ onMounted(() => {
   loadCommonUseIds();
   loadLogTypes();
   loadUserList();
-  loadRoleList();
   document.addEventListener('click', hideContextMenu);
   document.addEventListener('contextmenu', handleGlobalContextMenu);
 });
@@ -895,16 +890,6 @@ const loadUserList = async () => {
     userList.value = res.rows || [];
   } catch (error) {
     console.error('加载用户列表失败', error);
-  }
-};
-
-// ✅ 20260604-新增：加载角色列表
-const loadRoleList = async () => {
-  try {
-    const res = await fetchRoleList();
-    roleList.value = res.rows || [];
-  } catch (error) {
-    console.error('加载角色列表失败', error);
   }
 };
 
