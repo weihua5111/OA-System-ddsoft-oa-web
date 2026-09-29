@@ -28,13 +28,14 @@
   --studio-panel-w-left: var(--studio-panel-w);
   --studio-panel-w-right: var(--studio-panel-w);
   /* 折叠窄条宽度，只服务右栏。左栏折叠后就是 rail 本身，必须等于 --studio-rail-w
-     （见 .studio-panel--left.is-collapsed），否则 60px 的 rail 会被裁在 40px 的容器里。
-     多出的宽度会让折叠态显得「没折干净」。20260929-chenweihua */
+     （见 .studio-panel--left.is-collapsed），否则 rail 会被裁在更窄的容器里，
+     折叠态看着就「没折干净」。改 --studio-rail-w 时这里不用跟着动。20260929-chenweihua */
   --studio-panel-w-collapsed: 40px;
   --studio-statusbar-h: 32px;
-  /* 左面板图标竖栏宽度。页签是「图标 + 下方文字」竖排，60px 能让最宽的
-     「AI 助手」「结构」等标签单行显示不折行。20260929-chenweihua */
-  --studio-rail-w: 60px;
+  /* 左面板图标竖栏宽度。页签是「图标 + 下方文字」竖排，够宽才能让「AI 助手」
+     这类最长标签单行显示不折行。这里是唯一真源：浮动面板的宽度钳制由
+     usePanelLayout 运行时读这个变量，改值不用再去同步 JS。20260929-chenweihua */
+  --studio-rail-w: 45px;
   --studio-row-h: 24px;
   --studio-radius-sm: 4px;
   --studio-radius-md: 6px;

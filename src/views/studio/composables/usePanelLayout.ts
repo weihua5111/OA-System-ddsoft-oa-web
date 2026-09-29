@@ -32,15 +32,35 @@ import { useUiStore } from '../stores/ui';
 
 const RESIZING_CLASS = 'is-resizing-panel';
 /**
- * 浮动外框宽度按「内容区 + rail」算，两个宽度必须跟 studio.css 对齐：
- * 左栏 rail 随 20260929 的「图标+文字」改造加宽到 60px（--studio-rail-w），
- * 右栏折叠后只剩 40px 窄条（--studio-panel-w-collapsed）。
- * 原来左右共用 RAIL_W=40，CSS 加宽后左浮动外框会少算 20px（贴右溢出视口、拖动钳制边界错位），
- * 这里按侧拆开。20260929-chenweihua
+ * 布局宽度的真源是 studio.css 的令牌（挂在 .studio-app 上，不是 :root），
+ * 这里运行时读一次并缓存。缓存是必须的：拖动时每次 pointermove 都会问一次宽度，
+ * 而 getComputedStyle 会强制样式重算，不缓存会拖得卡手。
+ * 读不到（组件尚未挂载 / 主题块还没注入）时不写缓存，留待下次再读；
+ * 兜底值只保证不会算出 NaN，不参与正常路径。20260929-chenweihua
  */
-const RAIL_W_LEFT = 60;
-/** 右栏折叠窄条宽度，与 --studio-panel-w-collapsed 一致 */
-const COLLAPSED_W_RIGHT = 40;
+interface StudioLayoutTokens {
+  /** 左栏 rail 宽度，对应 --studio-rail-w */
+  railW: number;
+  /** 折叠窄条宽度，对应 --studio-panel-w-collapsed */
+  collapsedW: number;
+}
+
+let tokensCache: StudioLayoutTokens | null = null;
+
+function studioLayoutTokens(): StudioLayoutTokens {
+  if (tokensCache) return tokensCache;
+  const host = document.querySelector('.studio-app');
+  if (host) {
+    const style = getComputedStyle(host);
+    const railW = Number.parseFloat(style.getPropertyValue('--studio-rail-w'));
+    const collapsedW = Number.parseFloat(style.getPropertyValue('--studio-panel-w-collapsed'));
+    if (Number.isFinite(railW) && railW > 0 && Number.isFinite(collapsedW) && collapsedW > 0) {
+      tokensCache = { railW, collapsedW };
+      return tokensCache;
+    }
+  }
+  return { railW: 45, collapsedW: 40 };
+}
 
 export function usePanelLayout() {
   const prefsStore = usePrefsStore();
@@ -58,7 +78,8 @@ export function usePanelLayout() {
   }));
 
   function leftOuterWidth(): number {
-    return prefs.value.leftPanelWidth + RAIL_W_LEFT;
+    // 宽度真源在 CSS 令牌，运行时读取（见 studioLayoutTokens）。20260929-chenweihua
+    return prefs.value.leftPanelWidth + studioLayoutTokens().railW;
   }
 
   function rightOuterWidth(): number {
@@ -72,7 +93,7 @@ export function usePanelLayout() {
   /** 左浮动面板的 fixed 定位样式 */
   const leftFloatStyle = computed<CSSProperties>(() => {
     if (!leftFloating.value) return {};
-    const w = leftCollapsed.value ? RAIL_W_LEFT : leftOuterWidth();
+    const w = leftCollapsed.value ? studioLayoutTokens().railW : leftOuterWidth();
     const h = floatHeight();
     const pos = clampFloatPosition(
       { x: prefs.value.leftFloatX, y: prefs.value.leftFloatY },
@@ -90,7 +111,7 @@ export function usePanelLayout() {
 
   const rightFloatStyle = computed<CSSProperties>(() => {
     if (!rightFloating.value) return {};
-    const w = rightCollapsed.value ? COLLAPSED_W_RIGHT : rightOuterWidth();
+    const w = rightCollapsed.value ? studioLayoutTokens().collapsedW : rightOuterWidth();
     const h = floatHeight();
     const raw = { x: prefs.value.rightFloatX, y: prefs.value.rightFloatY };
     const seed = raw.x >= 50_000 ? defaultRightFloat(window.innerWidth, w) : raw;
