@@ -3678,6 +3678,14 @@ textarea.studio-input,
   color: #d97706;
 }
 
+/* 本地草稿上推失败：与草稿横幅同处一条队列，红色才能把它和「仍在本地」区分开。
+   20260929-chenweihua */
+.studio-canvas__notice.is-sync-error {
+  color: var(--st-danger);
+  background: color-mix(in srgb, var(--st-danger) 10%, var(--st-bg));
+  border-bottom-color: color-mix(in srgb, var(--st-danger) 30%, var(--st-border));
+}
+
 /* 多标签对端已保存：可刷新同步。20260923-chenweihua（P2-T35-02） */
 .studio-canvas__notice.is-peer-save {
   color: var(--st-text);
@@ -4490,6 +4498,26 @@ textarea.studio-input,
 .studio-home__local-draft .i-lucide-hard-drive {
   flex: none;
   color: #d97706;
+}
+
+/* 首页本地草稿上推成功（20260929-chenweihua）：与琥珀色的草稿横幅区分开，
+   绿色才读得出「已经回到服务器」，否则用户会以为仍停在本地。 */
+.studio-home__sync-ok {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 16px;
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text);
+  background: color-mix(in srgb, #16a34a 12%, var(--st-bg));
+  border-bottom: 1px solid color-mix(in srgb, #16a34a 35%, var(--st-border));
+}
+
+.studio-home__sync-ok .i-lucide-refresh-cw {
+  flex: none;
+  color: #16a34a;
 }
 
 .studio-home__list {

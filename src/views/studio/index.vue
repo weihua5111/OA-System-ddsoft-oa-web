@@ -18,7 +18,7 @@
  *      现场无法区分「没有项目」与「接口挂了」—— 这两种情况的处置完全不同。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
@@ -29,6 +29,7 @@ import {
   LOCAL_DRAFT_BANNER,
   studioStorageMode
 } from './core/localDraftMode';
+import { localDraftSyncState, startLocalDraftAutoSync } from './core/localDraftSync';
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
@@ -78,6 +79,18 @@ const isEmpty = computed(() => !loading.value && !errorText.value && records.val
 const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
 /** 本地草稿模式横幅（P1-T27-08） */
 const localDraftMode = computed(() => studioStorageMode.value === 'local');
+/** 本地草稿上推进度（同步中 / 成功 / 失败）；idle 不占位 20260929-chenweihua */
+const syncStatus = computed(() => localDraftSyncState.value.status);
+const syncText = computed(() => localDraftSyncState.value.text);
+/**
+ * 同步状态行配色：进行中沿用草稿横幅的琥珀底（此时确实还在本地），
+ * 成功必须换成绿色 —— 用琥珀底报「已切回在线模式」会被当成又一次警告。
+ * 20260929-chenweihua
+ */
+const syncClass = computed(() => {
+  if (syncStatus.value === 'success') return 'studio-home__sync-ok';
+  return syncStatus.value === 'error' ? 'studio-home__error' : 'studio-home__local-draft';
+});
 
 // ============================================================
 // 数据
@@ -250,7 +263,22 @@ function goNextPage() {
 // 生命周期
 // ============================================================
 
-onMounted(load);
+/**
+ * 本地草稿上推（20260929-chenweihua）：
+ * 后端恢复后自动把本地库整体推到服务器，推完切回在线模式，这里重新拉一次列表
+ * —— 服务器上那份是全新项目（新 id），不重拉就还是本地旧数据，用户会以为没同步成功。
+ */
+watch(
+  () => localDraftSyncState.value.status,
+  status => {
+    if (status === 'success') load();
+  }
+);
+
+onMounted(() => {
+  startLocalDraftAutoSync();
+  load();
+});
 
 onBeforeUnmount(() => {
   if (searchTimer !== null) clearTimeout(searchTimer);
@@ -293,6 +321,12 @@ onBeforeUnmount(() => {
     <p v-if="localDraftMode" class="studio-home__local-draft" role="status">
       <span class="i-lucide-hard-drive" />
       {{ LOCAL_DRAFT_BANNER }}
+    </p>
+
+    <!-- 本地草稿上推进度：同步中 / 成功 / 失败都在这里回话（20260929-chenweihua） -->
+    <p v-if="syncStatus !== 'idle'" :class="syncClass" role="status">
+      <span :class="syncStatus === 'syncing' ? 'studio-spin i-lucide-loader-circle' : 'i-lucide-refresh-cw'" />
+      {{ syncText }}
     </p>
 
     <p v-if="errorText" class="studio-home__error">

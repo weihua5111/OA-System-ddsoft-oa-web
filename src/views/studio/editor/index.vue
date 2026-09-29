@@ -81,7 +81,7 @@ import {
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
 import type { ComponentType, NodeBox } from '../types/schema';
-import { STUDIO_HOME_PATH, studioPreviewPath } from '../route';
+import { STUDIO_HOME_PATH, studioEditorPath, studioPreviewPath } from '../route';
 import { collabRole } from '../core/collab/bus';
 import { collabConnected } from '../composables/useOnlineCollab';
 import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
@@ -89,6 +89,12 @@ import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useCropsEditStore } from '../stores/cropsEdit';
 import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
+import {
+  lastSyncedProjectId,
+  localDraftSyncState,
+  registerLocalDraftFlushHook,
+  startLocalDraftAutoSync
+} from '../core/localDraftSync';
 import { pickScreenColor } from '../core/eyedropper';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useStudioPwaUpdate } from '../composables/useStudioPwaUpdate';
@@ -1400,6 +1406,38 @@ useShortcuts({
 });
 
 // ============================================================
+// 本地草稿上推（20260929-chenweihua）
+// ============================================================
+
+/** 上推进度：进行中 / 失败。成功态不在此渲染 —— 届时本组件已被换到在线项目地址 */
+const syncStatus = computed(() => localDraftSyncState.value.status);
+const syncText = computed(() => localDraftSyncState.value.text);
+const syncVisible = computed(() => syncStatus.value === 'syncing' || syncStatus.value === 'error');
+
+/**
+ * 迁移完成后离开当前地址。
+ *
+ * 内存里这份文档仍然带着本地 id 与本地 revision，服务器上并不存在这些 id；
+ * 若留在原地，下一次自动保存就会拿本地 id 去写服务器，必然报错。
+ * 服务端那侧是全新项目（新 id），因此必须换到新地址让会话层重新拉一次。
+ */
+watch(
+  () => localDraftSyncState.value.status,
+  status => {
+    if (status !== 'success') return;
+    const localId = projectId.value;
+    if (!localId) return;
+    const serverId = lastSyncedProjectId(localId);
+    if (serverId && serverId !== localId) {
+      router.replace(studioEditorPath(serverId)).catch(() => undefined);
+      return;
+    }
+    // 迁移里没有这个项目（本地库里查无此 id）：回首页，别让用户对着无法保存的画布继续画
+    router.push(STUDIO_HOME_PATH).catch(() => undefined);
+  }
+);
+
+// ============================================================
 // 生命周期
 // ============================================================
 
@@ -1407,11 +1445,17 @@ onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
   prefs.setSystemDark(themeMedia.matches);
   themeMedia.addEventListener('change', handleSystemThemeChange);
+  // 本地草稿上推：自动探测 + 把内存改动落进本地库。
+  // 不注册 flush 钩子的话，迁移读到的只是上一次防抖落库的旧快照，用户最后一段编辑会丢。
+  startLocalDraftAutoSync();
+  registerLocalDraftFlushHook(() => autosave.flush());
 });
 
 onBeforeUnmount(() => {
   themeMedia?.removeEventListener('change', handleSystemThemeChange);
   themeMedia = null;
+  // 钩子持有本组件的闭包，卸载后必须摘掉，否则迁移会去调已销毁会话的 flush
+  registerLocalDraftFlushHook(null);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
   // 请求一旦发出就会完成，组件卸载不影响已发出的 PUT。
   // flush() 内部已吞掉异常（失败文案由 useDocumentSession 写到 errorText），
@@ -1539,6 +1583,18 @@ function toggleBrowserFullscreen() {
             <p v-if="localDraftMode" class="studio-canvas__notice is-local-draft" role="status">
               <span class="i-lucide-hard-drive" />
               {{ LOCAL_DRAFT_BANNER }}
+            </p>
+            <!-- 本地草稿上推：同步中 / 失败（成功后直接换到在线项目地址，不在此停留）20260929-chenweihua -->
+            <p
+              v-if="syncVisible"
+              class="studio-canvas__notice"
+              :class="{ 'is-sync-error': syncStatus === 'error' }"
+              role="status"
+            >
+              <span
+                :class="syncStatus === 'syncing' ? 'studio-spin i-lucide-loader-circle' : 'i-lucide-triangle-alert'"
+              />
+              {{ syncText }}
             </p>
             <p v-if="noticeText" class="studio-canvas__notice" role="status">
               <span class="i-lucide-info" />

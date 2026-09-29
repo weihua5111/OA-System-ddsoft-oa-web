@@ -16,7 +16,8 @@ import { localStudioRepository } from './local/localStudioRepository';
 
 export * from './types';
 export { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
-export { localStudioRepository } from './local/localStudioRepository';
+export { clearLocalDraftDb, localStudioRepository, readLocalDraftDb } from './local/localStudioRepository';
+export type { LocalDb } from './local/localStudioRepository';
 export { studioComponentHttp, studioTokenHttp } from './remote/studioLibraryHttp';
 export { studioAssetHttp, studioCommentHttp } from './remote/studioCollabHttp';
 export type {
@@ -26,7 +27,12 @@ export type {
 } from './remote/studioLibraryHttp';
 export type { StudioAssetRecord } from './remote/studioCollabHttp';
 export { studioEventHttp, studioVariableHttp } from './remote/studioEventHttp';
-export type { StudioEventRecord, StudioVariableRecord } from './remote/studioEventHttp';
+export type {
+  StudioEventRecord,
+  StudioEventUpsertPayload,
+  StudioVariableRecord,
+  StudioVariableUpsertPayload
+} from './remote/studioEventHttp';
 
 /** 当前生效仓储（测试可直接取） */
 export function getStudioRepository(): StudioRepository {

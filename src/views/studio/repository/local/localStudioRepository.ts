@@ -41,7 +41,8 @@ import type {
 /** localStorage 键；切回 HTTP 后本库可弃用或作离线兜底 */
 const LS_KEY = `${STUDIO_LS_PREFIX}local.db`;
 
-interface LocalDb {
+/** 本地库整体结构；导出仅为本地上推（localDraftSync）能声明参数类型 */
+export interface LocalDb {
   projects: StudioProjectRecord[];
   pages: StudioPageRecord[];
   canvases: StudioCanvasRecord[];
@@ -607,6 +608,35 @@ async function deleteFolders(ids: string[]): Promise<void> {
   }
   db.folders = db.folders.filter(f => !remove.has(f.id));
   saveDb(db);
+}
+
+/**
+ * 导出本地库快照（本地上推用）。
+ * 返回逐条浅拷贝：调用方是只读的迁移逻辑，但共享引用一旦被误改就会直接污染库内对象。
+ * 读前先跑一遍 repair，保证悬空页的 canvasId 可用（与仓储读路径同口径）。
+ * 20260929-chenweihua
+ */
+export function readLocalDraftDb(): LocalDb {
+  const db = loadDb();
+  return {
+    projects: db.projects.map(item => ({ ...item })),
+    pages: db.pages.map(item => ({ ...item })),
+    canvases: db.canvases.map(item => ({ ...item })),
+    folders: db.folders.map(item => ({ ...item }))
+  };
+}
+
+/**
+ * 清空本地库（本地草稿已全部上推到服务器后调用）。
+ * 直接删键而不是写空库：留着空壳 JSON 只会让下次进入本地模式时多一次无谓的解析。
+ * 20260929-chenweihua
+ */
+export function clearLocalDraftDb(): void {
+  try {
+    localStorage.removeItem(LS_KEY);
+  } catch {
+    /* 隐私模式等：忽略 */
+  }
 }
 
 /** 本地仓储单例 */
