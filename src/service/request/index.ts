@@ -165,11 +165,14 @@ export const request = createFlatRequest(
       try {
         const authStore = useAuthStore();
         let loginUserId: any = authStore.userInfo?.user?.userId;
-        if (loginUserId == null) {
+        // 20260929-chenweihua：原写法 `== null` 一步覆盖 null 与 undefined，语义直观，
+        // 但被 eqeqeq/no-eq-null 规则判定为宽松比较，会让本文件卡住提交门禁。
+        // 展开成两条严格比较，判定范围与原来完全一致（仅 null、undefined 两种空值）。
+        if (loginUserId === null || loginUserId === undefined) {
           // 兜底 1：从 utils/sso 的 getLoginUser 拿
           loginUserId = getLoginUser()?.userId;
         }
-        if (loginUserId != null && loginUserId !== '') {
+        if (loginUserId !== null && loginUserId !== undefined && loginUserId !== '') {
           config.headers['X-User-Id'] = String(loginUserId);
         }
       } catch {
