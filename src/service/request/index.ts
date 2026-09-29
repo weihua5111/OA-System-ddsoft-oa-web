@@ -1,4 +1,4 @@
-﻿import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { BACKEND_ERROR_CODE, createAxiosConfig, createFlatRequest } from '@sa/axios';
 import { useAuthStore } from '@/store/modules/auth';
 import { localStg, sessionStg } from '@/utils/storage';
@@ -13,6 +13,79 @@ import type { RequestInstanceState } from './type';
 const encryptHeader = import.meta.env.VITE_HEADER_FLAG || 'encrypt-key';
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+
+/** HTTP 状态码 → 中文短语，让提示一眼能看懂是哪一类失败 */
+const HTTP_STATUS_HINT: Record<number, string> = {
+  400: '请求参数有误',
+  403: '无权限访问，后端已拒绝',
+  404: '接口不存在',
+  405: '请求方法不被允许',
+  406: '响应格式不被接受',
+  408: '请求超时',
+  415: '请求体格式不支持',
+  429: '请求过于频繁',
+  500: '后端服务异常',
+  502: '网关不可用',
+  503: '服务暂不可用',
+  504: '网关超时'
+};
+
+/** HTTP 错误里只用得到这几个字段，单独声明避免依赖 axios 的具体类型 */
+interface HttpErrorLike {
+  config?: { method?: string; url?: string };
+  response?: { data?: unknown; status?: number; statusText?: string };
+  message?: string;
+}
+
+/** 是否是需要改写提示的 HTTP 错误（业务码错误走 HTTP 200，不在此列） */
+function isHttpErrorStatus(status: unknown): status is number {
+  return typeof status === 'number' && status >= 400;
+}
+
+/** 后端统一返回 {code,msg,data}，取 msg；非 JSON 返回空串 */
+function backendMsgOf(data: unknown): string {
+  if (!data || typeof data !== 'object') return '';
+  const msg = (data as { msg?: unknown }).msg;
+  return typeof msg === 'string' ? msg.trim() : '';
+}
+
+/** 短纯文本响应体（如网关的 "Invalid CORS request"）；长段 HTML 直接丢弃 */
+function plainTextOf(data: unknown): string {
+  if (typeof data !== 'string') return '';
+  return data.length <= 120 ? data.trim() : '';
+}
+
+/** 拼「为什么被拒」：后端 msg → 短纯文本 → HTTP 状态文本 → axios 原文案 */
+function errorDetailOf(error: HttpErrorLike, fallback: string): string {
+  const msg = backendMsgOf(error.response?.data);
+  if (msg) return msg;
+  const plain = plainTextOf(error.response?.data);
+  if (plain) return plain;
+  return error.response?.statusText || fallback;
+}
+
+/**
+ * 把 HTTP 错误整理成「人话」：中文短语(状态码) + 方法 + 接口 + 后端原因。
+ *
+ * 背景：axios 自带的文案只有状态码（如「Request failed with status code 403」），
+ * 排查时必须再打开 Network 面板翻请求。这里把方法、接口路径和后端 msg 一起带上，
+ * 提示本身就能说明是哪个请求被拒、为什么被拒；同时在控制台留一条可复制的完整记录。
+ * 非 HTTP 错误原样返回，不改变原有提示。20260929-chenweihua
+ */
+function describeHttpError(error: HttpErrorLike, fallback: string): string {
+  const status = error.response?.status;
+  if (!isHttpErrorStatus(status)) return fallback;
+
+  const method = error.config?.method?.toUpperCase() || 'GET';
+  const url = error.config?.url || '';
+  const hint = HTTP_STATUS_HINT[status] || '请求失败';
+  const detail = errorDetailOf(error, fallback);
+
+  // eslint-disable-next-line no-console
+  console.error(`[request] ${method} ${url} -> ${status}`, error.response?.data ?? error.message);
+
+  return `${hint}（${status}）：${method} ${url}${detail ? ` — ${detail}` : ''}`;
+}
 
 export const request = createFlatRequest(
   {
@@ -232,6 +305,10 @@ export const request = createFlatRequest(
         window.location.href = '/login';
         return;
       }
+
+      // HTTP 4xx/5xx 换成「中文短语(状态码) + 方法 + 接口 + 后端 msg」，分支都在 describeHttpError 内，
+      // 避免 onError 复杂度继续变大；业务码错误(HTTP 200)原样返回。20260929-chenweihua
+      message = describeHttpError(error, message);
 
       // the error message is displayed in the modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
