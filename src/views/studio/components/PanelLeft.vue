@@ -136,6 +136,11 @@ function onAiConfigSaved() {
         @click="onSelectTab(tab.value)"
       >
         <span :class="tab.icon" />
+        <!--
+          20260929-chenweihua：页签名称常显（原来只靠 title 悬浮提示），对齐参考稿的图标+文字竖排；
+          title 保留，鼠标悬停时仍能看到完整名称
+        -->
+        <span class="studio-rail__label">{{ tab.label }}</span>
       </button>
 
       <div class="studio-rail__spacer" />

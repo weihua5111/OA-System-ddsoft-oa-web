@@ -27,10 +27,14 @@
   /* 左右可独立拖宽；未设置时回落 --studio-panel-w。20260922-chenweihua */
   --studio-panel-w-left: var(--studio-panel-w);
   --studio-panel-w-right: var(--studio-panel-w);
-  /* 折叠后只剩 rail（40px），不要再加空气 —— 多出的宽度会让折叠态显得「没折干净」 */
+  /* 折叠窄条宽度，只服务右栏。左栏折叠后就是 rail 本身，必须等于 --studio-rail-w
+     （见 .studio-panel--left.is-collapsed），否则 60px 的 rail 会被裁在 40px 的容器里。
+     多出的宽度会让折叠态显得「没折干净」。20260929-chenweihua */
   --studio-panel-w-collapsed: 40px;
   --studio-statusbar-h: 32px;
-  --studio-rail-w: 40px;
+  /* 左面板图标竖栏宽度。页签是「图标 + 下方文字」竖排，60px 能让最宽的
+     「AI 助手」「结构」等标签单行显示不折行。20260929-chenweihua */
+  --studio-rail-w: 60px;
   --studio-row-h: 24px;
   --studio-radius-sm: 4px;
   --studio-radius-md: 6px;
@@ -3146,6 +3150,15 @@
   width: var(--studio-panel-w-collapsed);
 }
 
+/* 左栏折叠态宽度 = rail 自身宽度，与右栏的 40px 折叠窄条不是一回事。
+   必须写在上面几条通用折叠规则之后：选择器特异度与它们持平，靠书写顺序覆盖，
+   写前面会被 .studio-panel.is-floating.is-collapsed 反压回去 —— 那样 60px 的 rail
+   会被裁在 40px 容器里，底部折叠按钮直接被 overflow:hidden 吃掉。20260929-chenweihua */
+.studio-panel--left.is-collapsed,
+.studio-panel--left.is-floating.is-collapsed {
+  width: var(--studio-rail-w);
+}
+
 /* 分隔条：4px 命中区，hover 显 accent；双击复位由组件处理 */
 .studio-panel-resizer {
   position: absolute;
@@ -3294,6 +3307,38 @@ html.is-resizing-panel .studio-panel {
   width: var(--studio-rail-w);
   padding: 8px 0;
   border-right: 1px solid var(--st-border);
+}
+
+/* 左栏 rail 改造成「图标 + 下方文字」。右栏折叠窄条（.studio-rail--right，只有 40px 宽、
+   里面只有展开/浮动两个按钮）不在本次范围内，所以下面全部用 .studio-panel--left 限定，
+   .studio-rail 的公共部分一个字没动，右栏表现与改动前完全一致。20260929-chenweihua */
+.studio-panel--left .studio-rail {
+  /* 横向留 4px：选中态的圆角底块不贴边，观感才是参考稿那种「胶囊」而不是通栏色带。
+     全局 * { box-sizing: border-box }，内边距不会把 rail 撑宽，上面 calc 的宽度不受影响。
+     纵向滚动是安全网：页签带文字后整体变高，矮视口下保证底部折叠按钮仍能点到而不是被裁掉。 */
+  padding: 8px 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* 页签本体：图标在上、文字在下。
+   .studio-icon-btn 是全局通用的方形图标按钮（顶栏、工具条都在复用），
+   这里用后代选择器把它限定在左栏 rail 内部，覆盖不会外溢到任何其它工具栏。 */
+.studio-panel--left .studio-rail .studio-icon-btn {
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 5px 0;
+  font-size: 18px;
+  border-radius: var(--studio-radius-md);
+}
+
+/* 页签文字：11px，与侧栏标签同档；再大 10 个页签就会把竖向空间吃光 */
+.studio-rail__label {
+  font-size: var(--st-font-size-xs);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .studio-rail__spacer {
