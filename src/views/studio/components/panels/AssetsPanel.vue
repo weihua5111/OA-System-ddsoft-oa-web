@@ -11,6 +11,14 @@ import ComponentLibraryPanel from './ComponentLibraryPanel.vue';
 import TokenLibraryPanel from './TokenLibraryPanel.vue';
 import TextStyleLibraryPanel from './TextStyleLibraryPanel.vue';
 
+const props = withDefaults(
+  defineProps<{
+    /** 搜索框是否展开（左栏标题栏的搜索按钮控制）；默认展开，便于单独使用 */
+    searchOpen?: boolean;
+  }>(),
+  { searchOpen: true }
+);
+
 defineOptions({ name: 'StudioAssetsPanel' });
 
 type AssetSection = 'components' | 'variables' | 'styles';
@@ -38,11 +46,23 @@ onMounted(() => {
   if (ui.assetsSearchFocusTick > 0) focusSearchInput();
 });
 
+/**
+ * 20260930-chenweihua：左栏标题栏的搜索按钮收起搜索框时清空关键词，
+ * 避免「看不到搜索框，列表却还在过滤」。
+ */
+watch(
+  () => props.searchOpen,
+  open => {
+    if (!open) keyword.value = '';
+  }
+);
+
 defineExpose({ focusSearch: focusSearchInput });
 </script>
 
 <template>
-  <label class="studio-search">
+  <!-- 20260930-chenweihua：搜索框改由左栏标题栏的搜索按钮控制开合 -->
+  <label v-if="searchOpen" class="studio-search">
     <span class="studio-search__icon i-lucide-search" />
     <input
       ref="searchRef"

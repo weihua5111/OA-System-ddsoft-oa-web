@@ -16,11 +16,14 @@
  *   20260919-chenweihua: 插件页接入 M11。
  *   20260919-chenweihua: 模板页接入 M12 六套白板模板。
  *   20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
+ *   20260930-chenweihua: 素材 / 组件 / 资产三页的搜索框收进标题栏，由搜索按钮控制展开，
+ *                        交互对齐结构导航器的「搜索画布」。
  */
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ObjectDirective } from 'vue';
 import type { LeftPanelTab } from '../route';
+import { useUiStore } from '../stores';
 import { MATERIALS, MATERIAL_GROUPS } from '../materials';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
@@ -64,6 +67,7 @@ const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[]
   { value: 'ai', label: 'AI 助手', icon: 'i-lucide-sparkles', hint: '' }
 ];
 
+const ui = useUiStore();
 const { bind, unbind } = useMaterialDrag();
 
 const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
@@ -78,6 +82,68 @@ const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
 const keyword = ref('');
 const aiConfigOpen = ref(false);
 const aiPanelRef = ref<InstanceType<typeof AIAssistantPanel> | null>(null);
+
+/**
+ * 20260930-chenweihua
+ * 标题栏搜索按钮：只有素材 / 组件 / 资产三页有搜索框，把它收进标题栏，
+ * 交互对齐结构导航器的「搜索画布」——默认收起，点按钮才展开搜索框，再点收起。
+ * 开合态按页签各存一份，切页签互不影响。
+ */
+const SEARCH_TABS = ['materials', 'components', 'assets'] as const;
+type SearchTab = (typeof SEARCH_TABS)[number];
+
+const SEARCH_TITLES: Record<SearchTab, string> = {
+  materials: '搜索素材',
+  components: '搜索组件',
+  assets: '搜索资产'
+};
+
+const searchOpen = ref<Record<SearchTab, boolean>>({
+  materials: false,
+  components: false,
+  assets: false
+});
+
+/** 页签是否带搜索框——只有这三个页签的标题栏才出现搜索按钮。 */
+function hasSearch(tab: LeftPanelTab): boolean {
+  return (SEARCH_TABS as readonly string[]).includes(tab);
+}
+
+/** 读页签的搜索开合态；非搜索页签恒为 false。 */
+function searchOpenOf(tab: LeftPanelTab): boolean {
+  return hasSearch(tab) ? searchOpen.value[tab as SearchTab] : false;
+}
+
+/** 搜索按钮的悬浮提示（调用处已限定在带搜索的页签）。 */
+function searchTitleOf(tab: LeftPanelTab): string {
+  return SEARCH_TITLES[tab as SearchTab];
+}
+
+/**
+ * 点标题栏搜索按钮：展开 / 收起。收起时清空素材搜索词，避免「没有搜索框却仍在过滤」的错觉。
+ * 组件、资产两页的搜索词归各自面板持有，由它们收到 searchOpen=false 时自行清空。
+ */
+function toggleSearch(tab: LeftPanelTab) {
+  if (!hasSearch(tab)) return;
+  const key = tab as SearchTab;
+  const next = !searchOpen.value[key];
+  searchOpen.value = { ...searchOpen.value, [key]: next };
+  if (!next && key === 'materials') keyword.value = '';
+}
+
+/** 标题栏右侧是否有动作按钮（搜索 / AI 模型配置）。 */
+const headHasActions = computed(() => props.activeTab === 'ai' || hasSearch(props.activeTab));
+
+/**
+ * 20260930-chenweihua：资产搜索的快捷键入口（Shift+E → ui.openAssetsPanel）靠聚焦序递增驱动聚焦。
+ * 搜索框改成按钮展开后必须同步展开，否则聚焦落空，等于丢掉原有的「一键搜资产」。
+ */
+watch(
+  () => ui.assetsSearchFocusTick,
+  () => {
+    searchOpen.value = { ...searchOpen.value, assets: true };
+  }
+);
 
 const groups = computed(() => {
   const kw = keyword.value.trim().toLowerCase();
@@ -180,12 +246,26 @@ function onAiConfigSaved() {
       <div
         v-if="activeTab !== 'structure'"
         class="studio-panel__head"
-        :class="{ 'is-float-drag': floating, 'studio-panel__head--with-actions': activeTab === 'ai' }"
+        :class="{ 'is-float-drag': floating, 'studio-panel__head--with-actions': headHasActions }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
         <span class="studio-panel__title">{{ currentTab().label }}</span>
-        <div v-if="activeTab === 'ai'" class="studio-panel__head-actions">
-          <button type="button" class="studio-icon-btn" title="AI 模型配置" @click="aiConfigOpen = true">
+        <div v-if="headHasActions" class="studio-panel__head-actions">
+          <!--
+            20260930-chenweihua：搜索按钮放标题栏，点了才在下方展开搜索框（同「搜索画布」），
+            再点收起；展开态保持高亮，免得看不出当前是开是关
+          -->
+          <button
+            v-if="hasSearch(activeTab)"
+            type="button"
+            class="studio-icon-btn"
+            :class="{ 'is-on': searchOpenOf(activeTab) }"
+            :title="searchTitleOf(activeTab)"
+            @click="toggleSearch(activeTab)"
+          >
+            <span class="i-lucide-search" />
+          </button>
+          <button v-if="activeTab === 'ai'" type="button" class="studio-icon-btn" title="AI 模型配置" @click="aiConfigOpen = true">
             <span class="i-lucide-settings" />
           </button>
         </div>
@@ -199,7 +279,8 @@ function onAiConfigSaved() {
         <StructureNavigator v-if="activeTab === 'structure'" />
 
         <template v-else-if="activeTab === 'materials'">
-          <label class="studio-search">
+          <!-- 20260930-chenweihua：搜索框改由标题栏的搜索按钮控制开合 -->
+          <label v-if="searchOpenOf('materials')" class="studio-search">
             <span class="studio-search__icon i-lucide-search" />
             <input v-model="keyword" class="studio-search__input" type="search" placeholder="搜索素材" />
           </label>
@@ -234,9 +315,9 @@ function onAiConfigSaved() {
           </section>
         </template>
 
-        <ComponentLibraryPanel v-else-if="activeTab === 'components'" />
+        <ComponentLibraryPanel v-else-if="activeTab === 'components'" :search-open="searchOpenOf('components')" />
         <TokenLibraryPanel v-else-if="activeTab === 'variables'" />
-        <AssetsPanel v-else-if="activeTab === 'assets'" />
+        <AssetsPanel v-else-if="activeTab === 'assets'" :search-open="searchOpenOf('assets')" />
         <TemplatePanel v-else-if="activeTab === 'templates'" />
         <CommentPanel v-else-if="activeTab === 'comments'" />
         <VersionPanel v-else-if="activeTab === 'versions'" />

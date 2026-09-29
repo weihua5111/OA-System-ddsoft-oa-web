@@ -3257,6 +3257,13 @@ html.is-resizing-panel .studio-panel {
   justify-content: space-between;
 }
 
+/* 标题栏搜索按钮的展开态：点了才展开搜索框，这里给出「当前是开着的」视觉，
+   与导航器「搜索画布」按钮的 is-on 语义一致。20260930-chenweihua */
+.studio-panel__head-actions .studio-icon-btn.is-on {
+  color: var(--st-accent);
+  background: var(--st-accent-weak);
+}
+
 /* 快速操作栏：紧贴面板顶部，图标排成一行，带分隔线 */
 .studio-quick-bar {
   display: flex;

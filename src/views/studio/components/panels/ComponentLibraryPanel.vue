@@ -17,8 +17,10 @@ const props = withDefaults(
     keyword?: string;
     /** 隐藏本地搜索（由父级统一搜） */
     hideSearch?: boolean;
+    /** 搜索框是否展开（左栏标题栏的搜索按钮控制）；默认展开，便于单独使用 */
+    searchOpen?: boolean;
   }>(),
-  { keyword: undefined, hideSearch: false }
+  { keyword: undefined, hideSearch: false, searchOpen: true }
 );
 
 const document = useDocumentStore();
@@ -37,6 +39,18 @@ watch(
   () => props.keyword,
   value => {
     if (value !== undefined) localKeyword.value = value;
+  }
+);
+
+/**
+ * 20260930-chenweihua：左栏标题栏的搜索按钮收起搜索框时清空关键词，
+ * 避免「看不到搜索框，列表却还在过滤」。
+ * 外部关键词模式下搜索词归父级（资产面板）持有，这里不动。
+ */
+watch(
+  () => props.searchOpen,
+  open => {
+    if (!open && props.keyword === undefined) localKeyword.value = '';
   }
 );
 
@@ -136,7 +150,7 @@ function cancelRename() {
 <template>
   <div class="studio-lib-panel">
   <p v-if="document.componentNotice" class="studio-panel__hint" role="status">{{ document.componentNotice }}</p>
-  <label v-if="!hideSearch" class="studio-search">
+  <label v-if="!hideSearch && searchOpen" class="studio-search">
     <span class="studio-search__icon i-lucide-search" />
     <input
       v-model="localKeyword"
