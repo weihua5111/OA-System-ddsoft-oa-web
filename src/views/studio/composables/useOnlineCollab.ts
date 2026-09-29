@@ -8,6 +8,7 @@ import {
   bindCollabSink,
   bindPresenceSink,
   bindViewSink,
+  emitCollabReject,
   resetCollabSeq,
   setCollabRole,
   setCollabSeq
@@ -23,7 +24,11 @@ export const collabMemberRoles = shallowRef<Record<string, string>>({});
 export const collabNotice = ref('');
 
 const SEQ_KEY = 'studio.collab.seq.';
-const sentIds = new Set<string>();
+/**
+ * 在飞 op：clientOpId → 该 op 的落点。
+ * 记 pageId 是为了收到 reject 时能把对应页交回 HTTP 落库 —— 只存 id 就没法定位页。20260929-chenweihua
+ */
+const sentIds = new Map<string, { pageId: string; kind: string }>();
 let presenceAt = 0;
 let sender: ((body: unknown) => void) | null = null;
 let noticeTimer = 0;
@@ -249,7 +254,18 @@ export function useOnlineCollab(projectId: Ref<string>) {
       return;
     }
     if (message.t === 'reject') {
+      // 拒收必须回退：服务端内存页并没有这次改动，只删 sentIds 不重发就永久丢。
+      // 权限不足（越权改内容）不是数据问题，交给 HTTP 也只会再被拒，不触发回退。20260929-chenweihua
+      const pending = message.clientOpId ? sentIds.get(message.clientOpId) : undefined;
       if (message.clientOpId) sentIds.delete(message.clientOpId);
+      if (message.reason !== 'forbidden') {
+        if (pending?.pageId) {
+          emitCollabReject([pending.pageId]);
+        } else if (!message.clientOpId) {
+          // 服务端连 op 都没解析出来（如整帧超限），定位不到单页：整批在飞的页一起回退。
+          emitCollabReject([...new Set([...sentIds.values()].map(item => item.pageId).filter(Boolean))]);
+        }
+      }
       showAlignNotice('已与服务器对齐');
       return;
     }
@@ -315,9 +331,9 @@ export function useOnlineCollab(projectId: Ref<string>) {
   }
 
   bindCollabSink(op => {
-    sentIds.add(op.clientOpId);
+    sentIds.set(op.clientOpId, { pageId: op.pageId, kind: op.kind });
     if (sentIds.size > 400) {
-      const first = sentIds.values().next().value;
+      const first = sentIds.keys().next().value;
       if (first) sentIds.delete(first);
     }
     send({ t: 'op', op });

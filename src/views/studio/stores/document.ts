@@ -390,7 +390,11 @@ export const useDocumentStore = defineStore('studio-document', () => {
     if (current) doc.value = { ...current };
   }
 
-  /** 把已落在节点上的字段发出去。远程写入期间 emitCollab 自己会停。20260920-chenweihua */
+  /**
+   * 把已落在节点上的字段发出去。远程写入期间 emitCollab 自己会停。
+   * 值为 undefined 时发 null：JSON 序列化会丢掉 undefined 键，对端收不到「删掉这个字段」，
+   * 于是本地删了、远端还留着，压实后又被写回来。20260920-chenweihua / 20260929-chenweihua
+   */
   function emitLive(pageId: string, ids: Iterable<string>, keys: readonly string[]) {
     const page = doc.value?.pages.find(item => item.id === pageId);
     if (!page || keys.length === 0) return;
@@ -400,7 +404,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!want.has(node.id)) continue;
       const record = node as unknown as Record<string, unknown>;
       const fields: Record<string, unknown> = {};
-      for (const key of keys) fields[key] = record[key];
+      for (const key of keys) fields[key] = record[key] ?? null;
       emitCollab('node.patch', pageId, { id: node.id, fields });
     }
   }
@@ -4321,7 +4325,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         markStruct();
         emitCollab('node.patch', page.id, {
           id: nodeId,
-          fields: { events: node.events }
+          fields: { events: node.events ?? null }
         });
         return true;
       },
@@ -4342,7 +4346,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (events.length === 0) delete page.events;
         else page.events = cloneValue(events);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { events: page.events } });
+        emitCollab('page.patch', page.id, { fields: { events: page.events ?? null } });
         return true;
       },
       { merge: false }
@@ -4362,7 +4366,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         if (variables.length === 0) delete page.variables;
         else page.variables = cloneValue(variables);
         markStruct();
-        emitCollab('page.patch', page.id, { fields: { variables: page.variables } });
+        emitCollab('page.patch', page.id, { fields: { variables: page.variables ?? null } });
         return true;
       },
       { merge: false }

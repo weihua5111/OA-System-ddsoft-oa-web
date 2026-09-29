@@ -388,13 +388,83 @@ export function createEventPersistSession() {
   }
 
   /**
-   * 载入后：按页拉独立表；空则把 content 内嵌迁出（幂等）。
+   * 单页事件/变量水合（独立表 → page；空则 content 内嵌迁出）。
+   * 供 hydrateDocument 与 ensurePageHydrated 复用。
+   * 20260929-chenweihua
+   */
+  async function hydratePage(page: StudioPage, projectId: string): Promise<boolean> {
+    let migratedPage = false;
+    const eventRows = await studioEventHttp.listByPage(page.id);
+    if (eventRows.length > 0) {
+      applyEventRecordsToPage(page, eventRows);
+      rememberEvents(page.id, eventRows);
+      externalizedPages.add(page.id);
+    } else {
+      const { pageEvents, nodeEvents } = collectPageEvents(page);
+      const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
+      if (hasEmbedded) {
+        const { upserts } = buildEventUpserts(projectId, page.id, page);
+        const saved = await studioEventHttp.batchSave({
+          projectId,
+          pageId: page.id,
+          upserts,
+          deleteIds: []
+        });
+        applyUpsertResult(saved, page);
+        // 迁出全是 insert：返回行即全集，无需再 GET。20260923-chenweihua
+        applyEventRecordsToPage(page, saved);
+        rememberEvents(page.id, saved);
+        externalizedPages.add(page.id);
+        migratedPage = true;
+      } else {
+        rememberEvents(page.id, []);
+      }
+    }
+
+    const varRows = await studioVariableHttp.listByPage(page.id);
+    if (varRows.length > 0) {
+      page.variables = varRows.map(recordToVariable);
+      rememberVariables(page.id, varRows, false);
+      externalizedPages.add(page.id);
+    } else if (page.variables?.length) {
+      const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
+      if (upserts.length > 0) {
+        const saved = await studioVariableHttp.batchSave({
+          projectId,
+          pageId: page.id,
+          upserts,
+          deleteIds: []
+        });
+        applyVariableUpsertResult(saved, {
+          list: page.variables,
+          assign: next => {
+            if (next?.length) page.variables = next;
+            else delete page.variables;
+          }
+        });
+        rememberVariables(page.id, saved, false);
+        externalizedPages.add(page.id);
+        migratedPage = true;
+      }
+    } else {
+      rememberVariables(page.id, [], false);
+    }
+    return migratedPage;
+  }
+
+  /**
+   * 载入后：全局变量 + 仅当前页事件/变量水合；其余页切到时再水合。
    * @returns 是否发生过迁出（供 notice）
+   * 20260929-chenweihua（Q1 画布加载性能优化）：
+   * 原实现对所有页壳串行/并行请求独立表，20+ 页 = 40+ 个网络请求，loading
+   * 骨架屏等全部完成后才消失。改为只水合 currentPage（首页），首屏只发 2 个
+   * 页面级请求（事件+变量），其余页切到时由 ensurePageHydrated 按需补充。
    */
   async function hydrateDocument(doc: StudioDocument): Promise<boolean> {
     let migrated = false;
     const projectId = doc.id;
 
+    // 全局变量（项目级，必须一次拉完）
     const globalRows = await studioVariableHttp.listGlobal(projectId);
     if (globalRows.length > 0) {
       doc.variables = globalRows.map(recordToVariable);
@@ -417,72 +487,12 @@ export function createEventPersistSession() {
       rememberVariables(projectId, [], true);
     }
 
-    // 20260929-chenweihua（Q1 画布加载性能优化）：
-    // 原实现逐页串行水合，20+ 页 = 40+ 个串行网络请求，全部完成后 loading 骨架屏才消失。
-    // 页面间写入按 pageId 隔离、互不依赖，改为页面级并行（页内保持「事件 → 变量」顺序，
-    // 同一页的写不交错），首屏耗时从 2×页数 个往返降到 2 个往返量级，迁出语义不变。
-    const pageMigrations = await Promise.all(
-      doc.pages.map(async page => {
-        let migratedPage = false;
-        const eventRows = await studioEventHttp.listByPage(page.id);
-        if (eventRows.length > 0) {
-          applyEventRecordsToPage(page, eventRows);
-          rememberEvents(page.id, eventRows);
-          externalizedPages.add(page.id);
-        } else {
-          const { pageEvents, nodeEvents } = collectPageEvents(page);
-          const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
-          if (hasEmbedded) {
-            const { upserts } = buildEventUpserts(projectId, page.id, page);
-            const saved = await studioEventHttp.batchSave({
-              projectId,
-              pageId: page.id,
-              upserts,
-              deleteIds: []
-            });
-            applyUpsertResult(saved, page);
-            // 迁出全是 insert：返回行即全集，无需再 GET。20260923-chenweihua
-            applyEventRecordsToPage(page, saved);
-            rememberEvents(page.id, saved);
-            externalizedPages.add(page.id);
-            migratedPage = true;
-          } else {
-            rememberEvents(page.id, []);
-          }
-        }
-
-        const varRows = await studioVariableHttp.listByPage(page.id);
-        if (varRows.length > 0) {
-          page.variables = varRows.map(recordToVariable);
-          rememberVariables(page.id, varRows, false);
-          externalizedPages.add(page.id);
-        } else if (page.variables?.length) {
-          const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
-          if (upserts.length > 0) {
-            const saved = await studioVariableHttp.batchSave({
-              projectId,
-              pageId: page.id,
-              upserts,
-              deleteIds: []
-            });
-            applyVariableUpsertResult(saved, {
-              list: page.variables,
-              assign: next => {
-                if (next?.length) page.variables = next;
-                else delete page.variables;
-              }
-            });
-            rememberVariables(page.id, saved, false);
-            externalizedPages.add(page.id);
-            migratedPage = true;
-          }
-        } else {
-          rememberVariables(page.id, [], false);
-        }
-        return migratedPage;
-      })
-    );
-    migrated = migrated || pageMigrations.some(Boolean);
+    // 只水合当前页（首页），其余页切到时由 ensurePageHydrated 触发 hydratePage
+    const currentPage = doc.pages.find(p => p.id === doc.currentPageId);
+    if (currentPage) {
+      const pageMigrated = await hydratePage(currentPage, projectId);
+      migrated = migrated || pageMigrated;
+    }
 
     return migrated;
   }
@@ -565,6 +575,7 @@ export function createEventPersistSession() {
 
   return {
     hydrateDocument,
+    hydratePage,
     flushPage,
     flushGlobals,
     shouldOmitPageRuntime,

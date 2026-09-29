@@ -48,17 +48,19 @@ export function reverseCollabOps(from: PageEditSnapshot, to: PageEditSnapshot): 
     ops.push({ kind: 'page.patch', payload: { fields: { background: cloneValue(to.background) } } });
   }
 
-  // 页面事件 / 变量：旧快照缺字段时不发（与 comments 同约定）。20260923-chenweihua
+  // 页面事件 / 变量：旧快照缺字段时不发（与 comments 同约定）。
+  // 清空要发 null 而不是 undefined —— JSON 序列化会丢掉 undefined 键，对端收不到「删」，
+  // 服务端也只会当这条 op 没提过该字段。20260923-chenweihua / 20260929-chenweihua
   if (from.events !== undefined && to.events !== undefined && !sameJson(from.events, to.events)) {
     ops.push({
       kind: 'page.patch',
-      payload: { fields: { events: to.events.length ? cloneValue(to.events) : undefined } }
+      payload: { fields: { events: to.events.length ? cloneValue(to.events) : null } }
     });
   }
   if (from.variables !== undefined && to.variables !== undefined && !sameJson(from.variables, to.variables)) {
     ops.push({
       kind: 'page.patch',
-      payload: { fields: { variables: to.variables.length ? cloneValue(to.variables) : undefined } }
+      payload: { fields: { variables: to.variables.length ? cloneValue(to.variables) : null } }
     });
   }
 

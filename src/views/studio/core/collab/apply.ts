@@ -6,6 +6,7 @@
 import type { CommentPin, ComponentSchema, StudioPage } from '../../types';
 import { normalizeCells } from '../table/cells';
 import { rematchOrphanFrameBreakpoints } from '../designBreakpoints';
+import { normalizePagePreview } from '../previewSettings';
 
 export interface CollabOp {
   clientOpId: string;
@@ -39,8 +40,24 @@ const TOP_FIELDS = new Set([
   'sizeH',
   'sizeV',
   'absolute',
-  'layoutOrder'
+  'layoutOrder',
+  'aspectLock',
+  // 蒙版标记：emitLive 会发这个键，服务端 TOP_FIELDS 必须同步认识，否则整条 node.patch 被拒。20260929-chenweihua
+  'isMask'
 ]);
+
+/**
+ * 子对象字段：远端只给改动的那几个键，本地要按对象合并，不能整块盖掉。
+ * 与服务端 CollabApplier.MERGE_FIELDS 一一对应，改名/改成员必须两边同时改。20260929-chenweihua
+ */
+const MERGE_FIELDS = new Set(['style', 'props', 'autoLayout', 'constraints', 'baselineGrid']);
+
+/**
+ * 数组/整对象字段：整块替换；值给 null 表示「清掉这个字段」。
+ * 与 Java 侧 REPLACE_FIELDS 对齐 —— 少认一个键，对端的删除就落不到本机。
+ * 20260929-chenweihua
+ */
+const REPLACE_FIELDS = new Set(['overrides', 'events', 'bindings', 'condition', 'repeat', 'layoutGrids']);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -70,19 +87,37 @@ function sealComponentCells(components: readonly ComponentSchema[]) {
   for (const node of components) sealNodeCells(node);
 }
 
+/**
+ * 把远端字段写进节点。
+ * 未知键直接忽略（不 reject）：本机只是回放对端的已存结果，服务端才是字段真源；
+ * 新版本对端多发了本机还不认识的字段时间线也不会因此断掉。20260929-chenweihua
+ */
 function patchNode(node: ComponentSchema, fields: Record<string, unknown>): boolean {
   let changed = false;
+  const target = node as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(fields)) {
     if (key === 'cells') {
       if (adoptCells(node, value)) changed = true;
       continue;
     }
-    if (key === 'style' || key === 'props' || key === 'autoLayout' || key === 'constraints' || key === 'baselineGrid') {
-      const prev = asRecord(node[key]) ?? {};
+    if (MERGE_FIELDS.has(key)) {
       const next = asRecord(value);
       if (!next) continue;
-      (node as unknown as Record<string, unknown>)[key] = { ...prev, ...next };
+      target[key] = { ...(asRecord(target[key]) ?? {}), ...next };
       changed = true;
+      continue;
+    }
+    if (REPLACE_FIELDS.has(key)) {
+      if (value == null) {
+        // null = 对端清空该字段；本来就没有则不算一次改动
+        if (key in target) {
+          delete target[key];
+          changed = true;
+        }
+      } else {
+        target[key] = value;
+        changed = true;
+      }
       continue;
     }
     // 响应式组标记：整对象替换（非 merge）。20260923-chenweihua
@@ -98,15 +133,20 @@ function patchNode(node: ComponentSchema, fields: Record<string, unknown>): bool
       continue;
     }
     if (key === 'layoutGrids') {
-      if (!Array.isArray(value)) continue;
-      (node as unknown as Record<string, unknown>).layoutGrids = value.map(item =>
-        item && typeof item === 'object' ? { ...(item as object) } : item
-      );
-      changed = true;
+      // 只认数组：非数组当成对端的脏值，宁可不写也不要把渲染喂坏
+      if (value == null) {
+        if (key in target) {
+          delete target[key];
+          changed = true;
+        }
+      } else if (Array.isArray(value)) {
+        target.layoutGrids = value.map(item => (item && typeof item === 'object' ? { ...(item as object) } : item));
+        changed = true;
+      }
       continue;
     }
     if (!TOP_FIELDS.has(key)) continue;
-    (node as unknown as Record<string, unknown>)[key] = value;
+    target[key] = value;
     changed = true;
   }
   return changed;
@@ -166,6 +206,25 @@ export function applyCollabOp(pages: StudioPage[], op: CollabOp): ApplyOutcome {
       const id = fields.activeBreakpointId;
       if (typeof id === 'string' && id.trim()) page.activeBreakpointId = id.trim();
       else delete page.activeBreakpointId;
+    }
+    // 页级事件 / 变量：空数组或 null 都当「没有该字段」，与服务端 putArrayOrRemove 同口径。
+    // 这两份数据的真源是独立表，这里只负责把对端内存视图对齐。20260929-chenweihua
+    if ('events' in fields) {
+      if (Array.isArray(fields.events) && fields.events.length > 0) page.events = fields.events as StudioPage['events'];
+      else delete page.events;
+    }
+    if ('variables' in fields) {
+      if (Array.isArray(fields.variables) && fields.variables.length > 0) {
+        page.variables = fields.variables as StudioPage['variables'];
+      } else {
+        delete page.variables;
+      }
+    }
+    // 页级预览排版：坏数据按「没有」处理，别让半截对象进渲染。20260929-chenweihua
+    if ('preview' in fields) {
+      const preview = normalizePagePreview(fields.preview);
+      if (preview) page.preview = preview;
+      else delete page.preview;
     }
     return { type: 'mutated' };
   }

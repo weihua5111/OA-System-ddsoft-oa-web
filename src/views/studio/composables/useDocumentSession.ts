@@ -41,6 +41,7 @@ import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
 import { readViewSession, setViewportPersistHook } from '../core/viewSession';
 import { useViewportStore } from '../stores/viewport';
+import { bindRejectSink } from '../core/collab/bus';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument } from './documentMapper';
@@ -182,6 +183,17 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 20260929-chenweihua
    */
   const savedContentHash = new Map<string, string>();
+  /**
+   * 协作连接期间待刷「事件/变量独立表」的页。
+   * 这几张表不在 op 通道的职责里（房间只存页 JSON），连上后整页 PUT 被跳过，
+   * 不单独记一份的话页级事件/变量就只留在内存。20260929-chenweihua
+   */
+  const pendingSideFlush = new Set<string>();
+  /**
+   * 被服务端拒收、需要改走 HTTP 整页落库的页。
+   * 拒收说明服务端并没应用这条 op，不补一次 PUT 这次改动就永久丢了。20260929-chenweihua
+   */
+  const pendingHttpFallback = new Set<string>();
   /** 本机脏时暂存对端 docSaved，落库后再提示。20260923-chenweihua（审计 P1） */
   let pendingPeerSaved: TabDocSavedMessage | null = null;
   /** 最近一次成功落库的页 revision（供 BC 只广播本次涉及页）。20260923-chenweihua */
@@ -300,6 +312,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     dirtyPageIds.clear();
     // 换了文档：旧文档的指纹对新文档的页 id 毫无意义。20260929-chenweihua
     savedContentHash.clear();
+    pendingSideFlush.clear();
+    pendingHttpFallback.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
     foregroundHydrateWaiters.clear();
@@ -437,6 +451,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
           } finally {
             suppressDirtyFromHydrate = false;
           }
+          // content 拉完后，再把该页的事件/变量独立表水合进来。20260929-chenweihua
+          if (page && documentStore.doc) {
+            try {
+              await eventPersist.hydratePage(page, documentStore.doc.id);
+            } catch (evErr) {
+              console.warn('[studio] 页事件/变量水合失败', pageId, evErr);
+            }
+          }
           const notice = formatHealNotice(heal.corruptPages, heal.droppedNodes, 0);
           if (notice && !noticeText.value) noticeText.value = notice;
         } catch (error) {
@@ -487,9 +509,35 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 版本号表在保存前先快照一份：保存期间若组件卸载触发 reset()，pageRevisions 会被清空，
    * 不快照的话后续页会误判「缺少版本号」。
    */
+  /**
+   * 协作连接期间只刷「不在 op 通道职责内」的落库：页级事件/变量独立表 + 项目库。
+   * 整页内容仍由服务端压实写库，这里不碰。20260929-chenweihua
+   */
+  async function flushSideStoresWhileCollab(): Promise<void> {
+    const doc = documentStore.doc;
+    if (!doc) return;
+    if (!isLocalDraftMode()) {
+      for (const pageId of pendingSideFlush) {
+        const page = doc.pages.find(item => item.id === pageId);
+        // 未水合页壳的事件表还没接管，跳过；它这一轮也不会有事件改动
+        if (!page || page.contentReady === false) continue;
+        await eventPersist.flushPage(doc.id, page);
+      }
+    }
+    pendingSideFlush.clear();
+    await persistLibrary();
+  }
+
   async function saveDirtyPages(): Promise<number | undefined> {
-    // 协作会话期间整页只由服务端压实写入。20260920-chenweihua
-    if (collabConnected.value) return undefined;
+    // 协作会话期间整页只由服务端压实写入；
+    // 例外是被服务端拒收的页 —— 那次改动服务端没有，必须自己 PUT 补上。20260920-chenweihua / 20260929-chenweihua
+    if (collabConnected.value && pendingHttpFallback.size === 0) {
+      await flushSideStoresWhileCollab();
+      return undefined;
+    }
+    // 拒收回退的页并入普通 PUT 队列，只有真正写成功才会出队。20260929-chenweihua
+    pendingHttpFallback.forEach(pageId => dirtyPageIds.add(pageId));
+    pendingHttpFallback.clear();
     const doc = documentStore.doc;
     if (!doc) return undefined;
     lastSavedPageRevs = {};
@@ -657,6 +705,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     }
   });
 
+  /**
+   * 服务端拒收 → 该页改走 HTTP 整页落库。
+   * 拒收只说明这一条 op 没被应用（字段不认 / 权限 / 超限），服务端内存页里没有这次改动；
+   * 不补一次 PUT，用户这次修改就永久留在本机。只标脏不立刻发：一次拒收常成批来，
+   * 交给自动保存的防抖合并成一轮。20260929-chenweihua
+   */
+  bindRejectSink(pageIds => {
+    pageIds.forEach(pageId => pendingHttpFallback.add(pageId));
+    autosave.schedule();
+  });
+  onScopeDispose(() => bindRejectSink(null));
+
   // 平移/缩放松手后立刻 flush：不等防抖，刷新前尽量落库。协作中跳过 PUT。20260922-chenweihua
   setViewportPersistHook(() => {
     const page = documentStore.currentPage;
@@ -682,8 +742,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       const page = documentStore.currentPage;
       // reset() 之后 doc 为空，不应再排期保存
       if (!page) return;
-      if (collabConnected.value) return;
       if (suppressDirtyFromHydrate) return;
+      if (collabConnected.value) {
+        // 协作期间整页由服务端压实落库，但「页级事件/变量独立表」与项目库不在 op 通道职责内，
+        // 不记一份待刷名单这两处就只留在内存。20260929-chenweihua
+        pendingSideFlush.add(page.id);
+        autosave.schedule();
+        return;
+      }
       // 未水合页壳不应进脏队列。20260924-chenweihua
       if (page.contentReady === false) return;
       dirtyPageIds.add(page.id);
