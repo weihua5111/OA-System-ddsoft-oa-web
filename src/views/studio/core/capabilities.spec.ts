@@ -86,6 +86,9 @@ const ALL_TYPES: ComponentType[] = [
   'shapeDatabase',
   'shapeCallout',
   'shapeCloud',
+  // 20260929-chenweihua（D3-3.17 形状快速预设）：胶囊/心形
+  'shapeCapsule',
+  'shapeHeart',
   'frameBoard',
   'textBoard'
 ];

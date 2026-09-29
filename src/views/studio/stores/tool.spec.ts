@@ -32,7 +32,9 @@ const SHAPE_COMPONENT_TYPES = new Set<ComponentType>([
   'shapeDocument',
   'shapeDatabase',
   'shapeCallout',
-  'shapeCloud'
+  'shapeCloud',
+  'shapeCapsule',
+  'shapeHeart'
 ]);
 
 describe('stores/tool', () => {
@@ -80,7 +82,7 @@ describe('stores/tool', () => {
     }
   });
 
-  it('SHAPE_TO_COMPONENT 16 种映射唯一且都在 schema 的 shape* 系列', () => {
+  it('SHAPE_TO_COMPONENT 18 种映射唯一且都在 schema 的 shape* 系列', () => {
     const values = Object.values(SHAPE_TO_COMPONENT);
     expect(values).toHaveLength(SHAPE_IDS.length);
     expect(new Set(values).size).toBe(SHAPE_IDS.length);

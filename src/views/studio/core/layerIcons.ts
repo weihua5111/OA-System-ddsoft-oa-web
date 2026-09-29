@@ -70,6 +70,9 @@ const LAYER_TYPE_ICONS: Record<ComponentType, string> = {
   shapeDatabase: 'i-lucide-database',
   shapeCallout: 'i-lucide-message-circle',
   shapeCloud: 'i-lucide-cloud',
+  // 20260929-chenweihua（D3-3.17 形状快速预设）：胶囊/心形图层图标
+  shapeCapsule: 'i-lucide-pill',
+  shapeHeart: 'i-lucide-heart',
   frameBoard: 'i-lucide-layout-template',
   textBoard: 'i-lucide-type'
 };

@@ -464,10 +464,7 @@ export const MATERIALS: MaterialItem[] = [
         props: {
           value: '设计',
           placeholder: '请选择',
-          treeData: [
-            { label: '产品', children: [{ label: '设计' }, { label: '研发' }] },
-            { label: '运营' }
-          ]
+          treeData: [{ label: '产品', children: [{ label: '设计' }, { label: '研发' }] }, { label: '运营' }]
         }
       }
     }
@@ -613,10 +610,7 @@ export const MATERIALS: MaterialItem[] = [
       extra: {
         radius: 6,
         props: {
-          treeData: [
-            { label: '根节点', children: [{ label: '子节点 A' }, { label: '子节点 B' }] },
-            { label: '叶子' }
-          ],
+          treeData: [{ label: '根节点', children: [{ label: '子节点 A' }, { label: '子节点 B' }] }, { label: '叶子' }],
           expanded: [0]
         }
       }
@@ -730,7 +724,10 @@ export const MATERIALS: MaterialItem[] = [
   item(
     { category: 'whiteboard', name: 'pen', label: '画笔', icon: 'i-lucide-pencil', type: 'pen' },
     { width: 160, height: 120 },
-    { style: { stroke: { color: TEXT_MAIN, width: 2 } }, extra: { points: penSamplePoints(160, 120), props: { smoothing: 0.5 } } }
+    {
+      style: { stroke: { color: TEXT_MAIN, width: 2 } },
+      extra: { points: penSamplePoints(160, 120), props: { smoothing: 0.5 } }
+    }
   ),
   item(
     { category: 'whiteboard', name: 'connector', label: '连线', icon: 'i-lucide-git-branch', type: 'connector' },
@@ -871,6 +868,30 @@ export const MATERIALS: MaterialItem[] = [
     },
     { width: 140, height: 90 },
     { style: { fill: { type: 'solid', color: '#faf5ff', opacity: 1 }, stroke: { color: '#7e22ce', width: 2 } } }
+  ),
+  // 20260929-chenweihua（D3-3.17 形状快速预设）：
+  // 胶囊/心形为文档点名的快速预设形状，补齐素材后工具条菜单可选中拖入
+  item(
+    {
+      category: 'whiteboard',
+      name: 'shapeCapsule',
+      label: '胶囊',
+      icon: 'i-lucide-pill',
+      type: 'shapeCapsule'
+    },
+    { width: 150, height: 80 },
+    { style: { fill: { type: 'solid', color: '#e0f2fe', opacity: 1 }, stroke: { color: '#0284c7', width: 2 } } }
+  ),
+  item(
+    {
+      category: 'whiteboard',
+      name: 'shapeHeart',
+      label: '心形',
+      icon: 'i-lucide-heart',
+      type: 'shapeHeart'
+    },
+    { width: 130, height: 120 },
+    { style: { fill: { type: 'solid', color: '#ffe4e6', opacity: 1 }, stroke: { color: '#e11d48', width: 2 } } }
   )
 ];
 

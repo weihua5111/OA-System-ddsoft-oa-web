@@ -44,7 +44,10 @@ describe('shapePathD', () => {
       'shapeDocument',
       'shapeDatabase',
       'shapeCallout',
-      'shapeCloud'
+      'shapeCloud',
+      // 20260929-chenweihua（D3-3.17 形状快速预设）
+      'shapeCapsule',
+      'shapeHeart'
     ] as const;
     for (const type of types) {
       expect(isShapePathType(type)).toBe(true);
@@ -69,7 +72,9 @@ describe('shapePathD', () => {
       'shapeDocument',
       'shapeDatabase',
       'shapeCallout',
-      'shapeCloud'
+      'shapeCloud',
+      'shapeCapsule',
+      'shapeHeart'
     ] as const;
     for (const type of types) {
       const d = shapePathD(type, W, H)!;
@@ -82,6 +87,24 @@ describe('shapePathD', () => {
         expect(y, `${type} 顶点 y=${y} 不应超过高度 ${H}`).toBeLessThanOrEqual(H + 0.01);
       }
     }
+  });
+
+  it('capsule 四分之一圆弧模板：横向（宽>高）顶边 H 到底、竖向（高>宽）右侧直线 V 到底', () => {
+    // W=200 > H=120，r=60：顶边 H140 证明中段直线存在（非纯椭圆）
+    const hD = shapePathD('shapeCapsule', W, H)!;
+    expect(hD).toBe(
+      `M0 60 A60 60 0 0 1 60 0 H140 A60 60 0 0 1 200 60 V60 A60 60 0 0 1 140 120 H60 A60 60 0 0 1 0 60 Z`
+    );
+    // 竖向：宽 100 < 高 200，r=50：右侧直线 V150 证明中段直线存在
+    const vD = shapePathD('shapeCapsule', 100, 200)!;
+    expect(vD).toBe(
+      `M0 50 A50 50 0 0 1 50 0 H50 A50 50 0 0 1 100 50 V150 A50 50 0 0 1 50 200 H50 A50 50 0 0 1 0 150 Z`
+    );
+  });
+
+  it('heart 左右对称：右叶控制点与左叶关于中轴镜像，收于底部尖点', () => {
+    const d = shapePathD('shapeHeart', W, H)!;
+    expect(d).toBe(`M100 110.4 C16 84 30 26.4 100 45.6 C170 26.4 184 84 100 110.4 Z`);
   });
 
   it('triangle 顶点与底边位置精确', () => {

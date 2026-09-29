@@ -138,6 +138,10 @@ export type ComponentType =
   | 'shapeDatabase'
   | 'shapeCallout'
   | 'shapeCloud'
+  // 20260929-chenweihua（D3-3.17 形状快速预设）：胶囊与心形为文档 11 §7.2
+  // 点名的常见参数化形状，补齐后 12 种快速预设全覆盖
+  | 'shapeCapsule'
+  | 'shapeHeart'
   | 'frameBoard'
   | 'textBoard';
 

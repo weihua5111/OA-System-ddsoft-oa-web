@@ -36,7 +36,9 @@ export const SHAPE_PATH_TYPES: ReadonlySet<ComponentType> = new Set<ComponentTyp
   'shapeDocument',
   'shapeDatabase',
   'shapeCallout',
-  'shapeCloud'
+  'shapeCloud',
+  'shapeCapsule',
+  'shapeHeart'
 ]);
 
 /** 是否为参数化形状（走 SVG path 渲染）。其余 shape*（rect/round）交给 CSS 圆角 */
@@ -170,6 +172,36 @@ export function shapePathD(
       const t = Math.min(h * 0.28, 24);
       const box = roundedRectPath(w, h - t, 1);
       return `${box} M${round(w * 0.28)} ${round(h - t)} L${round(w * 0.38)} ${h} L${round(w * 0.48)} ${round(h - t)} Z`;
+    }
+    case 'shapeCapsule': {
+      // 胶囊：两端半圆、中段直线，四个角各四分之一圆（r = 短边一半）。
+      // 同一模板横竖通用：宽>高时弧度落在左右两端，高>宽时落在上下两端，
+      // 视觉等价 Figma 的 capsule（两端正半圆）。圆角拆分后无弧线 sweep 歧义。
+      const r = Math.min(w, h) / 2;
+      return (
+        `M0 ${round(r)}` +
+        ` A${round(r)} ${round(r)} 0 0 1 ${round(r)} 0` +
+        ` H${round(w - r)}` +
+        ` A${round(r)} ${round(r)} 0 0 1 ${w} ${round(r)}` +
+        ` V${round(h - r)}` +
+        ` A${round(r)} ${round(r)} 0 0 1 ${round(w - r)} ${h}` +
+        ` H${round(r)}` +
+        ` A${round(r)} ${round(r)} 0 0 1 0 ${round(h - r)}` +
+        ` Z`
+      );
+    }
+    case 'shapeHeart': {
+      // 心形：两段三次贝塞尔拼出左/右叶与底部尖点，左右关于中轴镜像。
+      // 参考 miro 形状库的观感比例：叶顶在 0.22h、两叶凹口在 0.38h、底尖在 0.92h。
+      // 纯 path 渲染，不依赖字体图标，缩放拉伸不变形。
+      const cx = round(w / 2);
+      const s = x => round(w * x);
+      const t = y => round(h * y);
+      return (
+        `M${cx} ${t(0.92)}` +
+        ` C${s(0.08)} ${t(0.7)} ${s(0.15)} ${t(0.22)} ${cx} ${t(0.38)}` +
+        ` C${s(0.85)} ${t(0.22)} ${s(0.92)} ${t(0.7)} ${cx} ${t(0.92)} Z`
+      );
     }
     case 'shapeCloud': {
       // miro 原作是六个整圆叠加（Path2D.arc），靠 nonzero 填充规则并成云朵。

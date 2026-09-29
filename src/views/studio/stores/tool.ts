@@ -41,7 +41,7 @@ export type StudioToolId = (typeof TOOL_IDS)[number];
 export function isSelectLikeTool(id: StudioToolId): boolean {
   return id === 'select' || id === 'scale';
 }
-/** 图形子类型：16 种，与 miro 的 CB.SHAPES 一一对应，映射到 schema 的 shape* 系列 */
+/** 图形子类型：18 种（16 种基础形状 + 20260929-chenweihua D3-3.17 新增胶囊/心形），映射到 schema 的 shape* 系列 */
 export const SHAPE_IDS = [
   'rect',
   'roundSquare',
@@ -58,7 +58,9 @@ export const SHAPE_IDS = [
   'document',
   'database',
   'callout',
-  'cloud'
+  'cloud',
+  'capsule',
+  'heart'
 ] as const;
 export type ShapeTypeId = (typeof SHAPE_IDS)[number];
 
@@ -79,7 +81,10 @@ export const SHAPE_TO_COMPONENT: Record<ShapeTypeId, ComponentType> = {
   document: 'shapeDocument',
   database: 'shapeDatabase',
   callout: 'shapeCallout',
-  cloud: 'shapeCloud'
+  cloud: 'shapeCloud',
+  // 20260929-chenweihua（D3-3.17 形状快速预设）
+  capsule: 'shapeCapsule',
+  heart: 'shapeHeart'
 };
 
 /** 工具显示名。title 提示用 */
@@ -168,7 +173,10 @@ export const SHAPE_LABELS: Record<ShapeTypeId, string> = {
   document: '文档',
   database: '数据库',
   callout: '对话气泡',
-  cloud: '云'
+  cloud: '云',
+  // 20260929-chenweihua（D3-3.17 形状快速预设）
+  capsule: '胶囊',
+  heart: '心形'
 };
 
 /** 形状图标。字面量约束同上；lucide 无绝对贴切图标的形状取近似形 */
@@ -188,7 +196,10 @@ export const SHAPE_ICONS: Record<ShapeTypeId, string> = {
   document: 'i-lucide-file-text',
   database: 'i-lucide-database',
   callout: 'i-lucide-message-square',
-  cloud: 'i-lucide-cloud'
+  cloud: 'i-lucide-cloud',
+  // 20260929-chenweihua（D3-3.17 形状快速预设）
+  capsule: 'i-lucide-pill',
+  heart: 'i-lucide-heart'
 };
 
 export const useToolStore = defineStore('studio-tool', () => {

@@ -123,6 +123,9 @@ const TYPE_SPECIFIC: Record<ComponentType, readonly CapabilityId[]> = {
   shapeDatabase: ['fillable', 'strokeable', 'effectable', 'textual'],
   shapeCallout: ['fillable', 'strokeable', 'effectable', 'textual'],
   shapeCloud: ['fillable', 'strokeable', 'effectable', 'textual'],
+  // 20260929-chenweihua（D3-3.17 形状快速预设）：新增胶囊/心形，能力与其他流程图形状一致
+  shapeCapsule: ['fillable', 'strokeable', 'effectable', 'textual'],
+  shapeHeart: ['fillable', 'strokeable', 'effectable', 'textual'],
   // 白板类 —— 框架与文本
   frameBoard: ['fillable', 'strokeable', 'effectable', 'container', 'scrollable'],
   textBoard: ['textual', 'fillable', 'strokeable', 'effectable']
