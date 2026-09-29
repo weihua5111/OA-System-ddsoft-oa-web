@@ -86,20 +86,60 @@ export interface UseDocumentSessionReturn {
 }
 
 /**
- * 顺序保存 pages，返回最后一页的新版本号（空数组返回 undefined）。
- * 用递归而不是 for 循环：项目 ESLint 启用了 no-await-in-loop，而这里必须串行 ——
- * 任一页失败就整体停下，让调用方拿到异常去提示，而不是让后续页继续写。
+ * 一次保存流程内允许同时在飞的页保存数（P3）。
+ *
+ * 页之间各有独立 id 与 revision，互不依赖；串行发 PUT 时一个 MB 级请求在飞，
+ * 其余页只能干等，20 页项目的长尾很明显。
+ * 取 3 而不是更大：单页快照本身就吃带宽，再多只会让服务端同时写多张宽表，
+ * 也放大主线程的序列化压力，收益反降。
+ * 页内仍严格单飞 —— 同一页永远只有一个请求在飞，同一行不会被并发改。
+ * 20260929-chenweihua
  */
-async function saveInOrder(
+const SAVE_CONCURRENCY = 3;
+
+/**
+ * 以受限并发保存 pages，返回按页序最后一个成功保存的新版本号（空数组返回 undefined）。
+ *
+ * 20260929-chenweihua（P3）：原先逐页串行（递归 saveInOrder），一个页请求在飞时其余页全在等。
+ * 改为 SAVE_CONCURRENCY 个工作槽各取任务；顺带把失败语义改稳了 —— 某页失败不再让后续页陪葬，
+ * 失败页保留脏标记等下一轮重试，其余页照常落库，全部结束后抛出首个错误交给调用方提示。
+ * 仍用递归而非 for：项目 ESLint 禁 no-await-in-loop；这里每个工作槽各自推进，不构成串行等待。
+ */
+async function savePagesLimited(
   pages: StudioPage[],
-  index: number,
   saveOne: (page: StudioPage) => Promise<number>
 ): Promise<number | undefined> {
-  const page = pages[index];
-  if (!page) return undefined;
-  const nextRevision = await saveOne(page);
-  const tailRevision = await saveInOrder(pages, index + 1, saveOne);
-  return tailRevision ?? nextRevision;
+  // 按页序收集结果（元素初始为 undefined）；不用 new Array 是因为该写法语义含糊
+  const results = Array.from<number | undefined>({ length: pages.length });
+  // 共享游标：读取与自增之间没有 await，单线程下两个工作槽不会抢到同一格
+  let cursor = 0;
+  let firstError: unknown = null;
+
+  const worker = async (): Promise<void> => {
+    const index = cursor;
+    if (index >= pages.length) return;
+    cursor += 1;
+    const page = pages[index];
+    if (page) {
+      try {
+        results[index] = await saveOne(page);
+      } catch (error) {
+        // 只留第一个错误：后续错误对定位没有增量价值，只增日志噪音
+        if (firstError === null) firstError = error;
+      }
+    }
+    await worker();
+  };
+
+  const slots = Math.min(SAVE_CONCURRENCY, pages.length);
+  await Promise.all(Array.from({ length: slots }, () => worker()));
+  if (firstError !== null) throw firstError;
+  // 与原串行实现同口径：返回按页序最后成功保存的那一页的新版本号
+  for (let i = pages.length - 1; i >= 0; i -= 1) {
+    const value = results[i];
+    if (value !== undefined) return value;
+  }
+  return undefined;
 }
 
 function formatHealNotice(corruptPages: number, droppedNodes: number, skippedFetches: number): string {
@@ -481,7 +521,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       return documentStore.projectRevision;
     }
 
-    const saved = await saveInOrder(pending, 0, async page => {
+    const saved = await savePagesLimited(pending, async page => {
       const revision = revisions[page.id]!;
       // 先写独立表再写页 content：表成功后 content 可省略事件，避免半成功双写不一致。20260923-chenweihua
       if (!isLocalDraftMode()) {
