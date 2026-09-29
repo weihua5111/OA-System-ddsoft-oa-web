@@ -3201,15 +3201,19 @@ html.is-resizing-panel .studio-panel {
   transition: none;
 }
 
-/* 浮动时标题栏可拖；右栏 Tab 条同属拖位命中区 */
+/* 浮动时标题栏可拖；右栏 Tab 条同属拖位命中区；
+   结构导航器的分组标题条也接了拖位（见 PanelLeft onContentPointerDown）
+   —— 里面按钮自身声明了 cursor:pointer，不受这条继承影响。20260929-chenweihua */
 .studio-panel__head.is-float-drag,
 .studio-panel.is-floating .studio-rail,
+.studio-panel.is-floating .studio-nav__section-head,
 .studio-panel.is-floating .studio-panel__head--tabs .studio-right-tabs {
   cursor: grab;
 }
 
 .studio-panel__head.is-float-drag:active,
 .studio-panel.is-floating .studio-rail:active,
+.studio-panel.is-floating .studio-nav__section-head:active,
 .studio-panel.is-floating .studio-panel__head--tabs .studio-right-tabs:active {
   cursor: grabbing;
 }

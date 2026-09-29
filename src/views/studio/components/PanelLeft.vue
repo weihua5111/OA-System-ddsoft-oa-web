@@ -111,6 +111,18 @@ function onSelectTab(value: LeftPanelTab) {
   emit('update:activeTab', value);
 }
 
+/**
+ * 20260929-chenweihua：结构导航器的分组标题条（「画布」那行）也当浮动拖位把手。
+ * 拖位判定统一收在 usePanelLayout 的 startFloatDrag 里（它自己会跳过按钮等交互元素，
+ * 并用 4px 阈值 + 吞随后的 click 来区分「点一下」和「拖走」），这里只做事件转交，
+ * 不给导航器另加一套拖动逻辑。只认标题条，其余区域不拦截，免得误吞列表里的点击。
+ */
+function onContentPointerDown(event: PointerEvent) {
+  if (!props.floating) return;
+  if (!(event.target instanceof Element) || !event.target.closest('.studio-nav__section-head')) return;
+  emit('floatDragStart', event);
+}
+
 function onAiConfigSaved() {
   aiPanelRef.value?.reloadModels?.();
 }
@@ -179,7 +191,11 @@ function onAiConfigSaved() {
         </div>
       </div>
 
-      <div class="studio-panel__content" :class="{ 'is-nav': activeTab === 'structure' }">
+      <div
+        class="studio-panel__content"
+        :class="{ 'is-nav': activeTab === 'structure' }"
+        @pointerdown="onContentPointerDown"
+      >
         <StructureNavigator v-if="activeTab === 'structure'" />
 
         <template v-else-if="activeTab === 'materials'">
