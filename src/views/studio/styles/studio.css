@@ -5216,6 +5216,53 @@ textarea.studio-input,
 }
 
 /* ============================================================
+   图片裁剪框（D3-3.18，非破坏式）。20260929-chenweihua
+   挂在 .world 之外：层随节点旋转，手柄是屏幕像素，不随缩放变粗。
+   ============================================================ */
+.studio-crop {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.studio-crop__frame {
+  position: absolute;
+  border: 1.5px solid var(--st-accent, #0d99ff);
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: move;
+}
+
+/* 手柄：8 角/边中点，固定屏幕尺寸，不缩放。中点手柄可横向/纵向单边缩放 */
+.studio-crop__handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1.5px solid var(--st-accent, #0d99ff);
+  border-radius: 2px;
+  background: var(--st-bg, #fff);
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: nwse-resize;
+}
+
+.studio-crop__handle[aria-label='裁剪手柄 n'],
+.studio-crop__handle[aria-label='裁剪手柄 s'] {
+  cursor: ns-resize;
+}
+
+.studio-crop__handle[aria-label='裁剪手柄 e'],
+.studio-crop__handle[aria-label='裁剪手柄 w'] {
+  cursor: ew-resize;
+}
+
+.studio-crop__handle[aria-label='裁剪手柄 ne'],
+.studio-crop__handle[aria-label='裁剪手柄 sw'] {
+  cursor: nesw-resize;
+}
+
+/* ============================================================
    标尺区（文档 11 §4 / 15）
    ============================================================ */
 

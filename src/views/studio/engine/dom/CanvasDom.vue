@@ -91,7 +91,9 @@ import type { GapMark, GuideLine, Point, Rect } from '../../types/geometry';
 import type { ComponentSchema, Guide, NodeBox } from '../../types/schema';
 import DebugHud from '../../components/DebugHud.vue';
 import VectorOverlay from '../../components/VectorOverlay.vue';
+import CropOverlay from '../../components/CropOverlay.vue';
 import { useVectorEditStore } from '../../stores/vectorEdit';
+import { useCropsEditStore } from '../../stores/cropsEdit';
 import {
   type LayoutSibling,
   canReorderInParent,
@@ -175,6 +177,7 @@ const ui = useUiStore();
 const guidesStore = useGuidesStore();
 const contextMenu = useContextMenu();
 const vectorEdit = useVectorEditStore();
+const cropsEdit = useCropsEditStore();
 
 const viewportEl = ref<HTMLElement | null>(null);
 const overlayRef = ref<InstanceType<typeof OverlayCanvas> | null>(null);
@@ -355,8 +358,18 @@ function onSelect(id: string, additive: boolean, ctrlDeepReverse = false) {
 
 function onEnterPathEdit(id: string) {
   if (props.readonly) return;
+  // 互斥：路径编辑与图片裁剪只能有一个会话在跑
+  if (cropsEdit.nodeId) cropsEdit.exit();
   selection.set([id]);
   vectorEdit.enter(id);
+}
+
+/** 双击图片进入裁剪（D3-3.18）。与路径编辑互斥；选中目标便于直观看到裁剪对象。 */
+function onEnterCropEdit(id: string, sourceIndex: number) {
+  if (props.readonly) return;
+  if (vectorEdit.nodeId) vectorEdit.exit();
+  selection.set([id]);
+  cropsEdit.enter(id, sourceIndex);
 }
 
 // ============================================================
@@ -1451,6 +1464,7 @@ const culledKeepIds = computed(() => {
   if (transient.primaryId) keep.add(transient.primaryId);
   for (const member of transient.members) keep.add(member.id);
   if (vectorEdit.nodeId) keep.add(vectorEdit.nodeId);
+  if (cropsEdit.nodeId) keep.add(cropsEdit.nodeId);
   for (const id of marquee.hits.value) keep.add(id);
   return keep;
 });
@@ -2352,6 +2366,12 @@ function onPointerDown(event: PointerEvent) {
   downOnEmpty = isBackground(event.target);
   downWorld = eventWorld(event);
 
+  // 裁剪模式中点到画布空白：直接退出（放弃本次草稿，不提交）。20260929-chenweihua
+  if (cropsEdit.nodeId && downOnEmpty) {
+    cropsEdit.exit();
+    return;
+  }
+
   if (isSelectLikeTool(tool.tool)) {
     const hit = hitCommentRoot(document.currentPage?.comments ?? [], downWorld.x, downWorld.y, viewport.view.zoom);
     if (hit) {
@@ -2686,12 +2706,14 @@ onBeforeUnmount(() => {
         :marquee-hit="!readonly && marqueeHits.has(node.id)"
         :revision="document.version"
         :path-editing="!readonly && vectorEdit.nodeId === node.id"
+        :crop-editing="!readonly && cropsEdit.nodeId === node.id"
         :readonly="readonly"
         :select-blocked="inheritOf(inheritById, node.id).selectBlocked"
         :drag-blocked="inheritOf(inheritById, node.id).dragBlocked"
         @transform-end="onTransformEnd"
         @select="onSelect"
         @enter-path-edit="onEnterPathEdit"
+        @enter-crop-edit="onEnterCropEdit"
         @drag-start="onNodeDragStart"
         @drag="onNodeDrag"
         @drag-end="onNodeDragEnd"
@@ -2705,6 +2727,7 @@ onBeforeUnmount(() => {
     <OverlayCanvas v-if="!readonly" ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
     <canvas v-if="!readonly" ref="snapEl" class="studio-snap" />
     <VectorOverlay v-if="!readonly" :to-world="eventWorld" />
+    <CropOverlay v-if="!readonly" :to-world="eventWorld" />
     <DebugHud
       v-if="debug && !readonly"
       :object-count="debugHud.objectCount"

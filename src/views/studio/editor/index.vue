@@ -87,6 +87,7 @@ import { collabConnected } from '../composables/useOnlineCollab';
 import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
+import { useCropsEditStore } from '../stores/cropsEdit';
 import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
 import { pickScreenColor } from '../core/eyedropper';
 import { useDocumentSession } from '../composables/useDocumentSession';
@@ -142,6 +143,7 @@ const tool = useToolStore();
 const document = useDocumentStore();
 const guidesStore = useGuidesStore();
 const vectorEdit = useVectorEditStore();
+const cropsEdit = useCropsEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
@@ -1110,6 +1112,11 @@ function runSelectionCommand(id: string): boolean {
         vectorEdit.exit();
         return true;
       }
+      // 图片裁剪模式：Esc 放弃草稿退出（D3-3.18）。20260929-chenweihua
+      if (cropsEdit.nodeId) {
+        cropsEdit.exit();
+        return true;
+      }
       // Esc 逐级：清选中 → 退容器（文档 11 §7.1 2.33）。20260922-chenweihua
       if (selection.selectedIds.length > 0 || guidesStore.selectedIds.length > 0) {
         selection.clear();
@@ -1182,9 +1189,7 @@ function runSelectionCommand(id: string): boolean {
       return true;
     }
     case 'invert-selection': {
-      selection.set(
-        planInvertSelection(document.orderedComponents, selection.selectedIds, selection.depthTop)
-      );
+      selection.set(planInvertSelection(document.orderedComponents, selection.selectedIds, selection.depthTop));
       return true;
     }
     case 'select-parent': {
@@ -1193,15 +1198,11 @@ function runSelectionCommand(id: string): boolean {
       return true;
     }
     case 'select-siblings': {
-      selection.set(
-        planSelectSiblings(document.orderedComponents, selection.selectedIds, selection.depthTop)
-      );
+      selection.set(planSelectSiblings(document.orderedComponents, selection.selectedIds, selection.depthTop));
       return true;
     }
     case 'select-same-type': {
-      selection.set(
-        planSelectSameType(document.orderedComponents, selection.selectedIds, selection.depthTop)
-      );
+      selection.set(planSelectSameType(document.orderedComponents, selection.selectedIds, selection.depthTop));
       return true;
     }
     case 'edit-table':
@@ -1532,7 +1533,7 @@ function toggleBrowserFullscreen() {
           <!-- 画布边界：画布崩了顶栏/左右栏仍可用 -->
           <template v-else>
             <p v-if="pageHydrating" class="studio-canvas__notice is-page-hydrate" role="status">
-              <span class="i-lucide-loader-circle studio-spin" />
+              <span class="studio-spin i-lucide-loader-circle" />
               正在加载页面内容…
             </p>
             <p v-if="localDraftMode" class="studio-canvas__notice is-local-draft" role="status">
@@ -1547,13 +1548,17 @@ function toggleBrowserFullscreen() {
             <p v-if="peerSaveNotice" class="studio-canvas__notice is-peer-save" role="status">
               <span class="i-lucide-refresh-cw" />
               {{ peerSaveNotice }}
-              <button class="studio-text-btn" type="button" @click="onPeerSaveReload().catch(() => undefined)">刷新</button>
+              <button class="studio-text-btn" type="button" @click="onPeerSaveReload().catch(() => undefined)">
+                刷新
+              </button>
               <button class="studio-text-btn" type="button" @click="dismissPeerSaveNotice">稍后</button>
             </p>
             <p v-if="pwaUpdateNotice" class="studio-canvas__notice is-pwa-update" role="status">
               <span class="i-lucide-download" />
               {{ pwaUpdateNotice }}
-              <button class="studio-text-btn" type="button" @click="onApplyPwaUpdate().catch(() => undefined)">更新</button>
+              <button class="studio-text-btn" type="button" @click="onApplyPwaUpdate().catch(() => undefined)">
+                更新
+              </button>
               <button class="studio-text-btn" type="button" @click="dismissPwaUpdate">稍后</button>
             </p>
             <StudioErrorBoundary title="画布遇到问题">

@@ -168,6 +168,7 @@ import {
   selectDisplayFromProps
 } from '../../core/specific/read';
 import { sanitizeRichTextHtml } from '../../core/sanitizeHtml';
+import { cropToObjectViewBox, readImageCrop } from '../../core/specific/crop';
 import { resolveStudioMediaUrl } from '../../core/specific/imageUpload';
 import { findIcon } from '../../core/specific/icons';
 import {
@@ -218,6 +219,8 @@ const props = defineProps<{
   revision: number;
   /** 路径编辑中：关掉 es-drager，避免和锚点抢指针（文档 07 §1.2.4） */
   pathEditing?: boolean;
+  /** 图片裁剪中：关掉 es-drager，避免和裁剪框抢指针（D3-3.18）。20260929-chenweihua */
+  cropEditing?: boolean;
   /** 祖先锁定：画布不可选，pointer-events 穿透。P1-T26-04 */
   selectBlocked?: boolean;
   /** 自身或祖先锁定：不可拖放缩。P1-T26-04 */
@@ -256,6 +259,8 @@ const emit = defineEmits<{
    */
   (e: 'resizeEnd', node: ComponentSchema, payload: DragPayload): void;
   (e: 'enterPathEdit', id: string): void;
+  /** 双击图片进入裁剪模式（D3-3.18）。带上当前轮播索引，裁剪按图独立记录。20260929-chenweihua */
+  (e: 'enterCropEdit', id: string, sourceIndex: number): void;
 }>();
 
 /** 预览运行期覆写（showHide/opacity/text…）；编辑器无 provide → null */
@@ -808,6 +813,12 @@ function startTextEdit() {
 
 function onDblClick() {
   if (props.readonly) return;
+  // 图片：双击进入非破坏式裁剪（D3-3.18）；carouselIndex 定位当前图
+  if (props.node.type === 'image') {
+    if (props.node.locked) return;
+    emit('enterCropEdit', props.node.id, carouselIndex.value);
+    return;
+  }
   if (props.node.type === 'vector' && !props.dragBlocked && !props.node.locked) {
     emit('enterPathEdit', props.node.id);
     return;
@@ -1200,6 +1211,17 @@ function mediaObjectPosition(): string | undefined {
   const x = readImagePositionAxis(props.node.props?.positionX, 50);
   const y = readImagePositionAxis(props.node.props?.positionY, 50);
   return imageObjectPosition(x, y);
+}
+
+/**
+ * 非破坏式裁剪（D3-3.18）：当前轮播图有裁剪矩形时输出 object-view-box inset，
+ * 只显示取景框内的原图；无裁剪返回 undefined（保持现有全图渲染）。
+ * 百分比相对原图自身，与 fit / positionX 焦点天然组合。20260929-chenweihua
+ */
+function mediaViewBox(): string | undefined {
+  if (props.node.type !== 'image') return undefined;
+  const rect = readImageCrop(props.node.props, carouselIndex.value);
+  return rect ? cropToObjectViewBox(rect) : undefined;
 }
 
 function trackFill(): string {
@@ -2322,6 +2344,7 @@ function onListSubEnter(index: number) {
       Boolean(dragBlocked) ||
       node.locked ||
       pathEditing ||
+      cropEditing ||
       editingText ||
       editingCell !== null ||
       draftColWidths !== null ||
@@ -2614,7 +2637,11 @@ function onListSubEnter(index: number) {
           v-if="mediaSrc() && !mediaBroken"
           class="studio-node__media-img"
           :src="mediaSrc()"
-          :style="{ objectFit: mediaFit(), objectPosition: mediaObjectPosition() }"
+          :style="{
+            objectFit: mediaFit(),
+            objectPosition: mediaObjectPosition(),
+            objectViewBox: mediaViewBox()
+          }"
           alt=""
           draggable="false"
           @error="onMediaError"
