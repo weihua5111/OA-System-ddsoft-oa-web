@@ -417,63 +417,72 @@ export function createEventPersistSession() {
       rememberVariables(projectId, [], true);
     }
 
-    for (const page of doc.pages) {
-      const eventRows = await studioEventHttp.listByPage(page.id);
-      if (eventRows.length > 0) {
-        applyEventRecordsToPage(page, eventRows);
-        rememberEvents(page.id, eventRows);
-        externalizedPages.add(page.id);
-      } else {
-        const { pageEvents, nodeEvents } = collectPageEvents(page);
-        const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
-        if (hasEmbedded) {
-          const { upserts } = buildEventUpserts(projectId, page.id, page);
-          const saved = await studioEventHttp.batchSave({
-            projectId,
-            pageId: page.id,
-            upserts,
-            deleteIds: []
-          });
-          applyUpsertResult(saved, page);
-          // 迁出全是 insert：返回行即全集，无需再 GET。20260923-chenweihua
-          applyEventRecordsToPage(page, saved);
-          rememberEvents(page.id, saved);
+    // 20260929-chenweihua（Q1 画布加载性能优化）：
+    // 原实现逐页串行水合，20+ 页 = 40+ 个串行网络请求，全部完成后 loading 骨架屏才消失。
+    // 页面间写入按 pageId 隔离、互不依赖，改为页面级并行（页内保持「事件 → 变量」顺序，
+    // 同一页的写不交错），首屏耗时从 2×页数 个往返降到 2 个往返量级，迁出语义不变。
+    const pageMigrations = await Promise.all(
+      doc.pages.map(async page => {
+        let migratedPage = false;
+        const eventRows = await studioEventHttp.listByPage(page.id);
+        if (eventRows.length > 0) {
+          applyEventRecordsToPage(page, eventRows);
+          rememberEvents(page.id, eventRows);
           externalizedPages.add(page.id);
-          migrated = true;
         } else {
-          rememberEvents(page.id, []);
+          const { pageEvents, nodeEvents } = collectPageEvents(page);
+          const hasEmbedded = pageEvents.length > 0 || nodeEvents.length > 0;
+          if (hasEmbedded) {
+            const { upserts } = buildEventUpserts(projectId, page.id, page);
+            const saved = await studioEventHttp.batchSave({
+              projectId,
+              pageId: page.id,
+              upserts,
+              deleteIds: []
+            });
+            applyUpsertResult(saved, page);
+            // 迁出全是 insert：返回行即全集，无需再 GET。20260923-chenweihua
+            applyEventRecordsToPage(page, saved);
+            rememberEvents(page.id, saved);
+            externalizedPages.add(page.id);
+            migratedPage = true;
+          } else {
+            rememberEvents(page.id, []);
+          }
         }
-      }
 
-      const varRows = await studioVariableHttp.listByPage(page.id);
-      if (varRows.length > 0) {
-        page.variables = varRows.map(recordToVariable);
-        rememberVariables(page.id, varRows, false);
-        externalizedPages.add(page.id);
-      } else if (page.variables?.length) {
-        const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
-        if (upserts.length > 0) {
-          const saved = await studioVariableHttp.batchSave({
-            projectId,
-            pageId: page.id,
-            upserts,
-            deleteIds: []
-          });
-          applyVariableUpsertResult(saved, {
-            list: page.variables,
-            assign: next => {
-              if (next?.length) page.variables = next;
-              else delete page.variables;
-            }
-          });
-          rememberVariables(page.id, saved, false);
+        const varRows = await studioVariableHttp.listByPage(page.id);
+        if (varRows.length > 0) {
+          page.variables = varRows.map(recordToVariable);
+          rememberVariables(page.id, varRows, false);
           externalizedPages.add(page.id);
-          migrated = true;
+        } else if (page.variables?.length) {
+          const { upserts } = buildVariableUpserts(page.variables, 'page', new Set());
+          if (upserts.length > 0) {
+            const saved = await studioVariableHttp.batchSave({
+              projectId,
+              pageId: page.id,
+              upserts,
+              deleteIds: []
+            });
+            applyVariableUpsertResult(saved, {
+              list: page.variables,
+              assign: next => {
+                if (next?.length) page.variables = next;
+                else delete page.variables;
+              }
+            });
+            rememberVariables(page.id, saved, false);
+            externalizedPages.add(page.id);
+            migratedPage = true;
+          }
+        } else {
+          rememberVariables(page.id, [], false);
         }
-      } else {
-        rememberVariables(page.id, [], false);
-      }
-    }
+        return migratedPage;
+      })
+    );
+    migrated = migrated || pageMigrations.some(Boolean);
 
     return migrated;
   }
