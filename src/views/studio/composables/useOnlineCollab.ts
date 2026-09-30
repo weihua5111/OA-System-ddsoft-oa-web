@@ -4,6 +4,7 @@
  */
 
 import { type Ref, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { nextId } from '../core/id';
 import {
   bindCollabSink,
   bindPresenceSink,
@@ -32,6 +33,48 @@ const sentIds = new Map<string, { pageId: string; kind: string }>();
 let presenceAt = 0;
 let sender: ((body: unknown) => void) | null = null;
 let noticeTimer = 0;
+
+/**
+ * 显式落库等待队列：requestId → 这一次 flush 的落点。
+ *
+ * 协作期间整页内容只活在服务端房间内存里，落库靠「改满 200 条」或「停止编辑 5 秒」触发，
+ * 客户端点保存/点预览时不主动要求压实，读库的那一侧（预览页、其它接口）拿到的就是旧内容。
+ * 这里的 Promise 就是「服务器已持久化」的凭证。20260930-chenweihua
+ */
+const flushWaiters = new Map<string, { resolve: () => void; reject: (error: Error) => void; timer: number }>();
+/** flush 超时：超过这个时间没等到 ack 就算失败，宁可让用户看到保存失败也不要默默用旧内容 */
+const FLUSH_TIMEOUT_MS = 8000;
+
+/**
+ * 要求服务端立刻把房间内存页压实落库，等 flushAck 才算成功。
+ *
+ * 未连接直接失败；超时、服务端明确回 persisted=false 都抛错。
+ * 调用方（useDocumentSession.saveNow）据此判定保存失败并提示用户。20260930-chenweihua
+ */
+export function flushCollab(): Promise<void> {
+  if (!sender || !collabConnected.value) {
+    return Promise.reject(new Error('协作连接已断开，无法保存到服务器'));
+  }
+  const requestId = nextId('flush');
+  return new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      flushWaiters.delete(requestId);
+      reject(new Error('服务器未确认落库（超时），请检查网络后重试'));
+    }, FLUSH_TIMEOUT_MS);
+    flushWaiters.set(requestId, { resolve, reject, timer });
+    sender?.({ t: 'flush', requestId });
+  });
+}
+
+/** 连接断开时，在飞的 flush 不可能再有回音，全部按失败结束，别让调用方干等超时。20260930-chenweihua */
+function failPendingFlush(message: string) {
+  if (flushWaiters.size === 0) return;
+  for (const waiter of flushWaiters.values()) {
+    window.clearTimeout(waiter.timer);
+    waiter.reject(new Error(message));
+  }
+  flushWaiters.clear();
+}
 
 function seqKey(projectId: string): string {
   return `${SEQ_KEY}${projectId}`;
@@ -180,6 +223,9 @@ export function useOnlineCollab(projectId: Ref<string>) {
       permission?: string;
       clientOpId?: string;
       reason?: string;
+      /** flushAck 的回执：显式落库请求号与是否已持久化。20260930-chenweihua */
+      requestId?: string;
+      persisted?: boolean;
       members?: { userId?: string; role?: string }[];
     };
     try {
@@ -269,6 +315,18 @@ export function useOnlineCollab(projectId: Ref<string>) {
       showAlignNotice('已与服务器对齐');
       return;
     }
+    if (message.t === 'flushAck') {
+      // 显式保存的回执：等到它才说明服务端真的把内容写进库了。20260930-chenweihua
+      const requestId = message.requestId ?? '';
+      const waiter = flushWaiters.get(requestId);
+      if (!waiter) return;
+      window.clearTimeout(waiter.timer);
+      flushWaiters.delete(requestId);
+      // persisted=false：服务端内存里根本没有这个房间，这次不算存住，交给调用方按失败提示
+      if (message.persisted === false) waiter.reject(new Error('服务器未落库，请稍后重试'));
+      else waiter.resolve();
+      return;
+    }
     if (message.t === 'leave' && message.userId) {
       collabPeers.value = collabPeers.value.filter(item => item.id !== message.userId);
       return;
@@ -297,6 +355,8 @@ export function useOnlineCollab(projectId: Ref<string>) {
 
   function disconnect() {
     sender = null;
+    // 断线时在飞的落库请求不会再有回音，直接按失败结束，别让点保存的人干等 8 秒超时
+    failPendingFlush('协作连接已断开，保存未获服务器确认');
     if (!socket) return;
     socket.onclose = null;
     socket.close();
@@ -321,6 +381,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
     ws.onmessage = event => onMessage(String(event.data));
     ws.onclose = () => {
       collabConnected.value = false;
+      failPendingFlush('协作连接已断开，保存未获服务器确认');
       if (closed || projectId.value !== pid) return;
       const wait = Math.min(5000, 800 * (retry + 1));
       retry += 1;

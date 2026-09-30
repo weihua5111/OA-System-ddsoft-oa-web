@@ -289,6 +289,7 @@ const {
   pageLabel,
   renameProject,
   retrySave,
+  saveNow: flushToServer,
   reload,
   localDraftMode
 } = useDocumentSession(projectId);
@@ -1270,6 +1271,15 @@ const onMindmapShortcut: ShortcutHandler = (event, def) => {
 };
 
 /**
+ * Ctrl+S：与工具栏「保存」同一条路（显式落库 + 等服务器确认）。
+ * 必须 preventDefault，否则浏览器会抢先弹「保存网页」。20260930-chenweihua
+ */
+const onSaveShortcut: ShortcutHandler = event => {
+  event.preventDefault();
+  saveNow().catch(() => undefined);
+};
+
+/**
  * 工具字母：表里 id 为 tool-xxx，直接 setTool。
  */
 function bindToolHandlers(): Record<string, ShortcutHandler> {
@@ -1304,6 +1314,7 @@ useShortcuts({
     undo: onShortcut,
     redo: onShortcut,
     'redo-y': onShortcut,
+    save: onSaveShortcut,
     delete: onShortcut,
     copy: onShortcut,
     cut: onShortcut,
@@ -1478,11 +1489,15 @@ function backToHome() {
 }
 
 /**
- * 工具栏「保存」：立刻把防抖队列里的改动落库，不等 900ms。
- * 成败不用在这里说话 —— 状态栏已有「保存中…／已保存」，失败横幅由 session 侧给出。20260930-chenweihua
+ * 工具栏「保存」/ Ctrl+S：立刻把改动落到服务器，并等到服务器确认。
+ *
+ * 20260930-chenweihua：成败都以服务器返回为准 —— 后台没回执就算失败（底栏红色「保存失败」由
+ * useDocumentSession 写入 saveErrorText），成功才给一句明确提示，
+ * 避免协作模式下「点保存其实什么都没发」却显示成已保存。
  */
-function saveNow() {
-  autosave.flush().catch(() => undefined);
+async function saveNow() {
+  const ok = await flushToServer();
+  if (ok) noticeText.value = localDraftMode.value ? '已保存到本地草稿' : '已保存到服务器';
 }
 
 /**
@@ -1491,8 +1506,8 @@ function saveNow() {
  * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端（本地草稿模式拉 localStorage）的
  * **已落库**内容，内存里的预览快照跨标签不共享 —— 不等落库就打开，看到的是上一次落库的版本。
  * 但仍要保住弹窗手势：window.open 必须同步发起，await 之后再开会被拦截，
- * 所以先同步开一个空白窗占位，落库完成后再把地址写进去；仍脏（没存成）就关掉占位窗，
- * 不给用户看一份内容不全的预览。
+ * 所以先同步开一个空白窗占位，落库完成后再把地址写进去；没存成（服务器未确认）就关掉占位窗，
+ * 并明确告诉用户「为什么没开」，不给他看一份内容不全的预览。
  * 占位窗不能带 noopener —— 带 noopener 时 window.open 返回 null，拿不到句柄就没法改地址；
  * 这里换成同源内部只读页，代价只是新标签能读到 window.opener，可以接受。
  */
@@ -1502,9 +1517,11 @@ async function openPreview() {
   const placeholder = window.open('about:blank', '_blank');
   const page = document.doc?.currentPageId ?? '';
   const path = studioPreviewPath(id, page || undefined);
-  await autosave.flush();
-  if (hasLocalDirty()) {
+  // 显式落库（协作中会要求服务端立即压实），拿到服务器确认再开预览
+  const saved = await flushToServer();
+  if (!saved) {
     placeholder?.close();
+    noticeText.value = '保存未获服务器确认，已取消预览：预览读的是服务器内容，现在打开会看到旧版本';
     return;
   }
   if (placeholder && !placeholder.closed) placeholder.location.replace(path);

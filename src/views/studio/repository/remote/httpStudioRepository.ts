@@ -257,15 +257,23 @@ async function createPage(data: StudioPageCreate): Promise<string> {
 }
 
 async function savePage(data: StudioPageSave): Promise<number> {
-  const revision = await unwrap<unknown>(
-    request({
-      url: `${BASE}/page`,
-      method: 'put',
-      headers: WRITE_HEADERS,
-      data
-    })
+  const revision = toNumber(
+    await unwrap<unknown>(
+      request({
+        url: `${BASE}/page`,
+        method: 'put',
+        headers: WRITE_HEADERS,
+        data
+      })
+    )
   );
-  return toNumber(revision);
+  // 20260930-chenweihua：保存接口的唯一回执就是新版本号。
+  // 后端没给出版本号（null / 0 / 非数字）说明这次并没有真正落库，
+  // 调用方必须按失败处理 —— 否则界面显示「已保存」，实际内容还在内存里。
+  if (!Number.isFinite(revision) || revision <= 0) {
+    throw new Error('保存接口未返回版本号，本次保存未确认');
+  }
+  return revision;
 }
 
 async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {

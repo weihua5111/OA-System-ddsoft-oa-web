@@ -48,7 +48,7 @@ import { createHealStats, parsePageContent, serializePage, serializePageAsync, t
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
-import { collabConnected, useOnlineCollab } from './useOnlineCollab';
+import { collabConnected, flushCollab, useOnlineCollab } from './useOnlineCollab';
 import { useTabSync } from './useTabSync';
 
 export interface UseDocumentSessionReturn {
@@ -76,6 +76,11 @@ export interface UseDocumentSessionReturn {
   renameProject: (name: string) => Promise<boolean>;
   /** 手动重试保存（底栏「保存失败」点击） */
   retrySave: () => Promise<void>;
+  /**
+   * 显式保存并等到「服务器确认已落库」，返回是否成功。
+   * 工具栏「保存」、Ctrl+S、打开预览前都走它。20260930-chenweihua
+   */
+  saveNow: () => Promise<boolean>;
   /** 重新加载（失败重试 / 多标签同步） */
   reload: () => void;
   /** 关闭多标签保存提示 */
@@ -750,7 +755,43 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
   async function retrySave(): Promise<void> {
     saveErrorText.value = '';
+    // 走显式保存：协作中重试也必须真的要求服务端压实一次，普通 flush 在协作态是空操作
+    await saveNow();
+  }
+
+  /**
+   * 显式保存：把当前内容真正推到服务器，并等到服务器确认才算成功。
+   *
+   * 为什么不能直接用 autosave.flush()：
+   *   协作连接期间 saveDirtyPages 会跳过整页 PUT（整页由服务端压实写库，两边同时写会互相覆盖），
+   *   于是 flush() 走完什么都没发出去，界面却因为「没抛错」显示成「已保存」——
+   *   用户点保存等于没点，紧接着开的预览读到的也必然是旧内容。
+   *
+   * 所以显式保存分两条路：
+   *   协作中：要求服务端立刻压实房间内存页并等 flushAck，ack 即「已写进库」的凭证；
+   *           顺带把事件/变量独立表与项目库刷掉（这些不在 op 通道职责内）。
+   *   非协作：走常规整页 PUT 的 flush，flush 完仍有脏标记就是失败。
+   *
+   * 失败一律写 saveErrorText 交给底栏展示；返回 false。20260930-chenweihua
+   */
+  async function saveNow(): Promise<boolean> {
+    if (collabConnected.value) {
+      try {
+        await flushCollab();
+        // 独立表与项目库、以及底栏「保存中…／已保存」的状态更新都靠这一轮 autosave
+        await autosave.flush();
+        if (hasLocalDirty()) return false;
+        saveErrorText.value = '';
+        return true;
+      } catch (error) {
+        saveErrorText.value = toMessage(error, '保存失败，改动仍保留在内存中');
+        return false;
+      }
+    }
+
     await autosave.flush();
+    // flush 本身不抛错（定时器调用点要求「发起即忘」），失败信息落在脏标记与 saveErrorText 上
+    return !hasLocalDirty();
   }
 
   watch(
@@ -860,6 +901,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     canvasLabel,
     renameProject,
     retrySave,
+    saveNow,
     reload: load,
     localDraftMode: computed(() => studioStorageMode.value === 'local')
   };

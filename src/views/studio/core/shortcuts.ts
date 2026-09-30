@@ -61,6 +61,9 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+Shift+Z'
   },
   { id: 'redo-y', label: '重做', group: 'edit', codes: ['KeyY'], ctrlOrMeta: true, when: 'global', chord: 'Ctrl+Y' },
+  // 文档 35 §5.5.2 承诺的 Ctrl+S；此前表里没有这条，按键只被浏览器截走去「保存网页」。
+  // 20260930-chenweihua
+  { id: 'save', label: '保存', group: 'edit', codes: ['KeyS'], ctrlOrMeta: true, when: 'global', chord: 'Ctrl+S' },
   {
     id: 'delete',
     label: '删除',
