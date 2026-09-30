@@ -49,6 +49,8 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveReturn {
   let dirty = false;
   /** 是否有保存在飞（用普通变量而非 ref：它只用于控制流程，不需要触发渲染） */
   let inFlight = false;
+  /** 在飞那一轮的 Promise；flush 靠它等到真正落库。20260930-chenweihua */
+  let inFlightTask: Promise<void> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const saving = shallowRef(false);
@@ -70,7 +72,25 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveReturn {
   /** 定时器回调：直接发起保存 */
   function trigger() {
     timer = null;
-    run();
+    startRun();
+  }
+
+  /**
+   * 发起一轮保存，并返回「这一轮结束」的 Promise。
+   *
+   * 20260930-chenweihua：之所以要有这么一个包装，是因为 run() 撞上 inFlight 会直接返回，
+   * 调用方 await 到的其实是「什么都没做的空轮」，改动还在飞就已经往下走了。
+   * 这里把在飞的那一轮 Promise 记下来，让 flush() 能真正等到落库结束。
+   * 无脏标记时返回已完成 Promise，await 不会挂起。
+   */
+  function startRun(): Promise<void> {
+    if (inFlightTask) return inFlightTask;
+    if (!dirty) return Promise.resolve();
+    const task = run().finally(() => {
+      inFlightTask = null;
+    });
+    inFlightTask = task;
+    return task;
   }
 
   /**
@@ -136,7 +156,16 @@ export function useAutoSave(options: UseAutoSaveOptions): UseAutoSaveReturn {
 
   async function flush(): Promise<void> {
     cancelTimer();
-    await run();
+    // run() 撞上 inFlight 会直接返回，所以这里必须走 startRun()：它把在飞那一轮的 Promise
+    // 交出来，await 到的才是「真正落库完成」，而不是一个什么都没做的空轮。
+    // 少这一步，flush 会在改动还在飞的时候就 resolve，点预览、刷新前落库都会拿着旧状态继续。
+    await startRun();
+    // 在飞期间产生的新改动，run() 只负责重排期（一个防抖周期后才存）；flush 的调用方要的是
+    // 「此刻就是存的」，所以再补一轮，把这段窗口里攒下的改动一并落库。
+    if (dirty) {
+      cancelTimer();
+      await startRun();
+    }
   }
 
   function cancel() {
