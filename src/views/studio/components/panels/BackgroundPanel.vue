@@ -61,8 +61,17 @@ const FIT_OPTIONS: { value: ImageBackground['fit']; label: string }[] = [
   { value: 'tile', label: '平铺' }
 ];
 
-/** 当前页是否设了覆盖。用于提示与「恢复继承」按钮 */
-const pageOverride = computed(() => docStore.currentPage?.background ?? null);
+/**
+ * 当前页是否设了覆盖。用于提示与「恢复继承」按钮。
+ * 必须显式读 version：doc 是 shallowRef，markStruct 只把文档对象换新，
+ * currentPage 重算后取出的仍是同一个页面对象，Vue 按 Object.is 判定「值没变」，
+ * 不会通知下游 —— 于是写完 page.background 本计算值不刷新，
+ * 分段一直停在「全部页」，「恢复继承」也永远不出现，看着就是点不动。20260930-chenweihua
+ */
+const pageOverride = computed(() => {
+  void docStore.version;
+  return docStore.currentPage?.background ?? null;
+});
 const current = computed<CanvasBackground>(() => docStore.effectiveBackground);
 const currentType = computed<BackgroundType>(() => current.value.type);
 

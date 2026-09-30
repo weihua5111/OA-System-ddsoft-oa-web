@@ -36,9 +36,17 @@ const panelRef = ref<HTMLElement | null>(null);
 /** 编辑草稿（与页表脱钩，点应用再写回） */
 const draft = ref<DesignBreakpoint[]>([]);
 
-const breakpoints = computed(() =>
-  normalizeBreakpoints(document.currentPage?.breakpoints ?? DEFAULT_DESIGN_BREAKPOINTS)
-);
+/**
+ * 断点列表。
+ * 必须显式读 version：doc 是 shallowRef，markStruct 只把文档对象换新，
+ * currentPage 重算后取出的仍是同一个页面对象，Vue 按 Object.is 判定「值没变」，
+ * 不会通知下游 —— 于是改完断点点「应用」后，底栏芯片与编辑面板仍停在旧列表，
+ * 看着就是没生效。20260930-chenweihua
+ */
+const breakpoints = computed(() => {
+  void document.version;
+  return normalizeBreakpoints(document.currentPage?.breakpoints ?? DEFAULT_DESIGN_BREAKPOINTS);
+});
 
 /** 选中画板宽优先；否则用页 active；再否则末档 */
 const activeId = computed(() => {

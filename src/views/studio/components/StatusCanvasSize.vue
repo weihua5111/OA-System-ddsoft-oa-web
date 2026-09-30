@@ -33,9 +33,20 @@ const widthInput = ref('');
 const heightInput = ref('');
 const activeIndex = ref(0);
 
-/** 优先当前画布尺寸，与 setCanvasSize 写入一致 */
-const width = computed(() => documentStore.currentCanvas?.width ?? documentStore.doc?.width ?? 0);
-const height = computed(() => documentStore.currentCanvas?.height ?? documentStore.doc?.height ?? 0);
+/**
+ * 优先当前画布尺寸，与 setCanvasSize 写入一致。
+ * 必须显式读 version：doc 是 shallowRef，markStruct 只把文档对象换新，
+ * currentCanvas 重算后取出的仍是同一个画布对象，Vue 按 Object.is 判定「值没变」，
+ * 不会通知下游 —— 改完画布尺寸底栏还显示旧值，看着就像没保存成功。20260930-chenweihua
+ */
+const width = computed(() => {
+  void documentStore.version;
+  return documentStore.currentCanvas?.width ?? documentStore.doc?.width ?? 0;
+});
+const height = computed(() => {
+  void documentStore.version;
+  return documentStore.currentCanvas?.height ?? documentStore.doc?.height ?? 0;
+});
 const label = computed(() => `${width.value} × ${height.value}`);
 const activePresetId = computed(() => matchCanvasPreset(width.value, height.value)?.id ?? null);
 
