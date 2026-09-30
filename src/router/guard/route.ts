@@ -28,6 +28,43 @@ function isDesignDeepLinkPath(path: string): boolean {
   return isDesignEditorPath(path) || isDesignPreviewPath(path);
 }
 
+/** Studio 编辑器深链 /studio/editor/:projectId */
+function isStudioEditorPath(path: string): boolean {
+  return path === '/studio/editor' || path.startsWith('/studio/editor/');
+}
+
+/** Studio 只读预览深链 /studio/preview/:projectId[/:pageId]，含分享链接的新标签打开 */
+function isStudioPreviewPath(path: string): boolean {
+  return path === '/studio/preview' || path.startsWith('/studio/preview/');
+}
+
+/**
+ * 冷启动并行预取：把「拉菜单」和「下载目标视图 chunk」两条链路 overlap 起来。
+ *
+ * Studio 编辑器/预览虽然是 constant 路由（见 router/routes/index.ts 的 studio 段），
+ * 但守卫要求 isInitAuthRoute 为真才放行，于是冷启动必然先卡在 await ensureAuthRouteInit
+ * 上等「用户信息 + 路由树 + 默认菜单」回来，之后才轮到下载 editor chunk —— 一轮 RTT 是纯空转。
+ *
+ * 这里在开等之前就把 chunk 拉起来：等放行时模块已在内存里，省掉的正是那轮等待。
+ * 它不跳过任何鉴权步骤（放行条件、放行时机、失败跳转全部不变），只是让网络请求与模块解析
+ * 提前开始，因此不存在「未鉴权就渲染」的风险。
+ *
+ * 为什么能命中同一份代码：这里写的别名路径与 router/elegant/imports.ts 里
+ * studio_editor / studio_preview 指向的是同一个模块 id。dev 下同一个 URL 请求复用一次转译结果，
+ * prod 下 Rollup 解析到同一个 chunk，不会额外多打一份包。
+ */
+function prefetchStudioViewChunk(path: unknown): void {
+  if (typeof path !== 'string') return;
+
+  if (isStudioEditorPath(path)) {
+    import('@/views/studio/editor/index.vue').catch(() => undefined);
+    return;
+  }
+  if (isStudioPreviewPath(path)) {
+    import('@/views/studio/preview/index.vue').catch(() => undefined);
+  }
+}
+
 function restoreSSOLoginFromUrl(to: RouteLocationNormalized): boolean {
   const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
@@ -350,6 +387,10 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
       routeStore.onRouteSwitchWhenLoggedIn();
       return null;
     }
+
+    // 走到这里说明必须阻塞等 initAuthRoute。趁这段等待把目标视图 chunk 并行下载掉，
+    // 避免「先等一轮 HTTP 回来、再开始取代码」的串行浪费。这里刻意不 await，让它与下面的等待重叠。
+    prefetchStudioViewChunk(to.path);
 
     try {
       await ensureAuthRouteInit(routeStore);

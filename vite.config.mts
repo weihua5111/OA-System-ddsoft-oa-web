@@ -218,7 +218,13 @@ export default defineConfig(configEnv => {
           './src/router/guard/route.ts',
           // 20260913-性能优化：预加载设计器相关模块
           './src/views/design/store/modules/template.ts',
-          './src/views/design/utils/request.ts'
+          './src/views/design/utils/request.ts',
+          // 预加载 Studio 编辑器入口。
+          // Studio 的深链（/studio/editor/:projectId）经常是直接贴地址或刷新进来的，
+          // dev 下每个源文件都要现转译，冷启动首访的耗时几乎全花在「逐个发现依赖」上；
+          // warmup 会在 server.listen 期间就把这条静态依赖链转完并存进模块图。
+          // 代价是 dev 启动慢一点，收益只有这一次支付，不影响生产构建。
+          './src/views/studio/editor/index.vue'
         ]
       }
     },
