@@ -1477,13 +1477,39 @@ function backToHome() {
   router.push(STUDIO_HOME_PATH);
 }
 
-/** 打开当前页永久预览链（新标签；可配菜单）。20260923-chenweihua */
-function openPreview() {
+/**
+ * 工具栏「保存」：立刻把防抖队列里的改动落库，不等 900ms。
+ * 成败不用在这里说话 —— 状态栏已有「保存中…／已保存」，失败横幅由 session 侧给出。20260930-chenweihua
+ */
+function saveNow() {
+  autosave.flush().catch(() => undefined);
+}
+
+/**
+ * 打开当前页永久预览链（新标签；可配菜单）。
+ *
+ * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端（本地草稿模式拉 localStorage）的
+ * **已落库**内容，内存里的预览快照跨标签不共享 —— 不等落库就打开，看到的是上一次落库的版本。
+ * 但仍要保住弹窗手势：window.open 必须同步发起，await 之后再开会被拦截，
+ * 所以先同步开一个空白窗占位，落库完成后再把地址写进去；仍脏（没存成）就关掉占位窗，
+ * 不给用户看一份内容不全的预览。
+ * 占位窗不能带 noopener —— 带 noopener 时 window.open 返回 null，拿不到句柄就没法改地址；
+ * 这里换成同源内部只读页，代价只是新标签能读到 window.opener，可以接受。
+ */
+async function openPreview() {
   const id = projectId.value;
   if (!id) return;
+  const placeholder = window.open('about:blank', '_blank');
   const page = document.doc?.currentPageId ?? '';
   const path = studioPreviewPath(id, page || undefined);
-  window.open(path, '_blank', 'noopener,noreferrer');
+  await autosave.flush();
+  if (hasLocalDirty()) {
+    placeholder?.close();
+    return;
+  }
+  if (placeholder && !placeholder.closed) placeholder.location.replace(path);
+  // 占位窗被拦截器吃掉时兜底；此时已落库，直接正常开窗即可
+  else window.open(path, '_blank', 'noopener,noreferrer');
 }
 
 /**
@@ -1552,6 +1578,7 @@ function toggleBrowserFullscreen() {
         @toggle-browser-fullscreen="toggleBrowserFullscreen"
         @share="onShare"
         @preview="openPreview"
+        @save="saveNow"
       />
 
       <div v-show="!viewportBlocked" class="studio-body">

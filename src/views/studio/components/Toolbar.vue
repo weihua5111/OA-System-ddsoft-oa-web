@@ -63,6 +63,8 @@ const emit = defineEmits<{
   (e: 'share'): void;
   /** 打开站内只读预览（P1-T27-01） */
   (e: 'preview'): void;
+  /** 立刻落库当前改动（不等自动保存防抖）；外壳负责执行 */
+  (e: 'save'): void;
   /** 双击改名提交；外壳负责落库 */
   (e: 'rename', name: string): void;
 }>();
@@ -359,6 +361,11 @@ function cancelRename() {
       <button type="button" class="studio-text-btn" title="站内预览（只读）" @click="emit('preview')">
         <span class="i-lucide-play" />
         预览
+      </button>
+
+      <button type="button" class="studio-text-btn" title="立即保存到服务器" @click="emit('save')">
+        <span class="i-lucide-save" />
+        保存
       </button>
 
       <button type="button" class="studio-text-btn is-primary" title="分享" @click="emit('share')">
