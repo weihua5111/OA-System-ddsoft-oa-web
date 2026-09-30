@@ -156,12 +156,12 @@
 .studio-help-menu__panel[data-theme='dark'],
 .studio-context-menu[data-theme='dark'],
 .studio-status-pop[data-theme='dark'] {
-  --st-bg: #2c2c2c;
-  --st-bg-canvas: #1e1e1e;
-  --st-bg-hover: #383838;
-  --st-bg-active: #444444;
-  --st-border: #383838;
-  --st-border-strong: #444444;
+  --st-bg: #1e1e1e;
+  --st-bg-canvas: #121212;
+  --st-bg-hover: #2a2a2a;
+  --st-bg-active: #333333;
+  --st-border: #2c2c2c;
+  --st-border-strong: #383838;
   --st-text: #ffffff;
   --st-text-2: #b3b3b3;
   --st-text-3: #757575;
@@ -3717,6 +3717,58 @@ textarea.studio-input,
   }
 }
 
+/* T11：空画布引导提示 */
+.studio-canvas__empty-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.studio-canvas__empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 28px;
+  text-align: center;
+  color: var(--st-text-2);
+  background: var(--st-bg);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-lg);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+  pointer-events: auto;
+}
+
+.studio-canvas__empty-card [class^='i-lucide-'] {
+  font-size: 24px;
+  color: var(--st-accent);
+  opacity: 0.7;
+}
+
+.studio-canvas__empty-card b {
+  font-size: var(--st-font-size-base);
+  color: var(--st-text);
+}
+
+.studio-canvas__empty-card span {
+  font-size: var(--st-font-size-sm);
+  color: var(--st-text-2);
+}
+
+.studio-canvas__empty-card kbd {
+  padding: 1px 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--st-accent);
+  background: var(--st-bg-hover);
+  border: 1px solid var(--st-border);
+  border-radius: 4px;
+}
+
 .studio-canvas__notice.is-page-hydrate {
   color: var(--st-text-2);
 }
@@ -4355,10 +4407,62 @@ textarea.studio-input,
   min-width: 200px;
   padding: 6px;
   border: 1px solid var(--st-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--st-bg);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   outline: none;
+}
+
+.studio-context-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  color: var(--st-text);
+  background: transparent;
+  font: inherit;
+  font-size: var(--st-font-size-sm);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.studio-context-menu__item:hover:not(:disabled),
+.studio-context-menu__item:focus-visible:not(:disabled),
+.studio-context-menu__item.is-active:not(:disabled) {
+  background: linear-gradient(135deg, var(--st-bg-hover) 0%, color-mix(in srgb, var(--st-accent, #0d99ff) 8%, var(--st-bg-hover)) 100%);
+  transform: translateX(1px);
+}
+
+.studio-context-menu__item:disabled {
+  color: var(--st-text-3);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.studio-context-menu__sep {
+  height: 1px;
+  margin: 4px 10px;
+  background: transparent;
+  border-top: 1px dashed var(--st-border);
+  opacity: 0.55;
+}
+
+.studio-context-menu__sub {
+  position: absolute;
+  top: 0;
+  left: calc(100% - 4px);
+  z-index: 1;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid var(--st-border);
+  border-radius: 8px;
+  background: var(--st-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 .studio-context-menu__row {
@@ -5055,6 +5159,31 @@ textarea.studio-input,
 
 .studio-node {
   contain: layout style paint;
+}
+
+/* T13：节点层级阴影系统（elevation 1-4，仅画框/容器） */
+.studio-node.is-frame .studio-node__body,
+.studio-node.is-group .studio-node__body {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 4px 8px rgba(0, 0, 0, 0.04);
+}
+
+.studio-node.is-frame.is-selected .studio-node__body,
+.studio-node.is-group.is-selected .studio-node__body {
+  box-shadow:
+    0 0 0 2px rgba(13, 153, 255, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.studio-node.is-frame.is-dragging .studio-node__body,
+.studio-node.is-group.is-dragging .studio-node__body {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.08);
+  opacity: 0.72;
 }
 
 .studio-node.is-list-menu-open {

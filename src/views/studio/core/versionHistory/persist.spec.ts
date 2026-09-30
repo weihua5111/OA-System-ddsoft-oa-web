@@ -1,10 +1,11 @@
 /**
  * 版本历史持久化单测。
- * 20260919-chenweihua
+ * 20260919-chenweihua / 20260930-chenweihua
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioPage } from '../../types';
+import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';
 import {
   AUTO_VERSION_GAP_MS,
   LS_VERSIONS,
@@ -17,8 +18,28 @@ import {
   listVersions,
   pushVersion,
   renameVersion,
-  shouldAutoVersion
+  shouldAutoVersion,
+  syncLocalVersions
 } from './persist';
+
+/**
+ * 后台化双写后，pushVersion/syncLocalVersions 会发真实请求。
+ * 统一 mock studio_version 接口：断言只关心「是否调用、回填 backendId、幂等跳过」，
+ * 网络本身由 HTTP 客户端的单测负责，这里不碰真实请求。20260930-chenweihua
+ */
+vi.mock('../../repository/remote/studioVersionHttp', () => ({
+  studioVersionHttp: {
+    listStudioVersions: vi.fn(async () => []),
+    createStudioVersion: vi.fn(async () => 'mock-version-id')
+  }
+}));
+
+/** 等待 fire-and-forget 的上推微任务链落定（create → 回填 backendId → 落盘） */
+function flushAsync(): Promise<void> {
+  return new Promise(resolve => {
+    setTimeout(resolve, 0);
+  });
+}
 
 function page(id: string, left = 0): StudioPage {
   return {
@@ -109,5 +130,76 @@ describe('versionHistory/persist', () => {
     expect(deleteVersion('prj', entry!.id)).toBe(true);
     expect(listVersions('prj')).toHaveLength(0);
     expect(deleteVersion('prj', entry!.id)).toBe(false);
+  });
+
+  describe('后台双写（文档 35 §4.3）', () => {
+    beforeEach(() => {
+      vi.mocked(studioVersionHttp.createStudioVersion).mockReset();
+      vi.mocked(studioVersionHttp.createStudioVersion).mockResolvedValue('mock-version-id');
+    });
+
+    it('pushVersion 后异步上推后台并回填 backendId', async () => {
+      const entry = pushVersion('prj', [page('p1', 1)], '手动');
+      expect(entry).toBeTruthy();
+      expect(vi.mocked(studioVersionHttp.createStudioVersion)).toHaveBeenCalledTimes(1);
+
+      await flushAsync();
+      expect(listVersions('prj')[0].backendId).toBe('mock-version-id');
+      // 上推载荷与本地快照一致
+      const payload = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls[0][0];
+      expect(payload.projectId).toBe('prj');
+      expect(payload.pageId).toBeNull();
+      expect(payload.snapshot).toBe(entry!.data);
+      expect(payload.versionLabel).toBe('手动');
+    });
+
+    it('同一项目全部已有 backendId 时，同步返回 0 且不再上推', async () => {
+      pushVersion('prj', [page('p1', 1)], 'a');
+      pushVersion('prj', [page('p1', 2)], 'b');
+      await flushAsync();
+      const callsAfterPush = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length;
+      expect(callsAfterPush).toBe(2);
+
+      await expect(syncLocalVersions('prj')).resolves.toBe(0);
+      expect(vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length).toBe(callsAfterPush);
+    });
+
+    it('上推失败的条目保持无 backendId，下次同步重试', async () => {
+      // 第一次上推失败（如离线/快照超限）→ pushVersion 静默不抛
+      vi.mocked(studioVersionHttp.createStudioVersion).mockRejectedValueOnce(new Error('offline'));
+      const entry = pushVersion('prj', [page('p1', 1)], '积压');
+      await flushAsync();
+      expect(vi.mocked(studioVersionHttp.createStudioVersion)).toHaveBeenCalledTimes(1);
+      expect(listVersions('prj')[0].backendId).toBeUndefined();
+
+      // 恢复联网后 syncLocalVersions 补推成功
+      await expect(syncLocalVersions('prj')).resolves.toBe(1);
+      expect(listVersions('prj')[0].backendId).toBe('mock-version-id');
+      // 补推后再同步为零（幂等）
+      await expect(syncLocalVersions('prj')).resolves.toBe(0);
+    });
+
+    it('跨项目互不干扰', async () => {
+      pushVersion('prjA', [page('p1', 1)], 'a');
+      await flushAsync();
+      expect(listVersions('prjA')[0].backendId).toBe('mock-version-id');
+
+      // B 上推注入一次失败：静默降级，不丢本地
+      vi.mocked(studioVersionHttp.createStudioVersion).mockRejectedValueOnce(new Error('offline'));
+      pushVersion('prjB', [page('p1', 2)], 'b');
+      await flushAsync();
+      expect(listVersions('prjB')[0].backendId).toBeUndefined();
+
+      // 补推只命中 B（1 条），A 已同步不再重推（幂等且隔离）
+      const before = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length;
+      await expect(syncLocalVersions('prjB')).resolves.toBe(1);
+      await expect(syncLocalVersions('prjA')).resolves.toBe(0);
+      expect(vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length - before).toBe(1);
+    });
+
+    it('空项目 ID 直接返回 0，不请求', async () => {
+      await expect(syncLocalVersions('')).resolves.toBe(0);
+      expect(vi.mocked(studioVersionHttp.createStudioVersion)).not.toHaveBeenCalled();
+    });
   });
 });

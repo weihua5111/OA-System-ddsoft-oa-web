@@ -2409,7 +2409,9 @@ function onListSubEnter(index: number) {
         'is-marquee-hit': marqueeHit,
         'is-list-menu-open': listMenuOpen >= 0 || selectMenuOpen,
         'is-frame-label': Boolean(frameLabelChrome()),
-        'is-mask': isActiveMask(node)
+        'is-mask': isActiveMask(node),
+        'is-frame': node.type === 'frame',
+        'is-group': node.type === 'group'
       },
       nodeChrome()
     ]"

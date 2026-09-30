@@ -1,14 +1,38 @@
 /**
  * 平移要跟手，不能每帧抬高文档版本；松手必须立刻标脏与本地缓存。
  * 20260921-chenweihua / 20260922 立刻 markStruct + localStorage
+ * 20260930-chenweihua：mock 三个后台客户端 —— document store 启动
+ * 会拉后台变量模式与同步版本积压，viewport 平移停止会防抖写视口，
+ * 单测只验证本地行为，不碰真实网络。
  */
 
 import { createPinia, setActivePinia } from 'pinia';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioDocument, StudioPage } from '../types';
 import { readViewSession } from '../core/viewSession';
 import { createPage, useDocumentStore } from './document';
 import { useViewportStore } from './viewport';
+
+vi.mock('../repository/remote/studioPreferenceHttp', () => ({
+  studioPreferenceHttp: {
+    listUserPreferences: vi.fn(async () => ({})),
+    batchSaveUserPreferences: vi.fn(async () => {})
+  }
+}));
+
+vi.mock('../repository/remote/studioViewSessionHttp', () => ({
+  studioViewSessionHttp: {
+    getViewSession: vi.fn(async () => null),
+    saveViewSession: vi.fn(async () => {})
+  }
+}));
+
+vi.mock('../repository/remote/studioVersionHttp', () => ({
+  studioVersionHttp: {
+    listStudioVersions: vi.fn(async () => []),
+    createStudioVersion: vi.fn(async () => 'mock-version-id')
+  }
+}));
 
 function makeDocument(pages: StudioPage[]): StudioDocument {
   return {

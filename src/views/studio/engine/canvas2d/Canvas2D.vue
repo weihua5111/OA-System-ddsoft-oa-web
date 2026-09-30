@@ -551,8 +551,16 @@ function endPen() {
     node.style.stroke = { ...node.style.stroke, color: penColor, width: penWidth };
   }
   node.props = { ...(node.props ?? {}), smoothing: brushSmooth };
-  // 压感落库：仅笔尖存在 < 满压的采样才写 pressure（鼠标/触屏全 1 不写，兼容旧格式与固定宽渲染）。20260930-chenweihua（D3-3.22）
-  if (simplified.some(p => p.p < 0.999)) {
+  // 压感落库：仅笔尖存在 < 满压的采样才写 pressure（鼠标/触屏全 1 不写，兼容旧格式与固定宽渲染）。
+  // 手写 for 循环避免 some 闭包 + 函数调用开销。20260930-chenweihua（D3-3.22）
+  let hasPressure = false;
+  for (let i = 0; i < simplified.length; i += 1) {
+    if (simplified[i]!.p < 0.999) {
+      hasPressure = true;
+      break;
+    }
+  }
+  if (hasPressure) {
     node.props.pressure = flattenLocalPressures(fitted.points);
   }
   document.addComponent(node);

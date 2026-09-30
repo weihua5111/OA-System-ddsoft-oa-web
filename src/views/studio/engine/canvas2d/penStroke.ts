@@ -257,18 +257,24 @@ export function appendPenDraftSample(
 export function simplifyPenSamples(pts: readonly PenSample[], zoom: number, smoothing: unknown = 0.5): PenSample[] {
   if (pts.length <= 2) return pts.map(p => ({ x: p.x, y: p.y, p: p.p }));
   const keep = simplifyKeep(pts, penSimplifyEps(zoom, smoothing));
-  const out: PenSample[] = [];
+  let count = 0;
   for (let i = 0; i < pts.length; i += 1) {
-    if (keep[i]) out.push({ x: pts[i]!.x, y: pts[i]!.y, p: pts[i]!.p });
+    if (keep[i]) count++;
+  }
+  const out: PenSample[] = new Array(count);
+  let j = 0;
+  for (let i = 0; i < pts.length; i += 1) {
+    if (keep[i]) out[j++] = { x: pts[i]!.x, y: pts[i]!.y, p: pts[i]!.p };
   }
   return out;
 }
 
 /** 压力扁平数组：与 flattenLocalPoints 一一对应（点序一致，保留两位精度）。 */
 export function flattenLocalPressures(pts: readonly PenSample[]): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < pts.length; i += 1) {
-    out.push(Math.round(pts[i]!.p * 100) / 100);
+  const n = pts.length;
+  const out: number[] = new Array(n);
+  for (let i = 0; i < n; i += 1) {
+    out[i] = Math.round(pts[i]!.p * 100) / 100;
   }
   return out;
 }

@@ -9,10 +9,22 @@
 
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
 import { DEFAULT_PREFS, readPrefs, readRecentColors, readThemeMode, usePrefsStore } from './prefs';
+
+/**
+ * prefs store 启动会拉取后台偏好（syncPreferences），保存会防抖写后台。
+ * 单测关注本机读写与容错，统一 mock 后台客户端，不碰真实网络。
+ * 20260930-chenweihua
+ */
+vi.mock('../repository/remote/studioPreferenceHttp', () => ({
+  studioPreferenceHttp: {
+    listUserPreferences: vi.fn(async () => ({})),
+    batchSaveUserPreferences: vi.fn(async () => {})
+  }
+}));
 
 describe('stores/prefs', () => {
   beforeEach(() => {

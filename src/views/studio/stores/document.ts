@@ -16,7 +16,7 @@
  *      否则第二次保存仍带旧值，必然命中「已被其他会话修改」。
  */
 
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { activeCanvases, createCanvas, ensureDocumentCanvasTree, findCanvas, flattenPages } from '../core/canvas';
 import { expandDeleteWithConnectors, syncConnectors } from '../core/connector/route';
@@ -33,6 +33,7 @@ import {
 } from '../core/table/cells';
 import { createCommentPin } from '../core/comment/pins';
 import type { PageVersionSlice } from '../core/versionHistory/persist';
+import { syncLocalVersions } from '../core/versionHistory/persist';
 import { collabRole, emitCollab, isCollabApplying, runCollabRemote } from '../core/collab/bus';
 import { reverseCollabOps } from '../core/collab/reverse';
 import { type CollabOp, applyCollabOp } from '../core/collab/apply';
@@ -4130,6 +4131,20 @@ export const useDocumentStore = defineStore('studio-document', () => {
 
   // 启动即从后台偏好恢复变量模式；函数内部已吞掉一切异常，不会拒绝，不阻塞首帧
   loadRemoteTokenMode();
+
+  /**
+   * 文档打开/切换项目即把本地积压版本补推上后台（文档 35 §4.3 联网自动同步）。
+   * immediate 兜底「打开应用时文档已就绪」的时序；内部吞异常并逐条重试语义，
+   * 只写 backendId 幂等标记，不读取、不覆盖后台既有数据 —— 可安全并发，不阻塞加载。
+   * 20260930-chenweihua
+   */
+  watch(
+    () => doc.value?.id,
+    id => {
+      if (id) void syncLocalVersions(id);
+    },
+    { immediate: true }
+  );
 
   /** 改集合内字面量；只读集合也允许改值（文档 07 §4.5）。 */
   function updateTokenLiteral(
