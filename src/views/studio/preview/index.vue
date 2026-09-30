@@ -111,7 +111,16 @@ watch(
   }
 );
 
-const previewSettings = computed(() => resolvePagePreview(docStore.currentPage?.preview));
+/**
+ * 当前页的预览设置。
+ * 必须显式读 version：doc 是 shallowRef，markStruct 只把文档对象换新，
+ * currentPage 重算后取出的仍是同一个页面对象，Vue 按 Object.is 判定「值没变」，
+ * 不会通知下游 —— 页预览参数改了画框不跟随。与下方 workspaceStyle 同因。20260930-chenweihua
+ */
+const previewSettings = computed(() => {
+  void docStore.version;
+  return resolvePagePreview(docStore.currentPage?.preview);
+});
 
 const canvasAspect = computed(() => {
   const doc = docStore.doc;
