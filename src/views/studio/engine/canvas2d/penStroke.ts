@@ -6,9 +6,18 @@
  * 20260923-chenweihua
  */
 
-import { simplify } from '../../core/geom/simplify';
+import { simplify, simplifyKeep } from '../../core/geom/simplify';
 import { readSmoothing } from '../../core/whiteboard/attrs';
 import type { Point, Rect } from '../../types/geometry';
+
+/**
+ * 带压感的采样点：p 为 PointerEvent.pressure（0~1）。
+ * 仅数位板笔尖（pointerType==='pen'）写入真实压力；鼠标/触屏恒 1（保持既有粗细观感）。
+ * 20260930-chenweihua（D3-3.22）
+ */
+export interface PenSample extends Point {
+  p: number;
+}
 
 /** 与素材 whiteboard.pen 默认描边一致 */
 export const PEN_DEFAULT_COLOR = '#111827';
@@ -146,14 +155,15 @@ export function penBoundsWorld(pts: readonly Point[], strokeWidth: number): Rect
 
 /**
  * 把折线整体平移，使 AABB 落在画布内（不改相对形状）。
- * 避免 clamp 挪框却不挪 points 导致索引/命中错位。20260923-chenweihua
+ * 避免 clamp 挪框却不挪 points 导致索引/命中错位。
+ * 泛型 T 保留扩展字段（如 PenSample.p 压力），供压感管线穿越不丢数据。20260923、20260930-chenweihua（D3-3.22）
  */
-export function fitPenStrokeToCanvas(
-  pts: readonly Point[],
+export function fitPenStrokeToCanvas<T extends Point>(
+  pts: readonly T[],
   strokeWidth: number,
   canvas: { width: number; height: number }
-): { points: Point[]; bounds: Rect } {
-  const src = pts.map(p => ({ x: p.x, y: p.y }));
+): { points: T[]; bounds: Rect } {
+  const src = pts.map(p => ({ ...p }));
   let bounds = penBoundsWorld(src, strokeWidth);
   let dx = 0;
   let dy = 0;
@@ -207,12 +217,7 @@ export function simplifyPenWorld(pts: readonly Point[], zoom: number, smoothing:
  * 草稿触顶：原地 RDP 抽稀再追加，避免前缀冻结。
  * 返回新数组（可能仍触顶则改末点）。20260923-chenweihua
  */
-export function appendPenDraftPoint(
-  draft: Point[],
-  next: Point,
-  zoom: number,
-  smoothing: unknown = 0.5
-): Point[] {
+export function appendPenDraftPoint(draft: Point[], next: Point, zoom: number, smoothing: unknown = 0.5): Point[] {
   if (draft.length < PEN_MAX_DRAFT_POINTS) {
     draft.push({ x: next.x, y: next.y });
     return draft;
@@ -224,4 +229,46 @@ export function appendPenDraftPoint(
   }
   simplified[simplified.length - 1] = { x: next.x, y: next.y };
   return simplified;
+}
+
+// —— 压感管线（D3-3.22，20260930-chenweihua）——
+
+/** 草稿触顶抽稀（压力平行）：与 appendPenDraftPoint 同语义，但同步过滤压力字段。 */
+export function appendPenDraftSample(
+  draft: PenSample[],
+  next: PenSample,
+  zoom: number,
+  smoothing: unknown = 0.5
+): PenSample[] {
+  if (draft.length < PEN_MAX_DRAFT_POINTS) {
+    draft.push({ x: next.x, y: next.y, p: next.p });
+    return draft;
+  }
+  const simplified = simplifyPenSamples(draft, zoom, smoothing);
+  if (simplified.length < PEN_MAX_DRAFT_POINTS) {
+    simplified.push({ x: next.x, y: next.y, p: next.p });
+    return simplified;
+  }
+  simplified[simplified.length - 1] = { x: next.x, y: next.y, p: next.p };
+  return simplified;
+}
+
+/** 松手 RDP（压力平行）：与 simplifyPenWorld 同语义，但同步过滤压力字段。 */
+export function simplifyPenSamples(pts: readonly PenSample[], zoom: number, smoothing: unknown = 0.5): PenSample[] {
+  if (pts.length <= 2) return pts.map(p => ({ x: p.x, y: p.y, p: p.p }));
+  const keep = simplifyKeep(pts, penSimplifyEps(zoom, smoothing));
+  const out: PenSample[] = [];
+  for (let i = 0; i < pts.length; i += 1) {
+    if (keep[i]) out.push({ x: pts[i]!.x, y: pts[i]!.y, p: pts[i]!.p });
+  }
+  return out;
+}
+
+/** 压力扁平数组：与 flattenLocalPoints 一一对应（点序一致，保留两位精度）。 */
+export function flattenLocalPressures(pts: readonly PenSample[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < pts.length; i += 1) {
+    out.push(Math.round(pts[i]!.p * 100) / 100);
+  }
+  return out;
 }

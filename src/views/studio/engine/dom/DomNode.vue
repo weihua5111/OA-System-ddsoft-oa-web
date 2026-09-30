@@ -169,6 +169,8 @@ import {
 } from '../../core/specific/read';
 import { sanitizeRichTextHtml } from '../../core/sanitizeHtml';
 import { cropToObjectViewBox, readImageCrop } from '../../core/specific/crop';
+import { imageClipShapePathD, readImageClipShape } from '../../core/specific/clipShape';
+import { buildPenWidthSegments, readPenPressures } from '../../core/specific/penPressure';
 import { resolveStudioMediaUrl } from '../../core/specific/imageUpload';
 import { findIcon } from '../../core/specific/icons';
 import {
@@ -281,6 +283,9 @@ function nodeVariantSource(): unknown {
 /** 把自己登记到 DOM 注册表：批量移动需要按 id 直接改其他成员的 style */
 const rootRef = ref<ComponentPublicInstance | null>(null);
 
+/** 拖拽中：半透明 + 跟随阴影（Figma 式拖拽反馈）。20260930-chenweihua（面板UI精致化 T7） */
+const isDragging = ref(false);
+
 onMounted(() => {
   const el = rootRef.value?.$el;
   if (el instanceof HTMLElement) nodeRegistry.register(props.node.id, el);
@@ -293,6 +298,7 @@ onBeforeUnmount(() => {
 
 function onDragStart() {
   if (props.readonly) return;
+  isDragging.value = true;
   emit('dragStart', props.node);
 }
 
@@ -303,6 +309,7 @@ function onDrag(payload: DragPayload) {
 
 function onDragEnd(payload: DragPayload) {
   if (props.readonly) return;
+  isDragging.value = false;
   emit('dragEnd', props.node, payload);
 }
 
@@ -1068,6 +1075,31 @@ function penPointsAttr(): string {
   return (props.node.points ?? []).join(' ');
 }
 
+/**
+ * 画笔压感分段（D3-3.22）：props.pressure 与点一一对应时，
+ * 按连续同宽段切成多个 polyline（每段固定 stroke-width），形成粗细变化；
+ * 无/非法压力返回 null，走原单条 polyline 渲染（旧数据兼容）。
+ * 段宽量化 0.5px，相邻细节差小于半步长自然合并，段数受控。20260930-chenweihua
+ */
+function penSegments(): { pts: string; width: number }[] | null {
+  const node = props.node;
+  const points = node.points;
+  if (!points || points.length < 4) return null;
+  const pointCount = points.length / 2;
+  const pressures = readPenPressures(node.props?.pressure, pointCount);
+  if (!pressures) return null;
+  const segs = buildPenWidthSegments(pressures, vectorStrokeWidth());
+  if (!segs) return null;
+  return segs.map(seg => {
+    const coords: string[] = [];
+    for (let i = 0; i < seg.count; i += 1) {
+      const idx = (seg.start + i) * 2;
+      coords.push(`${points[idx]!},${points[idx + 1]!}`);
+    }
+    return { pts: coords.join(' '), width: seg.width };
+  });
+}
+
 /** 连线锚点：from/to 相对节点原点；缺省时退化为「左上角 → 右下角」 */
 function connAnchor(): { from: { x: number; y: number }; to: { x: number; y: number } } {
   const node = props.node;
@@ -1222,6 +1254,18 @@ function mediaViewBox(): string | undefined {
   if (props.node.type !== 'image') return undefined;
   const rect = readImageCrop(props.node.props, carouselIndex.value);
   return rect ? cropToObjectViewBox(rect) : undefined;
+}
+
+/**
+ * 图片形状裁剪（D3-3.19）：clip-path path(...) 只作用于 <img> 元素本身，
+ * 容器背景、轮播箭头/圆点不被裁剪（与 canvas2d 只 clip 图片的口径一致）；
+ * 'none'/非法值返回 undefined（保持原渲染）。与 border-radius 叠加时
+ * clip-path 优先于圆角（形状即图片最终可见区）。20260930-chenweihua
+ */
+function mediaClipPath(): string | undefined {
+  if (props.node.type !== 'image') return undefined;
+  const d = imageClipShapePathD(readImageClipShape(props.node.props?.clipShape), props.node.width, props.node.height);
+  return d ? `path('${d}')` : undefined;
 }
 
 function trackFill(): string {
@@ -2357,6 +2401,7 @@ function onListSubEnter(index: number) {
     :class="[
       {
         'is-selected': selected,
+        'is-dragging': isDragging,
         'is-locked': node.locked || dragBlocked,
         'is-select-blocked': selectBlocked,
         'is-editing-text': editingText,
@@ -2392,14 +2437,27 @@ function onListSubEnter(index: number) {
       :class="{ 'is-shape': isPathNode() || node.type === 'vector' }"
       :style="visualStyle()"
     >
-      <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线，connector 画带箭头的线段 -->
+      <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线（压感分段），connector 画带箭头的线段 -->
       <svg
         v-if="node.type === 'pen'"
         class="studio-node__vector"
         :viewBox="`0 0 ${node.width} ${node.height}`"
         preserveAspectRatio="none"
       >
+        <template v-if="penSegments()">
+          <polyline
+            v-for="(seg, i) in penSegments()!"
+            :key="i"
+            :points="seg.pts"
+            fill="none"
+            :stroke="vectorStroke()"
+            :stroke-width="seg.width"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </template>
         <polyline
+          v-else
           :points="penPointsAttr()"
           fill="none"
           :stroke="vectorStroke()"
@@ -2640,7 +2698,8 @@ function onListSubEnter(index: number) {
           :style="{
             objectFit: mediaFit(),
             objectPosition: mediaObjectPosition(),
-            objectViewBox: mediaViewBox()
+            objectViewBox: mediaViewBox(),
+            clipPath: mediaClipPath()
           }"
           alt=""
           draggable="false"

@@ -260,7 +260,12 @@ export interface ComponentSchema {
   props: Record<string, unknown>;
 
   // —— 白板类专属（按 type 选用）——
-  /** 画笔路径：[x0,y0,x1,y1,...] 世界坐标，与 props.pressure 数组配合 */
+  /**
+   * 画笔路径：[x0,y0,x1,y1,...] 世界坐标。
+   * 压感（D3-3.22）约定：props.pressure 为与点数一一对应的 0~1 数组
+   * （pressure[i] 对应第 i 个采样点，即扁平 points[2i]、points[2i+1]）；
+   * 全 1（鼠标/触屏）不落库，缺省即固定宽，兼容旧数据。20260930-chenweihua
+   */
   points?: number[];
   /** 连线起点：引用另一节点 id，或直接给自由坐标 */
   from?: { id?: string; x?: number; y?: number; port?: PortSide };

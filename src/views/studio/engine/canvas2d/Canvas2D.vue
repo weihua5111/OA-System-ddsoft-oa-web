@@ -18,42 +18,34 @@ import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
 import { VIEWPORT_CULL_THRESHOLD } from '../../core/constants';
 import { rememberMove } from '../../core/lastTransform';
 import { isAltPressed, isShiftPressed } from '../../core/modifierKeys';
-import {
-  constrainMoveDelta,
-  resolveMoveAxisLock,
-  type MoveAxis
-} from '../../core/moveAxis';
+import { type MoveAxis, constrainMoveDelta, resolveMoveAxisLock } from '../../core/moveAxis';
 import { isSelectLikeTool, useToolStore } from '../../stores/tool';
-import { buildSpatialIndex, type SpatialIndex } from '../../core/spatial';
+import { type SpatialIndex, buildSpatialIndex } from '../../core/spatial';
 import {
+  type GridBandFill,
+  type GridBandLine,
+  MAX_BANDS_PAGE,
+  MAX_FILLS_PAGE,
   beginBandCollect,
   collectBaselineLines,
   collectLayoutGridFills,
   collectLayoutGridLines,
   hostHasVisibleGrids,
-  hostIntersectsView,
-  MAX_BANDS_PAGE,
-  MAX_FILLS_PAGE,
-  type GridBandFill,
-  type GridBandLine
+  hostIntersectsView
 } from '../../core/layoutGrid/bands';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import {
   SAFE_AREA_LINE_CAP,
+  type SafeAreaGuideLine,
   beginSafeAreaCollect,
   collectSafeAreaGuideLines,
-  safeAreaGuideColor,
-  type SafeAreaGuideLine
+  safeAreaGuideColor
 } from '../../core/deviceSafeArea';
 import { planCtrlSelectTarget } from '../../core/selectionOps';
 import { textEditRequest } from '../../core/text/intent';
 import { clearTextCaretRange, syncTextCaretFromTextarea } from '../../core/text/selection';
-import { createPlacedNode, createNodeFromRect, materialKeyForTool } from '../../core/toolPlace';
-import {
-  canDragCreateTool,
-  isDragCreateGesture,
-  planDragCreateRect
-} from '../../core/dragCreate';
+import { createNodeFromRect, createPlacedNode, materialKeyForTool } from '../../core/toolPlace';
+import { canDragCreateTool, isDragCreateGesture, planDragCreateRect } from '../../core/dragCreate';
 import { normalizeCells, setCell } from '../../core/table/cells';
 import { useCanvasDropTarget } from '../../composables/useDragFromPanel';
 import { nodesBounds } from '../../templates/apply';
@@ -65,6 +57,7 @@ import { useSelectionStore } from '../../stores/selection';
 import { useViewportStore } from '../../stores/viewport';
 import type { Point } from '../../types/geometry';
 import type { ComponentSchema } from '../../types/schema';
+import { getConnToolRoute, setConnToolRoute } from '../../core/connector/toolRoute';
 import { hitTableCell, setImageDrawReadyListener } from './draw';
 import { buildHitIndex, hitNodeAt } from './hit';
 import {
@@ -79,22 +72,23 @@ import { getPenBrush, setPenBrush } from './penBrush';
 import {
   PEN_DEFAULT_COLOR,
   PEN_DEFAULT_WIDTH,
-  appendPenDraftPoint,
+  type PenSample,
+  appendPenDraftSample,
   fitPenStrokeToCanvas,
   flattenLocalPoints,
+  flattenLocalPressures,
   shouldDiscardPenStroke,
   shouldSamplePenPoint,
-  simplifyPenWorld
+  simplifyPenSamples
 } from './penStroke';
 import { expandActiveWithConnectors, shouldSampleConnectorPoint } from './connectorGeom';
-import { getConnToolRoute, setConnToolRoute } from '../../core/connector/toolRoute';
 import {
   type Canvas2DRenderer,
   type DraftConnector,
   type DraftPenStroke,
   type LayoutGridOverlayPaint,
-  type SafeAreaOverlayPaint,
   type NodeOffset,
+  type SafeAreaOverlayPaint,
   createCanvas2DRenderer
 } from './renderer';
 
@@ -242,7 +236,7 @@ let panLastX = 0;
 let panLastY = 0;
 
 /** 画笔预览（世界点，松手再落库）。20260923-chenweihua（T28-04） */
-let penDraft: Point[] | null = null;
+let penDraft: PenSample[] | null = null;
 let penColor = PEN_DEFAULT_COLOR;
 let penWidth = PEN_DEFAULT_WIDTH;
 
@@ -429,7 +423,14 @@ function bindRenderer() {
     getSelectedIds: () => selectedIds.value,
     getNodeOffset: id => dragOffsets.get(id) ?? null,
     getDraftPen: (): DraftPenStroke | null =>
-      penDraft ? { points: penDraft, color: penColor, width: penWidth } : null,
+      penDraft
+        ? {
+            points: penDraft,
+            pressures: penDraft.map(p => p.p),
+            color: penColor,
+            width: penWidth
+          }
+        : null,
     getDraftConnector: (): DraftConnector | null =>
       connDraft
         ? {
@@ -491,20 +492,36 @@ function eraseAt(world: Point) {
   renderer?.requestRender();
 }
 
-function beginPen(world: Point) {
+/**
+ * 数位板压感采集：仅 pointerType==='pen' 读真实 pressure；
+ * 鼠标/触屏恒 1（PointerEvent 规范鼠标按下 pressure 可能为 0.5，直接读会改变既有笔画粗细观感）。
+ * 20260930-chenweihua（D3-3.22）
+ */
+function penPressureOf(event: PointerEvent): number {
+  if (event.pointerType !== 'pen' || !Number.isFinite(event.pressure)) return 1;
+  return Math.min(1, Math.max(0, event.pressure));
+}
+
+function beginPen(world: Point, pressure = 1) {
   selection.clear();
-  penDraft = [{ x: world.x, y: world.y }];
+  penDraft = [{ x: world.x, y: world.y, p: pressure }];
   const brush = getPenBrush();
   penColor = brush.color;
   penWidth = brush.width;
   renderer?.requestOverlay();
 }
 
-function movePen(world: Point) {
+function movePen(world: Point, pressure = 1) {
   if (!penDraft) return;
   const last = penDraft[penDraft.length - 1];
   if (!shouldSamplePenPoint(last, world, viewport.view.zoom)) return;
-  penDraft = appendPenDraftPoint(penDraft, world, viewport.view.zoom, getPenBrush().smoothing);
+  // 压感采样：保持点数与压力一一对应
+  penDraft = appendPenDraftSample(
+    penDraft,
+    { x: world.x, y: world.y, p: pressure },
+    viewport.view.zoom,
+    getPenBrush().smoothing
+  );
   renderer?.requestOverlay();
 }
 
@@ -516,7 +533,7 @@ function endPen() {
     return;
   }
   const brushSmooth = getPenBrush().smoothing;
-  const simplified = simplifyPenWorld(draft, viewport.view.zoom, brushSmooth);
+  const simplified = simplifyPenSamples(draft, viewport.view.zoom, brushSmooth);
   setPenBrush({ color: penColor, width: penWidth, smoothing: brushSmooth });
   // 整体平移进画布，框与 points 同源，避免 clamp 挪框错位。20260923-chenweihua
   const fitted = fitPenStrokeToCanvas(simplified, penWidth, canvasLogicalSize());
@@ -534,6 +551,10 @@ function endPen() {
     node.style.stroke = { ...node.style.stroke, color: penColor, width: penWidth };
   }
   node.props = { ...(node.props ?? {}), smoothing: brushSmooth };
+  // 压感落库：仅笔尖存在 < 满压的采样才写 pressure（鼠标/触屏全 1 不写，兼容旧格式与固定宽渲染）。20260930-chenweihua（D3-3.22）
+  if (simplified.some(p => p.p < 0.999)) {
+    node.props.pressure = flattenLocalPressures(fitted.points);
+  }
   document.addComponent(node);
   selection.set([node.id]);
 }
@@ -636,13 +657,8 @@ watch(
 
 watch(selectedIds, () => renderer?.requestOverlay(), { deep: true });
 
-watch(
-  [
-    () => prefs.prefs.layoutGridsVisible,
-    () => prefs.prefs.safeAreaGuidesVisible,
-    () => document.version
-  ],
-  () => renderer?.requestOverlay()
+watch([() => prefs.prefs.layoutGridsVisible, () => prefs.prefs.safeAreaGuidesVisible, () => document.version], () =>
+  renderer?.requestOverlay()
 );
 
 function getWorldEl(): HTMLElement | null {
@@ -678,9 +694,7 @@ function beginDrag(hitId: string, world: { x: number; y: number }, shiftKey: boo
     selection.set(expanded);
   }
 
-  const ids = expanded.some(id => selection.isSelected(id))
-    ? [...selection.selectedIds]
-    : expanded;
+  const ids = expanded.some(id => selection.isSelected(id)) ? [...selection.selectedIds] : expanded;
   dragOffsets.clear();
   dragMemberStarts.clear();
   for (const id of ids) {
@@ -848,7 +862,7 @@ function onPointerDown(event: PointerEvent) {
   // 画笔：覆盖层预览，松手落库。20260923-chenweihua（T28-04）
   if (tool.tool === 'pen') {
     event.preventDefault();
-    beginPen(world);
+    beginPen(world, penPressureOf(event));
     stageEl.value?.setPointerCapture(event.pointerId);
     return;
   }
@@ -919,7 +933,7 @@ function onPointerMove(event: PointerEvent) {
   }
   if (penDraft) {
     const loc = stageLocal(event);
-    if (loc) movePen(loc.world);
+    if (loc) movePen(loc.world, penPressureOf(event));
     return;
   }
   if (connDraft) {

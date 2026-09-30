@@ -7,6 +7,8 @@
 import { isShapePathType, shapePathD } from '../../core/shapePath';
 import { isActiveMask, maskByTargetId, maskPath2DForChild } from '../../core/mask';
 import { ellipseArcPath, polygonPath, starPath } from '../../core/specific/geom';
+import { imageClipShapePathD, readImageClipShape } from '../../core/specific/clipShape';
+import { buildPenWidthSegments, readPenPressures } from '../../core/specific/penPressure';
 import {
   readEllipseArc,
   readFrameShowLabel,
@@ -25,7 +27,7 @@ import type { TokenCollection } from '../../types/token';
 import type { Paint } from '../../types/paint';
 import type { ComponentSchema } from '../../types/schema';
 import type { TextStyleDef } from '../../types/textStyle';
-import { paintConnectorWorld, type NodeOffset2 } from './connectorGeom';
+import { type NodeOffset2, paintConnectorWorld } from './connectorGeom';
 
 /** 图片解码缓存：同 URL 共用，避免每帧 new Image。20260923-chenweihua */
 const imageCache = new Map<string, HTMLImageElement | 'loading' | 'error'>();
@@ -222,12 +224,7 @@ export function drawWrappedText(
         widths.push(w);
         totalW += w;
       }
-      let x =
-        align === 'center'
-          ? (node.width - totalW) / 2
-          : align === 'right'
-            ? node.width - pad - totalW
-            : pad;
+      let x = align === 'center' ? (node.width - totalW) / 2 : align === 'right' ? node.width - pad - totalW : pad;
       for (let pi = 0; pi < parts.length; pi += 1) {
         const part = parts[pi]!;
         ctx.fillStyle = part.style.color;
@@ -384,9 +381,38 @@ export function drawNodeLocal(
       const width = node.style?.stroke?.width ?? 2;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = width;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
+      // 压感落库（D3-3.22）：props.pressure 与点一一对应时按连续同宽段分段渲染。
+      // 无/非法压力 = 固定宽，走原单条路径（旧数据兼容）。20260930-chenweihua
+      const pressures = readPenPressures(node.props?.pressure, pts.length / 2);
+      const segs = pressures ? buildPenWidthSegments(pressures, width) : null;
+      if (segs) {
+        for (const seg of segs) {
+          ctx.lineWidth = seg.width;
+          const start = seg.start;
+          const end = Math.min(pts.length / 2, start + seg.count);
+          if (end - start === 1) {
+            ctx.beginPath();
+            ctx.arc(pts[start * 2]!, pts[start * 2 + 1]!, seg.width / 2, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+          ctx.beginPath();
+          ctx.moveTo(pts[start * 2]!, pts[start * 2 + 1]!);
+          for (let i = start + 1; i + 1 < end; i += 1) {
+            const x = pts[i * 2]!;
+            const y = pts[i * 2 + 1]!;
+            const nx = pts[(i + 1) * 2]!;
+            const ny = pts[(i + 1) * 2 + 1]!;
+            ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+          }
+          ctx.lineTo(pts[(end - 1) * 2]!, pts[(end - 1) * 2 + 1]!);
+          ctx.stroke();
+        }
+        return;
+      }
+      ctx.lineWidth = width;
       if (pts.length === 2) {
         ctx.beginPath();
         ctx.arc(pts[0]!, pts[1]!, width / 2, 0, Math.PI * 2);
@@ -487,7 +513,18 @@ export function drawNodeLocal(
       if (src) {
         const img = loadImage(src);
         if (img && img.complete && img.naturalWidth > 0) {
-          ctx.drawImage(img, 0, 0, node.width, node.height);
+          // 图片形状裁剪（D3-3.19）：canvas2d 为简化渲染（无 object-fit / 矩形裁剪），
+          // 形状 clip 与 DOM 模式一致；无裁剪时保持原 drawImage 行为不变。20260930-chenweihua
+          const shape = readImageClipShape(node.props?.clipShape);
+          const d = imageClipShapePathD(shape, node.width, node.height);
+          if (d) {
+            ctx.save();
+            ctx.clip(new Path2D(d));
+            ctx.drawImage(img, 0, 0, node.width, node.height);
+            ctx.restore();
+          } else {
+            ctx.drawImage(img, 0, 0, node.width, node.height);
+          }
           return;
         }
       }

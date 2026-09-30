@@ -16,10 +16,7 @@ import {
   fetchMenuOptionTree,
   loadMenuTypeOptions
 } from '../../core/specific/optionSource';
-import {
-  StudioImageUploadFailure,
-  uploadStudioImage
-} from '../../core/specific/imageUpload';
+import { StudioImageUploadFailure, uploadStudioImage } from '../../core/specific/imageUpload';
 // 值导入与类型导入必须分开：混进 import type 会被构建器整段擦除，面板一渲染就报未定义；
 // 混进值导入又会触发 consistent-type-imports。20260922-chenweihua
 import {
@@ -196,6 +193,7 @@ import type {
   TagMode,
   TagSize
 } from '../../core/specific/read';
+import { IMAGE_CLIP_SHAPE_OPTIONS, type ImageClipShape, readImageClipShape } from '../../core/specific/clipShape';
 import { findIcon } from '../../core/specific/icons';
 import type { IconItem } from '../../core/specific/icons';
 import { type ConnectorRouteKind, readRouteKind } from '../../core/connector/route';
@@ -699,6 +697,8 @@ const imageSourcesMixed = computed(() => {
 });
 const imageFit = computed(() => readImageFit(propOf(first.value, 'fit')));
 const imageFitMixed = computed(() => !same(value => readImageFit(value), 'fit'));
+const imageClipShape = computed(() => readImageClipShape(propOf(first.value, 'clipShape')));
+const imageClipShapeMixed = computed(() => !same(value => readImageClipShape(value), 'clipShape'));
 const imageAlt = computed(() => readSingleLine(propOf(first.value, 'alt'), '图片'));
 const imageAltMixed = computed(() => !same(value => readSingleLine(value, '图片'), 'alt'));
 const imageAutoplay = computed(() => readBool(propOf(first.value, 'autoplay'), true));
@@ -1513,6 +1513,11 @@ function writeImageSources(next: string[]) {
 
 function setImageFit(value: ImageFit) {
   write({ fit: value });
+}
+
+/** 设置图片形状裁剪：无依赖的纯写入，非法值由 read 侧回退 'none'。20260930-chenweihua */
+function setImageClipShape(shape: ImageClipShape) {
+  write({ clipShape: shape });
 }
 
 function onImageAlt(event: Event) {
@@ -2780,12 +2785,19 @@ function onCardActionText(index: number, event: Event) {
           <input
             class="studio-input"
             type="text"
-            :value="Array.isArray(propOf(first, 'value')) ? (propOf(first, 'value') as unknown[]).join(' / ') : String(propOf(first, 'value') ?? '')"
+            :value="
+              Array.isArray(propOf(first, 'value'))
+                ? (propOf(first, 'value') as unknown[]).join(' / ')
+                : String(propOf(first, 'value') ?? '')
+            "
             @change="
               write({
                 value:
                   first.type === 'cascader'
-                    ? ($event.target as HTMLInputElement).value.split('/').map(s => s.trim()).filter(Boolean)
+                    ? ($event.target as HTMLInputElement).value
+                        .split('/')
+                        .map(s => s.trim())
+                        .filter(Boolean)
                     : ($event.target as HTMLInputElement).value
               })
             "
@@ -2943,7 +2955,7 @@ function onCardActionText(index: number, event: Event) {
         <span class="studio-prop__label">方位</span>
         <div class="studio-prop__body">
           <button
-            v-for="place in (['top', 'bottom', 'left', 'right'] as const)"
+            v-for="place in ['top', 'bottom', 'left', 'right'] as const"
             :key="place"
             type="button"
             class="studio-chip"
@@ -4095,6 +4107,22 @@ function onCardActionText(index: number, event: Event) {
           <span v-if="imageFitMixed" class="studio-panel__hint">混合</span>
         </div>
       </div>
+      <div class="studio-prop">
+        <span class="studio-prop__label">形状</span>
+        <div class="studio-prop__body studio-prop__body--wrap">
+          <button
+            v-for="cell in IMAGE_CLIP_SHAPE_OPTIONS"
+            :key="cell.type"
+            type="button"
+            class="studio-chip"
+            :class="{ 'is-active': !imageClipShapeMixed && imageClipShape === cell.type }"
+            @click="setImageClipShape(cell.type)"
+          >
+            {{ cell.label }}
+          </button>
+          <span v-if="imageClipShapeMixed" class="studio-panel__hint">混合</span>
+        </div>
+      </div>
       <div v-if="imageFit === 'cover'" class="studio-prop studio-prop--stack">
         <span class="studio-prop__label">焦点</span>
         <div class="studio-prop__body studio-prop__body--wrap">
@@ -4403,11 +4431,7 @@ function onCardActionText(index: number, event: Event) {
       <div class="studio-prop">
         <span class="studio-prop__label">图标</span>
         <div class="studio-prop__body">
-          <IconPicker
-            :model-value="iconIdMixed ? '' : iconId"
-            :mixed="iconIdMixed"
-            @pick="onIconPick"
-          />
+          <IconPicker :model-value="iconIdMixed ? '' : iconId" :mixed="iconIdMixed" @pick="onIconPick" />
         </div>
       </div>
       <div class="studio-prop">

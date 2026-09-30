@@ -10,20 +10,28 @@ import { backgroundLayers } from '../../core/paint';
 import type { CanvasBackground } from '../../types/paint';
 import type { Point } from '../../types/geometry';
 import type { ComponentSchema, ViewState } from '../../types/schema';
-import { type OffscreenBuf, ensureOffscreenBuf } from './buf';
-import { buildDrawIndex, drawNodesWorld, loadImage, type DrawIndex } from './draw';
-import {
-  paintDraftConnector,
-  resolveConnectorWorldPoints,
-  expandActiveWithConnectors,
-  type NodeOffset2
-} from './connectorGeom';
 import type { ConnectorRouteKind } from '../../core/connector/route';
-import { type LaserPoint, type LaserTrail, laserTrailLength, paintLaserTrail } from './laserTrail';
-import { PEN_DEFAULT_COLOR, PEN_DEFAULT_WIDTH } from './penStroke';
+import { type PenWidthSegment, buildPenWidthSegments } from '../../core/specific/penPressure';
 import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
 import type { SafeAreaGuideLine } from '../../core/deviceSafeArea';
-import { drawLayoutGridBands, drawLayoutGridFills, drawSafeAreaGuides, drawMarquee, type OverlayPalette, type PaintTarget } from '../dom/overlayPainter';
+import {
+  type OverlayPalette,
+  type PaintTarget,
+  drawLayoutGridBands,
+  drawLayoutGridFills,
+  drawMarquee,
+  drawSafeAreaGuides
+} from '../dom/overlayPainter';
+import { type OffscreenBuf, ensureOffscreenBuf } from './buf';
+import { type DrawIndex, buildDrawIndex, drawNodesWorld, loadImage } from './draw';
+import {
+  type NodeOffset2,
+  expandActiveWithConnectors,
+  paintDraftConnector,
+  resolveConnectorWorldPoints
+} from './connectorGeom';
+import { type LaserPoint, type LaserTrail, laserTrailLength, paintLaserTrail } from './laserTrail';
+import { PEN_DEFAULT_COLOR, PEN_DEFAULT_WIDTH } from './penStroke';
 import {
   type RenderRequestState,
   clearFrameFlags,
@@ -42,9 +50,11 @@ export interface NodeOffset {
   dy: number;
 }
 
-/** 画笔拖拽预览（世界坐标，未落库）。20260923-chenweihua */
+/** 画笔拖拽预览（世界坐标，未落库）。20260923-chenweihua（T28-04）/ 20260930-chenweihua（D3-3.22 压感） */
 export interface DraftPenStroke {
   points: readonly Point[];
+  /** 与 points 一一对应的笔压力 0~1（缺省 = 固定宽）。20260930-chenweihua（D3-3.22） */
+  pressures?: readonly number[];
   color?: string;
   width?: number;
 }
@@ -299,7 +309,10 @@ function drawNodesWithOffsets(
 }
 
 /** 世界折线外接矩形（含 pad）。 */
-function polylineBounds(pts: readonly { x: number; y: number }[], pad: number): {
+function polylineBounds(
+  pts: readonly { x: number; y: number }[],
+  pad: number
+): {
   left: number;
   top: number;
   width: number;
@@ -424,43 +437,81 @@ function paintDraftPen(ctx: CanvasRenderingContext2D, draft: DraftPenStroke, vie
   const width = (draft.width ?? PEN_DEFAULT_WIDTH) * view.zoom;
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(1, width);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const zx = view.zoom;
   const ox = view.x;
   const oy = view.y;
+  const screen = (p: Point): { x: number; y: number } => ({ x: p.x * zx + ox, y: p.y * zx + oy });
+  // 压感预览：连续同宽段独立 stroke（宽度按压力映射）。20260930-chenweihua（D3-3.22）
+  if (draft.pressures && draft.pressures.length === pts.length) {
+    const segs = buildPenWidthSegments(draft.pressures, width);
+    if (segs) {
+      paintPenSegment(ctx, segs, pts, screen);
+      return;
+    }
+  }
+  ctx.lineWidth = Math.max(1, width);
   if (pts.length === 1) {
-    const p = pts[0]!;
+    const p = screen(pts[0]!);
     ctx.beginPath();
-    ctx.arc(p.x * zx + ox, p.y * zx + oy, Math.max(1, width / 2), 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, Math.max(1, width / 2), 0, Math.PI * 2);
     ctx.fill();
     return;
   }
   if (pts.length === 2) {
-    const a = pts[0]!;
-    const b = pts[1]!;
+    const a = screen(pts[0]!);
+    const b = screen(pts[1]!);
     ctx.beginPath();
-    ctx.moveTo(a.x * zx + ox, a.y * zx + oy);
-    ctx.lineTo(b.x * zx + ox, b.y * zx + oy);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
     ctx.stroke();
     return;
   }
   ctx.beginPath();
-  const p0 = pts[0]!;
-  ctx.moveTo(p0.x * zx + ox, p0.y * zx + oy);
+  const p0 = screen(pts[0]!);
+  ctx.moveTo(p0.x, p0.y);
   for (let i = 1; i + 1 < pts.length; i += 1) {
-    const p = pts[i]!;
-    const n = pts[i + 1]!;
-    const px = p.x * zx + ox;
-    const py = p.y * zx + oy;
-    const nx = n.x * zx + ox;
-    const ny = n.y * zx + oy;
-    ctx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2);
+    const p = screen(pts[i]!);
+    const n = screen(pts[i + 1]!);
+    ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
   }
-  const last = pts[pts.length - 1]!;
-  ctx.lineTo(last.x * zx + ox, last.y * zx + oy);
+  const last = screen(pts[pts.length - 1]!);
+  ctx.lineTo(last.x, last.y);
   ctx.stroke();
+}
+
+/** 压感分段绘制：每段一次 stroke，段宽为段的固定宽度（连续同宽合并段）。20260930-chenweihua（D3-3.22） */
+function paintPenSegment(
+  ctx: CanvasRenderingContext2D,
+  segs: PenWidthSegment[],
+  pts: readonly Point[],
+  screen: (p: Point) => { x: number; y: number }
+): void {
+  for (const seg of segs) {
+    if (seg.count <= 0) continue;
+    ctx.lineWidth = Math.max(1, seg.width);
+    const end = Math.min(pts.length, seg.start + seg.count);
+    if (end - seg.start === 1) {
+      const p = screen(pts[seg.start]!);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(1, seg.width / 2), 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    const p0 = screen(pts[seg.start]!);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    // 段内与整体绘制同一几何：二次中点平滑
+    for (let i = seg.start + 1; i + 1 < end; i += 1) {
+      const p = screen(pts[i]!);
+      const n = screen(pts[i + 1]!);
+      ctx.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+    }
+    const last = screen(pts[end - 1]!);
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+  }
 }
 
 function paintOverlayExtras(

@@ -1,6 +1,9 @@
 /**
  * Douglas-Peucker 折线简化（文档 07 §1.3 / 布尔出口）。
  * 20260918-chenweihua
+ *
+ * D3-3.22（20260930-chenweihua）：新增 simplifyKeep 暴露保留索引，
+ * 供画笔压感（pressure）与点位平行数组同步过滤，simplify 行为不变。
  */
 
 import type { Point } from '../../types/geometry';
@@ -22,7 +25,7 @@ function perpDist2(p: Point, a: Point, b: Point): number {
   return ex * ex + ey * ey;
 }
 
-function dp(pts: Point[], first: number, last: number, tol2: number, keep: Uint8Array): void {
+function dp(pts: readonly Point[], first: number, last: number, tol2: number, keep: Uint8Array): void {
   if (last <= first + 1) return;
   let maxD = 0;
   let idx = first;
@@ -42,14 +45,28 @@ function dp(pts: Point[], first: number, last: number, tol2: number, keep: Uint8
   }
 }
 
-/** 简化折线；点数 < 3 原样返回。闭合环由调用方保证首尾点相同或另行处理。 */
-export function simplify(pts: Point[], tol: number): Point[] {
-  if (pts.length < 3) return pts.map(p => ({ x: p.x, y: p.y }));
+/**
+ * 计算保留索引（1=保留），两端恒保留。用于与点位平行的数据（如画笔压力）
+ * 做同步过滤。入参只读，便于直接传 readonly 采样数组（如 PenSample[]）。
+ * 20260930-chenweihua
+ */
+export function simplifyKeep(pts: readonly Point[], tol: number): Uint8Array {
+  if (pts.length < 3) {
+    const all = new Uint8Array(pts.length);
+    all.fill(1);
+    return all;
+  }
   const tol2 = tol * tol;
   const keep = new Uint8Array(pts.length);
   keep[0] = 1;
   keep[pts.length - 1] = 1;
   dp(pts, 0, pts.length - 1, tol2, keep);
+  return keep;
+}
+
+/** 简化折线；点数 < 3 原样返回。闭合环由调用方保证首尾点相同或另行处理。 */
+export function simplify(pts: Point[], tol: number): Point[] {
+  const keep = simplifyKeep(pts, tol);
   const out: Point[] = [];
   for (let i = 0; i < pts.length; i++) {
     if (keep[i]) out.push({ x: pts[i].x, y: pts[i].y });
