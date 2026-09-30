@@ -278,6 +278,7 @@ onBeforeUnmount(() => {
               @click.stop="onPick(child)"
               @mouseenter="submenuActiveIndex = childIndex"
             >
+              <span v-if="child.icon" class="studio-context-menu__icon" :class="child.icon" />
               <span class="studio-context-menu__label">{{ child.label }}</span>
               <span v-if="child.chord" class="studio-context-menu__chord">{{ child.chord }}</span>
             </button>
