@@ -282,16 +282,17 @@ onMounted(() => {
   // 仅 import 编辑器入口（拉取其静态依赖），不触发其内部 defineAsyncComponent 的浮层/白板引擎，
   // 因此与 editor/index.vue 的按需懒加载互不冲突。纯后台预热，不影响首页渲染与功能。
   const ric = window.requestIdleCallback;
+  // 后台预热不可因 chunk 缺失而报未捕获 rejection，显式 catch 兜底
   if (typeof ric === 'function') {
     ric(
       () => {
-        void import('@/views/studio/editor/index.vue');
+        import('@/views/studio/editor/index.vue').catch(() => undefined);
       },
       { timeout: 3000 }
     );
   } else {
     setTimeout(() => {
-      void import('@/views/studio/editor/index.vue');
+      import('@/views/studio/editor/index.vue').catch(() => undefined);
     }, 2000);
   }
 });

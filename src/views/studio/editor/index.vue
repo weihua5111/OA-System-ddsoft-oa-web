@@ -79,23 +79,6 @@ import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useCropsEditStore } from '../stores/cropsEdit';
 import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
-// 20260930-性能优化：以下浮层首屏不需要，改为异步组件移出编辑器关键 JS 解析路径。
-// 触发时才按需加载，UX 不变（命令面板/帮助/快捷键均为默认隐藏浮层；
-// 调试/校验面板由 v-if 控制，打开时才挂载）。
-const CommandPalette = defineAsyncComponent(() => import('../components/CommandPalette.vue'));
-const PerfPanel = defineAsyncComponent(() => import('../components/PerfPanel.vue'));
-const NamingLintPanel = defineAsyncComponent(() => import('../components/NamingLintPanel.vue'));
-const TextOverflowLintPanel = defineAsyncComponent(() => import('../components/TextOverflowLintPanel.vue'));
-const QualityPanel = defineAsyncComponent(() => import('../components/QualityPanel.vue'));
-const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
-// 20260930-性能优化：帮助/快捷键/分享均为默认隐藏浮层，首屏无需加载，改为异步组件。
-const HelpMenu = defineAsyncComponent(() => import('../components/HelpMenu.vue'));
-const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
-const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
-// 20260930-性能优化：白板引擎仅在 mode==='whiteboard' 时挂载（模板 v-if="useCanvas2d"），
-// 设计/原型首访不应拉取它。改为异步组件后，非白板项目完全不下载该模块图。
-// 下方 ref 类型用纯类型级 import 获取实例类型，不产生静态运行时导入（避免拉回关键路径）。
-const StudioCanvas2D = defineAsyncComponent(() => import('../engine/canvas2d/Canvas2D.vue'));
 import {
   lastSyncedProjectId,
   localDraftSyncState,
@@ -139,6 +122,23 @@ import {
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH, SIZE_MATCH_THRESHOLD_SCREEN } from '../core/constants';
 import type { Rect } from '../types/geometry';
 import '../styles/studio.css';
+
+// 20260930-性能优化：以下浮层首屏不需要，改为异步组件移出编辑器关键 JS 解析路径。
+// 触发时才按需加载，UX 不变（命令面板/帮助/快捷键均为默认隐藏浮层；
+// 调试/校验面板由 v-if 控制，打开时才挂载）。
+// 必须放在所有 import 之后：ESLint import/first 要求 import 语句连续在文件顶部。
+const CommandPalette = defineAsyncComponent(() => import('../components/CommandPalette.vue'));
+const PerfPanel = defineAsyncComponent(() => import('../components/PerfPanel.vue'));
+const NamingLintPanel = defineAsyncComponent(() => import('../components/NamingLintPanel.vue'));
+const TextOverflowLintPanel = defineAsyncComponent(() => import('../components/TextOverflowLintPanel.vue'));
+const QualityPanel = defineAsyncComponent(() => import('../components/QualityPanel.vue'));
+const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
+const HelpMenu = defineAsyncComponent(() => import('../components/HelpMenu.vue'));
+const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
+const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
+// 白板引擎仅在 mode==='whiteboard' 时挂载（模板 v-if="useCanvas2d"），
+// 设计/原型首访不应拉取它。改为异步组件后，非白板项目完全不下载该模块图。
+const StudioCanvas2D = defineAsyncComponent(() => import('../engine/canvas2d/Canvas2D.vue'));
 
 defineOptions({ name: 'StudioEditor' });
 
