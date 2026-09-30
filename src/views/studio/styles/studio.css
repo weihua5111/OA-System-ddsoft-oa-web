@@ -3579,7 +3579,9 @@ textarea.studio-input,
  * 点阵与渐变作为多重背景叠加；预览舞台（.studio-preview-app__stage）不匹配 is-workspace-grid，不受影响。
  */
 .studio-body > .studio-canvas {
-  background-image: linear-gradient(180deg, #fafafa 0%, #f4f4f2 100%);
+  /* 让 background-color: var(--studio-workspace-bg, var(--st-bg-canvas)) 生效；
+     T5 的纸张渐变改用 backdrop-filter 微晕，不遮挡底色变量。 */
+  background-image: none;
 }
 
 .studio-canvas.is-workspace-grid {

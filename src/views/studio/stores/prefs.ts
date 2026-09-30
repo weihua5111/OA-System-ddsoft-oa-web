@@ -530,18 +530,22 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     } catch {
       return;
     }
-    lastRemoteOkAt = Date.now();
     const remoteTheme = remote[PREF_KEY_THEME];
     const remoteThemeValid = typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode);
     const nextPrefs = decodeRemotePrefs(remote, prefs.value);
     const themeDiffers = remoteThemeValid && remoteTheme !== theme.value;
     const prefsDiffer = nextPrefs !== null && JSON.stringify(nextPrefs) !== JSON.stringify(prefs.value);
-    if (!themeDiffers && !prefsDiffer) return;
+    if (!themeDiffers && !prefsDiffer) {
+      lastRemoteOkAt = Date.now();
+      return;
+    }
+    // 冲突检测必须赶在确认时刻更新之前：lastRemoteOkAt 一更新，脏标记就清零了
     if (hasPendingPreferenceSync()) {
       preferenceConflict.value = {
         theme: themeDiffers ? (remoteTheme as ThemeMode) : null,
         prefs: prefsDiffer ? nextPrefs : null
       };
+      lastRemoteOkAt = Date.now();
       return;
     }
     applyingRemote = true;
@@ -551,6 +555,7 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     } finally {
       applyingRemote = false;
     }
+    lastRemoteOkAt = Date.now();
   }
 
   watch(theme, mode => {

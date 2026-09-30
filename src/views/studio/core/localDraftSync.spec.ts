@@ -68,6 +68,12 @@ vi.mock('../repository', async importOriginal => {
   };
 });
 
+// 偏好补推是 runSync 成功收工的挂钩点：替身掉 store，避免测试链到 pinia 与真实网络
+const prefsFlush = vi.hoisted(() => ({ flush: vi.fn(async () => true) }));
+vi.mock('../stores/prefs', () => ({
+  usePrefsStore: () => ({ flushPreferencesToBackend: prefsFlush.flush })
+}));
+
 /** 本地库存储键；与 localStudioRepository 内的拼法保持一致 */
 const LOCAL_DB_KEY = `${STUDIO_LS_PREFIX}local.db`;
 
@@ -158,6 +164,7 @@ function readSeededDb(): string | null {
 
 describe('localDraftSync', () => {
   beforeEach(() => {
+    prefsFlush.flush.mockReset().mockResolvedValue(true);
     enterLocalDraftMode();
     http.listProjects.mockResolvedValue({ total: 0, rows: [] });
     http.createProject.mockResolvedValue('srv-proj-1');
@@ -309,5 +316,23 @@ describe('localDraftSync', () => {
     expect(http.createCanvas).not.toHaveBeenCalled();
     expect(http.createPage).not.toHaveBeenCalled();
     expect(readSeededDb()).toBeNull();
+  });
+
+  it('成功收工前补推未同步偏好，成功文案带偏好状态（Phase3 §4.3）', async () => {
+    seedLocalDb(oneLocalDb());
+
+    expect(await syncLocalDraftNow()).toBe(true);
+
+    expect(prefsFlush.flush).toHaveBeenCalledTimes(1);
+    expect(localDraftSyncState.value.text).toContain('偏好已同步');
+  });
+
+  it('偏好补推失败不阻断切回在线模式', async () => {
+    seedLocalDb(oneLocalDb());
+    prefsFlush.flush.mockResolvedValueOnce(false);
+
+    expect(await syncLocalDraftNow()).toBe(true);
+    expect(isLocalDraftMode()).toBe(false);
+    expect(localDraftSyncState.value.text).toContain('偏好待下次变更自动同步');
   });
 });

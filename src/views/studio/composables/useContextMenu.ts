@@ -238,19 +238,19 @@ function buildNodeItems(): ContextMenuItem[] {
   const canRelease = nodes.some(n => document.isMainComponent(n.id));
 
   const boolChildren: ContextMenuItem[] = [
-    { id: 'bool-union', label: '并集', disabled: !canBool },
-    { id: 'bool-subtract', label: '差集', disabled: !canBool },
-    { id: 'bool-intersect', label: '交集', disabled: !canBool },
-    { id: 'bool-exclude', label: '排除', disabled: !canBool }
+    { id: 'bool-union', label: '并集', icon: 'i-lucide-layers', disabled: !canBool },
+    { id: 'bool-subtract', label: '差集', icon: 'i-lucide-minus', disabled: !canBool },
+    { id: 'bool-intersect', label: '交集', icon: 'i-lucide-intersection', disabled: !canBool },
+    { id: 'bool-exclude', label: '排除', icon: 'i-lucide-difference', disabled: !canBool }
   ];
 
   const alignChildren: ContextMenuItem[] = [
-    { id: 'align-left', label: '左对齐', chord: chordOf('align-left'), disabled: !canAlign },
-    { id: 'align-right', label: '右对齐', chord: chordOf('align-right'), disabled: !canAlign },
-    { id: 'align-top', label: '顶对齐', chord: chordOf('align-top'), disabled: !canAlign },
-    { id: 'align-bottom', label: '底对齐', chord: chordOf('align-bottom'), disabled: !canAlign },
-    { id: 'align-hcenter', label: '水平居中', chord: chordOf('align-hcenter'), disabled: !canAlign },
-    { id: 'align-vcenter', label: '垂直居中', chord: chordOf('align-vcenter'), disabled: !canAlign }
+    { id: 'align-left', label: '左对齐', icon: 'i-lucide-align-left', chord: chordOf('align-left'), disabled: !canAlign },
+    { id: 'align-right', label: '右对齐', icon: 'i-lucide-align-right', chord: chordOf('align-right'), disabled: !canAlign },
+    { id: 'align-top', label: '顶对齐', icon: 'i-lucide-align-vertical-justify-top', chord: chordOf('align-top'), disabled: !canAlign },
+    { id: 'align-bottom', label: '底对齐', icon: 'i-lucide-align-vertical-justify-bottom', chord: chordOf('align-bottom'), disabled: !canAlign },
+    { id: 'align-hcenter', label: '水平居中', icon: 'i-lucide-align-vertical-justify-center', chord: chordOf('align-hcenter'), disabled: !canAlign },
+    { id: 'align-vcenter', label: '垂直居中', icon: 'i-lucide-align-horizontal-justify-center', chord: chordOf('align-vcenter'), disabled: !canAlign }
   ];
 
   /** 变换子菜单：每节点独立映射角度，见 document.mapNodeRotate */

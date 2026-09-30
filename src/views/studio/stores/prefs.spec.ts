@@ -12,18 +12,20 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
-import { DEFAULT_PREFS, readPrefs, readRecentColors, readThemeMode, usePrefsStore } from './prefs';
+import { DEFAULT_PREFS, hasPendingPreferenceSync, readPrefs, readRecentColors, readThemeMode, resetPreferenceSyncForTest, usePrefsStore } from './prefs';
 
 /**
  * prefs store 启动会拉取后台偏好（syncPreferences），保存会防抖写后台。
  * 单测关注本机读写与容错，统一 mock 后台客户端，不碰真实网络。
  * 20260930-chenweihua
  */
+const prefHttp = vi.hoisted(() => ({
+  listUserPreferences: vi.fn(async () => ({})),
+  batchSaveUserPreferences: vi.fn(async () => {})
+}));
+
 vi.mock('../repository/remote/studioPreferenceHttp', () => ({
-  studioPreferenceHttp: {
-    listUserPreferences: vi.fn(async () => ({})),
-    batchSaveUserPreferences: vi.fn(async () => {})
-  }
+  studioPreferenceHttp: prefHttp
 }));
 
 describe('stores/prefs', () => {
@@ -182,6 +184,130 @@ describe('stores/prefs', () => {
       // 非数组、含非字符串项时都只挑可用的，不允许把坏值带进色板
       localStorage.setItem(LS_RECENT_COLORS, JSON.stringify(['#111111', 42, '#111111', null]));
       expect(readRecentColors()).toEqual(['#111111']);
+    });
+  });
+
+  describe('偏好同步状态与冲突（Phase3，文档 35 §8.1）', () => {
+    beforeEach(async () => {
+      vi.useRealTimers();
+      // 前序用例可能遗留 500ms 防抖 timer：先让其真实过期落定，避免 then 链污染脏标记；
+      // 本套件改用假定时器，自身埋的防抖 timer 不再跨用例泄漏。
+      await new Promise(resolve => setTimeout(resolve, 550));
+      vi.useFakeTimers();
+      resetPreferenceSyncForTest();
+      prefHttp.listUserPreferences.mockReset().mockResolvedValue({});
+      prefHttp.batchSaveUserPreferences.mockReset().mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** 等一轮微任务：store 启动 sync 与 fire-and-forget 上推的微任务链就此落定（不推进防抖窗口） */
+    async function flushAsync(): Promise<void> {
+      await vi.advanceTimersByTimeAsync(1);
+      await nextTick();
+    }
+
+    it('无未同步变更时后台拉取照常覆盖（默认行为不回归）', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      expect(hasPendingPreferenceSync()).toBe(false);
+
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'dark', showGrid: true });
+      await store.syncPreferences();
+      await flushAsync();
+
+      expect(store.theme).toBe('dark');
+      expect(store.prefs.showGrid).toBe(true);
+      expect(store.preferenceConflict).toBeNull();
+    });
+
+    it('flushPreferencesToBackend 整体上推并清掉防抖载荷', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      store.updatePrefs({ showGrid: true });
+      await nextTick();
+      expect(hasPendingPreferenceSync()).toBe(true);
+
+      expect(await store.flushPreferencesToBackend()).toBe(true);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalledTimes(1);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ theme: 'dark', showGrid: true })
+      );
+      expect(hasPendingPreferenceSync()).toBe(false);
+    });
+
+    it('flush 后台不可达时返回 false 且不抛', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      await nextTick();
+      prefHttp.batchSaveUserPreferences.mockRejectedValueOnce(new Error('离线'));
+
+      expect(await store.flushPreferencesToBackend()).toBe(false);
+      expect(hasPendingPreferenceSync()).toBe(true);
+    });
+
+    it('有未同步变更且后台值不同 → 置冲突、不自动覆盖', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      store.updatePrefs({ showGrid: true });
+      await nextTick();
+
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light', showGrid: false });
+      await store.syncPreferences();
+      await flushAsync();
+
+      expect(store.preferenceConflict).not.toBeNull();
+      expect(store.theme).toBe('dark');
+      expect(store.prefs.showGrid).toBe(true);
+      // 冲突已记录为后台权威，不再反复提示
+      expect(hasPendingPreferenceSync()).toBe(false);
+    });
+
+    it('resolve(local) 保留本机并立即上推', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      await nextTick();
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light' });
+      await store.syncPreferences();
+      await flushAsync();
+      expect(store.preferenceConflict).not.toBeNull();
+
+      store.resolvePreferenceConflict('local');
+      await flushAsync();
+
+      expect(store.preferenceConflict).toBeNull();
+      expect(store.theme).toBe('dark');
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ theme: 'dark' })
+      );
+      expect(hasPendingPreferenceSync()).toBe(false);
+    });
+
+    it('resolve(remote) 采纳后台值且不回写', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+      store.setTheme('dark');
+      store.updatePrefs({ showGrid: true });
+      await nextTick();
+      prefHttp.listUserPreferences.mockResolvedValue({ theme: 'light', showGrid: false });
+      await store.syncPreferences();
+      await flushAsync();
+      expect(store.preferenceConflict).not.toBeNull();
+
+      store.resolvePreferenceConflict('remote');
+      await nextTick();
+
+      expect(store.preferenceConflict).toBeNull();
+      expect(store.theme).toBe('light');
+      expect(store.prefs.showGrid).toBe(false);
+      expect(prefHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
+      expect(hasPendingPreferenceSync()).toBe(false);
     });
   });
 });
