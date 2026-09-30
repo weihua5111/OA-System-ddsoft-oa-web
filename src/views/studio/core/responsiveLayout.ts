@@ -2,6 +2,7 @@
  * Studio 外壳视口分档（文档 06 §6.3 / 11 §7.16 18.16 / P1-T27-09）。
  *
  * &lt;1280 不支持；≥1280 左右内容区默认 280（右栏属性不换行，与左栏对齐）。
+ * 20260930-chenweihua：窄窗限制已暂时停用（见 resolveLayoutTier），类型与常量保留备用。
  *
  * 20260923-chenweihua
  * 依赖：无
@@ -25,7 +26,12 @@ export type StudioLayoutTier = 'blocked' | 'compact' | 'standard' | 'spacious';
 
 /** 由视口宽度解析布局档 */
 export function resolveLayoutTier(viewportWidth: number): StudioLayoutTier {
-  if (!Number.isFinite(viewportWidth) || viewportWidth < STUDIO_MIN_VIEWPORT) return 'blocked';
+  /*
+   * 20260930-chenweihua：暂时取消「窗口宽度 ≥1280px 才可用」的限制，
+   * 即 blocked 档不再产生（窄窗照常进编辑器，不再弹「请使用宽度 ≥1280px 的窗口」遮罩）。
+   * 代码保留不删；需要恢复限制时放开下面这一行即可，其余逻辑无需改动。
+   */
+  // if (!Number.isFinite(viewportWidth) || viewportWidth < STUDIO_MIN_VIEWPORT) return 'blocked';
   if (viewportWidth < STUDIO_BREAKPOINT_STANDARD) return 'compact';
   if (viewportWidth <= STUDIO_BREAKPOINT_SPACIOUS) return 'standard';
   return 'spacious';

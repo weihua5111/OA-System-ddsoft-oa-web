@@ -15,7 +15,9 @@ import {
 
 describe('responsiveLayout', () => {
   it('断点边界', () => {
-    expect(resolveLayoutTier(1279)).toBe('blocked');
+    // 20260930-chenweihua：窄窗限制暂已停用，1279 不再进 blocked 档；断言保留待恢复。
+    // expect(resolveLayoutTier(1279)).toBe('blocked');
+    expect(resolveLayoutTier(1279)).toBe('compact');
     expect(resolveLayoutTier(1280)).toBe('compact');
     expect(resolveLayoutTier(1599)).toBe('compact');
     expect(resolveLayoutTier(1600)).toBe('standard');
