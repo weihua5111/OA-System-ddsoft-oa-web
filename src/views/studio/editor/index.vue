@@ -45,6 +45,9 @@ import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
+// 帮助菜单保持静态导入：它会在状态栏无条件渲染一个可见按钮，
+// 异步化会让按钮首帧缺失、出现后才撑开状态栏，属于可见行为变化。
+import HelpMenu from '../components/HelpMenu.vue';
 import { requestTableEdit } from '../core/table/intent';
 import { requestTextEdit } from '../core/text/intent';
 import { requestLayerRename } from '../core/structureNavIntent';
@@ -124,8 +127,9 @@ import type { Rect } from '../types/geometry';
 import '../styles/studio.css';
 
 // 20260930-性能优化：以下浮层首屏不需要，改为异步组件移出编辑器关键 JS 解析路径。
-// 触发时才按需加载，UX 不变（命令面板/帮助/快捷键均为默认隐藏浮层；
-// 调试/校验面板由 v-if 控制，打开时才挂载）。
+// 触发时才按需加载，UX 不变（命令面板/快捷键表/分享均为 Teleport + 内部 v-if 的浮层，
+// 关闭时不输出 DOM；调试/校验面板由模板 v-if 控制，打开时才挂载）。
+// 帮助菜单不在此列 —— 它渲染的是状态栏常驻按钮，见上方静态导入处的说明。
 // 必须放在所有 import 之后：ESLint import/first 要求 import 语句连续在文件顶部。
 const CommandPalette = defineAsyncComponent(() => import('../components/CommandPalette.vue'));
 const PerfPanel = defineAsyncComponent(() => import('../components/PerfPanel.vue'));
@@ -133,7 +137,6 @@ const NamingLintPanel = defineAsyncComponent(() => import('../components/NamingL
 const TextOverflowLintPanel = defineAsyncComponent(() => import('../components/TextOverflowLintPanel.vue'));
 const QualityPanel = defineAsyncComponent(() => import('../components/QualityPanel.vue'));
 const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
-const HelpMenu = defineAsyncComponent(() => import('../components/HelpMenu.vue'));
 const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
 const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
 // 白板引擎仅在 mode==='whiteboard' 时挂载（模板 v-if="useCanvas2d"），
