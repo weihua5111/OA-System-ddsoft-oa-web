@@ -237,6 +237,10 @@ let panLastY = 0;
 
 /** 画笔预览（世界点，松手再落库）。20260923-chenweihua（T28-04） */
 let penDraft: PenSample[] | null = null;
+// 画笔轨迹中是否存在真实压感（<0.999）。鼠标/触屏恒 1 时为 false，
+// 预览据此省略 pressures 数组（buildPenWidthSegments 对全 1 同样返回 null 走固定宽），
+// 避免每帧 overlay 渲染时 map 分配。20261001-chenweihua
+let penHasPressure = false;
 let penColor = PEN_DEFAULT_COLOR;
 let penWidth = PEN_DEFAULT_WIDTH;
 
@@ -426,7 +430,8 @@ function bindRenderer() {
       penDraft
         ? {
             points: penDraft,
-            pressures: penDraft.map(p => p.p),
+            // 无真实压感时省略，预览端全 1 与 null 渲染结果一致
+            pressures: penHasPressure ? penDraft.map(p => p.p) : undefined,
             color: penColor,
             width: penWidth
           }
@@ -505,6 +510,7 @@ function penPressureOf(event: PointerEvent): number {
 function beginPen(world: Point, pressure = 1) {
   selection.clear();
   penDraft = [{ x: world.x, y: world.y, p: pressure }];
+  penHasPressure = pressure < 0.999;
   const brush = getPenBrush();
   penColor = brush.color;
   penWidth = brush.width;
@@ -522,6 +528,7 @@ function movePen(world: Point, pressure = 1) {
     viewport.view.zoom,
     getPenBrush().smoothing
   );
+  if (pressure < 0.999) penHasPressure = true;
   renderer?.requestOverlay();
 }
 

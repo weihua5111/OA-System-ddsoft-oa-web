@@ -1096,6 +1096,9 @@ function penSegments(): { pts: string; width: number }[] | null {
       const idx = (seg.start + i) * 2;
       coords.push(`${points[idx]!},${points[idx + 1]!}`);
     }
+    // 单点段（count===1）：SVG polyline 单点不渲染会导致笔画断缺；
+    // 重复一次成零长线段，配合 stroke-linecap=round 画成圆点，与 canvas2d 的 arc 口径一致。20261001-chenweihua
+    if (seg.count === 1) coords.push(coords[0]!);
     return { pts: coords.join(' '), width: seg.width };
   });
 }
