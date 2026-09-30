@@ -25,26 +25,15 @@
  *   7. 20260924-chenweihua: 标题栏接通布尔四运算 + 创建组件；快速栏不重复布尔图标，避免挤占。
  */
 
-import { type Component, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { type Component, computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { AlignMode, DistributeAxis } from '../core/arrange';
 import type { BoolOp, ComponentType } from '../types/schema';
 import { type AttrSectionId, sectionsForSelection } from '../core/attributeRegistry';
+import { useUiStore } from '../stores';
+// 20260930-性能优化：右栏默认态是「未选中 → 背景 / 预览设置」，这两个首屏就要渲染，保留静态。
+// ../stores 需排在 ./panels 之前（import/order 要求父目录组先于同目录组）。
 import BackgroundPanel from './panels/BackgroundPanel.vue';
 import PreviewSettingsPanel from './panels/PreviewSettingsPanel.vue';
-import StylePanel from './panels/StylePanel.vue';
-import AutoLayoutPanel from './panels/AutoLayoutPanel.vue';
-import ConstraintPanel from './panels/ConstraintPanel.vue';
-import LayoutGridPanel from './panels/LayoutGridPanel.vue';
-import ComponentInspector from './panels/ComponentInspector.vue';
-import ConnectorPanel from './panels/ConnectorPanel.vue';
-import StickySection from './panels/StickySection.vue';
-import TablePanel from './panels/TablePanel.vue';
-import TextPanel from './panels/TextPanel.vue';
-import SpecificPanel from './panels/SpecificPanel.vue';
-import EventPanel from './panels/EventPanel.vue';
-import RuntimeVariablePanel from './panels/RuntimeVariablePanel.vue';
-import DataPanel from './panels/DataPanel.vue';
-import { useUiStore } from '../stores';
 
 /** 右栏内容分区：外观 | 事件。20260923-chenweihua */
 type RightPanelTab = 'appearance' | 'event';
@@ -103,7 +92,7 @@ const activeTab = ref<RightPanelTab>('appearance');
 /** 标题栏布尔菜单开合。点击外部关闭。20260924-chenweihua */
 const boolMenuOpen = ref(false);
 /** 与右键 canBool 同口径；缺省按选中数兜底，避免旧调用方漏传。20260924-chenweihua */
-const boolEnabled = computed(() => (props.canBool ?? props.selectedCount > 1));
+const boolEnabled = computed(() => props.canBool ?? props.selectedCount > 1);
 
 /** 层级按钮。图标与快捷键一并声明，避免模板里散落魔法字符串 */
 const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; title: string }[] = [
@@ -169,6 +158,27 @@ const DISTRIBUTE_ACTIONS: { axis: DistributeAxis; icon: string; title: string }[
   { axis: 'horizontal', icon: 'i-lucide-align-horizontal-distribute-center', title: '水平等距分布 Alt+Shift+H' },
   { axis: 'vertical', icon: 'i-lucide-align-vertical-distribute-center', title: '竖直等距分布 Alt+Shift+V' }
 ];
+
+/**
+ * 20260930-性能优化：以下属性面板只在选中对象后按类型出现，事件面板只在「事件」页出现，
+ * 统一改为按需异步加载——首访未选中任何对象时不再为它们付出下载与解析成本。
+ * UX 不变：REGISTRY 的值换成异步组件后，<component :is> + v-for 的渲染方式完全兼容。
+ * 位置受两条规则约束：import/first（须在全部 import 之后）、
+ * vue/define-macros-order（须在 defineProps/defineEmits 之后）。
+ */
+const StylePanel = defineAsyncComponent(() => import('./panels/StylePanel.vue'));
+const AutoLayoutPanel = defineAsyncComponent(() => import('./panels/AutoLayoutPanel.vue'));
+const ConstraintPanel = defineAsyncComponent(() => import('./panels/ConstraintPanel.vue'));
+const LayoutGridPanel = defineAsyncComponent(() => import('./panels/LayoutGridPanel.vue'));
+const ComponentInspector = defineAsyncComponent(() => import('./panels/ComponentInspector.vue'));
+const ConnectorPanel = defineAsyncComponent(() => import('./panels/ConnectorPanel.vue'));
+const StickySection = defineAsyncComponent(() => import('./panels/StickySection.vue'));
+const TablePanel = defineAsyncComponent(() => import('./panels/TablePanel.vue'));
+const TextPanel = defineAsyncComponent(() => import('./panels/TextPanel.vue'));
+const SpecificPanel = defineAsyncComponent(() => import('./panels/SpecificPanel.vue'));
+const EventPanel = defineAsyncComponent(() => import('./panels/EventPanel.vue'));
+const RuntimeVariablePanel = defineAsyncComponent(() => import('./panels/RuntimeVariablePanel.vue'));
+const DataPanel = defineAsyncComponent(() => import('./panels/DataPanel.vue'));
 
 /**
  * 分组 id → 面板组件（与 core/attributeRegistry.ts 的注册表一一对应）。
@@ -239,8 +249,10 @@ const visibleSections = computed(() =>
         :class="{ 'is-float-drag': floating }"
         @pointerdown="floating ? emit('floatDragStart', $event) : undefined"
       >
-        <!-- 外观 | 事件 进标题栏。勿对整块 nav/actions 做 pointerdown.stop，
-             否则浮动时标题栏拖位会被吃掉（startFloatDrag 已自行跳过 button）。20260923-chenweihua -->
+        <!--
+ 外观 | 事件 进标题栏。勿对整块 nav/actions 做 pointerdown.stop，
+             否则浮动时标题栏拖位会被吃掉（startFloatDrag 已自行跳过 button）。20260923-chenweihua 
+-->
         <nav class="studio-right-tabs" aria-label="右栏分区">
           <button
             v-for="tab in RIGHT_TABS"

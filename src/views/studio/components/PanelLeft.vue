@@ -20,7 +20,7 @@
  *                        交互对齐结构导航器的「搜索画布」。
  */
 
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import type { ObjectDirective } from 'vue';
 import type { LeftPanelTab } from '../route';
 import { useUiStore } from '../stores';
@@ -28,15 +28,6 @@ import { MATERIALS, MATERIAL_GROUPS } from '../materials';
 import type { MaterialCategory, MaterialItem } from '../types/material';
 import { useMaterialDrag } from '../composables/useDragFromPanel';
 import StructureNavigator from './navigator/StructureNavigator.vue';
-import ComponentLibraryPanel from './panels/ComponentLibraryPanel.vue';
-import AssetsPanel from './panels/AssetsPanel.vue';
-import TokenLibraryPanel from './panels/TokenLibraryPanel.vue';
-import PluginPanel from './panels/PluginPanel.vue';
-import AIAssistantPanel from './panels/AIAssistantPanel.vue';
-import StudioAiConfigDialog from './StudioAiConfigDialog.vue';
-import TemplatePanel from './panels/TemplatePanel.vue';
-import CommentPanel from './panels/CommentPanel.vue';
-import VersionPanel from './panels/VersionPanel.vue';
 
 const props = defineProps<{
   activeTab: LeftPanelTab;
@@ -53,6 +44,21 @@ const emit = defineEmits<{
   (e: 'resizeReset'): void;
   (e: 'floatDragStart', event: PointerEvent): void;
 }>();
+
+// 20260930-性能优化：左栏默认落在「结构」页，StructureNavigator 保留静态。
+// 其余页签各自独立，首访最多只显示其中一个，其余全部按需异步加载。
+// UX 不变：这些面板仍由 v-if="activeTab === '...'" 控制渲染，只是 JS 推迟到首次点开时拉取。
+// 位置受两个 ESLint 规则约束：import/first 要求排在全部 import 之后，
+// vue/define-macros-order 要求排在 defineProps/defineEmits 之后。
+const ComponentLibraryPanel = defineAsyncComponent(() => import('./panels/ComponentLibraryPanel.vue'));
+const AssetsPanel = defineAsyncComponent(() => import('./panels/AssetsPanel.vue'));
+const TokenLibraryPanel = defineAsyncComponent(() => import('./panels/TokenLibraryPanel.vue'));
+const PluginPanel = defineAsyncComponent(() => import('./panels/PluginPanel.vue'));
+const TemplatePanel = defineAsyncComponent(() => import('./panels/TemplatePanel.vue'));
+const CommentPanel = defineAsyncComponent(() => import('./panels/CommentPanel.vue'));
+const VersionPanel = defineAsyncComponent(() => import('./panels/VersionPanel.vue'));
+const AIAssistantPanel = defineAsyncComponent(() => import('./panels/AIAssistantPanel.vue'));
+const StudioAiConfigDialog = defineAsyncComponent(() => import('./StudioAiConfigDialog.vue'));
 
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
   { value: 'structure', label: '结构', icon: 'i-lucide-panel-left', hint: '' },
@@ -81,7 +87,9 @@ const vMaterialDrag: ObjectDirective<HTMLElement, MaterialItem> = {
 
 const keyword = ref('');
 const aiConfigOpen = ref(false);
-const aiPanelRef = ref<InstanceType<typeof AIAssistantPanel> | null>(null);
+/** AI 助手面板实例类型（类型级 import，无运行时代价）。20260930-性能优化 */
+type AIAssistantPanelInstance = InstanceType<(typeof import('./panels/AIAssistantPanel.vue'))['default']>;
+const aiPanelRef = ref<AIAssistantPanelInstance | null>(null);
 
 /**
  * 20260930-chenweihua
@@ -195,10 +203,7 @@ function onAiConfigSaved() {
 </script>
 
 <template>
-  <aside
-    class="studio-panel studio-panel--left"
-    :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]"
-  >
+  <aside class="studio-panel studio-panel--left" :class="[{ 'is-collapsed': collapsed, 'is-floating': floating }]">
     <nav
       class="studio-rail"
       aria-label="左面板页签"
@@ -265,7 +270,13 @@ function onAiConfigSaved() {
           >
             <span class="i-lucide-search" />
           </button>
-          <button v-if="activeTab === 'ai'" type="button" class="studio-icon-btn" title="AI 模型配置" @click="aiConfigOpen = true">
+          <button
+            v-if="activeTab === 'ai'"
+            type="button"
+            class="studio-icon-btn"
+            title="AI 模型配置"
+            @click="aiConfigOpen = true"
+          >
             <span class="i-lucide-settings" />
           </button>
         </div>
