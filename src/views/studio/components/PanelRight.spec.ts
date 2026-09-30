@@ -14,7 +14,7 @@
  */
 
 import { nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
@@ -101,6 +101,19 @@ function mountPanel(types: ComponentType[], hasParent = false) {
   });
 }
 
+/**
+ * 等异步面板真正挂载完成。
+ *
+ * PanelRight 的 panels/* 自 20260930「左右栏二级面板按需异步加载」起全部换成
+ * defineAsyncComponent：动态 import 是微任务、挂载还要过一轮渲染队列，只 await nextTick()
+ * 时组件树里还是空的，findComponent 必然落空（假失败），反向断言 toBe(false) 也会变成假通过。
+ * 所以断言前必须先把这两步都走完。20260930-chenweihua
+ */
+async function settle(): Promise<void> {
+  await flushPromises();
+  await nextTick();
+}
+
 describe('PanelRight 按能力注册表渲染', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -108,7 +121,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('无独有能力类型（group）：只挂载恒显组，不挂载 text/table/connector', async () => {
     const wrapper = mountPanel(['group']);
-    await nextTick();
+    await settle();
     // 默认落在「外观」Tab
     expect(wrapper.find('.studio-right-tabs__item.is-active').text()).toBe('外观');
     expect(wrapper.findComponent(ComponentInspector).exists()).toBe(true);
@@ -125,12 +138,12 @@ describe('PanelRight 按能力注册表渲染', () => {
   it('统一事件 Tab：按选中切换组件/页面事件', async () => {
     const wrapper = mountPanel(['button']);
     useSelectionStore().set(['n0']);
-    await nextTick();
+    await settle();
     const tabs = wrapper.findAll('.studio-right-tabs__item');
     expect(tabs.map(t => t.text())).toEqual(['外观', '事件']);
 
     await tabs[1]!.trigger('click');
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(EventPanel).exists()).toBe(true);
     expect(wrapper.findComponent(RuntimeVariablePanel).exists()).toBe(true);
     expect(wrapper.findComponent(StylePanel).exists()).toBe(false);
@@ -141,7 +154,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('text 选中：挂载 TextPanel', async () => {
     const wrapper = mountPanel(['text']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
     expect(wrapper.findComponent(TablePanel).exists()).toBe(false);
     expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(false);
@@ -150,7 +163,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('table 选中：挂载 TablePanel；table 同时具备 textual 能力（文档10§4.5），text 组外壳也在但内部空', async () => {
     const wrapper = mountPanel(['table']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(TablePanel).exists()).toBe(true);
     // table 的能力为 fi st ef tx tb —— textual 是其独有能力之一，
     // 故 text 分组外壳同样命中（与原恒显 8 面板行为一致，内部 visible=false 空白）
@@ -161,7 +174,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('connector 选中：挂载 ConnectorPanel', async () => {
     const wrapper = mountPanel(['connector']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(true);
     expect(wrapper.findComponent(TextPanel).exists()).toBe(false);
     wrapper.unmount();
@@ -169,7 +182,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('sticky 选中：挂载 StickySection + TextPanel', async () => {
     const wrapper = mountPanel(['sticky']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(StickySection).exists()).toBe(true);
     expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
     wrapper.unmount();
@@ -177,14 +190,14 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('pen 选中：挂载 ConnectorPanel（画笔线性组）', async () => {
     const wrapper = mountPanel(['pen']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(ConnectorPanel).exists()).toBe(true);
     wrapper.unmount();
   });
 
   it('多选并集：text + table 同时挂载两组', async () => {
     const wrapper = mountPanel(['text', 'table']);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(TextPanel).exists()).toBe(true);
     expect(wrapper.findComponent(TablePanel).exists()).toBe(true);
     wrapper.unmount();
@@ -192,7 +205,7 @@ describe('PanelRight 按能力注册表渲染', () => {
 
   it('hasParent 不影响恒显组挂载（约束组始终存在，内部自判禁用）', async () => {
     const wrapper = mountPanel(['rect'], true);
-    await nextTick();
+    await settle();
     expect(wrapper.findComponent(ConstraintPanel).exists()).toBe(true);
     expect(wrapper.findComponent(StylePanel).exists()).toBe(true);
     wrapper.unmount();
