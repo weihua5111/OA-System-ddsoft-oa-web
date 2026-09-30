@@ -19,7 +19,8 @@ const MAP_H = 132;
 const document = useDocumentStore();
 const viewport = useViewportStore();
 const { version } = storeToRefs(document);
-const collapsed = ref(false);
+/** 默认收起：小地图只是辅助概览，首屏先让出画布。20260930-chenweihua */
+const collapsed = ref(true);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let dragging = false;
 
