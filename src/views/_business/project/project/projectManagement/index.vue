@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 项目管理主页
- * 
+ *
  * 功能说明：
  * 1. 项目列表展示（卡片/表格视图）
  * 2. 项目筛选、搜索
@@ -9,21 +9,43 @@
  * 4. 批量操作
  * 5. 新建/编辑项目
  */
-import { ref, computed, onMounted } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { NCard, NButton, NIcon, NInput, NSelect, NSpace, NTag, NDataTable, NAvatar, NProgress, NEmpty, NSpin, useMessage, NPopconfirm, NGrid, NGi, NDropdown, NAlert, NPagination } from 'naive-ui';
+import {
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NDataTable,
+  NDropdown,
+  NEmpty,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NPagination,
+  NPopconfirm,
+  NProgress,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTag,
+  useMessage
+} from 'naive-ui';
 import type { DataTableColumns, DropdownOption } from 'naive-ui';
-
-
+// 菜单与统计卡片用到的图标此前漏导入，这里补齐（含本项目新增的「打开看板」入口图标）
+import { CreateOutline, EyeOutline, GridOutline, TrashOutline } from '@vicons/ionicons5';
 import { ProjectModal } from './components';
 import type { ProjectDetail, ProjectManagementStatistics } from './types';
 import {
-  fetchProjectManagementList,
-  deleteProjectManagement,
   batchDeleteProjectManagement,
+  deleteProjectManagement,
+  fetchProjectManagementList,
   fetchProjectManagementStatistics
 } from './api';
+</script>
 
+<script lang="ts">
 const router = useRouter();
 const message = useMessage();
 
@@ -136,10 +158,14 @@ const columns: DataTableColumns<ProjectDetail> = [
           class: 'project-color-dot',
           style: { background: row.color || '#0088fe' }
         }),
-        h('span', {
-          class: 'project-title-link',
-          onClick: () => goToDetail(row)
-        }, row.name || row.title)
+        h(
+          'span',
+          {
+            class: 'project-title-link',
+            onClick: () => goToDetail(row)
+          },
+          row.name || row.title
+        )
       ]);
     }
   },
@@ -155,11 +181,15 @@ const columns: DataTableColumns<ProjectDetail> = [
     width: 90,
     align: 'center',
     render(row) {
-      return h(NTag, {
-        type: getStatusType(row.status),
-        size: 'small',
-        round: true
-      }, { default: () => getStatusText(row.status) });
+      return h(
+        NTag,
+        {
+          type: getStatusType(row.status),
+          size: 'small',
+          round: true
+        },
+        { default: () => getStatusText(row.status) }
+      );
     }
   },
   {
@@ -184,28 +214,44 @@ const columns: DataTableColumns<ProjectDetail> = [
     width: 140,
     fixed: 'right',
     render(row) {
-      return h(NSpace, { size: 'small' }, {
-        default: () => [
-          h(NButton, {
-            size: 'small',
-            type: 'primary',
-            text: true,
-            onClick: () => goToDetail(row)
-          }, { default: () => '查看' }),
-          h(NButton, {
-            size: 'small',
-            type: 'warning',
-            text: true,
-            onClick: () => openEditModal(row)
-          }, { default: () => '编辑' }),
-          h(NPopconfirm, {
-            onPositiveClick: () => handleDelete(row)
-          }, {
-            trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
-            default: () => '确定删除该项目？'
-          })
-        ]
-      });
+      return h(
+        NSpace,
+        { size: 'small' },
+        {
+          default: () => [
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'primary',
+                text: true,
+                onClick: () => goToDetail(row)
+              },
+              { default: () => '查看' }
+            ),
+            h(
+              NButton,
+              {
+                size: 'small',
+                type: 'warning',
+                text: true,
+                onClick: () => openEditModal(row)
+              },
+              { default: () => '编辑' }
+            ),
+            h(
+              NPopconfirm,
+              {
+                onPositiveClick: () => handleDelete(row)
+              },
+              {
+                trigger: () => h(NButton, { size: 'small', type: 'error', text: true }, { default: () => '删除' }),
+                default: () => '确定删除该项目？'
+              }
+            )
+          ]
+        }
+      );
     }
   }
 ];
@@ -213,7 +259,7 @@ const columns: DataTableColumns<ProjectDetail> = [
 /** 加载项目列表 */
 async function loadProjectList() {
   loading.value = true;
-  
+
   try {
     const params = {
       name: searchKeyword.value || undefined,
@@ -222,7 +268,7 @@ async function loadProjectList() {
       pageNo: pagination.value.pageNo,
       pageSize: pagination.value.pageSize
     };
-    
+
     const res = await fetchProjectManagementList(params);
     if (res?.code === 0) {
       // 处理分页数据结构
@@ -306,7 +352,7 @@ async function handleBatchDelete() {
     message.warning('请先选择要删除的项目');
     return;
   }
-  
+
   try {
     await batchDeleteProjectManagement(selectedKeys.value.join(','));
     message.success(`成功删除 ${selectedKeys.value.length} 个项目`);
@@ -394,6 +440,8 @@ function getActionMenu(project: ProjectDetail): DropdownOption[] {
   return [
     { label: '查看详情', key: 'view', icon: () => h(NIcon, null, { component: EyeOutline }) },
     { label: '编辑项目', key: 'edit', icon: () => h(NIcon, null, { component: CreateOutline }) },
+    // 20260930-入口：从项目管理卡片直达本项目看板（/project/project/kanban?projectId=xxx）
+    { label: '打开看板', key: 'kanban', icon: () => h(NIcon, null, { component: GridOutline }) },
     { type: 'divider', key: 'd1' },
     { label: '删除项目', key: 'delete', icon: () => h(NIcon, null, { component: TrashOutline }) }
   ];
@@ -407,6 +455,10 @@ function handleAction(key: string, project: ProjectDetail) {
       break;
     case 'edit':
       openEditModal(project);
+      break;
+    case 'kanban':
+      // 直达本项目看板，看板按 projectId 隔离数据
+      router.push({ path: '/project/project/kanban', query: { projectId: project.id } });
       break;
     case 'delete':
       handleDelete(project);
@@ -422,11 +474,11 @@ onMounted(async () => {
 <template>
   <div class="project-management-page">
     <!-- 顶部统计卡片 -->
-    <NGrid v-if="statistics" :cols="5" :x-gap="16" style="margin-bottom: 16px;">
+    <NGrid v-if="statistics" :cols="5" :x-gap="16" style="margin-bottom: 16px">
       <NGi>
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background: #909399;">
+            <div class="stat-icon" style="background: #909399">
               <NIcon :component="GridOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
@@ -440,18 +492,18 @@ onMounted(async () => {
             :show-indicator="false"
             :height="4"
             :border-radius="2"
-            :color="'#909399'"
+            color="#909399"
           />
         </NCard>
       </NGi>
       <NGi>
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background: #0088fe;">
+            <div class="stat-icon" style="background: #0088fe">
               <NIcon :component="PlayOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
-              <div class="stat-value" style="color: #0088fe;">{{ statistics.ongoing || 0 }}</div>
+              <div class="stat-value" style="color: #0088fe">{{ statistics.ongoing || 0 }}</div>
               <div class="stat-label">进行中</div>
             </div>
           </div>
@@ -461,18 +513,18 @@ onMounted(async () => {
             :show-indicator="false"
             :height="4"
             :border-radius="2"
-            :color="'#0088fe'"
+            color="#0088fe"
           />
         </NCard>
       </NGi>
       <NGi>
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background: #f56c6c;">
+            <div class="stat-icon" style="background: #f56c6c">
               <NIcon :component="TimeOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
-              <div class="stat-value" style="color: #f56c6c;">{{ statistics.timedOut || 0 }}</div>
+              <div class="stat-value" style="color: #f56c6c">{{ statistics.timedOut || 0 }}</div>
               <div class="stat-label">已超时</div>
             </div>
           </div>
@@ -482,18 +534,18 @@ onMounted(async () => {
             :show-indicator="false"
             :height="4"
             :border-radius="2"
-            :color="'#f56c6c'"
+            color="#f56c6c"
           />
         </NCard>
       </NGi>
       <NGi>
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background: #e6a23c;">
+            <div class="stat-icon" style="background: #e6a23c">
               <NIcon :component="PauseOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
-              <div class="stat-value" style="color: #e6a23c;">{{ statistics.paused || 0 }}</div>
+              <div class="stat-value" style="color: #e6a23c">{{ statistics.paused || 0 }}</div>
               <div class="stat-label">已暂停</div>
             </div>
           </div>
@@ -503,18 +555,18 @@ onMounted(async () => {
             :show-indicator="false"
             :height="4"
             :border-radius="2"
-            :color="'#e6a23c'"
+            color="#e6a23c"
           />
         </NCard>
       </NGi>
       <NGi>
         <NCard :bordered="false" hoverable class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background: #67c23a;">
+            <div class="stat-icon" style="background: #67c23a">
               <NIcon :component="CheckmarkCircleOutline" :size="24" aria-hidden="true" />
             </div>
             <div class="stat-info">
-              <div class="stat-value" style="color: #67c23a;">{{ statistics.done || 0 }}</div>
+              <div class="stat-value" style="color: #67c23a">{{ statistics.done || 0 }}</div>
               <div class="stat-label">已完成</div>
             </div>
           </div>
@@ -524,7 +576,7 @@ onMounted(async () => {
             :show-indicator="false"
             :height="4"
             :border-radius="2"
-            :color="'#67c23a'"
+            color="#67c23a"
           />
         </NCard>
       </NGi>
@@ -538,32 +590,32 @@ onMounted(async () => {
             v-model:value="searchKeyword"
             placeholder="搜索项目名称"
             clearable
-            style="width: 200px;"
+            style="width: 200px"
             @keyup.enter="handleSearch"
           >
             <template #prefix>
               <NIcon :component="SearchOutline" aria-hidden="true" />
             </template>
           </NInput>
-          
+
           <NSelect
             v-model:value="statusFilter"
             :options="statusOptions"
             placeholder="筛选状态"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
             @update:value="handleStatusChange"
           />
-          
+
           <NSelect
             v-model:value="userTypeFilter"
             :options="userTypeOptions"
             placeholder="项目类型"
             clearable
-            style="width: 120px;"
+            style="width: 120px"
             @update:value="handleUserTypeChange"
           />
-          
+
           <NButton @click="handleSearch">
             <template #icon>
               <NIcon :component="SearchOutline" aria-hidden="true" />
@@ -575,33 +627,25 @@ onMounted(async () => {
         <div class="toolbar-right">
           <!-- 视图切换 -->
           <NSpace>
-            <NButton
-              :type="viewMode === 'card' ? 'primary' : 'default'"
-              quaternary
-              @click="toggleViewMode('card')"
-            >
+            <NButton :type="viewMode === 'card' ? 'primary' : 'default'" quaternary @click="toggleViewMode('card')">
               <template #icon>
                 <NIcon :component="GridOutline" aria-hidden="true" />
               </template>
             </NButton>
-            <NButton
-              :type="viewMode === 'table' ? 'primary' : 'default'"
-              quaternary
-              @click="toggleViewMode('table')"
-            >
+            <NButton :type="viewMode === 'table' ? 'primary' : 'default'" quaternary @click="toggleViewMode('table')">
               <template #icon>
                 <NIcon :component="ListOutline" aria-hidden="true" />
               </template>
             </NButton>
           </NSpace>
-          
+
           <NButton @click="handleRefresh">
             <template #icon>
               <NIcon :component="RefreshOutline" aria-hidden="true" />
             </template>
             刷新
           </NButton>
-          
+
           <NButton type="primary" @click="openCreateModal">
             <template #icon>
               <NIcon :component="AddOutline" aria-hidden="true" />
@@ -652,20 +696,27 @@ onMounted(async () => {
           :row-key="(row: ProjectDetail) => row.id"
           :pagination="false"
           :checked-row-keys="selectedKeys"
-          @update:checked-row-keys="(keys, rows) => handleSelectionChange(keys, rows)"
           striped
+          @update:checked-row-keys="(keys, rows) => handleSelectionChange(keys, rows)"
         />
 
         <!-- 卡片视图 -->
         <NGrid v-else :cols="4" :x-gap="16" :y-gap="16">
           <NGi v-for="project in projectList" :key="project.id">
-            <div class="project-card" @click="goToDetail(project)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            <div
+              class="project-card"
+              role="button"
+              tabindex="0"
+              @click="goToDetail(project)"
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="card-header" :style="{ background: project.color || '#0088fe' }">
                 <div class="card-title">{{ project.name || project.title }}</div>
                 <NDropdown
                   :options="getActionMenu(project)"
-                  @select="(key) => handleAction(key, project)"
                   trigger="click"
+                  @select="key => handleAction(key, project)"
                   @click.stop
                 >
                   <NButton quaternary circle size="small" @click.stop>
@@ -717,10 +768,6 @@ onMounted(async () => {
   </div>
 </template>
 
-<script lang="ts">
-import { h } from 'vue';
-</script>
-
 <style scoped>
 .project-management-page {
   padding: 16px;
@@ -730,7 +777,13 @@ import { h } from 'vue';
 .stat-card {
   border-radius: 8px;
   cursor: default;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
 
 .stat-card:hover {
@@ -819,7 +872,13 @@ import { h } from 'vue';
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    opacity 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   height: 100%;
   display: flex;

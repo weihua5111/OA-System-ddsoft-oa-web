@@ -557,6 +557,7 @@ const local: App.I18n.Schema = {
     project: 'Project',
     project_index: 'Overview',
     project_kanban: 'Kanban',
+    project_project_kanban: 'Kanban',
     project_gantt: 'Gantt',
     project_calendar: 'Calendar',
     project_workspace: 'Workspace',
