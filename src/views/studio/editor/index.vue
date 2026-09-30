@@ -1568,7 +1568,7 @@ function toggleBrowserFullscreen() {
           @float-drag-start="startFloatDrag('left', $event)"
         />
 
-        <main class="studio-canvas">
+        <main class="studio-canvas" :class="{ 'is-workspace-grid': prefs.prefs.workspaceGridVisible }">
           <!-- 加载骨架：网格呼吸，替代纯文案（D19.14）。20260924-chenweihua -->
           <div v-if="loading" class="studio-canvas__skeleton" role="status" aria-live="polite" aria-label="加载项目中">
             <div class="studio-canvas__skeleton-artboard" />

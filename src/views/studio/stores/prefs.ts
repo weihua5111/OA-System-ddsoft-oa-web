@@ -33,6 +33,11 @@ const RECENT_COMMAND_LIMIT = 12;
 export interface StudioPrefs {
   /** 是否在画布上绘制网格 */
   showGrid: boolean;
+  /**
+   * 是否在非画布区域（画板外的工作区）显示辅助网格。
+   * 与 showGrid 无关：那个是画板内的辅助网格，这个是编辑器工作区底纹，默认关。20260930-chenweihua
+   */
+  workspaceGridVisible: boolean;
   /** 网格间距（世界坐标 px） */
   gridSize: number;
   /** 是否吸附参考线 */
@@ -85,6 +90,7 @@ const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
 /** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关；面板贴边停靠 */
 export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
+  workspaceGridVisible: false,
   gridSize: GRID_DEFAULT_SIZE,
   snapToGuide: true,
   snapToGrid: false,
@@ -218,6 +224,10 @@ export function readPrefs(): StudioPrefs {
   });
   return {
     showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
+    workspaceGridVisible:
+      typeof source.workspaceGridVisible === 'boolean'
+        ? source.workspaceGridVisible
+        : DEFAULT_PREFS.workspaceGridVisible,
     // 网格间距为 0 或负数会让吸附除零、网格线画满整屏，因此要求正数才采纳
     gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
     snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,

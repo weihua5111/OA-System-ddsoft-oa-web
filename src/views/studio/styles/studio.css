@@ -3498,15 +3498,21 @@ textarea.studio-input,
   min-width: 0;
   overflow: hidden;
   background-color: var(--studio-workspace-bg, var(--st-bg-canvas));
-  /* 网格用两层 repeating-linear-gradient 实现：不依赖 DOM 节点，
-     平移缩放时只需改 background-position/size，比铺 div 便宜得多 */
+}
+
+/*
+ * 非画布区域的辅助网格（编辑器 chrome，非文档内容）。
+ * 20260930-chenweihua：改为默认不画，由背景面板「非画布区域 → 显示网格」开关加 .is-workspace-grid 才画；
+ * 网格仍用两层 repeating-linear-gradient：不依赖 DOM 节点，平移缩放时只改 background-position/size，比铺 div 便宜。
+ */
+.studio-canvas.is-workspace-grid {
   background-image:
     repeating-linear-gradient(to right, rgba(0, 0, 0, 0.04) 0 1px, transparent 1px 100%),
     repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 0 1px, transparent 1px 100%);
   background-size: 16px 16px;
 }
 
-.studio-app[data-theme='dark'] .studio-canvas {
+.studio-app[data-theme='dark'] .studio-canvas.is-workspace-grid {
   background-image:
     repeating-linear-gradient(to right, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100%),
     repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 100%);

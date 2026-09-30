@@ -461,6 +461,18 @@ function toggleSnapToLayoutGrid() {
         {{ item.label }}
       </button>
     </div>
+    <div class="studio-prop studio-prop--grid-toggle">
+      <button
+        type="button"
+        class="studio-chip"
+        :class="[{ 'is-active': prefs.prefs.workspaceGridVisible }]"
+        title="在非画布区域显示辅助网格（仅编辑器显示，不属于文档内容）"
+        @click="prefs.updatePrefs({ workspaceGridVisible: !prefs.prefs.workspaceGridVisible })"
+      >
+        <span class="i-lucide-grid-3x3" />
+        <span>显示网格</span>
+      </button>
+    </div>
     <ColorPicker label="底色" :model-value="workspaceBg" @update:model-value="onWorkspaceBg" />
     <div class="studio-btn-row">
       <button
