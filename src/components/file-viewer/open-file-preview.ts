@@ -2,11 +2,18 @@ import { reactive } from 'vue';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
 import { isFileTooLargeForOnlinePreview, tooLargePreviewMessage } from './preview-limits';
-import { fileNameFromPath, isFlyfishOfficePreviewable, resolvePreviewFileUrl } from './resolve-file-url';
+import {
+  fileNameFromPath,
+  isFileViewerEnabled,
+  isFlyfishOfficePreviewable,
+  isOpenFileViewerEnabled,
+  isOpenFileViewerPreviewable,
+  resolvePreviewFileUrl
+} from './resolve-file-url';
 
 /**
  * 全站统一文件预览入口参数。
- * 业务侧只需调用 openFilePreview({ ... })，无需各自对接 kk / Flyfish。
+ * 业务侧只需调用 openFilePreview({ ... })，无需各自对接各预览引擎。
  */
 export interface OpenFilePreviewOptions {
   /** 展示名（含扩展名，用于选渲染器） */
@@ -62,7 +69,7 @@ function pickRawHref(opts: OpenFilePreviewOptions): string {
 }
 
 /**
- * 打开全站统一预览（图片 → kk → Flyfish → 下载）。
+ * 打开全站统一预览（图片 → open-file-viewer → Flyfish → kk → 下载）。
  * 任意业务：`import { openFilePreview } from '@/components/file-viewer'`
  */
 export function openFilePreview(opts: OpenFilePreviewOptions): void {
@@ -96,11 +103,19 @@ export function openFilePreview(opts: OpenFilePreviewOptions): void {
     return;
   }
 
-  // 打开瞬间：引擎紧急预热 + Office 并行预拉（与 kk 重叠）
+  // 打开瞬间：引擎紧急预热 + 目标文件预拉（URL→File 预取池，open-file-viewer 最优先消费）
   prefetchFilePreviewEngines({ urgent: true });
-  if (isFlyfishOfficePreviewable(name) && (state.viewerUrl || state.fileHref)) {
+  if (canPrefetchPool(name) && (state.viewerUrl || state.fileHref)) {
     startFlyfishPrefetch(state.viewerUrl || state.fileHref, name);
   }
+}
+
+/** 文件是否值得走 URL→File 预取池（open-file-viewer 或 Flyfish 任一引擎可能消费） */
+function canPrefetchPool(name: string): boolean {
+  return (
+    (isOpenFileViewerEnabled() && isOpenFileViewerPreviewable(name)) ||
+    (isFileViewerEnabled() && isFlyfishOfficePreviewable(name))
+  );
 }
 
 export function closeFilePreview(): void {

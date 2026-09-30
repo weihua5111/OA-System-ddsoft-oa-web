@@ -22,7 +22,7 @@ function onUpdateShow(show: boolean) {
 
 onMounted(() => {
   installFilePreviewAutoOpen();
-  // 登录进系统后问一次后台：kk 没启就整会话直走前端预览
+  // 登录进系统后问一次后台：kk 是否就绪作为后端降级通道；同步后预热（Flyfish 始终预热）
   void syncKkStatusFromBackend().finally(() => {
     prefetchFilePreviewEngines();
   });

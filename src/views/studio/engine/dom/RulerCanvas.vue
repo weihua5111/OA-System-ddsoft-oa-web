@@ -148,11 +148,28 @@ function paintTicksToLayer(cssW: number, cssH: number, dpr: number) {
   const toScreen = (w: number) => (isTop ? worldToScreenX(w, view) : worldToScreenY(w, view));
 
   const minorPath = new Path2D();
+  const midPath = new Path2D();
+  const majorStep = steps.majorStep;
+  const midStep = majorStep / 2;
   for (let i = 0; i < minorCount; i += 1) {
     const s = crisp(toScreen(minorBuf[i]));
+    // 中刻度：主刻度之间的一半位置（仅当 main 细分网格能整除时出现），长度介于次/主之间，
+    // 让标尺有「细线分隔」的层次感。20260930-chenweihua（面板UI精致化 T6）
+    const v = minorBuf[i];
+    const isMid =
+      Math.abs(v / midStep - Math.round(v / midStep)) < 1e-3 &&
+      Math.abs(v / majorStep - Math.round(v / majorStep)) > 1e-3;
     if (isTop) {
-      minorPath.moveTo(s, thickness);
-      minorPath.lineTo(s, thickness - 4);
+      if (isMid) {
+        midPath.moveTo(s, thickness);
+        midPath.lineTo(s, thickness - 6);
+      } else {
+        minorPath.moveTo(s, thickness);
+        minorPath.lineTo(s, thickness - 4);
+      }
+    } else if (isMid) {
+      midPath.moveTo(thickness, s);
+      midPath.lineTo(thickness - 6, s);
     } else {
       minorPath.moveTo(thickness, s);
       minorPath.lineTo(thickness - 4, s);
@@ -161,6 +178,10 @@ function paintTicksToLayer(cssW: number, cssH: number, dpr: number) {
   ctx.strokeStyle = colors.tick;
   ctx.lineWidth = 1;
   ctx.stroke(minorPath);
+  ctx.strokeStyle = colors.tick;
+  ctx.globalAlpha = 0.82;
+  ctx.stroke(midPath);
+  ctx.globalAlpha = 1;
 
   const majorPath = new Path2D();
   ctx.fillStyle = colors.text;

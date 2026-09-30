@@ -2,7 +2,8 @@
  * 20260917-chenweihua
  * 画布视口状态：平移量与缩放比。
  *
- * 依赖：stores/document.ts、core/coords.ts、core/constants.ts、types/schema.ts
+ * 依赖：stores/document.ts、core/coords.ts、core/constants.ts、types/schema.ts、
+ *       repository/remote/studioViewSessionHttp.ts
  * 被依赖：engine/dom/CanvasDom.vue、components/Toolbar.vue、composables/useCanvasZoom.ts
  * 约束：
  *   1. 视图最终写在页面上（StudioPage.view），每页各记一份。
@@ -14,6 +15,9 @@
  *      那会抬高 document.version，所有节点按 revision 重画，空格平移就会一顿一顿。
  *   4. 同一帧里的多次 apply 合成一次写入（rAF）。
  *   5. 同标签 sessionStorage 缓存视口，刷新抢在网络落库前也能还原。20260922-chenweihua
+ *   6. 视口双写：localStorage 即时（刷新还原主路径）+ 后台防抖 500ms（跨设备同步，
+ *      文档 35 §4.2.2/§6.1）。后台不可达静默 —— 本地缓存保证刷新还原，下次变更重试。
+ *      20260930-chenweihua
  */
 
 import { computed, ref, watch } from 'vue';
@@ -25,10 +29,45 @@ import { percentToZoom, zoomToPercent } from '../core/zoomPercent';
 import type { Rect } from '../types/geometry';
 import type { ViewState } from '../types/schema';
 import { notifyViewportPersisted, writeViewSession } from '../core/viewSession';
+import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useDocumentStore } from './document';
 
 /** 页面尚未加载时给一个安全值，避免画布算出 NaN 变换 */
 const DEFAULT_VIEW: ViewState = { x: 0, y: 0, zoom: 1 };
+
+/** 视口写后台的防抖时长（毫秒；文档 35 §6.1：平移/缩放停止后 500ms 写入） */
+const VIEW_SESSION_SYNC_DEBOUNCE_MS = 500;
+/**
+ * 防抖窗口内各页最新的待写视口（按 pageId 分槽）。
+ * 同页连续平移/缩放只保留最后一次；窗口内切到别的页再平移也不互相覆盖。
+ */
+let pendingRemote = new Map<string, { projectId: string; view: ViewState }>();
+let remoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * 视口写入后台（跨设备同步，文档 35 §4.2.2 步骤 1/3）。
+ *
+ * 防抖 500ms：同一窗口内同页的连续变更合并，只发各页最新值；
+ * 跨页变更各走各的槽位，一次窗口到期把各页最新值一并发出。
+ * 后台不可达时静默 —— localStorage 是刷新还原主路径，本机行为不受影响，
+ * 下一次视口变更会带上最新值重试。
+ */
+function scheduleViewSessionBackendSave(projectId: string, pageId: string, view: ViewState): void {
+  if (!projectId || !pageId) return;
+  pendingRemote.set(pageId, { projectId, view });
+  if (remoteTimer) return;
+  remoteTimer = setTimeout(() => {
+    remoteTimer = null;
+    const jobs = pendingRemote;
+    pendingRemote = new Map();
+    if (jobs.size === 0) return;
+    for (const [jobPageId, job] of jobs) {
+      studioViewSessionHttp.saveViewSession(job.projectId, jobPageId, job.view).catch(() => {
+        // 后台不可达：静默降级，localStorage 已保证刷新还原
+      });
+    }
+  }, VIEW_SESSION_SYNC_DEBOUNCE_MS);
+}
 
 export const useViewportStore = defineStore('studio-viewport', () => {
   const document = useDocumentStore();
@@ -101,11 +140,13 @@ export const useViewportStore = defineStore('studio-viewport', () => {
 
   /**
    * 视口写入 page.view 后立刻 markStruct：标脏给自动保存。
-   * 并写 localStorage（协作跳过整页 PUT 时刷新仍能还原）。20260922-chenweihua
+   * 并写 localStorage（协作跳过整页 PUT 时刷新仍能还原）与后台防抖（跨设备同步）。
+   * 20260922-chenweihua / 20260930 增加后台同步
    */
   function persistView(pageId: string, value: ViewState) {
     const projectId = document.doc?.id ?? '';
     writeViewSession(projectId, pageId, value);
+    scheduleViewSessionBackendSave(projectId, pageId, value);
     document.markStruct();
     notifyViewportPersisted();
   }

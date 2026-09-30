@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * kkFileView 预览（部门公共组件）
- * 失败时 emit fallback，供宿主降级到 file-viewer。
+ * kkFileView 预览（部门公共组件，作为 open-file-viewer/Flyfish 失败/类型不支持时的降级通道）
+ * 失败时 emit fallback，供宿主落下载提示（kk 已是最后在线通道）。
  *
  * 跨域 iframe 常对错误页也触发 @load、不触发 @error：
  * - 加载超时未 load → 降级
@@ -116,7 +116,10 @@ function armLoadTimeout() {
   loadTimer = setTimeout(() => {
     if (!iframeLoaded.value && !settledOk) {
       errorMessage.value = '预览加载超时，正在切换其它预览方式';
-      reportFailure(new Error(errorMessage.value), { soft: true, markUnavailable: true });
+      reportFailure(new Error(errorMessage.value), {
+        soft: true,
+        markUnavailable: true
+      });
     }
   }, props.loadTimeoutMs);
 }
@@ -233,7 +236,11 @@ async function loadPreviewUrl() {
       return;
     }
     // 接口异常：也不立刻拉黑 kk（可能是单文件问题）
-    reportFailure(new Error(reason), { soft: true, markUnavailable: false, reason: 'error' });
+    reportFailure(new Error(reason), {
+      soft: true,
+      markUnavailable: false,
+      reason: 'error'
+    });
   } catch (error) {
     console.error('加载预览地址失败:', error);
     errorMessage.value = '加载预览地址失败';
@@ -254,7 +261,10 @@ async function handleLoad() {
   const probe = readIframeProbeText();
   if (probe != null && looksLikePreviewErrorPage(probe)) {
     errorMessage.value = '预览页异常，正在切换其它预览方式';
-    reportFailure(new Error(errorMessage.value), { soft: true, markUnavailable: true });
+    reportFailure(new Error(errorMessage.value), {
+      soft: true,
+      markUnavailable: true
+    });
     return;
   }
 
@@ -275,7 +285,10 @@ async function handleLoad() {
         if (seq !== healthSeq) return;
         if (!ok) {
           errorMessage.value = '预览地址不可用，正在切换其它预览方式';
-          reportFailure(new Error(errorMessage.value), { soft: true, markUnavailable: true });
+          reportFailure(new Error(errorMessage.value), {
+            soft: true,
+            markUnavailable: true
+          });
           return;
         }
       }
@@ -292,7 +305,10 @@ async function handleLoad() {
 function handleError() {
   clearTimers();
   errorMessage.value = '预览加载失败，请检查网络或尝试其它预览方式';
-  reportFailure(new Error(errorMessage.value), { soft: true, markUnavailable: true });
+  reportFailure(new Error(errorMessage.value), {
+    soft: true,
+    markUnavailable: true
+  });
 }
 
 function handleDownload() {

@@ -10,6 +10,8 @@ export {
   resolveViewerFetchUrl,
   isFlyfishOfficePreviewable,
   isFileViewerEnabled,
+  isOpenFileViewerEnabled,
+  isOpenFileViewerPreviewable,
   fileNameFromPath
 } from './resolve-file-url';
 export {

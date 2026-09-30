@@ -210,7 +210,7 @@ export function penSimplifyEps(zoom: number, smoothing: unknown = 0.5): number {
 /** 松手时 RDP；smoothing 控制简化强度。 */
 export function simplifyPenWorld(pts: readonly Point[], zoom: number, smoothing: unknown = 0.5): Point[] {
   if (pts.length <= 2) return pts.map(p => ({ x: p.x, y: p.y }));
-  return simplify(pts as Point[], penSimplifyEps(zoom, smoothing));
+  return simplify(pts, penSimplifyEps(zoom, smoothing));
 }
 
 /**

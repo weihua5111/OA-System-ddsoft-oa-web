@@ -125,7 +125,7 @@ async function loadSource() {
 
   loading.value = true;
   try {
-    // 命中与 kk 并行的投机预取 → 零等待渲染
+    // 命中打开时的 Flyfish 预取 → 零等待渲染
     const pref = await takeFlyfishPrefetch(props.url, props.fileName);
     if (seq !== loadSeq) return;
     if (pref) {

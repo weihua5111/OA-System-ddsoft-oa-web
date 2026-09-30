@@ -60,7 +60,7 @@ const chevronClass = computed(() => (props.variant === 'topbar' ? 'i-lucide-chev
       :class="{ 'studio-statusbar__slot': variant === 'statusbar' }"
       title="输入百分比；↑↓ / 滚轮增减；双击 100%"
     >
-      <span v-if="variant === 'statusbar'">缩放</span>
+      <span v-if="variant === 'statusbar'" class="i-lucide-zoom-in" aria-hidden="true" />
       <input
         v-model="draft"
         class="studio-zoom-control__input"

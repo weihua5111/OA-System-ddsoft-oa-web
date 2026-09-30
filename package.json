@@ -87,6 +87,8 @@
     "@fullcalendar/vue3": "^6.1.20",
     "@icon-park/vue-next": "^1.4.2",
     "@iconify/vue": "^5.0.0",
+    "@open-file-viewer/core": "0.1.40",
+    "@open-file-viewer/vue": "0.1.40",
     "@sa/axios": "workspace:*",
     "@sa/color": "workspace:*",
     "@sa/hooks": "workspace:*",

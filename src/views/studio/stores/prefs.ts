@@ -2,11 +2,13 @@
  * 本机偏好：主题、网格与吸附开关
  *
  * 20260916-chenweihua
- * 依赖：route.ts（存储键与取值枚举）、core/constants.ts（默认值）
+ * 依赖：route.ts（存储键与取值枚举）、core/constants.ts（默认值）、repository/remote/studioPreferenceHttp.ts
  * 被依赖：index.vue、components/Toolbar.vue、core/snap.ts（读吸附开关）
  * 约束：
- *   1. 只落 localStorage，不上后端。偏好是「这台机器的使用习惯」，
- *      换台机器跟着变，比从服务器读回一个旧值更符合预期。
+ *   1. 双写：偏好变更立即落 localStorage（本机即时可用 + 离线兜底），
+ *      同时防抖 500ms 合并写后台（跨设备同步，文档 35 §2.2/§4.2.1）。
+ *      启动时先读后台偏好并合并覆盖本地，后台不可用则静默沿用 localStorage。
+ *      后台不可达只影响跨设备同步，不影响本机 —— 下次变更按最新值自动重试。
  *   2. 读写必须容忍两种异常：localStorage 不可用（隐私模式 / 禁用存储）与内容损坏
  *      （手工改过、旧版本残留）。任何一处异常都只回落到默认值，
  *      绝不让「读不到偏好」升级成「编辑器打不开」。
@@ -25,6 +27,7 @@ import type { QualitySettings } from '../core/quality/types';
 import { DEFAULT_QUALITY_SETTINGS, normalizeQualitySettings } from '../core/quality/types';
 import type { StudioUnit } from '../core/unit';
 import { STUDIO_UNITS } from '../core/unit';
+import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
 
 /** 命令面板「最近使用」最多保留条数 */
 const RECENT_COMMAND_LIMIT = 12;
@@ -191,10 +194,114 @@ export function readRecentCommands(): string[] {
 }
 
 /**
- * 读取偏好
+ * 逐字段校验偏好对象。
  *
- * 逐字段校验而不是整体信任：旧版本可能没有新增字段，手工编辑也可能只改坏一个键，
+ * 不整体信任来源：旧版本可能没有新增字段，手工编辑也可能只改坏一个键，
  * 整体回退会让用户丢失全部偏好，逐字段回退只丢坏掉的那一项。
+ * 供 localStorage 读取与后台偏好合并共用（后台字段经同样的校验才采纳）。
+ * 按网格 / 标尺 / 面板分三段校验，每段只管自己的字段，避免单函数过大。
+ * 20260930-chenweihua
+ */
+function sanitizePrefs(source: Partial<Record<keyof StudioPrefs, unknown>>): StudioPrefs {
+  return {
+    ...sanitizeGridPrefs(source),
+    ...sanitizeRulerPrefs(source),
+    ...sanitizePanelPrefs(source),
+    qualityRules: normalizeQualitySettings(source.qualityRules)
+  };
+}
+
+/** 网格与吸附字段：布尔开关直接校验类型；网格间距要求正数（0/负数会让吸附除零） */
+function sanitizeGridPrefs(
+  source: Partial<Record<keyof StudioPrefs, unknown>>
+): Pick<
+  StudioPrefs,
+  'showGrid' | 'workspaceGridVisible' | 'gridSize' | 'snapToGuide' | 'snapToGrid' | 'snapToLayoutGrid'
+> {
+  return {
+    showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
+    workspaceGridVisible:
+      typeof source.workspaceGridVisible === 'boolean'
+        ? source.workspaceGridVisible
+        : DEFAULT_PREFS.workspaceGridVisible,
+    gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
+    snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,
+    snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid,
+    snapToLayoutGrid:
+      typeof source.snapToLayoutGrid === 'boolean' ? source.snapToLayoutGrid : DEFAULT_PREFS.snapToLayoutGrid
+  };
+}
+
+/** 标尺与可见性字段：单位按枚举校验；标尺厚度限制在可用的 12-40px 范围 */
+function sanitizeRulerPrefs(
+  source: Partial<Record<keyof StudioPrefs, unknown>>
+): Pick<
+  StudioPrefs,
+  'rulerVisible' | 'rulerThickness' | 'unit' | 'guidesVisible' | 'layoutGridsVisible' | 'safeAreaGuidesVisible'
+> {
+  const unitRaw = source.unit;
+  return {
+    rulerVisible: typeof source.rulerVisible === 'boolean' ? source.rulerVisible : DEFAULT_PREFS.rulerVisible,
+    rulerThickness:
+      typeof source.rulerThickness === 'number' && source.rulerThickness >= 12 && source.rulerThickness <= 40
+        ? source.rulerThickness
+        : DEFAULT_PREFS.rulerThickness,
+    unit:
+      typeof unitRaw === 'string' && STUDIO_UNITS.includes(unitRaw as StudioUnit)
+        ? (unitRaw as StudioUnit)
+        : DEFAULT_PREFS.unit,
+    guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible,
+    layoutGridsVisible:
+      typeof source.layoutGridsVisible === 'boolean' ? source.layoutGridsVisible : DEFAULT_PREFS.layoutGridsVisible,
+    safeAreaGuidesVisible:
+      typeof source.safeAreaGuidesVisible === 'boolean'
+        ? source.safeAreaGuidesVisible
+        : DEFAULT_PREFS.safeAreaGuidesVisible
+  };
+}
+
+/** 面板字段：宽度走 readPanelWidth 的边界钳制；浮动停靠点用 readFloatPoint 修正非法坐标 */
+function sanitizePanelPrefs(
+  source: Partial<Record<keyof StudioPrefs, unknown>>
+): Pick<
+  StudioPrefs,
+  | 'leftPanelWidth'
+  | 'rightPanelWidth'
+  | 'leftCollapsed'
+  | 'rightCollapsed'
+  | 'leftFloating'
+  | 'rightFloating'
+  | 'leftFloatX'
+  | 'leftFloatY'
+  | 'rightFloatX'
+  | 'rightFloatY'
+> {
+  const leftFloat = readFloatPoint(source.leftFloatX, source.leftFloatY, {
+    x: DEFAULT_PREFS.leftFloatX,
+    y: DEFAULT_PREFS.leftFloatY
+  });
+  const rightFloat = readFloatPoint(source.rightFloatX, source.rightFloatY, {
+    x: DEFAULT_PREFS.rightFloatX,
+    y: DEFAULT_PREFS.rightFloatY
+  });
+  return {
+    leftPanelWidth: readPanelWidth('left', source.leftPanelWidth),
+    rightPanelWidth: readPanelWidth('right', source.rightPanelWidth),
+    leftCollapsed: typeof source.leftCollapsed === 'boolean' ? source.leftCollapsed : DEFAULT_PREFS.leftCollapsed,
+    rightCollapsed: typeof source.rightCollapsed === 'boolean' ? source.rightCollapsed : DEFAULT_PREFS.rightCollapsed,
+    leftFloating: typeof source.leftFloating === 'boolean' ? source.leftFloating : DEFAULT_PREFS.leftFloating,
+    rightFloating: typeof source.rightFloating === 'boolean' ? source.rightFloating : DEFAULT_PREFS.rightFloating,
+    leftFloatX: leftFloat.x,
+    leftFloatY: leftFloat.y,
+    rightFloatX: rightFloat.x,
+    rightFloatY: rightFloat.y
+  };
+}
+
+/**
+ * 读取偏好（localStorage 兜底源）
+ *
+ * 后台不可用或尚未返回时走这里；内容损坏同样逐字段回落到默认值。
  */
 export function readPrefs(): StudioPrefs {
   const raw = readStorage(LS_PREFS);
@@ -208,57 +315,58 @@ export function readPrefs(): StudioPrefs {
   }
   if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_PREFS };
 
-  const source = parsed as Partial<Record<keyof StudioPrefs, unknown>>;
-  const unitRaw = source.unit;
-  const unit =
-    typeof unitRaw === 'string' && STUDIO_UNITS.includes(unitRaw as StudioUnit)
-      ? (unitRaw as StudioUnit)
-      : DEFAULT_PREFS.unit;
-  const leftFloat = readFloatPoint(source.leftFloatX, source.leftFloatY, {
-    x: DEFAULT_PREFS.leftFloatX,
-    y: DEFAULT_PREFS.leftFloatY
-  });
-  const rightFloat = readFloatPoint(source.rightFloatX, source.rightFloatY, {
-    x: DEFAULT_PREFS.rightFloatX,
-    y: DEFAULT_PREFS.rightFloatY
-  });
-  return {
-    showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
-    workspaceGridVisible:
-      typeof source.workspaceGridVisible === 'boolean'
-        ? source.workspaceGridVisible
-        : DEFAULT_PREFS.workspaceGridVisible,
-    // 网格间距为 0 或负数会让吸附除零、网格线画满整屏，因此要求正数才采纳
-    gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
-    snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,
-    snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid,
-    snapToLayoutGrid:
-      typeof source.snapToLayoutGrid === 'boolean' ? source.snapToLayoutGrid : DEFAULT_PREFS.snapToLayoutGrid,
-    rulerVisible: typeof source.rulerVisible === 'boolean' ? source.rulerVisible : DEFAULT_PREFS.rulerVisible,
-    rulerThickness:
-      typeof source.rulerThickness === 'number' && source.rulerThickness >= 12 && source.rulerThickness <= 40
-        ? source.rulerThickness
-        : DEFAULT_PREFS.rulerThickness,
-    unit,
-    guidesVisible: typeof source.guidesVisible === 'boolean' ? source.guidesVisible : DEFAULT_PREFS.guidesVisible,
-    layoutGridsVisible:
-      typeof source.layoutGridsVisible === 'boolean' ? source.layoutGridsVisible : DEFAULT_PREFS.layoutGridsVisible,
-    safeAreaGuidesVisible:
-      typeof source.safeAreaGuidesVisible === 'boolean'
-        ? source.safeAreaGuidesVisible
-        : DEFAULT_PREFS.safeAreaGuidesVisible,
-    leftPanelWidth: readPanelWidth('left', source.leftPanelWidth),
-    rightPanelWidth: readPanelWidth('right', source.rightPanelWidth),
-    leftCollapsed: typeof source.leftCollapsed === 'boolean' ? source.leftCollapsed : DEFAULT_PREFS.leftCollapsed,
-    rightCollapsed: typeof source.rightCollapsed === 'boolean' ? source.rightCollapsed : DEFAULT_PREFS.rightCollapsed,
-    leftFloating: typeof source.leftFloating === 'boolean' ? source.leftFloating : DEFAULT_PREFS.leftFloating,
-    rightFloating: typeof source.rightFloating === 'boolean' ? source.rightFloating : DEFAULT_PREFS.rightFloating,
-    leftFloatX: leftFloat.x,
-    leftFloatY: leftFloat.y,
-    rightFloatX: rightFloat.x,
-    rightFloatY: rightFloat.y,
-    qualityRules: normalizeQualitySettings(source.qualityRules)
-  };
+  return sanitizePrefs(parsed as Partial<Record<keyof StudioPrefs, unknown>>);
+}
+
+/** 后台偏好键：主题（与后端 studio_user_preference.preference_key 对应，文档 35 §3.1.1） */
+const PREF_KEY_THEME = 'theme';
+/** 偏好写后台的防抖时长（毫秒；文档 35 §6.1：500ms 合并多次变更为一次请求） */
+const PREF_SYNC_DEBOUNCE_MS = 500;
+
+/** 防抖窗口内叠加待写后台的偏好（键即 StudioPrefs 字段名 / theme；值为原始类型） */
+let pendingRemote: Record<string, unknown> | null = null;
+let remoteTimer: ReturnType<typeof setTimeout> | null = null;
+/** 正在应用后台返回值；此阶段 watch 不再回写后台（远程值本来就是后台发的，避免无意义回写） */
+let applyingRemote = false;
+
+/**
+ * 防抖合并写后台（文档 35 §4.2.1 步骤 3）。
+ *
+ * 500ms 内多次变更叠加成一次批量请求；后台不可达时静默 ——
+ * localStorage 已即时写入，本机行为不受影响，下次变更会带上最新值重试。
+ */
+function scheduleBackendSave(next: Record<string, unknown>): void {
+  pendingRemote = pendingRemote ? { ...pendingRemote, ...next } : { ...next };
+  if (remoteTimer) return;
+  remoteTimer = setTimeout(() => {
+    remoteTimer = null;
+    const payload = pendingRemote;
+    pendingRemote = null;
+    if (!payload) return;
+    studioPreferenceHttp.batchSaveUserPreferences(payload).catch(() => {
+      // 后台不可达：静默降级，等待下一次偏好变更重试
+    });
+  }, PREF_SYNC_DEBOUNCE_MS);
+}
+
+/**
+ * 把后台偏好键解析成偏好对象（文档 35 §2.2 的键表口径：theme 单键 + StudioPrefs 字段逐键）。
+ *
+ * 只认已知字段并按 sanitizePrefs 逐字段校验；字段校验不过时回落到默认值。
+ */
+function decodeRemotePrefs(remote: Record<string, unknown>, current: StudioPrefs): StudioPrefs | null {
+  const source: Partial<Record<keyof StudioPrefs, unknown>> = {};
+  let hit = false;
+  for (const [key, value] of Object.entries(remote)) {
+    if (key in DEFAULT_PREFS) {
+      source[key as keyof StudioPrefs] = value;
+      hit = true;
+    }
+  }
+  // 远程一个编辑器偏好字段都没有（纯主题或空数据），不要动本地 prefs
+  if (!hit) return null;
+  // 增量合并：本地保留远程没有的字段（这台机器的近期改动），远程字段覆盖为权威值
+  return sanitizePrefs({ ...current, ...source });
 }
 
 export const usePrefsStore = defineStore('studio-prefs', () => {
@@ -315,10 +423,51 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     recentCommands.value = next.slice(0, RECENT_COMMAND_LIMIT);
   }
 
-  watch(theme, mode => writeStorage(LS_THEME, mode));
-  watch(prefs, value => writeStorage(LS_PREFS, JSON.stringify(value)), { deep: true });
+  /**
+   * 从后台拉取偏好并应用（文档 35 §4.2.1 步骤 1-2）。
+   *
+   * 远程字段为权威（跨设备以最后一次保存为准），本地保留远程没有的字段；
+   * watch 会把合并结果落到 localStorage，作为离线兜底。
+   * 后台不可用或返回慢时静默 —— 首帧按 localStorage 渲染，不阻塞编辑器启动。
+   * 应用阶段不回写后台（applyingRemote 抑制），值本来就是后台发的。
+   */
+  async function syncPreferences(): Promise<void> {
+    let remote: Record<string, unknown>;
+    try {
+      remote = await studioPreferenceHttp.listUserPreferences();
+    } catch {
+      return;
+    }
+    const remoteTheme = remote[PREF_KEY_THEME];
+    applyingRemote = true;
+    try {
+      if (typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode)) {
+        theme.value = remoteTheme as ThemeMode;
+      }
+      const nextPrefs = decodeRemotePrefs(remote, prefs.value);
+      if (nextPrefs) prefs.value = nextPrefs;
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
+  watch(theme, mode => {
+    writeStorage(LS_THEME, mode);
+    if (!applyingRemote) scheduleBackendSave({ [PREF_KEY_THEME]: mode });
+  });
+  watch(
+    prefs,
+    value => {
+      writeStorage(LS_PREFS, JSON.stringify(value));
+      if (!applyingRemote) scheduleBackendSave({ ...value });
+    },
+    { deep: true }
+  );
   watch(recentColors, value => writeStorage(LS_RECENT_COLORS, JSON.stringify(value)));
   watch(recentCommands, value => writeStorage(LS_RECENT_COMMANDS, JSON.stringify(value)));
+
+  // 启动即拉取后台偏好，失败自动降级 localStorage；函数内部已吞掉一切异常，不会拒绝
+  syncPreferences();
 
   return {
     theme,
@@ -331,6 +480,7 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     setSystemDark,
     updatePrefs,
     pushRecentColor,
-    pushRecentCommand
+    pushRecentCommand,
+    syncPreferences
   };
 });

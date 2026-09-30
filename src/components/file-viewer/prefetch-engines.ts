@@ -1,6 +1,7 @@
 /**
  * 预热：同步后台 kk 状态 + 按需拉引擎 chunk。
- * kk 未启动时不 preconnect、不加载 Kk 组件 chunk（仍预热 Flyfish）。
+ * open-file-viewer（@open-file-viewer/*）为最优先通道，始终预热；
+ * Flyfish 为第二通道始终预热；kk 可用时再 preconnect + 预拉 kk chunk 作后备。
  */
 import { isKkLikelyAvailable, preconnectKkServer, syncKkStatusFromBackend } from './kk-availability';
 
@@ -16,6 +17,11 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
       await syncKkStatusFromBackend();
     }
 
+    // open-file-viewer 最优先通道，包体最大，最该提前预热
+    await import('./OpenFileViewerAdapter.vue').catch(() => undefined);
+    // Flyfish 第二通道：open-file-viewer 失败/关闭时接管
+    void import('./DeptFileViewer.vue').catch(() => undefined);
+
     if (isKkLikelyAvailable()) {
       preconnectKkServer();
       void import('./KkFileViewPreview.vue').catch(() => undefined);
@@ -23,8 +29,6 @@ export function prefetchFilePreviewEngines(opts?: { urgent?: boolean }): void {
 
     if (warmed) return;
     warmed = true;
-    // Flyfish 始终可能用到（kk 挂时必走）
-    void import('./DeptFileViewer.vue').catch(() => undefined);
   };
 
   if (opts?.urgent) {

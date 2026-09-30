@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * 统一文件预览弹窗：图片原生 → kkFileView → Flyfish → 下载
+ * 统一文件预览弹窗：图片原生 → open-file-viewer(@open-file-viewer/*) → Flyfish(@file-viewer/vue3) → kkFileView → 下载
  *
+ * - open-file-viewer 为最优先在线预览（纯前端，覆盖 office/pdf/文本/媒体/压缩包/邮件等宽泛类型）
+ * - Flyfish 为第二通道（office preset），open-file-viewer 失败/关闭时接管
+ * - open-file-viewer 与 Flyfish 均失败：若 kk 可用则降级 kkFileView；kk 失败/不可用则仅下载
  * - kk 是否可用以后台 /file/preview/status/kk 为准（不前端狂探）
- * - kk 未启动：跳过 kk，直接 Flyfish
- * - kk 可用：可与 Flyfish 并行预拉作降级
  */
 import { computed, defineAsyncComponent, h, ref, watch } from 'vue';
 import { NButton, NIcon, NImage, NModal, NSpin } from 'naive-ui';
@@ -12,7 +13,12 @@ import { DownloadOutline } from '@vicons/ionicons5';
 import { cancelFlyfishPrefetch, startFlyfishPrefetch } from './flyfish-prefetch';
 import { isKkLikelyAvailable, syncKkStatusFromBackend } from './kk-availability';
 import { prefetchFilePreviewEngines } from './prefetch-engines';
-import { isFileViewerEnabled, isFlyfishOfficePreviewable } from './resolve-file-url';
+import {
+  isFileViewerEnabled,
+  isFlyfishOfficePreviewable,
+  isOpenFileViewerEnabled,
+  isOpenFileViewerPreviewable
+} from './resolve-file-url';
 
 const props = withDefaults(
   defineProps<{
@@ -59,6 +65,11 @@ const DeptFileViewer = defineAsyncComponent({
   loadingComponent: AsyncEngineLoading,
   delay: 40
 });
+const OpenFileViewerAdapter = defineAsyncComponent({
+  loader: () => import('./OpenFileViewerAdapter.vue'),
+  loadingComponent: AsyncEngineLoading,
+  delay: 40
+});
 
 defineOptions({ name: 'CascadeFilePreviewModal' });
 
@@ -66,6 +77,7 @@ const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']);
 
 const kkFailed = ref(false);
 const flyfishFailed = ref(false);
+const openFileViewerFailed = ref(false);
 const engineReady = ref(false);
 /** 后端/前端判定过大或 download-only */
 const downloadOnly = ref(false);
@@ -84,22 +96,42 @@ const canFlyfish = computed(
   () =>
     !downloadOnly.value && !props.skipOnline && isFileViewerEnabled() && isFlyfishOfficePreviewable(displayName.value)
 );
+const canOpenFileViewer = computed(
+  () =>
+    !downloadOnly.value &&
+    !props.skipOnline &&
+    isOpenFileViewerEnabled() &&
+    isOpenFileViewerPreviewable(displayName.value)
+);
 const fetchUrl = computed(() => props.viewerUrl || props.fileHref || '');
 
-const showKk = computed(() => {
+const showOpenFileViewer = computed(() => {
   if (props.skipOnline || downloadOnly.value) return false;
   if (isImage.value) return false;
-  if (kkFailed.value) return false;
-  if (!isKkLikelyAvailable()) return false;
-  return Boolean(props.fileId != null && props.fileId !== '') || Boolean(props.fileHref || props.viewerUrl);
+  if (!canOpenFileViewer.value) return false;
+  if (openFileViewerFailed.value) return false;
+  return Boolean(fetchUrl.value);
 });
 
 const showFlyfish = computed(() => {
   if (props.skipOnline || downloadOnly.value) return false;
   if (isImage.value) return false;
-  if (showKk.value) return false;
+  // open-file-viewer 是最优先：它可用时 Flyfish 不并行占据界面
+  if (showOpenFileViewer.value) return false;
+  // Flyfish 不支持的类型（非 office preset 范围）直接跳过，交给 kk
+  if (!canFlyfish.value) return false;
   if (flyfishFailed.value) return false;
-  return canFlyfish.value && Boolean(fetchUrl.value);
+  return Boolean(fetchUrl.value);
+});
+
+const showKk = computed(() => {
+  if (props.skipOnline || downloadOnly.value) return false;
+  if (isImage.value) return false;
+  if (kkFailed.value) return false;
+  // open-file-viewer / Flyfish 前置通道可用时 kk 只作后备，不并行占据界面
+  if (showFlyfish.value) return false;
+  if (!isKkLikelyAvailable()) return false;
+  return Boolean(props.fileId != null && props.fileId !== '') || Boolean(props.fileHref || props.viewerUrl);
 });
 
 const unsupportedText = computed(() => {
@@ -116,15 +148,16 @@ const engineKey = computed(
   () => `${props.fileId ?? ''}::${props.fileHref || ''}::${props.viewerUrl || ''}::${displayName.value}`
 );
 
-/** kk 仍可用时的超时：有并行预取时可更狠；无 Flyfish 备份则稍长 */
-const kkTimeoutMs = computed(() => (canFlyfish.value ? 4500 : 7000));
+/** kk 是最后一道在线预览通道（open-file-viewer/Flyfish 已失败或类型不支持），超时给足 */
+const kkTimeoutMs = 7000;
 
 /** 打开世代号：避免 await 后写到已关闭/已换文件的状态 */
 let openGen = 0;
 
 function beginSpeculativePrefetch() {
   if (props.skipOnline || downloadOnly.value) return;
-  if (!canFlyfish.value || !fetchUrl.value) return;
+  // 预取池（URL→File）由 open-file-viewer 最优先消费，Flyfish 失败后复用
+  if ((!canOpenFileViewer.value && !canFlyfish.value) || !fetchUrl.value) return;
   startFlyfishPrefetch(fetchUrl.value, displayName.value);
 }
 
@@ -139,6 +172,7 @@ watch(
       if (props.skipOnline) {
         kkFailed.value = true;
         flyfishFailed.value = true;
+        openFileViewerFailed.value = true;
         engineReady.value = true;
         cancelFlyfishPrefetch();
         return;
@@ -151,8 +185,9 @@ watch(
       const skipKk = !isKkLikelyAvailable();
       kkFailed.value = skipKk;
       flyfishFailed.value = false;
+      openFileViewerFailed.value = false;
       engineReady.value = true;
-      if (canFlyfish.value && !isImage.value) {
+      if ((canFlyfish.value || canOpenFileViewer.value) && !isImage.value) {
         beginSpeculativePrefetch();
       }
     } else {
@@ -169,25 +204,31 @@ function close() {
   emit('update:show', false);
 }
 
-function handleKkFallback(reason?: 'download' | 'client' | 'error') {
+/**
+ * kk 失败：kk 已是最后在线通道（open-file-viewer/Flyfish 前置已失败或类型不支持），
+ * 失败后无再下一档 → 落下载提示。
+ */
+function handleKkFallback(_reason?: 'download' | 'client' | 'error') {
   kkFailed.value = true;
-  if (reason === 'download') {
-    downloadOnly.value = true;
-    downloadOnlyReason.value = '文件过大或不支持在线预览，请下载后查看';
-    flyfishFailed.value = true;
-    cancelFlyfishPrefetch();
-    return;
-  }
-  beginSpeculativePrefetch();
+  downloadOnly.value = true;
+  downloadOnlyReason.value = '文件过大或不支持在线预览，请下载后查看';
+  flyfishFailed.value = true;
+  cancelFlyfishPrefetch();
 }
 
 function handleKkLoad() {
-  // kk 成功：取消并行下载，省带宽
+  // kk（后备通道）成功：清理可能残留的 Flyfish 预取，省带宽（保留兼容）
   cancelFlyfishPrefetch(fetchUrl.value, displayName.value);
 }
 
+/** Flyfish 失败：置失败标记，由 showKk computed 自动接管 kk 通道 */
 function handleFlyfishFallback() {
   flyfishFailed.value = true;
+}
+
+/** open-file-viewer 失败/不支持：置失败标记，由 showFlyfish computed 自动接管 Flyfish */
+function handleOpenFileViewerFallback() {
+  openFileViewerFailed.value = true;
 }
 
 function handleDownload() {
@@ -226,6 +267,26 @@ function handleDownload() {
           <NImage :src="imageSrc" fit="contain" class="cascade-preview__image" />
         </template>
 
+        <OpenFileViewerAdapter
+          v-else-if="showOpenFileViewer"
+          :key="`ofv-${engineKey}`"
+          :url="fetchUrl"
+          :file-name="displayName"
+          :height="contentHeight"
+          @error="handleOpenFileViewerFallback"
+          @unsupported="handleOpenFileViewerFallback"
+        />
+
+        <DeptFileViewer
+          v-else-if="showFlyfish"
+          :key="`ff-${engineKey}`"
+          :url="fetchUrl"
+          :file-name="displayName"
+          :height="contentHeight"
+          @error="handleFlyfishFallback"
+          @unsupported="handleFlyfishFallback"
+        />
+
         <KkFileViewPreview
           v-else-if="showKk"
           :key="`kk-${engineKey}`"
@@ -241,16 +302,6 @@ function handleDownload() {
           :settle-ms="0"
           @fallback="handleKkFallback"
           @load="handleKkLoad"
-        />
-
-        <DeptFileViewer
-          v-else-if="showFlyfish"
-          :key="`ff-${engineKey}`"
-          :url="fetchUrl"
-          :file-name="displayName"
-          :height="contentHeight"
-          @error="handleFlyfishFallback"
-          @unsupported="handleFlyfishFallback"
         />
 
         <div v-else class="cascade-preview__unsupported">

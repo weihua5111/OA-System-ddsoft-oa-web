@@ -65,11 +65,16 @@ export function simplifyKeep(pts: readonly Point[], tol: number): Uint8Array {
 }
 
 /** 简化折线；点数 < 3 原样返回。闭合环由调用方保证首尾点相同或另行处理。 */
-export function simplify(pts: Point[], tol: number): Point[] {
+export function simplify(pts: readonly Point[], tol: number): Point[] {
   const keep = simplifyKeep(pts, tol);
-  const out: Point[] = [];
+  let count = 0;
   for (let i = 0; i < pts.length; i++) {
-    if (keep[i]) out.push({ x: pts[i].x, y: pts[i].y });
+    if (keep[i]) count++;
+  }
+  const out: Point[] = new Array(count);
+  let j = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (keep[i]) out[j++] = { x: pts[i].x, y: pts[i].y };
   }
   return out;
 }

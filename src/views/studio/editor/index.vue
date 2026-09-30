@@ -1464,6 +1464,20 @@ watch(
 // 生命周期
 // ============================================================
 
+/**
+ * 数值输入变化闪现：捕获阶段监听 input，给 .studio-input--num 打 is-changed 标记，
+ * CSS 里用 animation 做一次视觉闪动；动画结束后移除标记（一次性触发）。
+ * 20260930-chenweihua（面板UI精致化 T8）
+ */
+function onNumInputFlash(event: Event) {
+  const el = (event.target as HTMLElement | null)?.closest?.('.studio-input--num');
+  if (!el || !(el instanceof HTMLElement)) return;
+  el.classList.remove('is-changed');
+  // 强制回流，保证连续输入时动画能重新触发
+  void el.offsetWidth;
+  el.classList.add('is-changed');
+}
+
 onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
   prefs.setSystemDark(themeMedia.matches);
@@ -1472,11 +1486,15 @@ onMounted(() => {
   // 不注册 flush 钩子的话，迁移读到的只是上一次防抖落库的旧快照，用户最后一段编辑会丢。
   startLocalDraftAutoSync();
   registerLocalDraftFlushHook(() => autosave.flush());
+  // 数值输入变化闪现反馈（面板UI精致化 T8）：span 包裹数值变化即短暂高亮，
+  // 让「数字被改过」有可感知的过渡，而非无声跳变。
+  window.addEventListener('input', onNumInputFlash, true);
 });
 
 onBeforeUnmount(() => {
   themeMedia?.removeEventListener('change', handleSystemThemeChange);
   themeMedia = null;
+  window.removeEventListener('input', onNumInputFlash, true);
   // 钩子持有本组件的闭包，卸载后必须摘掉，否则迁移会去调已销毁会话的 flush
   registerLocalDraftFlushHook(null);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
@@ -1716,7 +1734,10 @@ function toggleBrowserFullscreen() {
       </div>
 
       <footer v-show="!viewportBlocked" class="studio-statusbar">
-        <span class="studio-statusbar__slot">页面 {{ pageLabel }}</span>
+        <span class="studio-statusbar__slot">
+          <span class="i-lucide-file-text" aria-hidden="true" />
+          页面 {{ pageLabel }}
+        </span>
         <span v-if="hoverLabel" class="studio-statusbar__slot studio-statusbar__hover" :title="hoverLabel">
           {{ hoverLabel }}
         </span>

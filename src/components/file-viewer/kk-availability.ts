@@ -1,7 +1,7 @@
 /**
  * kk 可用性：只问后台，不直连 kk 探活。
  * 后台启动时已检查并缓存；前端登录后同步一次即可。
- * kk 未启动 → 整会话跳过 kk，直接 Flyfish。
+ * kk 未启动 → 整会话跳过 kk 后备通道（open-file-viewer/Flyfish 失败后直接落下载）。
  */
 import { fetchKkPreviewStatus } from '@/service/api/filemanager';
 import { applyBackendPreviewMaxFileSize } from './preview-limits';

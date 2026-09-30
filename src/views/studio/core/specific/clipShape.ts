@@ -37,7 +37,7 @@ export const IMAGE_CLIP_SHAPE_OPTIONS: ReadonlyArray<{ type: ImageClipShape; lab
 
 /** 容错读取 props.clipShape：非合法形状一律回退 'none'，保证渲染不崩。 */
 export function readImageClipShape(value: unknown): ImageClipShape {
-  if (typeof value === 'string' && value !== 'none' && SHAPE_PATH_TYPES.has(value as ComponentType)) {
+  if (typeof value === 'string' && SHAPE_PATH_TYPES.has(value as ComponentType)) {
     return value as ImageClipShape;
   }
   return 'none';

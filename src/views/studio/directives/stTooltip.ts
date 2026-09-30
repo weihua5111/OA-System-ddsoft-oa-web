@@ -1,0 +1,158 @@
+/**
+ * 20260930-chenweihua
+ * v-st-tip 自定义工具提示指令（面板UI精致化 T9）。
+ *
+ * 用法：
+ *   v-st-tip="'返回项目列表'"                         —— 纯文本
+ *   v-st-tip="{ text: '撤销', shortcut: 'Ctrl+Z' }"   —— 文本 + 快捷键（kbd 浅蓝底高亮）
+ *   v-st-tip="toolTip(id)"                            —— 从现有 title 生成器迁移
+ *
+ * 行为：
+ *   - mouseenter 后 400ms 延迟显示，mouseleave 立即隐藏（无延迟残留，防移动端卡死）；
+ *   - 单例浮层挂到 .studio-app 下（继承主题变量），fixed 定位；
+ *   - 优先显示在元素下方居中，空间不足自动翻到上方，水平方向钳制在视口内；
+ *   - 元素本身 disabled 时浏览器不派发鼠标事件，浮层自然不出现（与原生 title 一致）。
+ *
+ * 约束：
+ *   - 不处理点击/焦点（避免复杂度）：悬停反馈足够；
+ *   - 指令卸载时清理监听与计时器，浮层单例在应用销毁前复用。
+ */
+import type { Directive } from 'vue';
+
+export interface StTipValue {
+  text: string;
+  shortcut?: string;
+}
+
+type StTipDirective = Directive<HTMLElement, StTipValue | string>;
+
+const DELAY_MS = 400;
+const GAP = 8;
+
+let tipEl: HTMLDivElement | null = null;
+let showTimer: number | null = null;
+let hostEl: HTMLElement | null = null;
+let visible = false;
+let boundValue: StTipValue | null = null;
+/** 每个宿主元素一份监听引用，卸载时可精确移除 */
+const listenerMap = new WeakMap<HTMLElement, { enter: () => void; leave: () => void }>();
+
+function ensureTip(app: HTMLElement | null): HTMLDivElement {
+  if (tipEl && tipEl.isConnected) return tipEl;
+  tipEl = window.document.createElement('div');
+  tipEl.className = 'studio-tip';
+  tipEl.setAttribute('role', 'tooltip');
+  tipEl.style.display = 'none';
+  (app ?? window.document.body).appendChild(tipEl);
+  return tipEl;
+}
+
+function normalize(value: StTipValue | string): StTipValue | null {
+  if (typeof value === 'string' && value.trim()) return { text: value };
+  if (typeof value === 'object' && value && value.text) return value;
+  return null;
+}
+
+function renderTip() {
+  if (!tipEl || !boundValue) return;
+  tipEl.innerHTML = '';
+  const textSpan = window.document.createElement('span');
+  textSpan.className = 'studio-tip__text';
+  textSpan.textContent = boundValue.text;
+  tipEl.appendChild(textSpan);
+  if (boundValue.shortcut) {
+    const kbd = window.document.createElement('kbd');
+    kbd.className = 'studio-tip__kbd';
+    kbd.textContent = boundValue.shortcut;
+    tipEl.appendChild(kbd);
+  }
+}
+
+function positionTip() {
+  if (!tipEl || !hostEl) return;
+  const host = hostEl.getBoundingClientRect();
+  const tipW = tipEl.offsetWidth;
+  const tipH = tipEl.offsetHeight;
+  const vw = window.document.documentElement.clientWidth;
+  const vh = window.document.documentElement.clientHeight;
+
+  // 水平：以元素中心对齐，钳制在 [GAP, vw - tipW - GAP]
+  let left = host.left + host.width / 2 - tipW / 2;
+  left = Math.max(GAP, Math.min(left, vw - tipW - GAP));
+  // 垂直：优先下方，空间不足翻到上方
+  const below = host.bottom + GAP + tipH <= vh;
+  const top = below ? host.bottom + GAP : host.top - GAP - tipH;
+  tipEl.style.left = `${Math.round(left)}px`;
+  tipEl.style.top = `${Math.round(top)}px`;
+  // 箭头朝向：下方显示时箭头朝上（.is-below）
+  tipEl.classList.toggle('is-below', below);
+}
+
+function showTip() {
+  if (!tipEl || !hostEl || visible) return;
+  renderTip();
+  // 先显示以便测量尺寸，再定位；同帧内完成，肉眼不可见闪烁
+  tipEl.style.display = 'block';
+  positionTip();
+  visible = true;
+}
+
+function hideTip() {
+  if (showTimer !== null) {
+    window.clearTimeout(showTimer);
+    showTimer = null;
+  }
+  if (!tipEl || !visible) return;
+  tipEl.style.display = 'none';
+  visible = false;
+}
+
+function onEnter(host: HTMLElement, app: HTMLElement | null) {
+  hideTip();
+  hostEl = host;
+  showTimer = window.setTimeout(() => {
+    showTimer = null;
+    void ensureTip(app);
+    showTip();
+  }, DELAY_MS);
+}
+
+function bindListeners(el: HTMLElement, app: HTMLElement | null) {
+  const enter = () => onEnter(el, app);
+  const leave = () => hideTip();
+  el.addEventListener('mouseenter', enter);
+  el.addEventListener('mouseleave', leave);
+  listenerMap.set(el, { enter, leave });
+}
+
+function unbindListeners(el: HTMLElement) {
+  const stored = listenerMap.get(el);
+  if (stored) {
+    el.removeEventListener('mouseenter', stored.enter);
+    el.removeEventListener('mouseleave', stored.leave);
+    listenerMap.delete(el);
+  }
+}
+
+const stTooltip: StTipDirective = {
+  mounted(el, binding) {
+    boundValue = normalize(binding.value);
+    if (!boundValue) return;
+    bindListeners(el, el.closest('.studio-app'));
+  },
+  updated(el, binding) {
+    boundValue = normalize(binding.value);
+    if (!boundValue) return;
+    // app 容器在 DOM 中可能已变化（挂载晚于指令），尽量重新锚定
+    if (!tipEl || !tipEl.isConnected) {
+      void ensureTip(el.closest('.studio-app'));
+    }
+  },
+  beforeUnmount(el) {
+    hideTip();
+    unbindListeners(el);
+    if (hostEl === el) hostEl = null;
+  }
+};
+
+export default stTooltip;

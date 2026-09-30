@@ -54,12 +54,7 @@ import { sameBaselineGrid, sameLayoutGrids } from '../core/layoutGrid/bands';
 import type { AutoLayout, BaselineGrid, LayoutGrid } from '../types/layout';
 import { booleanOperate, canConvertToVector, toVector, worldToLocalPoint } from '../core/geom';
 import { estimateBoolPoints, shouldOffloadBool } from '../core/geom/boolCost';
-import {
-  applyTextRunPatch,
-  normalizeTextRuns,
-  readTextRuns,
-  remapTextRunsOnTextChange
-} from '../core/text/runs';
+import { applyTextRunPatch, normalizeTextRuns, readTextRuns, remapTextRunsOnTextChange } from '../core/text/runs';
 import {
   createTextStyleDef,
   extractTextStylePayload,
@@ -72,7 +67,14 @@ import {
 import type { TextRun, TextSpanStyle, TextStylePayload } from '../types/textStyle';
 import { cubicsToSubPath, fitCubic } from '../core/geom/fit';
 import { flattenSubPath } from '../core/geom/pathFlat';
-import { closeSubPath, cycleAnchorKind, mapAnchorsInSub, removeAnchors, reverseSubPath, simplifySubPath } from '../core/geom/pathEdit';
+import {
+  closeSubPath,
+  cycleAnchorKind,
+  mapAnchorsInSub,
+  removeAnchors,
+  reverseSubPath,
+  simplifySubPath
+} from '../core/geom/pathEdit';
 import { booleanOperateOffthread } from '../core/worker/boolClient';
 import {
   buildDisplayComponents,
@@ -148,7 +150,8 @@ import type { DesignBreakpoint } from '../types/breakpoints';
 import type { ComponentLibrary, ComponentProp } from '../types/component';
 import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
 import type { StudioPageRecord } from '../repository/types';
-import { applyPageRecordContent, type DocumentHealStats } from '../composables/documentMapper';
+import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
+import { type DocumentHealStats, applyPageRecordContent } from '../composables/documentMapper';
 import { useHistoryStore } from './history';
 
 /** 从画布树收成 libraryJson 用的 canvasId→色 map；空则 undefined。20260923-chenweihua */
@@ -172,6 +175,14 @@ function applyCanvasWorkspaceBackgroundMap(canvases: StudioCanvas[], map: Record
 
 /** 编辑器当前变量模式（不落文档；文档 07 §4.3） */
 const TOKEN_MODE_KEY = 'studio.variableMode';
+/** 变量模式的后台偏好键（文档 35 §2.2：跨设备跟随用户偏好） */
+const TOKEN_MODE_PREF_KEY = 'variableMode';
+/** 变量模式写后台的防抖时长（毫秒；文档 35 §6.1：偏好保存 500ms） */
+const TOKEN_MODE_SYNC_DEBOUNCE_MS = 500;
+/** 防抖窗口内最新的待推模式；发起后若期间又切换，响应回来补发最新值 */
+let tokenModeLatest = 'light';
+let tokenModeTimer: ReturnType<typeof setTimeout> | null = null;
+let tokenModeInFlight = false;
 const tokenMode = ref(readTokenMode());
 
 function readTokenMode(): string {
@@ -180,6 +191,32 @@ function readTokenMode(): string {
   } catch {
     return 'light';
   }
+}
+
+/**
+ * 变量模式防抖上推后台（文档 35 §4.2.1 步骤 3 双写语义）。
+ *
+ * 防抖 500ms 合并连续切换；某次请求在途时又把模式切走了，响应回来补发最新值，
+ * 保证后台记录的始终是最后一次切换 —— 否则后发先至会让旧值覆盖新值。
+ * 后台不可达静默：localStorage 已兜底，下一次切换会重试。
+ */
+function scheduleTokenModeBackendPush(modeId: string): void {
+  tokenModeLatest = modeId;
+  if (tokenModeInFlight || tokenModeTimer) return;
+  tokenModeTimer = setTimeout(() => {
+    tokenModeTimer = null;
+    const toSend = tokenModeLatest;
+    tokenModeInFlight = true;
+    studioPreferenceHttp
+      .batchSaveUserPreferences({ [TOKEN_MODE_PREF_KEY]: toSend })
+      .catch(() => {
+        // 后台不可达：静默降级，等待下一次切换重试
+      })
+      .finally(() => {
+        tokenModeInFlight = false;
+        if (tokenModeLatest !== toSend) scheduleTokenModeBackendPush(tokenModeLatest);
+      });
+  }, TOKEN_MODE_SYNC_DEBOUNCE_MS);
 }
 
 /**
@@ -1439,10 +1476,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
       if (!page || !node) return false;
       const oldBox = { left: node.left, top: node.top, width: node.width, height: node.height };
       Object.assign(node, geometry);
-      const plan = planContentScale(
-        { radius: node.radius, style: node.style, props: node.props },
-        factor
-      );
+      const plan = planContentScale({ radius: node.radius, style: node.style, props: node.props }, factor);
       if (plan) {
         node.radius = plan.radius;
         if (Object.keys(plan.style).length > 0) {
@@ -2287,11 +2321,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
             }
           }
           // 响应式画板改宽 → 同步 breakpointId。20260923-chenweihua（P2-T34-01）
-          if (
-            next.width !== undefined &&
-            !node.parentId &&
-            (node.type === 'frame' || node.type === 'frameBoard')
-          ) {
+          if (next.width !== undefined && !node.parentId && (node.type === 'frame' || node.type === 'frameBoard')) {
             syncFrameBreakpointId(node, normalizeBreakpoints(page.breakpoints));
           }
         }
@@ -2411,11 +2441,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
    * 几何字段相对加减（面板 scrub / ↑↓），多选各加同一 delta，一次撤销可合并。
    * 宽高钳到 ≥1。20260924-chenweihua（D2.19）
    */
-  function adjustNodeField(
-    ids: string[],
-    field: 'left' | 'top' | 'width' | 'height' | 'rotate',
-    delta: number
-  ) {
+  function adjustNodeField(ids: string[], field: 'left' | 'top' | 'width' | 'height' | 'rotate', delta: number) {
     if (!Number.isFinite(delta) || delta === 0 || ids.length === 0) return;
     runUndoable('外观', () => {
       const page = currentPage.value;
@@ -2469,9 +2495,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
         emitCollab('node.patch', page.id, {
           id,
           fields:
-            field === 'rotate'
-              ? { left: node.left, top: node.top, rotate: node.rotate }
-              : { [field]: node[field] }
+            field === 'rotate' ? { left: node.left, top: node.top, rotate: node.rotate } : { [field]: node[field] }
         });
       }
       return true;
@@ -3044,10 +3068,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
             : null;
         if (!fields || !('background' in fields)) return false;
         const bg = fields.background;
-        value.background =
-          bg === null || bg === undefined
-            ? value.background
-            : cloneValue(bg as CanvasBackground);
+        value.background = bg === null || bg === undefined ? value.background : cloneValue(bg as CanvasBackground);
         useHistoryStore().clear();
         clearExpandCache();
         markStruct();
@@ -4054,11 +4075,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
           next[field] = tokenId;
         }
         const empty =
-          !next.fillTokenId &&
-          !next.strokeTokenId &&
-          !next.textTokenId &&
-          !next.radiusTokenId &&
-          !next.spacingTokenId;
+          !next.fillTokenId && !next.strokeTokenId && !next.textTokenId && !next.radiusTokenId && !next.spacingTokenId;
         if (empty) delete node.tokenBindings;
         else node.tokenBindings = next;
         touched = true;
@@ -4071,7 +4088,33 @@ export const useDocumentStore = defineStore('studio-document', () => {
     return changed;
   }
 
-  /** 切换编辑器变量模式（不进撤销，不落文档）。 */
+  /**
+   * 从后台偏好恢复变量模式（跨设备；文档 35 §2.2）。
+   *
+   * 首帧仍按 localStorage 同步渲染（快，不阻塞），后台值回来后若不同则覆盖；
+   * 后台不可用静默 —— localStorage 已兜底。不回写后台（值本来就是后台发的），
+   * 仅等价于 setTokenMode 的本地生效部分：换 ref + 落 localStorage + 清理 token 缓存并标脏。
+   */
+  async function loadRemoteTokenMode(): Promise<void> {
+    let remote: Record<string, unknown>;
+    try {
+      remote = await studioPreferenceHttp.listUserPreferences();
+    } catch {
+      return;
+    }
+    const mode = remote[TOKEN_MODE_PREF_KEY];
+    if (typeof mode !== 'string' || mode.length === 0 || mode === tokenMode.value) return;
+    tokenMode.value = mode;
+    try {
+      localStorage.setItem(TOKEN_MODE_KEY, mode);
+    } catch {
+      // 忽略隐私模式
+    }
+    clearTokenCache();
+    markStruct();
+  }
+
+  /** 切换编辑器变量模式（不进撤销，不落文档）。双写：localStorage 即时 + 后台防抖。 */
   function setTokenMode(modeId: string): void {
     if (tokenMode.value === modeId) return;
     tokenMode.value = modeId;
@@ -4080,9 +4123,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
     } catch {
       // 忽略隐私模式
     }
+    scheduleTokenModeBackendPush(modeId);
     clearTokenCache();
     markStruct();
   }
+
+  // 启动即从后台偏好恢复变量模式；函数内部已吞掉一切异常，不会拒绝，不阻塞首帧
+  loadRemoteTokenMode();
 
   /** 改集合内字面量；只读集合也允许改值（文档 07 §4.5）。 */
   function updateTokenLiteral(
@@ -4209,12 +4256,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     });
   }
 
-  function setTokenAlias(
-    collectionId: string,
-    tokenId: string,
-    modeId: string,
-    aliasTokenId: string
-  ): boolean {
+  function setTokenAlias(collectionId: string, tokenId: string, modeId: string, aliasTokenId: string): boolean {
     return mutateTokenLibrary('设置变量别名', collections =>
       setTokenAliasValue(collections, collectionId, tokenId, modeId, aliasTokenId)
     );

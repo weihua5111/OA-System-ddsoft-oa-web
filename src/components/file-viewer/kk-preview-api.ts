@@ -40,7 +40,7 @@ export function buildKkOnlinePreviewUrl(fileUrl: string): string {
 
 /**
  * 无 filemanager fileId 时（如 IM `/im/...`），按源文件 URL 拼 kk 预览地址。
- * 若后台已告知 kk 不可用，直接返回 client，避免拼死链。
+ * 若后台已告知 kk 不可用，直接返回 client（宿主仅落下载提示），避免拼死链。
  */
 export function resolveKkPreviewBySourceUrl(sourceUrl: string): KkPreviewResolveResult {
   if (!isKkLikelyAvailable()) {
@@ -80,7 +80,10 @@ export async function resolveKkFilePreview(fileId: string | number): Promise<KkP
     if (res.code !== undefined) {
       const code = String(res.code);
       if (code !== '0' && code !== '200') {
-        return { ok: false, message: res.msg || res.message || '获取预览地址失败' };
+        return {
+          ok: false,
+          message: res.msg || res.message || '获取预览地址失败'
+        };
       }
       // code 成功但还带着 data：优先解 data
       if (res.data && (res.data.url || res.data.mode || res.data.type || res.data.previewUrl)) {
@@ -88,7 +91,10 @@ export async function resolveKkFilePreview(fileId: string | number): Promise<KkP
       }
       // 仅有成功码、无预览体
       if (res.data === null || res.data === undefined) {
-        return { ok: false, message: res.msg || res.message || '未返回预览地址' };
+        return {
+          ok: false,
+          message: res.msg || res.message || '未返回预览地址'
+        };
       }
     }
 
@@ -113,7 +119,7 @@ function normalizePayload(payload: any): KkPreviewResolveResult {
     return { ok: false, message: payload.message || '预览失败' };
   }
 
-  // 后端明确要求下载 / 前端自预览 → 降级 Flyfish；勿误判 kk 整站不可用（大文件也会走这里）
+  // 后端明确要求下载 / 建议客户端打开 → 宿主落下载兜底；勿误判 kk 整站不可用（大文件也会走这里）
   if (payload.type === 'fallback' && payload.fallbackConfig) {
     const { mode, options } = payload.fallbackConfig;
     if (mode === 'download') {
@@ -155,5 +161,8 @@ function normalizePayload(payload: any): KkPreviewResolveResult {
     };
   }
 
-  return { ok: false, message: payload.message || payload.msg || '未返回预览地址' };
+  return {
+    ok: false,
+    message: payload.message || payload.msg || '未返回预览地址'
+  };
 }

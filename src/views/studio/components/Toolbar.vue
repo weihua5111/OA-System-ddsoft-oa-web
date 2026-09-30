@@ -25,6 +25,7 @@ import {
   useToolStore
 } from '../stores/tool';
 import { useHistoryActions } from '../composables/useHistoryActions';
+import stTooltip, { type StTipValue } from '../directives/stTooltip';
 import PageSwitcher from './PageSwitcher.vue';
 import ZoomControl from './ZoomControl.vue';
 
@@ -69,6 +70,9 @@ const emit = defineEmits<{
   (e: 'rename', name: string): void;
 }>();
 
+/** v-st-tip：自定义 Tooltip（延迟 400ms、三角箭头、快捷键 kbd 高亮）。20260930-chenweihua（面板UI精致化 T9） */
+const vStTip = stTooltip;
+
 // 组件名必须多词：单字名在 Vue Devtools 与递归组件场景下容易撞名
 defineOptions({ name: 'StudioToolbar' });
 
@@ -95,11 +99,11 @@ const themeTitle = computed(() => {
 // 工具条
 // ============================================================
 
-/** 按钮的 title = 工具名 + 快捷键 */
-function toolTitle(id: StudioToolId): string {
-  if (id === 'laser') return `${TOOL_LABELS[id]} (Shift+K)`;
+/** 工具按钮的 Tip = 工具名 + 快捷键。20260930-chenweihua（面板UI精致化 T9）：由 title 字符串升级为结构化 Tip */
+function toolTip(id: StudioToolId): StTipValue {
+  if (id === 'laser') return { text: TOOL_LABELS[id], shortcut: 'Shift+K' };
   const entry = Object.entries(TOOL_SHORTCUTS).find(([, tool]) => tool === id);
-  return entry ? `${TOOL_LABELS[id]} (${entry[0]!.toUpperCase()})` : TOOL_LABELS[id];
+  return entry ? { text: TOOL_LABELS[id], shortcut: entry[0]!.toUpperCase() } : { text: TOOL_LABELS[id] };
 }
 
 /** 图形弹出菜单开关。点击舞台外 / Escape 关闭，逻辑见下方事件监听 */
@@ -227,7 +231,7 @@ function cancelRename() {
   <header class="studio-topbar">
     <div class="studio-topbar__left">
       <!-- 编辑器是全屏页，没有浏览器的「返回」可用，必须自带出口 -->
-      <button type="button" class="studio-icon-btn" title="返回项目列表" @click="emit('back')">
+      <button v-st-tip="'返回项目列表'" type="button" class="studio-icon-btn" @click="emit('back')">
         <span class="i-lucide-arrow-left" />
       </button>
       <span class="studio-logo i-lucide-pen-tool" />
@@ -259,10 +263,10 @@ function cancelRename() {
             <button
               v-for="id in group"
               :key="id"
+              v-st-tip="toolTip(id)"
               type="button"
               class="studio-tool"
               :class="{ 'is-active': toolStore.tool === id, 'has-menu': id === 'shape' }"
-              :title="toolTitle(id)"
               @click="onToolClick(id)"
             >
               <span :class="TOOL_ICONS[id]" />
@@ -296,10 +300,22 @@ function cancelRename() {
     </div>
 
     <div class="studio-topbar__right">
-      <button type="button" class="studio-icon-btn" title="撤销 (Ctrl+Z)" :disabled="!canUndo" @click="undo">
+      <button
+        v-st-tip="{ text: '撤销', shortcut: 'Ctrl+Z' }"
+        type="button"
+        class="studio-icon-btn"
+        :disabled="!canUndo"
+        @click="undo"
+      >
         <span class="i-lucide-undo-2" />
       </button>
-      <button type="button" class="studio-icon-btn" title="重做 (Ctrl+Shift+Z)" :disabled="!canRedo" @click="redo">
+      <button
+        v-st-tip="{ text: '重做', shortcut: 'Ctrl+Shift+Z' }"
+        type="button"
+        class="studio-icon-btn"
+        :disabled="!canRedo"
+        @click="redo"
+      >
         <span class="i-lucide-redo-2" />
       </button>
 
@@ -312,7 +328,7 @@ function cancelRename() {
 
       <!-- 面板显隐菜单 -->
       <div class="studio-dropdown">
-        <button type="button" class="studio-icon-btn" title="视图" @click="panelMenuOpen = !panelMenuOpen">
+        <button v-st-tip="'视图'" type="button" class="studio-icon-btn" @click="panelMenuOpen = !panelMenuOpen">
           <span class="i-lucide-layout-template" />
         </button>
         <div v-if="panelMenuOpen" ref="panelMenuRef" class="studio-dropdown__menu" @mousedown.stop>
@@ -358,22 +374,22 @@ function cancelRename() {
 
       <div class="studio-topbar__sep" />
 
-      <button type="button" class="studio-text-btn" title="站内预览（只读）" @click="emit('preview')">
+      <button v-st-tip="'站内预览（只读）'" type="button" class="studio-text-btn" @click="emit('preview')">
         <span class="i-lucide-play" />
         预览
       </button>
 
-      <button type="button" class="studio-text-btn" title="立即保存到服务器" @click="emit('save')">
+      <button v-st-tip="'立即保存到服务器'" type="button" class="studio-text-btn" @click="emit('save')">
         <span class="i-lucide-save" />
         保存
       </button>
 
-      <button type="button" class="studio-text-btn is-primary" title="分享" @click="emit('share')">
+      <button v-st-tip="'分享'" type="button" class="studio-text-btn is-primary" @click="emit('share')">
         <span class="i-lucide-share-2" />
         分享
       </button>
 
-      <button type="button" class="studio-icon-btn" :title="themeTitle" @click="cycleTheme">
+      <button v-st-tip="themeTitle" type="button" class="studio-icon-btn" @click="cycleTheme">
         <span v-if="theme === 'auto'" class="i-lucide-monitor" />
         <span v-else-if="theme === 'light'" class="i-lucide-sun" />
         <span v-else class="i-lucide-moon" />

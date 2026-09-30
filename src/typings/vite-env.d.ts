@@ -125,8 +125,13 @@ declare namespace Env {
     /** EULA 协议详情地址（登录页勾选框的协议链接，默认指向仓库 EULA.md） */
     readonly VITE_EULA_URL?: string;
     /**
-     * 是否允许 kkFileView 失败后降级到 Flyfish file-viewer
-     * Y/空=允许降级；N/false=跳过 file-viewer
+     * 是否启用 open-file-viewer 最优先预览（@open-file-viewer/*，okeyba）
+     * Y/空=启用；N/false=跳过该引擎，直走 Flyfish/kkFileView/下载
+     */
+    readonly VITE_OPEN_FILE_VIEWER_ENABLED?: CommonType.YesOrNo | 'false';
+    /**
+     * 是否启用 Flyfish 前端预览（@file-viewer/vue3，第二通道）
+     * Y/空=启用；N/false=跳过 Flyfish，直走 kkFileView/下载
      */
     readonly VITE_FILE_VIEWER_ENABLED?: CommonType.YesOrNo | 'false';
     /** kkFileView 服务地址（无 fileId 时前端拼 onlinePreview） */

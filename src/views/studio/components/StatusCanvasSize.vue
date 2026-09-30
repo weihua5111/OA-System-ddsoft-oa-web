@@ -190,6 +190,7 @@ watch(customMode, () => {
       :aria-controls="MENU_ID"
       @click.stop="toggle"
     >
+      <span class="studio-status-canvas__icon i-lucide-frame" aria-hidden="true" />
       <span>画布 {{ label }}</span>
       <span class="studio-status-canvas__caret i-lucide-chevron-up" :class="{ 'is-open': open }" />
     </button>

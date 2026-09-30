@@ -47,7 +47,7 @@ function stripMistakenApiPrefix(pathname: string): string {
 }
 
 /**
- * 浏览器拉取用 URL（Flyfish / 图片 / 下载）。
+ * 浏览器拉取用 URL（open-file-viewer / Flyfish / 图片 / 下载）。
  * 静态模块保持 `/im/...` 等形式，交由 Vite 模块代理。
  */
 export function resolvePreviewFileUrl(fileHref: string | undefined | null): string {
@@ -97,7 +97,28 @@ export function isFlyfishOfficePreviewable(fileName: string | undefined | null):
   return FLYFISH_OFFICE_EXTS.has(fileName.slice(idx).toLowerCase());
 }
 
-/** 是否允许在 kkFileView 失败后降级到 file-viewer（默认允许；设 N 关闭降级档） */
+/** 图片由 NImage 原生预览，不进入 open-file-viewer */
+const NATIVE_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg', '.heic', '.avif']);
+
+/**
+ * open-file-viewer（@open-file-viewer/*）覆盖 office/pdf/文本/媒体/压缩包/
+ * 邮件/drawing 等宽泛格式，且渲染前有 isPreviewSupported 精确判定；此处只做
+ * 粗 gate：排除图片（原生 NImage）与无扩展名文件，其余类型交由引擎自判。
+ */
+export function isOpenFileViewerPreviewable(fileName: string | undefined | null): boolean {
+  if (!fileName) return false;
+  const idx = fileName.lastIndexOf('.');
+  if (idx < 0) return false;
+  return !NATIVE_IMAGE_EXTS.has(fileName.slice(idx).toLowerCase());
+}
+
+/** 是否启用 open-file-viewer 最优先预览通道（默认启用。设 N/false 关闭则直走 Flyfish/kk/下载） */
+export function isOpenFileViewerEnabled(): boolean {
+  const flag = import.meta.env.VITE_OPEN_FILE_VIEWER_ENABLED;
+  return flag !== 'N' && flag !== 'false';
+}
+
+/** 是否启用 Flyfish 前端预览（@file-viewer/vue3，open-file-viewer 失败/关闭时的第二通道；设 N 关闭则直走 kk/下载） */
 export function isFileViewerEnabled(): boolean {
   const flag = import.meta.env.VITE_FILE_VIEWER_ENABLED;
   return flag !== 'N' && flag !== 'false';

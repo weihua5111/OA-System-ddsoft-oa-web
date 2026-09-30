@@ -1,6 +1,7 @@
 /**
- * Flyfish 投机预取：与 kk 并行拉文件，kk 失败时零等待切换。
- * 成功命中缓存则直接喂 File；kk 成功则 abort 丢弃。
+ * URL→File 预取池：打开预览弹窗/入口时抢先拉取目标文件，
+ * open-file-viewer 最优先消费实现零等待渲染，其失败后 Flyfish 复用同一缓存；
+ * 关闭或全部降级到 kk 时 abort 丢弃。
  */
 import { getToken } from '@/store/modules/auth/shared';
 import { resolvePreviewFileUrl } from './resolve-file-url';
@@ -85,7 +86,7 @@ export function startFlyfishPrefetch(url: string, fileName: string): void {
   cache.set(key, { key, promise, abort, createdAt: Date.now() });
 }
 
-/** 取预取结果（进行中则 await）；无则 null */
+/** 取预取结果（进行中则 await）；无则 null。命中即消费并删除缓存条目 */
 export async function takeFlyfishPrefetch(url: string, fileName: string): Promise<File | null> {
   const key = cacheKey(url, fileName);
   const hit = cache.get(key);
@@ -100,7 +101,7 @@ export async function takeFlyfishPrefetch(url: string, fileName: string): Promis
   }
 }
 
-/** kk 成功时取消投机下载，省带宽 */
+/** 关闭/切换（open-file-viewer 与 Flyfish 均不再展示）时取消预取下载，省带宽 */
 export function cancelFlyfishPrefetch(url?: string, fileName?: string): void {
   if (url && fileName) {
     const key = cacheKey(url, fileName);

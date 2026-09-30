@@ -183,19 +183,33 @@ export function drawPageGuides(
 
   for (const g of all) {
     const hit = Boolean(g.id && snapHitIds?.has(g.id));
-    ctx.strokeStyle = hit ? palette.guide : g.color || palette.pageGuide;
-    ctx.lineWidth = g.selected || hit ? 2 : 1;
+    // 1.5px 半透明蓝为基础；选中 2px 不透明；吸附命中时脉冲发光（蓝调，与对齐辅助线橙色区分）。
+    // 20260930-chenweihua（面板UI精致化 T6）
+    ctx.save();
+    if (hit) {
+      const pulseA = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(Date.now() / 150));
+      ctx.strokeStyle = '#0d99ff';
+      ctx.globalAlpha = pulseA;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#0d99ff';
+      ctx.shadowBlur = 8;
+    } else {
+      ctx.strokeStyle = g.color || palette.pageGuide;
+      ctx.globalAlpha = g.selected ? 0.95 : 0.55;
+      ctx.lineWidth = g.selected ? 2 : 1.5;
+    }
     ctx.beginPath();
     if (g.axis === 'x') {
-      const x = crisp(worldToLocal({ x: g.position, y: 0 }, view).x);
+      const x = Math.round(worldToLocal({ x: g.position, y: 0 }, view).x) + 0.5;
       ctx.moveTo(x, 0);
       ctx.lineTo(x, size.height);
     } else {
-      const y = crisp(worldToLocal({ x: 0, y: g.position }, view).y);
+      const y = Math.round(worldToLocal({ x: 0, y: g.position }, view).y) + 0.5;
       ctx.moveTo(0, y);
       ctx.lineTo(size.width, y);
     }
     ctx.stroke();
+    ctx.restore();
   }
 }
 
