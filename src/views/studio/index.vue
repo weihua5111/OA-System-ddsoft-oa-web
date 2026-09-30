@@ -23,10 +23,10 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
 import {
+  LOCAL_DRAFT_BANNER,
   enterLocalDraftMode,
   isLocalDraftMode,
   isRetriableBackendError,
-  LOCAL_DRAFT_BANNER,
   studioStorageMode
 } from './core/localDraftMode';
 import { localDraftSyncState, startLocalDraftAutoSync } from './core/localDraftSync';
@@ -278,6 +278,22 @@ watch(
 onMounted(() => {
   startLocalDraftAutoSync();
   load();
+  // 20260930-性能优化：首页空闲时预热编辑器 chunk，点击项目进入编辑器时免首屏加载。
+  // 仅 import 编辑器入口（拉取其静态依赖），不触发其内部 defineAsyncComponent 的浮层/白板引擎，
+  // 因此与 editor/index.vue 的按需懒加载互不冲突。纯后台预热，不影响首页渲染与功能。
+  const ric = window.requestIdleCallback;
+  if (typeof ric === 'function') {
+    ric(
+      () => {
+        void import('@/views/studio/editor/index.vue');
+      },
+      { timeout: 3000 }
+    );
+  } else {
+    setTimeout(() => {
+      void import('@/views/studio/editor/index.vue');
+    }, 2000);
+  }
 });
 
 onBeforeUnmount(() => {

@@ -25,34 +25,24 @@
  *  10. 20260922-chenweihua：顶栏「预览」跳转站内只读预览（P1-T27-01）。
  */
 
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import PanelLeft from '../components/PanelLeft.vue';
 import PanelRight from '../components/PanelRight.vue';
 import RulerArea from '../components/RulerArea.vue';
 import Toolbar from '../components/Toolbar.vue';
-import CommandPalette from '../components/CommandPalette.vue';
 import ContextMenu from '../components/ContextMenu.vue';
-import PerfPanel from '../components/PerfPanel.vue';
-import NamingLintPanel from '../components/NamingLintPanel.vue';
-import TextOverflowLintPanel from '../components/TextOverflowLintPanel.vue';
-import QualityPanel from '../components/QualityPanel.vue';
-import EventDebugPanel from '../components/EventDebugPanel.vue';
 import StudioErrorBoundary from '../components/StudioErrorBoundary.vue';
 import { usePanelLayout } from '../composables/usePanelLayout';
 import { useResponsiveLayout } from '../composables/useResponsiveLayout';
 import { usePerfPanel } from '../composables/usePerfPanel';
 import { useStudioDebug } from '../composables/useStudioDebug';
-import HelpMenu from '../components/HelpMenu.vue';
-import ShortcutCheatSheet from '../components/ShortcutCheatSheet.vue';
-import ShareDialog from '../components/ShareDialog.vue';
 import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StatusBreakpoint from '../components/StatusBreakpoint.vue';
 import StatusZoom from '../components/StatusZoom.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
-import StudioCanvas2D from '../engine/canvas2d/Canvas2D.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
 import { requestTableEdit } from '../core/table/intent';
@@ -89,6 +79,23 @@ import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useCropsEditStore } from '../stores/cropsEdit';
 import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
+// 20260930-性能优化：以下浮层首屏不需要，改为异步组件移出编辑器关键 JS 解析路径。
+// 触发时才按需加载，UX 不变（命令面板/帮助/快捷键均为默认隐藏浮层；
+// 调试/校验面板由 v-if 控制，打开时才挂载）。
+const CommandPalette = defineAsyncComponent(() => import('../components/CommandPalette.vue'));
+const PerfPanel = defineAsyncComponent(() => import('../components/PerfPanel.vue'));
+const NamingLintPanel = defineAsyncComponent(() => import('../components/NamingLintPanel.vue'));
+const TextOverflowLintPanel = defineAsyncComponent(() => import('../components/TextOverflowLintPanel.vue'));
+const QualityPanel = defineAsyncComponent(() => import('../components/QualityPanel.vue'));
+const EventDebugPanel = defineAsyncComponent(() => import('../components/EventDebugPanel.vue'));
+// 20260930-性能优化：帮助/快捷键/分享均为默认隐藏浮层，首屏无需加载，改为异步组件。
+const HelpMenu = defineAsyncComponent(() => import('../components/HelpMenu.vue'));
+const ShortcutCheatSheet = defineAsyncComponent(() => import('../components/ShortcutCheatSheet.vue'));
+const ShareDialog = defineAsyncComponent(() => import('../components/ShareDialog.vue'));
+// 20260930-性能优化：白板引擎仅在 mode==='whiteboard' 时挂载（模板 v-if="useCanvas2d"），
+// 设计/原型首访不应拉取它。改为异步组件后，非白板项目完全不下载该模块图。
+// 下方 ref 类型用纯类型级 import 获取实例类型，不产生静态运行时导入（避免拉回关键路径）。
+const StudioCanvas2D = defineAsyncComponent(() => import('../engine/canvas2d/Canvas2D.vue'));
 import {
   lastSyncedProjectId,
   localDraftSyncState,
@@ -153,7 +160,9 @@ const cropsEdit = useCropsEditStore();
 const clipboard = useClipboardStore();
 const contextMenu = useContextMenu();
 const canvasDomRef = ref<InstanceType<typeof StudioCanvasDom> | null>(null);
-const canvas2dRef = ref<InstanceType<typeof StudioCanvas2D> | null>(null);
+/** 白板引擎实例类型（类型级 import，无运行时代价）。20260930-性能优化 */
+type Canvas2DInstance = InstanceType<(typeof import('../engine/canvas2d/Canvas2D.vue'))['default']>;
+const canvas2dRef = ref<Canvas2DInstance | null>(null);
 /** 白板项目走 Canvas2D；设计/原型仍走 DOM。20260923-chenweihua（P1-T28-01） */
 const useCanvas2d = computed(() => document.doc?.mode === 'whiteboard');
 const { theme, resolvedTheme } = storeToRefs(prefs);
@@ -1483,17 +1492,20 @@ function openPreview() {
  * 必须在用户手势栈内同步发起 requestFullscreen，勿先 await。20260922-chenweihua
  */
 function toggleBrowserFullscreen() {
-  const doc = document as Document & {
+  // 20260930-修复：本文件 'document' 被 studio-document store 同名常量遮蔽（见上方 useDocumentStore），
+  // 全屏 API 必须显式走全局 document；原先直接写 document 会打到 store 上，
+  // store 没有 querySelector/fullscreenElement，调用即抛 TypeError，F11 全屏一直是坏的。
+  const globalDoc = window.document as Document & {
     webkitFullscreenElement?: Element | null;
     webkitExitFullscreen?: () => void;
   };
-  const active = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  const active = globalDoc.fullscreenElement ?? globalDoc.webkitFullscreenElement ?? null;
   if (active) {
-    if (document.exitFullscreen) void document.exitFullscreen();
-    else doc.webkitExitFullscreen?.();
+    if (globalDoc.exitFullscreen) void globalDoc.exitFullscreen();
+    else globalDoc.webkitExitFullscreen?.();
     return;
   }
-  const root = (document.querySelector('.studio-app') as HTMLElement | null) ?? document.documentElement;
+  const root = (globalDoc.querySelector('.studio-app') as HTMLElement | null) ?? globalDoc.documentElement;
   const el = root as HTMLElement & {
     requestFullscreen?: () => Promise<void>;
     webkitRequestFullscreen?: () => void;
