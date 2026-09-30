@@ -3590,7 +3590,20 @@ textarea.studio-input,
   background-size: 20px 20px;
 }
 
+/* 提高优先级：确保在 .studio-body > .studio-canvas 的 background-image:none 之上 */
+.studio-body > .studio-canvas.is-workspace-grid {
+  background-image:
+    radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 .studio-app[data-theme='dark'] .studio-canvas.is-workspace-grid {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.studio-app[data-theme='dark'] .studio-body > .studio-canvas.is-workspace-grid {
   background-image:
     radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 20px 20px;
