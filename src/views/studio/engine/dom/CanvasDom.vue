@@ -2724,7 +2724,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 空画布引导提示（T11）：仅在非只读、非加载、无节点时显示 -->
-    <div v-if="renderNodes.length === 0 && !loading && !readonly" class="studio-canvas__empty-hint">
+    <div v-if="renderNodes.length === 0 && !readonly" class="studio-canvas__empty-hint">
       <div class="studio-canvas__empty-card">
         <span class="i-lucide-mouse-pointer-2" aria-hidden="true" />
         <b>这块画布还是空的</b>

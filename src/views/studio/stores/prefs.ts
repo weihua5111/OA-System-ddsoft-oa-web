@@ -88,6 +88,18 @@ export interface StudioPrefs {
   qualityRules: QualitySettings;
 }
 
+/**
+ * 偏好同步冲突（文档 35 §8.1）：本机存在未同步变更、后台又是不同值时置起，
+ * 由 UI 提示用户保留哪一份。字段为后台侧的权威值；null 表示该项无冲突。
+ * 20260930-chenweihua
+ */
+export interface PreferenceConflict {
+  /** 后台主题值 */
+  theme: ThemeMode | null;
+  /** 后台编辑器偏好值 */
+  prefs: StudioPrefs | null;
+}
+
 const DEFAULT_LEFT_FLOAT = defaultLeftFloat();
 
 /** 默认偏好：标尺开、参考线可见、吸附参考线开、网格关；面板贴边停靠 */
@@ -328,6 +340,24 @@ let pendingRemote: Record<string, unknown> | null = null;
 let remoteTimer: ReturnType<typeof setTimeout> | null = null;
 /** 正在应用后台返回值；此阶段 watch 不再回写后台（远程值本来就是后台发的，避免无意义回写） */
 let applyingRemote = false;
+/**
+ * 偏好同步状态机（文档 35 §8.1 的脏标记）：
+ * lastLocalChangeAt（本地最后一次变更）晚于 lastRemoteOkAt（后台最后一次成功确认），
+ * 即存在还没进后台的本地偏好。
+ */
+let lastLocalChangeAt = 0;
+let lastRemoteOkAt = 0;
+
+/** 是否存在未同步到后台的本地偏好变更（退出本地草稿、冲突检测共用的判据） */
+export function hasPendingPreferenceSync(): boolean {
+  return lastLocalChangeAt > lastRemoteOkAt;
+}
+
+/** 仅测试用：重置同步状态机，避免用例间串味 */
+export function resetPreferenceSyncForTest(): void {
+  lastLocalChangeAt = 0;
+  lastRemoteOkAt = 0;
+}
 
 /**
  * 防抖合并写后台（文档 35 §4.2.1 步骤 3）。
@@ -343,9 +373,15 @@ function scheduleBackendSave(next: Record<string, unknown>): void {
     const payload = pendingRemote;
     pendingRemote = null;
     if (!payload) return;
-    studioPreferenceHttp.batchSaveUserPreferences(payload).catch(() => {
-      // 后台不可达：静默降级，等待下一次偏好变更重试
-    });
+    studioPreferenceHttp
+      .batchSaveUserPreferences(payload)
+      .then(() => {
+        // 后台确认写入成功：此后没有新变更就不算未同步
+        lastRemoteOkAt = Date.now();
+      })
+      .catch(() => {
+        // 后台不可达：静默降级，等待下一次偏好变更重试
+      });
   }, PREF_SYNC_DEBOUNCE_MS);
 }
 
@@ -423,6 +459,58 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     recentCommands.value = next.slice(0, RECENT_COMMAND_LIMIT);
   }
 
+  /** 偏好同步冲突（文档 35 §8.1）；null 表示无冲突 */
+  const preferenceConflict = ref<PreferenceConflict | null>(null);
+
+  /**
+   * 立即把当前主题与偏好整体写后台（文档 35 §4.2 退出本地草稿的偏好补推、
+   * §8.1「保留本机」的上传动作共用）。
+   *
+   * 绕过防抖：先清掉未发出的合并载荷，避免旧值在 flush 之后补刀；
+   * 成功记下确认时刻并返回 true；后台不可达返回 false（不抛，由调用方决定提示）。
+   * 20260930-chenweihua
+   */
+  async function flushPreferencesToBackend(): Promise<boolean> {
+    if (remoteTimer) {
+      clearTimeout(remoteTimer);
+      remoteTimer = null;
+    }
+    pendingRemote = null;
+    try {
+      await studioPreferenceHttp.batchSaveUserPreferences({ [PREF_KEY_THEME]: theme.value, ...prefs.value });
+      lastRemoteOkAt = Date.now();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 解决偏好冲突（文档 35 §8.1）：
+   * 'local' 保留本机值并立即整体上推（强迫后台跟随本机）；
+   * 'remote' 采纳后台值（applyingRemote 抑制回写 —— 值本来就来自后台）。
+   * 20260930-chenweihua
+   */
+  function resolvePreferenceConflict(choice: 'local' | 'remote'): void {
+    const conflict = preferenceConflict.value;
+    if (!conflict) return;
+    preferenceConflict.value = null;
+    if (choice === 'remote') {
+      applyingRemote = true;
+      try {
+        if (conflict.theme) theme.value = conflict.theme;
+        if (conflict.prefs) prefs.value = conflict.prefs;
+      } finally {
+        applyingRemote = false;
+      }
+      lastRemoteOkAt = Date.now();
+    } else {
+      // 记成「刚变更过」再上推：flush 即使失败，下次同步/退出草稿也会补推
+      lastLocalChangeAt = Date.now();
+      void flushPreferencesToBackend();
+    }
+  }
+
   /**
    * 从后台拉取偏好并应用（文档 35 §4.2.1 步骤 1-2）。
    *
@@ -430,6 +518,10 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
    * watch 会把合并结果落到 localStorage，作为离线兜底。
    * 后台不可用或返回慢时静默 —— 首帧按 localStorage 渲染，不阻塞编辑器启动。
    * 应用阶段不回写后台（applyingRemote 抑制），值本来就是后台发的。
+   *
+   * 唯一例外是冲突（§8.1）：本机有未同步变更（离线期间改过）且后台是不同的值，
+   * 此时不自动覆盖、不销毁本地变更，置起 preferenceConflict 交用户选择。
+   * 20260930-chenweihua
    */
   async function syncPreferences(): Promise<void> {
     let remote: Record<string, unknown>;
@@ -438,13 +530,23 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     } catch {
       return;
     }
+    lastRemoteOkAt = Date.now();
     const remoteTheme = remote[PREF_KEY_THEME];
+    const remoteThemeValid = typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode);
+    const nextPrefs = decodeRemotePrefs(remote, prefs.value);
+    const themeDiffers = remoteThemeValid && remoteTheme !== theme.value;
+    const prefsDiffer = nextPrefs !== null && JSON.stringify(nextPrefs) !== JSON.stringify(prefs.value);
+    if (!themeDiffers && !prefsDiffer) return;
+    if (hasPendingPreferenceSync()) {
+      preferenceConflict.value = {
+        theme: themeDiffers ? (remoteTheme as ThemeMode) : null,
+        prefs: prefsDiffer ? nextPrefs : null
+      };
+      return;
+    }
     applyingRemote = true;
     try {
-      if (typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode)) {
-        theme.value = remoteTheme as ThemeMode;
-      }
-      const nextPrefs = decodeRemotePrefs(remote, prefs.value);
+      if (remoteThemeValid) theme.value = remoteTheme as ThemeMode;
       if (nextPrefs) prefs.value = nextPrefs;
     } finally {
       applyingRemote = false;
@@ -453,13 +555,19 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
 
   watch(theme, mode => {
     writeStorage(LS_THEME, mode);
-    if (!applyingRemote) scheduleBackendSave({ [PREF_KEY_THEME]: mode });
+    if (!applyingRemote) {
+      lastLocalChangeAt = Date.now();
+      scheduleBackendSave({ [PREF_KEY_THEME]: mode });
+    }
   });
   watch(
     prefs,
     value => {
       writeStorage(LS_PREFS, JSON.stringify(value));
-      if (!applyingRemote) scheduleBackendSave({ ...value });
+      if (!applyingRemote) {
+        lastLocalChangeAt = Date.now();
+        scheduleBackendSave({ ...value });
+      }
     },
     { deep: true }
   );
@@ -481,6 +589,9 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     updatePrefs,
     pushRecentColor,
     pushRecentCommand,
-    syncPreferences
+    syncPreferences,
+    preferenceConflict,
+    flushPreferencesToBackend,
+    resolvePreferenceConflict
   };
 });

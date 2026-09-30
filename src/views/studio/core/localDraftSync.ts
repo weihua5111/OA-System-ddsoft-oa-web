@@ -46,6 +46,7 @@ import type {
   StudioProjectRecord,
   StudioVariableUpsertPayload
 } from '../repository';
+import { usePrefsStore } from '../stores/prefs';
 import { contentHash } from './contentHash';
 import { exitLocalDraftMode, isLocalDraftMode, isRetriableBackendError } from './localDraftMode';
 
@@ -679,13 +680,14 @@ const AUTH_BLOCKED_TEXT = '服务已恢复，但当前账号无权访问服务�
  * 这两步必须在同一个同步块里完成 —— 中间一旦插入 await，用户此刻的编辑就可能
  * 写进刚被清空的库，或者带着本地 id 去写服务器。
  */
-function finishSync(ctx: SyncContext, counts: { projects: number; pages: number }): void {
+function finishSync(ctx: SyncContext, counts: { projects: number; pages: number }, prefsSynced: boolean): void {
   lastProjectMap = new Map(ctx.projectIds);
   context = null;
   clearLocalDraftDb();
   exitLocalDraftMode();
   const detail = counts.pages > 0 ? `${counts.projects} 个项目 / ${counts.pages} 个页面` : `${counts.projects} 个项目`;
-  setState('success', `本地草稿已同步到服务器（${detail}），已切回在线模式`);
+  const prefsNote = prefsSynced ? '，偏好已同步' : '，偏好待下次变更自动同步';
+  setState('success', `本地草稿已同步到服务器（${detail}）${prefsNote}，已切回在线模式`);
 }
 
 /**
@@ -706,8 +708,10 @@ async function runSync(ctx: SyncContext): Promise<boolean> {
     const db = readLocalDraftDb();
     const fp = snapshotFingerprint(db);
     if (fp === ctx.pushedFingerprint) {
-      // 已推送的内容与库里现状完全一致 → 可以安全清库
-      finishSync(ctx, { projects: db.projects.length, pages: db.pages.length });
+      // 项目/页面已全部推送一致 → 收工前把未同步偏好也补推后台（文档 35 §8.1；
+      // 失败不阻断切回在线模式，偏好留待下次变更自动补推）
+      const prefsSynced = await usePrefsStore().flushPreferencesToBackend();
+      finishSync(ctx, { projects: db.projects.length, pages: db.pages.length }, prefsSynced);
       return true;
     }
 

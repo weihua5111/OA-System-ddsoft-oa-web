@@ -33,6 +33,7 @@ import { localDraftSyncState, startLocalDraftAutoSync } from './core/localDraftS
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
+import PreferenceConflictBanner from './components/PreferenceConflictBanner.vue';
 import { usePrefsStore } from './stores';
 import './styles/studio.css';
 
@@ -345,6 +346,9 @@ onBeforeUnmount(() => {
       <span :class="syncStatus === 'syncing' ? 'studio-spin i-lucide-loader-circle' : 'i-lucide-refresh-cw'" />
       {{ syncText }}
     </p>
+
+    <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
+    <PreferenceConflictBanner />
 
     <p v-if="errorText" class="studio-home__error">
       <span class="i-lucide-triangle-alert" />

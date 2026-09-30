@@ -42,6 +42,7 @@ import StatusCanvasSize from '../components/StatusCanvasSize.vue';
 import TokenModeSwitch from '../components/TokenModeSwitch.vue';
 import StatusBreakpoint from '../components/StatusBreakpoint.vue';
 import StatusZoom from '../components/StatusZoom.vue';
+import PreferenceConflictBanner from '../components/PreferenceConflictBanner.vue';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
 import Minimap from '../components/Minimap.vue';
 import CollabPresence from '../components/CollabPresence.vue';
@@ -1661,6 +1662,8 @@ function toggleBrowserFullscreen() {
               <span class="i-lucide-hard-drive" />
               {{ LOCAL_DRAFT_BANNER }}
             </p>
+            <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
+            <PreferenceConflictBanner />
             <!-- 本地草稿上推：同步中 / 失败（成功后直接换到在线项目地址，不在此停留）20260929-chenweihua -->
             <p
               v-if="syncVisible"
