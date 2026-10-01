@@ -113,9 +113,7 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
     <div class="studio-prop studio-prop--stack">
       <span class="studio-prop__label">
         内容
-        <PanelTitleHint
-          text="「仅预览画布」整块画板 fit 进屏幕；「预览页面」沿用编辑时 page.view（绝对缩放）。"
-        />
+        <PanelTitleHint text="「仅预览画布」整块画板 fit 进屏幕；「预览页面」沿用编辑时 page.view（绝对缩放）。" />
       </span>
       <div class="studio-prop__body">
         <div class="studio-seg studio-seg--nowrap">
@@ -166,11 +164,7 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
               :value="current.width?.value ?? 100"
               @change="onLengthValue('width', $event)"
             />
-            <select
-              class="studio-select"
-              :value="current.width?.unit ?? '%'"
-              @change="onLengthUnit('width', $event)"
-            >
+            <select class="studio-select" :value="current.width?.unit ?? '%'" @change="onLengthUnit('width', $event)">
               <option value="px">px</option>
               <option value="%">%</option>
             </select>
@@ -188,11 +182,7 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
               :value="current.height?.value ?? 100"
               @change="onLengthValue('height', $event)"
             />
-            <select
-              class="studio-select"
-              :value="current.height?.unit ?? '%'"
-              @change="onLengthUnit('height', $event)"
-            >
+            <select class="studio-select" :value="current.height?.unit ?? '%'" @change="onLengthUnit('height', $event)">
               <option value="px">px</option>
               <option value="%">%</option>
             </select>
@@ -204,23 +194,21 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
 </template>
 
 <style scoped>
-/* 宽/高并排两列；单元格只有原来一半宽，数值框改为弹性占满，单位选择按内容自适应宽度。20261001-chenweihua */
+/* 宽/高并排两列。20261001-chenweihua */
 .studio-size-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 
-/* 单元格内 label/body 通栏排布：body 需撑满单元格宽，弹性数值框才有可分配的剩余空间。 */
-.studio-size-grid .studio-prop--stack {
-  align-items: stretch;
-  margin-bottom: 4px;
-}
-
+/*
+ * 数值框占单元格一半宽。
+ * 20261001-chenweihua：原来是 flex:1 吃满「单元格减单位下拉」的剩余宽度，单个数字框过宽；
+ * 改成一半后与旁边的 px/% 下拉搭配更紧凑，多出的空白落在右侧，不影响读数。
+ */
 .studio-size-grid .studio-input--num {
-  flex: 1 1 auto;
+  flex: 0 0 50%;
   min-width: 0;
-  width: auto;
 }
 
 .studio-size-grid .studio-select {
@@ -228,8 +216,14 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
   width: auto;
 }
 
+/*
+ * label 在上、body 通栏在下。
+ * 20261001-chenweihua：原来是 flex-start，body 被压成内容宽，导致「内容 / 布局」两行的
+ * .studio-seg 只有按钮那么宽，跟「背景」面板撑满面板的 .studio-bg-types 对不齐；
+ * 改 stretch 后 body 撑满面板内容宽，.studio-seg--nowrap 的 width:100% 才真正生效。
+ */
 .studio-prop--stack {
-  align-items: flex-start;
+  align-items: stretch;
   margin-bottom: 4px;
 }
 
