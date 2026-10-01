@@ -16,6 +16,8 @@ interface PrefetchEntry {
 
 const MAX_CACHE = 4;
 const TTL_MS = 90_000;
+/** 预取下载超时：网络挂起时主动放弃，避免占用通道拖慢降级链 */
+const FETCH_TIMEOUT_MS = 15_000;
 const cache = new Map<string, PrefetchEntry>();
 
 function authHeaders(): HeadersInit {
@@ -59,25 +61,30 @@ export function startFlyfishPrefetch(url: string, fileName: string): void {
   if (hit && Date.now() - hit.createdAt < TTL_MS) return;
 
   const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), FETCH_TIMEOUT_MS);
   const promise = (async () => {
-    const res = await fetch(href, {
-      method: 'GET',
-      headers: authHeaders(),
-      credentials: 'include',
-      signal: abort.signal
-    });
-    if (!res.ok) throw new Error(`下载失败 HTTP ${res.status}`);
-    const blob = await res.blob();
-    const contentType = (res.headers.get('content-type') || blob.type || '').toLowerCase();
-    if (contentType.includes('text/html') && blob.size < 4096) {
-      throw new Error('文件下载失败（可能未登录或无权限）');
+    try {
+      const res = await fetch(href, {
+        method: 'GET',
+        headers: authHeaders(),
+        credentials: 'include',
+        signal: abort.signal
+      });
+      if (!res.ok) throw new Error(`下载失败 HTTP ${res.status}`);
+      const blob = await res.blob();
+      const contentType = (res.headers.get('content-type') || blob.type || '').toLowerCase();
+      if (contentType.includes('text/html') && blob.size < 4096) {
+        throw new Error('文件下载失败（可能未登录或无权限）');
+      }
+      const file = new File([blob], fileName || 'preview.bin', {
+        type: blob.type || 'application/octet-stream'
+      });
+      const cur = cache.get(key);
+      if (cur) cur.file = file;
+      return file;
+    } finally {
+      clearTimeout(timer);
     }
-    const file = new File([blob], fileName || 'preview.bin', {
-      type: blob.type || 'application/octet-stream'
-    });
-    const cur = cache.get(key);
-    if (cur) cur.file = file;
-    return file;
   })().catch(err => {
     cache.delete(key);
     throw err;

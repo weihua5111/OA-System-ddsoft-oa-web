@@ -62,6 +62,13 @@ const fileRef = shallowRef<File | null>(null);
 const failedOut = ref(false);
 let loadSeq = 0;
 let abortCtrl: AbortController | null = null;
+let loadTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * 最优先但非独占：下载/预判整体超时后主动抛降级（宿主切 Flyfish/kk），
+ * 避免网络挂起时用户一直等 loading。参考 kk 通道 7000ms，给足 15s。
+ */
+const LOAD_TIMEOUT_MS = 15_000;
 
 // 插件组合保持稳定引用，避免渲染重建触发 OpenFileViewer 内部重置；
 // 不启用 cad/model3d/gis 等重型插件与 CAD 动态 peer，相关格式交给降级链
@@ -107,6 +114,13 @@ function emitFailure(kind: 'error' | 'unsupported', err: Error) {
     emit('unsupported');
   } else {
     emit('error', err);
+  }
+}
+
+function clearLoadTimer() {
+  if (loadTimer) {
+    clearTimeout(loadTimer);
+    loadTimer = null;
   }
 }
 
@@ -173,6 +187,17 @@ async function loadSource() {
   }
 
   loading.value = true;
+  clearLoadTimer();
+  loadTimer = setTimeout(() => {
+    if (seq !== loadSeq) return;
+    // 下载/预判整体超时：主动让位降级链，避免用户一直看 loading
+    loadSeq += 1;
+    abortCtrl?.abort();
+    loading.value = false;
+    clearLoadTimer();
+    emitFailure('error', new Error('预览加载超时，已切换备用方案'));
+  }, LOAD_TIMEOUT_MS);
+
   try {
     // 命中打开时的预取池（URL→File，与引擎无关）→ 零等待，避免二次下载
     const pref = await takeFlyfishPrefetch(props.url, props.fileName);
@@ -180,7 +205,10 @@ async function loadSource() {
     const file = pref ?? (await downloadFile(href, seq));
     if (!file || seq !== loadSeq) return;
     const ok = await checkSupported(file, seq);
-    if (ok) fileRef.value = file;
+    if (ok) {
+      clearLoadTimer();
+      fileRef.value = file;
+    }
   } catch (err) {
     if (seq !== loadSeq) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -189,6 +217,7 @@ async function loadSource() {
   } finally {
     if (seq === loadSeq) {
       loading.value = false;
+      clearLoadTimer();
     }
   }
 }
@@ -218,6 +247,7 @@ onUnmounted(() => {
   abortCtrl?.abort();
   abortCtrl = null;
   fileRef.value = null;
+  clearLoadTimer();
 });
 </script>
 
