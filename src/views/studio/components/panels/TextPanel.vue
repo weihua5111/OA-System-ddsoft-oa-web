@@ -73,11 +73,19 @@ function isTextual(type: string, props?: Record<string, unknown>): boolean {
   return TEXTUAL.has(type) || isShapePathType(type as ComponentType);
 }
 
+/**
+ * 选中节点，实例以「展开结果」为准（与 StylePanel 同一口径）。
+ * 20261001-chenweihua：原实现只读 componentById，拿到的是壳节点 —— 壳的 props 里是主组件的
+ * 文案，实例上改过的值在 overrides 里。而写入（setNodeProps）对实例正是写 overrides.props，
+ * 于是 markStruct() 换掉 doc 触发重渲染后，:value 又按壳里的旧文案把输入框内容盖回去，
+ * 表现就是「素材/组件实例的内容框打不进字」。displayById 已叠过 overrides，取不到再退回壳。
+ */
 const selected = computed(() => {
-  const map = document.componentById;
+  const displayMap = document.displayById;
+  const shellMap = document.componentById;
   const out = [];
   for (const id of selection.selectedIds) {
-    const n = map.get(id);
+    const n = displayMap.get(id) ?? shellMap.get(id);
     if (n) out.push(n);
   }
   return out;
@@ -175,6 +183,9 @@ const contrastAgainst = computed(() => {
 const editingContent = ref(false);
 
 const nodeText = computed(() => {
+  // 20261001-chenweihua：普通节点是就地改写（markStruct 后拿到的还是同一个对象引用），
+  // 不读 version 这个 computed 不会失效，输入框会被缓存的旧文案盖回去 —— 读一下保证失效重算。
+  void document.version;
   const node = first.value;
   const text = node?.props?.text ?? node?.props?.placeholder ?? node?.props?.title;
   const value = typeof text === 'string' ? text : '';
