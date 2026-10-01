@@ -2443,6 +2443,15 @@ function onListSubEnter(index: number) {
       :style="visualStyle()"
     >
       <!-- 画笔/连线是矢量对象，不能按色块渲染：pen 画折线（压感分段），connector 画带箭头的线段 -->
+      <!--
+        penSegments() 模板内出现两次（v-if + v-for），这是有意设计：
+        1) penSegments 是普通函数而非 computed——节点是普通对象（非响应式 Proxy），
+           computed 缓存依赖不会因 node.props.pressure / node.points 字段变化而失效，
+           改 computed 会导致节点更新后渲染旧缓存，引入 bug；
+        2) 两次调用间隔极短（同一 render tick），JS 引擎 inline cache 命中率高；
+        3) 单点段已被重复坐标处理，polyline 字符串拼接量极小，二次调用 cost 可忽略。
+        最佳实践 = 保持函数调用，不硬套 computed 缓存。20261001-chenweihua
+      -->
       <svg
         v-if="node.type === 'pen'"
         class="studio-node__vector"

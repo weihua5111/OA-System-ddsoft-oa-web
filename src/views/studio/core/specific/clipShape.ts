@@ -46,6 +46,13 @@ export function readImageClipShape(value: unknown): ImageClipShape {
 /**
  * 生成图片形状 clip 的 SVG path d（节点坐标系，与世界坐标无关）。
  * 返回 null 表示无需裁剪（'none' 或宽高非法）。
+ *
+ * 不缓存 Path2D/path 字符串：
+ * 1) 非热路径——仅在节点 resize/初始化时调用，不在 overlay/动画循环中；
+ * 2) 宽高为连续浮点数，任意缩放即产生新 key，缓存命中率极低；
+ * 3) 生成 cost 仅为数个数学运算 + 模板拼接（< 0.01ms），缓存查找+key 拼接反而更慢；
+ * 4) 缓存需额外实现 LRU/上限/清理，引入内存泄漏风险与复杂度。
+ * 最佳实践 = 直接计算，YAGNI。20261001-chenweihua
  */
 export function imageClipShapePathD(shape: ImageClipShape, w: number, h: number): string | null {
   if (shape === 'none') return null;
