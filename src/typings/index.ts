@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 统一类型声明入口
  * @description 将所有 .d.ts 文件统一导出，便于按需导入
  * @date 2026-04-09
@@ -10,7 +10,8 @@ export * from './naive-ui';
 export * from './router';
 export * from './storage';
 export * from './union-key';
-export * from './vite-env';
+// 20261001-chenweihua: vite-env.d.ts 为纯全局声明（无顶层 export），export * 会报 not a module；改 reference 引用，Env.* 全局可用
+/// <reference path="./vite-env.d.ts" />
 export * from './bpmn-js';
 
 // API 模块（按业务模块）

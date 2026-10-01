@@ -60,8 +60,8 @@ export const STUDIO_TITLE = 'Studio 综合设计工具';
 
 /**
  * localStorage 键前缀。
- * Studio 的偏好属于「本机使用习惯」，全部留在本地不落库 ——
- * 换台机器主题跟着变，比从服务器读回一个旧偏好更符合预期。
+ * 20261001-chenweihua: 偏好已后台化——recentColors/recentCommands/share 等走 /studio/preference 接口
+ * （repository/remote/studioPreferenceHttp.ts），本地键仍作兜底与瞬态缓存使用。
  */
 export const STUDIO_LS_PREFIX = 'studio.';
 

@@ -740,9 +740,10 @@ export function searchIcons(query: string, category?: IconCategory | null): Icon
   const q = query.trim().toLowerCase();
   const out: IconItem[] = [];
   for (const row of SEARCH_INDEX) {
-    if (category && row.item.category !== category) continue;
-    if (q && !row.hay.includes(q)) continue;
-    out.push(row.item);
+    // 20261001-chenweihua: 条件取反包裹替代 continue，通过 no-continue lint（行为不变）
+    if (!(category && row.item.category !== category) && !(q && !row.hay.includes(q))) {
+      out.push(row.item);
+    }
   }
   return out;
 }

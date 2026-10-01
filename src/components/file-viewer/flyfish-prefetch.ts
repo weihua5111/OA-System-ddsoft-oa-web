@@ -43,7 +43,8 @@ function prune(): void {
   }
   while (cache.size > MAX_CACHE) {
     const oldest = cache.keys().next().value;
-    if (oldest == null) break;
+    // 20261001-chenweihua: 空 Map 时 keys().next().value 为 undefined，改用 === 通过 no-eq-null/eqeqeq
+    if (oldest === undefined) break;
     const e = cache.get(oldest);
     e?.abort.abort();
     cache.delete(oldest);
