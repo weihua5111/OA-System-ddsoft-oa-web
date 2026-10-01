@@ -95,9 +95,14 @@ export type ResolvedTheme = 'light' | 'dark';
  * 「文档创建时的起始倾向」，用于决定默认画布背景与首屏素材分类，不做任何能力限制。
  */
 
-/** 左面板页签。structure=文档17结构导航器（内含页面/图层）；素材默认；ai=AI 助手 */
+/**
+ * 左面板页签。structure=文档17结构导航器（内含页面/图层）；素材默认；ai=AI 助手。
+ * 20261001-chenweihua：去掉 components / variables 两个页签 —— 它们分别只渲染
+ * ComponentLibraryPanel / TokenLibraryPanel，与「资产」页签里的「组件 / 变量 / 样式」
+ * 是同一批面板，且资产页还多一个统一搜索框，属于重复入口。
+ */
 export type LeftPanelTab =
-  'structure' | 'materials' | 'components' | 'variables' | 'assets' | 'plugins' | 'ai' | 'templates' | 'comments' | 'versions';
+  'structure' | 'materials' | 'assets' | 'plugins' | 'ai' | 'templates' | 'comments' | 'versions';
 
 /*
  * 这里没有右面板页签类型：右面板是单一纵向属性面板，不分「设计 / 原型」形态。

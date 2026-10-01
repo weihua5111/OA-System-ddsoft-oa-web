@@ -18,6 +18,8 @@
  *   20260922-chenweihua: 拖宽分隔条 + 浮动/停靠（P1-T26-16）。
  *   20260930-chenweihua: 素材 / 组件 / 资产三页的搜索框收进标题栏，由搜索按钮控制展开，
  *                        交互对齐结构导航器的「搜索画布」。
+ *   20261001-chenweihua: 移除 rail 上的「组件」「变量」两个页签 —— 它们与「资产」页的
+ *                        「组件 / 变量 / 样式」是同一批面板，资产页还多统一搜索，属重复入口。
  */
 
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
@@ -50,9 +52,7 @@ const emit = defineEmits<{
 // UX 不变：这些面板仍由 v-if="activeTab === '...'" 控制渲染，只是 JS 推迟到首次点开时拉取。
 // 位置受两个 ESLint 规则约束：import/first 要求排在全部 import 之后，
 // vue/define-macros-order 要求排在 defineProps/defineEmits 之后。
-const ComponentLibraryPanel = defineAsyncComponent(() => import('./panels/ComponentLibraryPanel.vue'));
 const AssetsPanel = defineAsyncComponent(() => import('./panels/AssetsPanel.vue'));
-const TokenLibraryPanel = defineAsyncComponent(() => import('./panels/TokenLibraryPanel.vue'));
 const PluginPanel = defineAsyncComponent(() => import('./panels/PluginPanel.vue'));
 const TemplatePanel = defineAsyncComponent(() => import('./panels/TemplatePanel.vue'));
 const CommentPanel = defineAsyncComponent(() => import('./panels/CommentPanel.vue'));
@@ -63,8 +63,6 @@ const StudioAiConfigDialog = defineAsyncComponent(() => import('./StudioAiConfig
 const TABS: { value: LeftPanelTab; label: string; icon: string; hint: string }[] = [
   { value: 'structure', label: '结构', icon: 'i-lucide-panel-left', hint: '' },
   { value: 'materials', label: '素材', icon: 'i-lucide-shapes', hint: '从上方卡片拖到画布即可创建。' },
-  { value: 'components', label: '组件', icon: 'i-lucide-component', hint: '' },
-  { value: 'variables', label: '变量', icon: 'i-lucide-braces', hint: '' },
   { value: 'assets', label: '资产', icon: 'i-lucide-folder-open', hint: '' },
   { value: 'templates', label: '模板', icon: 'i-lucide-layout-template', hint: '' },
   { value: 'comments', label: '评论', icon: 'i-lucide-message-square', hint: '' },
@@ -93,26 +91,24 @@ const aiPanelRef = ref<AIAssistantPanelInstance | null>(null);
 
 /**
  * 20260930-chenweihua
- * 标题栏搜索按钮：只有素材 / 组件 / 资产三页有搜索框，把它收进标题栏，
+ * 标题栏搜索按钮：只有素材 / 资产两页有搜索框，把它收进标题栏，
  * 交互对齐结构导航器的「搜索画布」——默认收起，点按钮才展开搜索框，再点收起。
  * 开合态按页签各存一份，切页签互不影响。
  */
-const SEARCH_TABS = ['materials', 'components', 'assets'] as const;
+const SEARCH_TABS = ['materials', 'assets'] as const;
 type SearchTab = (typeof SEARCH_TABS)[number];
 
 const SEARCH_TITLES: Record<SearchTab, string> = {
   materials: '搜索素材',
-  components: '搜索组件',
   assets: '搜索资产'
 };
 
 const searchOpen = ref<Record<SearchTab, boolean>>({
   materials: false,
-  components: false,
   assets: false
 });
 
-/** 页签是否带搜索框——只有这三个页签的标题栏才出现搜索按钮。 */
+/** 页签是否带搜索框——只有这两个页签的标题栏才出现搜索按钮。 */
 function hasSearch(tab: LeftPanelTab): boolean {
   return (SEARCH_TABS as readonly string[]).includes(tab);
 }
@@ -326,8 +322,6 @@ function onAiConfigSaved() {
           </section>
         </template>
 
-        <ComponentLibraryPanel v-else-if="activeTab === 'components'" :search-open="searchOpenOf('components')" />
-        <TokenLibraryPanel v-else-if="activeTab === 'variables'" />
         <AssetsPanel v-else-if="activeTab === 'assets'" :search-open="searchOpenOf('assets')" />
         <TemplatePanel v-else-if="activeTab === 'templates'" />
         <CommentPanel v-else-if="activeTab === 'comments'" />
