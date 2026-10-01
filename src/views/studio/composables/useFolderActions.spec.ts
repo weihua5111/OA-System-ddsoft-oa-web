@@ -73,7 +73,7 @@ describe('useFolderActions', () => {
     expect(folders.value[0]?.name).toBe('分组 A');
   });
 
-  it('deleteFolder 清夹内画布 folderId', async () => {
+  it('deleteFolder 夹内有画布时拒绝', async () => {
     const document = useDocumentStore();
     document.addFolder({ id: 'fd1', name: '夹', sortOrder: 0 });
     const canvasId = document.doc?.canvases[0]?.id;
@@ -87,9 +87,29 @@ describe('useFolderActions', () => {
       deleteFolders: vi.fn().mockResolvedValue(undefined),
       assignCanvasFolder: vi.fn()
     };
+    const { deleteFolder, errorText } = useFolderActions({ repository });
+    const ok = await deleteFolder('fd1');
+    expect(ok).toBe(false);
+    expect(errorText.value).toContain('画布');
+    expect(repository.deleteFolders).not.toHaveBeenCalled();
+    expect(document.folderList).toHaveLength(1);
+  });
+
+  it('deleteFolder 空夹可删', async () => {
+    const document = useDocumentStore();
+    document.addFolder({ id: 'fd-empty', name: '空夹', sortOrder: 0 });
+
+    const repository = {
+      createFolder: vi.fn(),
+      getFolder: vi.fn(),
+      updateFolder: vi.fn(),
+      deleteFolders: vi.fn().mockResolvedValue(undefined),
+      assignCanvasFolder: vi.fn()
+    };
     const { deleteFolder } = useFolderActions({ repository });
-    await deleteFolder('fd1');
-    expect(document.folderList).toHaveLength(0);
-    expect(document.doc?.canvases[0]?.folderId).toBeNull();
+    const ok = await deleteFolder('fd-empty');
+    expect(ok).toBe(true);
+    expect(repository.deleteFolders).toHaveBeenCalledWith(['fd-empty']);
+    expect(document.folderList.find(f => f.id === 'fd-empty')).toBeUndefined();
   });
 });

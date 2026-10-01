@@ -77,6 +77,12 @@ export function useFolderActions(options: UseFolderActionsOptions = {}): UseFold
   }
 
   async function deleteFolder(folderId: string): Promise<boolean> {
+    // 夹内有画布时禁止删。20260922-chenweihua
+    const occupied = document.canvasList.some(c => c.folderId === folderId);
+    if (occupied) {
+      errorText.value = '文件夹下还有画布，无法删除';
+      return false;
+    }
     try {
       await repository.deleteFolders([folderId]);
       document.removeFolder(folderId);

@@ -166,13 +166,13 @@ function buildCanvasesFromRecords(canvasRecords: StudioCanvasRecord[], pages: St
   }
   const orphans: StudioPage[] = [];
   for (const page of pages) {
-    if (!page.canvasId) {
+    if (page.canvasId) {
+      const bucket = byId.get(page.canvasId);
+      if (bucket) bucket.push(page);
+      // 有 canvasId 但不在本批 → 属回收站/未知画布，不迁入活跃树
+    } else {
       orphans.push(page);
-      continue;
     }
-    const bucket = byId.get(page.canvasId);
-    if (bucket) bucket.push(page);
-    // 有 canvasId 但不在本批 → 属回收站/未知画布，不迁入活跃树
   }
 
   const canvases = canvasRecords
@@ -212,11 +212,75 @@ function buildCanvasesFromRecords(canvasRecords: StudioCanvasRecord[], pages: St
 }
 
 /**
+ * toDocument 的入参收拢对象。
+ * 20261001-chenweihua: 由 5 位置参数改为 Options 对象，满足 max-params=3。
+ */
+export interface ToDocumentOptions {
+  /** 页面记录（列表壳/详情混合，缺 content 自动转壳页） */
+  pageRecords: StudioPageRecord[];
+  /** 画布记录；缺省时仍走「pages 包默认画布」升格 */
+  canvasRecords?: StudioCanvasRecord[];
+  /** 文件夹记录（文档 17 C9） */
+  folderRecords?: StudioFolderRecord[];
+  /** 可选：收集坏数据自愈统计（T21-04） */
+  heal?: DocumentHealStats;
+}
+
+/** 页面记录 → StudioPage[]（列表壳/详情混合，含坏数据自愈）。20261001-chenweihua */
+function buildPagesFromRecords(pageRecords: StudioPageRecord[], heal?: DocumentHealStats): StudioPage[] {
+  return pageRecords.map((record, index) => {
+    // 列表壳无 content → stub；详情有 content → 完整页。20260924-chenweihua
+    if (record.content === undefined || record.content === null || record.content === '') {
+      return pageStubFromMeta(record, index);
+    }
+    return pageFromRecord(record, index, heal);
+  });
+}
+
+/** 文件夹记录 → 模型（按 sortOrder 排序）。20261001-chenweihua */
+function buildFoldersFromRecords(folderRecords: StudioFolderRecord[]): StudioFolder[] {
+  return folderRecords
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(record => ({
+      id: record.id,
+      name: record.folderName,
+      sortOrder: record.sortOrder
+    }));
+}
+
+/** 画布级非画布底色：从 libraryJson map 灌回各 canvas。20260923-chenweihua */
+function applyCanvasWorkspaceBackground(canvases: StudioCanvas[], canvasBgMap?: Record<string, string>): void {
+  if (!canvasBgMap) return;
+  for (const canvas of canvases) {
+    const color = canvasBgMap[canvas.id];
+    if (color) canvas.workspaceBackground = color;
+  }
+}
+
+/**
+ * libraryJson → StudioDocument 的 library 字段（有才挂，避免旧文档读默认、不回写）。
+ * 20261001-chenweihua: 从 toDocument 拆出，降低主函数圈复杂度。
+ */
+function buildLibraryFields(library: ReturnType<typeof parseLibrary>) {
+  return {
+    componentDefs: library.defs,
+    componentSets: library.sets,
+    tokenCollections: library.tokens,
+    ...(library.variables?.length ? { variables: library.variables } : {}),
+    ...(library.dataSources?.length ? { dataSources: library.dataSources } : {}),
+    ...(library.textStyles?.length ? { textStyles: library.textStyles } : {}),
+    ...(library.workspaceBackground ? { workspaceBackground: library.workspaceBackground } : {})
+  };
+}
+
+/**
  * 项目 + 页面记录（+ 可选画布 / 文件夹）→ 前端文档模型。
  * 单独导出给单测：这里是契约转换的核心，字段对错只能靠用例守住。
  * 20260918-chenweihua: 第三参为画布列表；缺省时仍走「pages 包默认画布」升格。
  * 20260918-chenweihua: 第四参为文件夹列表（文档 17 C9）。
  * 20260918-chenweihua: 第五参可选，收集坏数据自愈统计（T21-04）。
+ * 20261001-chenweihua: 尾四参收拢为 options（P11，满足 max-params=3）。
  */
 export interface DocumentHealStats {
   /** content JSON 整段损坏的页数 */
@@ -269,6 +333,7 @@ export function pageFromRecord(record: StudioPageRecord, index = 0, heal?: Docum
     view: content.view,
     background: content.background,
     guides: content.guides ?? [],
+    deletedAt: toDeletedAt(record.deletedAt),
     contentReady: true
   };
   if (content.events) page.events = content.events;
@@ -302,42 +367,15 @@ export function applyPageRecordContent(page: StudioPage, record: StudioPageRecor
   if (record.pageName?.trim()) page.name = record.pageName.trim();
 }
 
-export function toDocument(
-  project: StudioProjectRecord,
-  pageRecords: StudioPageRecord[],
-  canvasRecords: StudioCanvasRecord[] = [],
-  folderRecords: StudioFolderRecord[] = [],
-  heal?: DocumentHealStats
-): StudioDocument {
-  const pages: StudioPage[] = pageRecords.map((record, index) => {
-    // 列表壳无 content → stub；详情有 content → 完整页。20260924-chenweihua
-    if (record.content == null || record.content === '') {
-      return pageStubFromMeta(record, index);
-    }
-    return pageFromRecord(record, index, heal);
-  });
-
+export function toDocument(project: StudioProjectRecord, options: ToDocumentOptions): StudioDocument {
+  const { pageRecords, canvasRecords = [], folderRecords = [], heal } = options;
+  const pages = buildPagesFromRecords(pageRecords, heal);
   const canvases = canvasRecords.length > 0 ? buildCanvasesFromRecords(canvasRecords, pages) : [];
   const firstActive = canvases.find(c => c.deletedAt === null) ?? canvases[0];
-
-  const folders: StudioFolder[] = folderRecords
-    .slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map(record => ({
-      id: record.id,
-      name: record.folderName,
-      sortOrder: record.sortOrder
-    }));
-
+  const folders = buildFoldersFromRecords(folderRecords);
   const library = parseLibrary(project.libraryJson);
   // 画布级非画布底色：从 libraryJson map 灌回各 canvas。20260923-chenweihua
-  const canvasBgMap = library.canvasWorkspaceBackground;
-  if (canvasBgMap) {
-    for (const canvas of canvases) {
-      const color = canvasBgMap[canvas.id];
-      if (color) canvas.workspaceBackground = color;
-    }
-  }
+  applyCanvasWorkspaceBackground(canvases, library.canvasWorkspaceBackground);
 
   const doc: StudioDocument = {
     id: project.id,
@@ -354,14 +392,8 @@ export function toDocument(
     background: { type: 'none' },
     canvases,
     folders,
-    componentDefs: library.defs,
-    componentSets: library.sets,
-    tokenCollections: library.tokens,
     // 全局运行期变量 / 数据源 / 文本样式 / 非画布底色随 libraryJson；无则不写字段
-    ...(library.variables?.length ? { variables: library.variables } : {}),
-    ...(library.dataSources?.length ? { dataSources: library.dataSources } : {}),
-    ...(library.textStyles?.length ? { textStyles: library.textStyles } : {}),
-    ...(library.workspaceBackground ? { workspaceBackground: library.workspaceBackground } : {}),
+    ...buildLibraryFields(library),
     currentCanvasId: firstActive?.id ?? '',
     pages,
     currentPageId: pages[0]?.id ?? '',
@@ -423,10 +455,7 @@ export function serializePage(page: StudioPage, options?: { omitRuntimeEvents?: 
  * 大页异步序列化：组件数 ≥ SERIALIZE_WORKER_THRESHOLD 时 stringify 走 Worker。
  * 小页仍同步路径，避免 Worker 创建/克隆开销。20260923-chenweihua（P2-T38-01）
  */
-export async function serializePageAsync(
-  page: StudioPage,
-  options?: { omitRuntimeEvents?: boolean }
-): Promise<string> {
+export async function serializePageAsync(page: StudioPage, options?: { omitRuntimeEvents?: boolean }): Promise<string> {
   const content = buildPageContent(page, options);
   if (page.components.length < SERIALIZE_WORKER_THRESHOLD) {
     return assertContentLength(JSON.stringify(content), page.name);

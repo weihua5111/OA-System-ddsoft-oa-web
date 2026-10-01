@@ -3585,27 +3585,23 @@ textarea.studio-input,
 }
 
 .studio-canvas.is-workspace-grid {
-  background-image:
-    radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 /* 提高优先级：确保在 .studio-body > .studio-canvas 的 background-image:none 之上 */
 .studio-body > .studio-canvas.is-workspace-grid {
-  background-image:
-    radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 .studio-app[data-theme='dark'] .studio-canvas.is-workspace-grid {
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 .studio-app[data-theme='dark'] .studio-body > .studio-canvas.is-workspace-grid {
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -4441,13 +4437,19 @@ textarea.studio-input,
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  transition:
+    background-color 0.15s ease,
+    transform 0.12s ease;
 }
 
 .studio-context-menu__item:hover:not(:disabled),
 .studio-context-menu__item:focus-visible:not(:disabled),
 .studio-context-menu__item.is-active:not(:disabled) {
-  background: linear-gradient(135deg, var(--st-bg-hover) 0%, color-mix(in srgb, var(--st-accent, #0d99ff) 8%, var(--st-bg-hover)) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--st-bg-hover) 0%,
+    color-mix(in srgb, var(--st-accent, #0d99ff) 8%, var(--st-bg-hover)) 100%
+  );
   transform: translateX(1px);
 }
 
@@ -5428,8 +5430,10 @@ textarea.studio-input,
   background: var(--st-accent) !important;
   border: 1.5px solid #fff !important;
   border-radius: 50% !important;
-  box-shadow: 0 0 0 0.5px rgba(0,0,0,0.1) !important;
-  transition: transform 0.08s ease, box-shadow 0.08s ease !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease !important;
 }
 
 .es-drager .handle:hover {
@@ -5444,16 +5448,17 @@ textarea.studio-input,
   background: var(--st-accent) !important;
   border: 1.5px solid #fff !important;
   border-radius: 50% !important;
-  box-shadow: 0 0 0 0.5px rgba(0,0,0,0.1) !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1) !important;
 }
-   外加一层微弱外发光，增强视觉层次（Figma 式选中 glow） */
-.studio-node.is-selected .studio-node__body {
+外加一层微弱外发光，增强视觉层次（Figma 式选中 glow） */ .studio-node.is-selected .studio-node__body {
   outline: 1.5px solid var(--st-accent);
   outline-offset: 0;
   box-shadow:
     0 0 0 3px rgba(13, 153, 255, 0.15),
     0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: outline-color 0.08s ease, box-shadow 0.12s ease;
+  transition:
+    outline-color 0.08s ease,
+    box-shadow 0.12s ease;
 }
 
 /* 拖拽反馈：内容半透明 + 跟随阴影（Figma 式）。20260930-chenweihua（面板UI精致化 T7） */
@@ -6513,10 +6518,8 @@ textarea.studio-input,
   /* 半透明时透过棋盘格看出 alpha。20260923-chenweihua */
   background-color: #fff;
   background-image:
-    linear-gradient(45deg, #d0d0d0 25%, transparent 25%),
-    linear-gradient(-45deg, #d0d0d0 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #d0d0d0 75%),
-    linear-gradient(-45deg, transparent 75%, #d0d0d0 75%);
+    linear-gradient(45deg, #d0d0d0 25%, transparent 25%), linear-gradient(-45deg, #d0d0d0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d0d0d0 75%), linear-gradient(-45deg, transparent 75%, #d0d0d0 75%);
   background-position:
     0 0,
     0 5px,
@@ -7564,4 +7567,14 @@ button.studio-dropdown__item {
   flex-direction: column;
   min-height: 0;
   flex: 1;
+}
+
+.studio-nav__trash-meta {
+  flex: none;
+  max-width: 72px;
+  overflow: hidden;
+  font-size: var(--st-font-size-xs);
+  color: var(--st-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

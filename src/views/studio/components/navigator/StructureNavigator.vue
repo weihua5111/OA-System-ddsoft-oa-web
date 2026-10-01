@@ -6,13 +6,15 @@
  * 依赖：useCanvasActions、useFolderActions、PageNavigator、LayerTree、CanvasRecycleBin
  * 被依赖：PanelLeft（structure 页签）
  * 约束：文件夹一层不嵌套；删夹画布回根；顶栏切页下拉已退役（Q3）。
- * 20260922-chenweihua：画布名旁页数 name(n)；HTML5 拖拽移入/移出文件夹。
+ * 20260922-chenweihua：画布名旁页数 name(n)；HTML5 拖拽移入/移出文件夹；
+ * 「移入文件夹」菜单 Teleport 避 overflow 裁切。
  */
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useCanvasActions } from '../../composables/useCanvasActions';
 import { useFolderActions } from '../../composables/useFolderActions';
-import { structureSubTabIntent, layerRenameIntent } from '../../core/structureNavIntent';
+import { alertStudioBlock, confirmStudioDanger } from '../../core/confirmDanger';
+import { layerRenameIntent, structureSubTabIntent } from '../../core/structureNavIntent';
 import { useDocumentStore, useUiStore } from '../../stores';
 import type { StudioCanvas, StudioFolder } from '../../types';
 import CanvasRecycleBin from './CanvasRecycleBin.vue';
@@ -69,7 +71,15 @@ const selectedCanvasIds = ref<string[]>([]);
 const showTrash = ref(false);
 /** 折叠的文件夹 id 集合 */
 const collapsedFolders = ref<Set<string>>(new Set());
+/**
+ * 「移入文件夹」菜单：Teleport 到 body，避免被 .studio-nav__list overflow 裁切。
+ * 20260922-chenweihua
+ */
 const moveMenuCanvasId = ref<string | null>(null);
+/** 当前已在此夹内时禁用该项；非 null 时菜单含「根级」 */
+const moveMenuExcludeFolderId = ref<string | null>(null);
+const moveMenuPos = ref<{ top: number; left: number; openUp: boolean } | null>(null);
+const moveMenuRef = ref<HTMLElement | null>(null);
 
 /** HTML5 画布拖入/出文件夹；与图层 vuedraggable / pragmatic 隔离。20260922-chenweihua */
 const CANVAS_DND = 'application/x-studio-canvas-id';
@@ -96,10 +106,15 @@ function canvasesInFolder(folderId: string): StudioCanvas[] {
   return filteredCanvases.value.filter(c => c.folderId === folderId);
 }
 
-/** 画布名称旁页数，格式 name(n)；读 version 以跟上增删页。20260922-chenweihua */
+/** 画布名称旁页数；仅计活跃页，0 不显示。20260922-chenweihua */
 function pageCountOf(canvas: StudioCanvas): number {
   void documentStore.version;
-  return canvas.pages?.length ?? 0;
+  return (canvas.pages ?? []).filter(p => p.deletedAt === null || p.deletedAt === undefined).length;
+}
+
+/** 文件夹内画布数；0 不显示。20260922-chenweihua */
+function canvasCountInFolder(folderId: string): number {
+  return canvases.value.filter(c => c.folderId === folderId).length;
 }
 
 function canDragCanvas(canvasId: string): boolean {
@@ -245,11 +260,32 @@ function toggleSelect(id: string) {
 }
 
 function onSoftDelete(ids: string[]) {
-  softDeleteCanvases(ids)
-    .then(ok => {
-      if (ok) selectedCanvasIds.value = selectedCanvasIds.value.filter(id => !ids.includes(id));
-    })
-    .catch(() => undefined);
+  if (ids.length === 0) return;
+  const targets = ids.map(id => canvases.value.find(c => c.id === id)).filter((c): c is StudioCanvas => Boolean(c));
+  if (targets.length === 0) return;
+
+  const withPages = targets.filter(c => pageCountOf(c) > 0);
+  if (withPages.length > 0) {
+    const sample = withPages[0]!;
+    alertStudioBlock({
+      title: '无法删除画布',
+      content: `「${sample.name}」下还有 ${pageCountOf(sample)} 个页面，请先删除页面后再删除画布。`
+    });
+    return;
+  }
+
+  const names = targets.map(c => c.name).join('、');
+  confirmStudioDanger({
+    title: '删除画布',
+    content: ids.length === 1 ? `确定将「${names}」移入回收站？` : `确定将选中的 ${ids.length} 个画布移入回收站？`
+  }).then(ok => {
+    if (!ok) return;
+    softDeleteCanvases(ids)
+      .then(done => {
+        if (done) selectedCanvasIds.value = selectedCanvasIds.value.filter(id => !ids.includes(id));
+      })
+      .catch(() => undefined);
+  });
 }
 
 function toggleFolderCollapse(folderId: string) {
@@ -261,11 +297,65 @@ function toggleFolderCollapse(folderId: string) {
 
 function onMoveToFolder(canvasId: string, folderId: string | null) {
   assignCanvasFolder(canvasId, folderId).catch(() => undefined);
+  closeMoveMenu();
+}
+
+function closeMoveMenu() {
   moveMenuCanvasId.value = null;
+  moveMenuExcludeFolderId.value = null;
+  moveMenuPos.value = null;
+}
+
+/** 按触发按钮定位浮层；贴近视口底边上翻。20260922-chenweihua */
+function toggleMoveMenu(event: MouseEvent, canvasId: string, excludeFolderId: string | null) {
+  event.stopPropagation();
+  if (moveMenuCanvasId.value === canvasId) {
+    closeMoveMenu();
+    return;
+  }
+  const btn = event.currentTarget as HTMLElement;
+  const rect = btn.getBoundingClientRect();
+  const estimateH = Math.min(8 + (sortedFolders.value.length + (excludeFolderId ? 1 : 0)) * 30, 280);
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const openUp = spaceBelow < estimateH && rect.top > spaceBelow;
+  moveMenuCanvasId.value = canvasId;
+  moveMenuExcludeFolderId.value = excludeFolderId;
+  moveMenuPos.value = {
+    top: openUp ? rect.top - 4 : rect.bottom + 4,
+    left: rect.right,
+    openUp
+  };
+}
+
+function onMoveMenuOutside(event: PointerEvent) {
+  if (!moveMenuCanvasId.value) return;
+  const target = event.target as HTMLElement | null;
+  if (!target) return;
+  if (moveMenuRef.value?.contains(target)) return;
+  if (target.closest?.('[data-studio-move-trigger]')) return;
+  closeMoveMenu();
+}
+
+function onCanvasListScroll() {
+  if (moveMenuCanvasId.value) closeMoveMenu();
 }
 
 function onDeleteFolder(folder: StudioFolder) {
-  deleteFolder(folder.id).catch(() => undefined);
+  const count = canvasCountInFolder(folder.id);
+  if (count > 0) {
+    alertStudioBlock({
+      title: '无法删除文件夹',
+      content: `「${folder.name}」下还有 ${count} 个画布，请先移出或删除画布后再删除文件夹。`
+    });
+    return;
+  }
+  confirmStudioDanger({
+    title: '删除文件夹',
+    content: `确定删除空文件夹「${folder.name}」？`
+  }).then(ok => {
+    if (!ok) return;
+    deleteFolder(folder.id).catch(() => undefined);
+  });
 }
 
 function onSubCreate() {
@@ -310,6 +400,14 @@ watch(
   },
   { immediate: true }
 );
+
+onMounted(() => {
+  document.addEventListener('pointerdown', onMoveMenuOutside, true);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onMoveMenuOutside, true);
+});
 </script>
 
 <template>
@@ -376,7 +474,7 @@ watch(
                   menuOpen = false;
                 "
               >
-                画布回收站
+                回收站
               </button>
             </div>
           </div>
@@ -405,7 +503,7 @@ watch(
         </button>
       </div>
 
-      <div v-show="!collapsed" class="studio-nav__list" role="list">
+      <div v-show="!collapsed" class="studio-nav__list" role="list" @scroll.passive="onCanvasListScroll">
         <!-- 文件夹分组 -->
         <div v-for="folder in sortedFolders" :key="folder.id" class="studio-nav__folder">
           <div
@@ -435,12 +533,18 @@ watch(
               @keydown.esc.prevent="editingId = null"
               @blur="commitRename"
             />
-            <span v-else class="studio-nav__row-name">{{ folder.name }}</span>
+            <span v-else class="studio-nav__row-name">
+              {{ folder.name }}
+              <span v-if="canvasCountInFolder(folder.id) > 0" class="studio-nav__row-count">
+                ({{ canvasCountInFolder(folder.id) }})
+              </span>
+            </span>
             <div v-if="!multiSelect" class="studio-nav__row-ops" @click.stop>
               <button
                 type="button"
                 class="studio-icon-btn"
-                title="删除文件夹（画布回根）"
+                :title="canvasCountInFolder(folder.id) > 0 ? '文件夹下还有画布，无法删除' : '删除空文件夹'"
+                :disabled="canvasCountInFolder(folder.id) > 0"
                 @click="onDeleteFolder(folder)"
               >
                 <span class="i-lucide-trash-2" />
@@ -491,36 +595,22 @@ watch(
                 @blur="commitRename"
               />
               <template v-else>
-                <span class="studio-nav__row-name">{{ canvas.name }}</span>
-                <span class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+                <span class="studio-nav__row-name">
+                  {{ canvas.name }}
+                  <span v-if="pageCountOf(canvas) > 0" class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+                </span>
               </template>
               <span v-if="!multiSelect && canvas.id === currentCanvasId" class="studio-nav__dot" />
               <div v-if="!multiSelect" class="studio-nav__row-ops" @click.stop>
-                <div class="studio-nav__menu-wrap">
-                  <button
-                    type="button"
-                    class="studio-icon-btn"
-                    title="移动到…"
-                    @click="moveMenuCanvasId = moveMenuCanvasId === canvas.id ? null : canvas.id"
-                  >
-                    <span class="i-lucide-folder-input" />
-                  </button>
-                  <div v-if="moveMenuCanvasId === canvas.id" class="studio-nav__menu studio-nav__menu--move">
-                    <button type="button" class="studio-nav__menu-item" @click="onMoveToFolder(canvas.id, null)">
-                      根级
-                    </button>
-                    <button
-                      v-for="f in sortedFolders"
-                      :key="f.id"
-                      type="button"
-                      class="studio-nav__menu-item"
-                      :disabled="f.id === folder.id"
-                      @click="onMoveToFolder(canvas.id, f.id)"
-                    >
-                      {{ f.name }}
-                    </button>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  class="studio-icon-btn"
+                  data-studio-move-trigger
+                  title="移动到…"
+                  @click="toggleMoveMenu($event, canvas.id, folder.id)"
+                >
+                  <span class="i-lucide-folder-input" />
+                </button>
                 <button type="button" class="studio-icon-btn" title="上移" @click="move(canvas.id, -1)">
                   <span class="i-lucide-chevron-up" />
                 </button>
@@ -530,8 +620,8 @@ watch(
                 <button
                   type="button"
                   class="studio-icon-btn"
-                  title="移入回收站"
-                  :disabled="canvases.length <= 1"
+                  :title="pageCountOf(canvas) > 0 ? '画布下还有页面，无法删除' : '移入回收站'"
+                  :disabled="canvases.length <= 1 || pageCountOf(canvas) > 0"
                   @click="onSoftDelete([canvas.id])"
                 >
                   <span class="i-lucide-trash-2" />
@@ -586,32 +676,23 @@ watch(
               @blur="commitRename"
             />
             <template v-else>
-              <span class="studio-nav__row-name">{{ canvas.name }}</span>
-              <span class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+              <span class="studio-nav__row-name">
+                {{ canvas.name }}
+                <span v-if="pageCountOf(canvas) > 0" class="studio-nav__row-count">({{ pageCountOf(canvas) }})</span>
+              </span>
             </template>
             <span v-if="!multiSelect && canvas.id === currentCanvasId" class="studio-nav__dot" />
             <div v-if="!multiSelect" class="studio-nav__row-ops" @click.stop>
-              <div v-if="sortedFolders.length > 0" class="studio-nav__menu-wrap">
-                <button
-                  type="button"
-                  class="studio-icon-btn"
-                  title="移入文件夹"
-                  @click="moveMenuCanvasId = moveMenuCanvasId === canvas.id ? null : canvas.id"
-                >
-                  <span class="i-lucide-folder-input" />
-                </button>
-                <div v-if="moveMenuCanvasId === canvas.id" class="studio-nav__menu studio-nav__menu--move">
-                  <button
-                    v-for="f in sortedFolders"
-                    :key="f.id"
-                    type="button"
-                    class="studio-nav__menu-item"
-                    @click="onMoveToFolder(canvas.id, f.id)"
-                  >
-                    {{ f.name }}
-                  </button>
-                </div>
-              </div>
+              <button
+                v-if="sortedFolders.length > 0"
+                type="button"
+                class="studio-icon-btn"
+                data-studio-move-trigger
+                title="移入文件夹"
+                @click="toggleMoveMenu($event, canvas.id, null)"
+              >
+                <span class="i-lucide-folder-input" />
+              </button>
               <button type="button" class="studio-icon-btn" title="上移" @click="move(canvas.id, -1)">
                 <span class="i-lucide-chevron-up" />
               </button>
@@ -621,8 +702,8 @@ watch(
               <button
                 type="button"
                 class="studio-icon-btn"
-                title="移入回收站"
-                :disabled="canvases.length <= 1"
+                :title="pageCountOf(canvas) > 0 ? '画布下还有页面，无法删除' : '移入回收站'"
+                :disabled="canvases.length <= 1 || pageCountOf(canvas) > 0"
                 @click="onSoftDelete([canvas.id])"
               >
                 <span class="i-lucide-trash-2" />
@@ -681,5 +762,40 @@ watch(
       <PageNavigator v-show="subTab === 'pages'" ref="pageNavRef" />
       <LayerTree v-show="subTab === 'layers'" ref="layerTreeRef" />
     </template>
+
+    <!-- 移入文件夹：挂 body，避开列表 overflow 裁切。20260922-chenweihua -->
+    <Teleport to="body">
+      <div
+        v-if="moveMenuCanvasId && moveMenuPos"
+        ref="moveMenuRef"
+        class="studio-nav__menu studio-nav__menu--portal"
+        :class="{ 'is-up': moveMenuPos.openUp }"
+        :style="{ top: `${moveMenuPos.top}px`, left: `${moveMenuPos.left}px` }"
+        role="menu"
+        @mousedown.stop
+      >
+        <button
+          v-if="moveMenuExcludeFolderId"
+          type="button"
+          class="studio-nav__menu-item"
+          role="menuitem"
+          @click="onMoveToFolder(moveMenuCanvasId, null)"
+        >
+          根级
+        </button>
+        <button
+          v-for="f in sortedFolders"
+          :key="f.id"
+          type="button"
+          class="studio-nav__menu-item"
+          role="menuitem"
+          :disabled="f.id === moveMenuExcludeFolderId"
+          @click="onMoveToFolder(moveMenuCanvasId, f.id)"
+        >
+          {{ f.name }}
+        </button>
+        <p v-if="sortedFolders.length === 0" class="studio-nav__menu-empty">暂无文件夹</p>
+      </div>
+    </Teleport>
   </div>
 </template>

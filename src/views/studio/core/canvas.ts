@@ -14,6 +14,10 @@ function isActiveCanvas(c: StudioCanvas): boolean {
   return c.deletedAt === null || c.deletedAt === undefined;
 }
 
+function isActivePage(p: StudioPage): boolean {
+  return p.deletedAt === null || p.deletedAt === undefined;
+}
+
 /** 新建空画布（可带首页） */
 export function createCanvas(
   name: string,
@@ -47,12 +51,12 @@ export function activeCanvases(canvases: StudioCanvas[]): StudioCanvas[] {
   return canvases.filter(isActiveCanvas).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/** 从画布树拍平页面（仅活跃画布） */
+/** 从画布树拍平页面（仅活跃画布 + 未进回收站的页） */
 export function flattenPages(canvases: StudioCanvas[]): StudioPage[] {
   const out: StudioPage[] = [];
   for (const canvas of activeCanvases(canvases)) {
     for (const page of canvas.pages) {
-      out.push(page);
+      if (isActivePage(page)) out.push(page);
     }
   }
   return out;
@@ -72,7 +76,8 @@ function syncExistingCanvasTree(doc: StudioDocument): void {
   }
   if (!doc.pages.some(p => p.id === doc.currentPageId)) {
     const canvas = doc.canvases.find(c => c.id === doc.currentCanvasId);
-    doc.currentPageId = canvas?.pages[0]?.id ?? doc.pages[0]?.id ?? '';
+    const live = canvas?.pages.filter(isActivePage) ?? [];
+    doc.currentPageId = live[0]?.id ?? doc.pages[0]?.id ?? '';
   }
   doc.pageCount = doc.pages.length;
 }

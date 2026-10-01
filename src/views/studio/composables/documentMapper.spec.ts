@@ -11,7 +11,16 @@
 import { describe, expect, it } from 'vitest';
 import type { StudioPageRecord, StudioProjectRecord } from '../repository/types';
 import type { StudioPage } from '../types';
-import { createHealStats, parsePageContent, serializePage, serializePageAsync, applyPageRecordContent, pageStubFromMeta, toDocument, toPageContent } from './documentMapper';
+import {
+  applyPageRecordContent,
+  createHealStats,
+  pageStubFromMeta,
+  parsePageContent,
+  serializePage,
+  serializePageAsync,
+  toDocument,
+  toPageContent
+} from './documentMapper';
 
 /** 造一个字段齐全的项目记录，默认值即后端新建项目后的典型形态 */
 function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjectRecord {
@@ -115,19 +124,16 @@ describe('toPageContent', () => {
 
   it('toDocument 把自愈统计写入 heal（T21-04）', () => {
     const heal = createHealStats();
-    toDocument(
-      makeProject(),
-      [
+    toDocument(makeProject(), {
+      pageRecords: [
         makePageRecord({
           id: 'a',
           content: JSON.stringify({ nodes: [{ id: 'n1', type: 'rect' }, { id: 'x' }] })
         }),
         makePageRecord({ id: 'b', content: '{坏' })
       ],
-      [],
-      [],
       heal
-    );
+    });
     expect(heal.droppedNodes).toBe(1);
     expect(heal.corruptPages).toBe(1);
   });
@@ -149,7 +155,7 @@ describe('toPageContent', () => {
 describe('toDocument', () => {
   it('列表壳无 content → contentReady=false 页壳（D19.14）', () => {
     const meta = makePageRecord({ id: 'pg-shell', pageName: '壳页', content: undefined });
-    const doc = toDocument(makeProject(), [meta]);
+    const doc = toDocument(makeProject(), { pageRecords: [meta] });
     expect(doc.pages[0].contentReady).toBe(false);
     expect(doc.pages[0].components).toEqual([]);
     expect(doc.pages[0].name).toBe('壳页');
@@ -162,7 +168,21 @@ describe('toDocument', () => {
       id: 'pg1',
       pageName: 'A-详情',
       content: JSON.stringify({
-        nodes: [{ id: 'n1', type: 'rect', left: 0, top: 0, width: 10, height: 10, rotate: 0, zIndex: 0, locked: false, hidden: false, opacity: 1 }],
+        nodes: [
+          {
+            id: 'n1',
+            type: 'rect',
+            left: 0,
+            top: 0,
+            width: 10,
+            height: 10,
+            rotate: 0,
+            zIndex: 0,
+            locked: false,
+            hidden: false,
+            opacity: 1
+          }
+        ],
         comments: [],
         view: { x: 1, y: 2, zoom: 1 },
         background: null
@@ -181,7 +201,7 @@ describe('toDocument', () => {
       pageName: '第二页',
       content: JSON.stringify({ nodes: [], comments: [], view: { x: 5, y: 6, zoom: 2 }, background: null })
     });
-    const doc = toDocument(makeProject({ id: 'p7', projectName: '项目甲' }), [page]);
+    const doc = toDocument(makeProject({ id: 'p7', projectName: '项目甲' }), { pageRecords: [page] });
 
     expect(doc.id).toBe('p7');
     expect(doc.name).toBe('项目甲');
@@ -229,8 +249,7 @@ describe('toDocument', () => {
           canvasWorkspaceBackground: { cv1: '#canvas' }
         })
       }),
-      [page],
-      canvases
+      { pageRecords: [page], canvasRecords: canvases }
     );
     expect(doc.workspaceBackground).toBe('#project');
     expect(doc.canvases[0].workspaceBackground).toBe('#canvas');
@@ -262,7 +281,7 @@ describe('toDocument', () => {
       pageName: '第二页',
       content: JSON.stringify({ nodes: [], comments: [], view: { x: 0, y: 0, zoom: 1 }, background: null })
     });
-    const doc = toDocument(makeProject({ id: 'p7' }), [page], canvases);
+    const doc = toDocument(makeProject({ id: 'p7' }), { pageRecords: [page], canvasRecords: canvases });
     expect(doc.canvases).toHaveLength(1);
     expect(doc.canvases[0].id).toBe('cv1');
     expect(doc.canvases[0].name).toBe('首页画布');
@@ -294,20 +313,20 @@ describe('toDocument', () => {
     ];
     const livePage = makePageRecord({ id: 'pg-live', canvasId: 'cv-live', pageName: '活页' });
     const trashPage = makePageRecord({ id: 'pg-trash', canvasId: 'cv-trash', pageName: '回收站页' });
-    const doc = toDocument(makeProject({ id: 'p1' }), [livePage, trashPage], canvases);
+    const doc = toDocument(makeProject({ id: 'p1' }), { pageRecords: [livePage, trashPage], canvasRecords: canvases });
     expect(doc.pages.map(p => p.id)).toEqual(['pg-live']);
     expect(doc.canvases[0].pages.map(p => p.id)).toEqual(['pg-live']);
   });
 
   it('projectType 为 proto 时落到 design 模式（原型是设计下的页签，不是独立模式）', () => {
-    expect(toDocument(makeProject({ projectType: 'proto' }), []).mode).toBe('design');
-    expect(toDocument(makeProject({ projectType: 'design' }), []).mode).toBe('design');
-    expect(toDocument(makeProject({ projectType: 'whiteboard' }), []).mode).toBe('whiteboard');
+    expect(toDocument(makeProject({ projectType: 'proto' }), { pageRecords: [] }).mode).toBe('design');
+    expect(toDocument(makeProject({ projectType: 'design' }), { pageRecords: [] }).mode).toBe('design');
+    expect(toDocument(makeProject({ projectType: 'whiteboard' }), { pageRecords: [] }).mode).toBe('whiteboard');
   });
 
   it('starred 字符 0/1 转成布尔', () => {
-    expect(toDocument(makeProject({ starred: '1' }), []).starred).toBe(true);
-    expect(toDocument(makeProject({ starred: '0' }), []).starred).toBe(false);
+    expect(toDocument(makeProject({ starred: '1' }), { pageRecords: [] }).starred).toBe(true);
+    expect(toDocument(makeProject({ starred: '0' }), { pageRecords: [] }).starred).toBe(false);
   });
 
   it('统计数与缩略图、归属字段按记录计算', () => {
@@ -335,7 +354,7 @@ describe('toDocument', () => {
         })
       })
     ];
-    const doc = toDocument(makeProject({ coverUrl: 'https://cdn/a.png', createBy: '42' }), pages);
+    const doc = toDocument(makeProject({ coverUrl: 'https://cdn/a.png', createBy: '42' }), { pageRecords: pages });
     expect(doc.pageCount).toBe(2);
     expect(doc.componentCount).toBe(4);
     expect(doc.thumbnail).toBe('https://cdn/a.png');
@@ -343,26 +362,26 @@ describe('toDocument', () => {
   });
 
   it('后端没有的字段给显式兜底值（docNo、项目级背景）', () => {
-    const doc = toDocument(makeProject(), []);
+    const doc = toDocument(makeProject(), { pageRecords: [] });
     expect(doc.docNo).toBe('');
     expect(doc.background).toEqual({ type: 'none' });
   });
 
   it('页面为空时 currentPageId 为空串，由 store.load() 兜底补页', () => {
-    const doc = toDocument(makeProject(), []);
+    const doc = toDocument(makeProject(), { pageRecords: [] });
     expect(doc.pages).toHaveLength(0);
     expect(doc.currentPageId).toBe('');
   });
 
   it('时间字符串转毫秒；后端「空格分隔」格式与 ISO 均可解析，垃圾值给 0', () => {
     // 后端实际下发的是 "YYYY-MM-DD HH:mm:ss"，这里锁住「V8 能解析」这一前提
-    const normal = toDocument(makeProject({ createTime: '2026-09-16 10:00:00' }), []);
+    const normal = toDocument(makeProject({ createTime: '2026-09-16 10:00:00' }), { pageRecords: [] });
     expect(normal.createdAt).toBe(Date.parse('2026-09-16 10:00:00'));
 
-    const iso = toDocument(makeProject({ createTime: '2026-09-16T10:00:00Z' }), []);
+    const iso = toDocument(makeProject({ createTime: '2026-09-16T10:00:00Z' }), { pageRecords: [] });
     expect(iso.createdAt).toBe(Date.parse('2026-09-16T10:00:00Z'));
 
-    const broken = toDocument(makeProject({ createTime: '不是时间' }), []);
+    const broken = toDocument(makeProject({ createTime: '不是时间' }), { pageRecords: [] });
     expect(broken.createdAt).toBe(0);
   });
 });
@@ -465,7 +484,7 @@ describe('serializePage', () => {
     expect(content.events).toEqual(events);
     expect(content.variables).toEqual(variables);
 
-    const doc = toDocument(makeProject(), [makePageRecord({ content: json, canvasId: 'cv1' })]);
+    const doc = toDocument(makeProject(), { pageRecords: [makePageRecord({ content: json, canvasId: 'cv1' })] });
     expect(doc.pages[0].events).toEqual(events);
     expect(doc.pages[0].variables).toEqual(variables);
   });

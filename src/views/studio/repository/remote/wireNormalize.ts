@@ -4,13 +4,7 @@
  * 20260923-chenweihua（P2-T38-02）
  */
 
-import type {
-  Flag,
-  StudioCanvasRecord,
-  StudioFolderRecord,
-  StudioPageRecord,
-  StudioProjectRecord
-} from '../types';
+import type { Flag, StudioCanvasRecord, StudioFolderRecord, StudioPageRecord, StudioProjectRecord } from '../types';
 
 /**
  * 把任意值还原成 number。
@@ -40,15 +34,18 @@ export function normalizeProject(raw: unknown): StudioProjectRecord {
 
 /** 归一化页面记录的所有数字字段 */
 export function normalizePage(raw: unknown): StudioPageRecord {
-  const source = raw as StudioPageRecord & { canvasId?: string | number | null };
+  const source = raw as StudioPageRecord & { canvasId?: string | number | null; deletedAt?: string | null };
   const canvasRaw = source.canvasId;
   return {
     ...source,
+    id: String(source.id),
+    projectId: String(source.projectId),
     canvasId: canvasRaw === undefined || canvasRaw === null || canvasRaw === '' ? null : String(canvasRaw),
     sortOrder: toNumber(source.sortOrder),
     width: toNumber(source.width),
     height: toNumber(source.height),
-    revision: toNumber(source.revision)
+    revision: toNumber(source.revision),
+    deletedAt: source.deletedAt ?? null
   };
 }
 

@@ -186,6 +186,16 @@ export function useCanvasActions(options: UseCanvasActionsOptions = {}): UseCanv
       errorText.value = '至少保留一张画布';
       return false;
     }
+    // 有活跃页面的画布禁止删（须先删页进回收站）。20260922-chenweihua
+    const blocked = ids
+      .map(id => document.canvasList.find(c => c.id === id))
+      .filter((c): c is NonNullable<typeof c> =>
+        Boolean(c && (c.pages ?? []).some(p => p.deletedAt === null || p.deletedAt === undefined))
+      );
+    if (blocked.length > 0) {
+      errorText.value = `「${blocked[0]!.name}」下还有页面，无法删除`;
+      return false;
+    }
     if (!document.softDeleteCanvases(ids)) {
       errorText.value = '无法移入回收站';
       return false;

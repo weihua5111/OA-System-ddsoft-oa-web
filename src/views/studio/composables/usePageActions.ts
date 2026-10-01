@@ -49,7 +49,9 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
     const doc = document.doc;
     if (!doc) return [];
     const canvas = findCanvas(doc, doc.currentCanvasId);
-    const list = canvas?.pages ?? doc.pages.filter(p => p.canvasId === doc.currentCanvasId);
+    const list = (canvas?.pages ?? doc.pages.filter(p => p.canvasId === doc.currentCanvasId)).filter(
+      p => p.deletedAt === null || p.deletedAt === undefined
+    );
     return [...list]
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
       .map(page => ({ id: page.id, name: page.name, sortOrder: page.sortOrder ?? 0 }));
@@ -181,8 +183,8 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
       return false;
     }
 
-    if (!document.removePage(pageId)) {
-      errorText.value = '无法删除该页面';
+    if (!document.softDeletePages([pageId])) {
+      errorText.value = '无法移入回收站';
       return false;
     }
 
@@ -191,8 +193,8 @@ export function usePageActions(options: UsePageActionsOptions = {}): UsePageActi
       clearUiState();
       return true;
     } catch (error) {
-      errorText.value = toMessage(error, '删除页面失败');
-      // 远端失败时本地已删：提示刷新；不擅自造幽灵页回滚（无完整快照）
+      errorText.value = toMessage(error, '移入回收站失败');
+      // 远端失败时本地已软删：提示刷新
       return false;
     }
   }

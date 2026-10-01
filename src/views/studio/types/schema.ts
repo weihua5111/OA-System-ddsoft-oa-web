@@ -417,6 +417,8 @@ export interface StudioPage {
   background: CanvasBackground | null;
   /** 页面级参考线；缺省视为 [] */
   guides?: Guide[];
+  /** 非 null = 已进回收站。20260922-chenweihua */
+  deletedAt?: number | null;
   /**
    * 页面级原型事件（文档 34）。20260922-chenweihua（P1-T27-04）
    */

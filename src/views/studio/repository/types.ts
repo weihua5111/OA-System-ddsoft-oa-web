@@ -70,6 +70,8 @@ export interface StudioPageRecord {
    */
   content?: string | null;
   revision: number;
+  /** ISO 时间；非空表示回收站。20260922-chenweihua */
+  deletedAt: string | null;
   createBy: string;
   createTime: string;
   updateBy: string;
@@ -260,7 +262,14 @@ export interface StudioRepository {
   /** @returns 保存后的新 revision */
   savePage(data: StudioPageSave): Promise<number>;
   updatePageOrder(orders: StudioPageOrderItem[]): Promise<void>;
+  /** 软删进回收站 */
   deletePages(ids: string[]): Promise<void>;
+  /** 回收站页面列表。20260922-chenweihua */
+  listTrashPages(projectId: string): Promise<StudioPageRecord[]>;
+  /** 从回收站恢复页面 */
+  restorePages(ids: string[]): Promise<void>;
+  /** 回收站彻底删除页面 */
+  purgePages(ids: string[]): Promise<void>;
 
   // ---------- 画布（文档 17 N1 / N3）----------
   listCanvases(projectId: string): Promise<StudioCanvasRecord[]>;

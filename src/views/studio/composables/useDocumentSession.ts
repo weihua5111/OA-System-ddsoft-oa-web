@@ -419,7 +419,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
       const heal = createHealStats();
       documentStore.load({
-        document: toDocument(project, detailed, canvasRecords, folderRecords, heal),
+        document: toDocument(project, { pageRecords: detailed, canvasRecords, folderRecords, heal }),
         pageRevisions,
         canvasRevisions,
         projectRevision: project.revision

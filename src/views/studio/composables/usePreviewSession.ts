@@ -166,7 +166,7 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
       }
 
       const heal = createHealStats();
-      const document = toDocument(bundle.project, detailed, canvasRecords, folderRecords, heal);
+      const document = toDocument(bundle.project, { pageRecords: detailed, canvasRecords, folderRecords, heal });
       if (seq !== loadSeq) return;
 
       documentStore.load({

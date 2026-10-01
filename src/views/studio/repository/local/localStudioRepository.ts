@@ -191,6 +191,7 @@ async function getProject(id: string): Promise<StudioProjectRecord> {
     background: null,
     content: emptyPageContent(),
     revision: 0,
+    deletedAt: null,
     createBy: 'local',
     createTime: ts,
     updateBy: 'local',
@@ -254,6 +255,7 @@ async function createProject(data: StudioProjectCreate): Promise<string> {
     background: null,
     content: emptyPageContent(),
     revision: 0,
+    deletedAt: null,
     createBy: 'local',
     createTime: ts,
     updateBy: 'local',
@@ -305,9 +307,9 @@ async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
 
 async function countProjectPages(projectId: string): Promise<number> {
   const db = loadDb();
-  // 仅计活跃画布上的页（回收站画布内的页不进列表统计）
+  // 仅计活跃画布上的活跃页（回收站不计）
   const live = new Set(db.canvases.filter(c => c.projectId === projectId && !c.deletedAt).map(c => c.id));
-  return db.pages.filter(p => p.projectId === projectId && p.canvasId && live.has(p.canvasId)).length;
+  return db.pages.filter(p => p.projectId === projectId && p.canvasId && live.has(p.canvasId) && !p.deletedAt).length;
 }
 
 /** 本地：拼出与 HTTP preview-bundle 同形。20260923-chenweihua（P2-T29-02） */
@@ -331,7 +333,7 @@ async function getPreviewBundle(
 
 async function listPages(projectId: string): Promise<StudioPageRecord[]> {
   return loadDb()
-    .pages.filter(p => p.projectId === projectId)
+    .pages.filter(p => p.projectId === projectId && !p.deletedAt)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(({ content: _content, ...rest }) => ({ ...rest, content: undefined }));
 }
@@ -352,7 +354,7 @@ async function createPage(data: StudioPageCreate): Promise<string> {
   if (!canvas) fail('归属画布不存在或已在回收站');
   if (canvas.projectId !== data.projectId) fail('画布与项目不匹配，无法挂页');
 
-  const siblings = db.pages.filter(p => p.canvasId === canvasId);
+  const siblings = db.pages.filter(p => p.canvasId === canvasId && !p.deletedAt);
   const maxOrder = siblings.reduce((m, p) => Math.max(m, p.sortOrder), -1);
   const ts = nowIso();
   // 每页独立 id；与画布 id、项目 id 均不共用
@@ -370,6 +372,7 @@ async function createPage(data: StudioPageCreate): Promise<string> {
     background: null,
     content: emptyPageContent(),
     revision: 0,
+    deletedAt: null,
     createBy: 'local',
     createTime: ts,
     updateBy: 'local',
@@ -420,7 +423,44 @@ async function updatePageOrder(orders: StudioPageOrderItem[]): Promise<void> {
 async function deletePages(ids: string[]): Promise<void> {
   const remove = new Set(ids);
   const db = loadDb();
-  db.pages = db.pages.filter(p => !remove.has(p.id));
+  const byCanvas = new Map<string, number>();
+  for (const page of db.pages) {
+    if (remove.has(page.id) && !page.deletedAt) {
+      if (!page.canvasId) fail('页面缺少归属画布');
+      byCanvas.set(page.canvasId, (byCanvas.get(page.canvasId) ?? 0) + 1);
+    }
+  }
+  for (const [canvasId, n] of byCanvas) {
+    const active = db.pages.filter(p => p.canvasId === canvasId && !p.deletedAt).length;
+    if (active - n < 1) fail('画布内至少保留一页，无法全部移入回收站');
+  }
+  const ts = nowIso();
+  for (const page of db.pages) {
+    if (remove.has(page.id) && !page.deletedAt) page.deletedAt = ts;
+  }
+  saveDb(db);
+}
+
+async function listTrashPages(projectId: string): Promise<StudioPageRecord[]> {
+  return loadDb()
+    .pages.filter(p => p.projectId === projectId && Boolean(p.deletedAt))
+    .sort((a, b) => String(b.deletedAt).localeCompare(String(a.deletedAt)))
+    .map(({ content: _content, ...rest }) => ({ ...rest, content: undefined }));
+}
+
+async function restorePages(ids: string[]): Promise<void> {
+  const restore = new Set(ids);
+  const db = loadDb();
+  for (const page of db.pages) {
+    if (restore.has(page.id) && page.deletedAt) page.deletedAt = null;
+  }
+  saveDb(db);
+}
+
+async function purgePages(ids: string[]): Promise<void> {
+  const purge = new Set(ids);
+  const db = loadDb();
+  db.pages = db.pages.filter(p => !(purge.has(p.id) && p.deletedAt));
   saveDb(db);
 }
 
@@ -655,6 +695,9 @@ export const localStudioRepository: StudioRepository = {
   savePage,
   updatePageOrder,
   deletePages,
+  listTrashPages,
+  restorePages,
+  purgePages,
   listCanvases,
   listTrashCanvases,
   getCanvas,

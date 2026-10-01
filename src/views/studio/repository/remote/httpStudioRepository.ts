@@ -33,13 +33,13 @@ import type {
   StudioPageOrderItem,
   StudioPageRecord,
   StudioPageSave,
+  StudioPreviewBundle,
   StudioProjectCreate,
   StudioProjectPageResult,
   StudioProjectQuery,
   StudioProjectRecord,
   StudioProjectUpdate,
-  StudioRepository,
-  StudioPreviewBundle
+  StudioRepository
 } from '../types';
 import { asCreatedId, asPathId } from './asCreatedId';
 import {
@@ -186,10 +186,7 @@ async function countProjectPages(projectId: string): Promise<number> {
  * 预览冷路径一次拉齐。304 时返回 null（调用方走 L1）。
  * 20260923-chenweihua（P2-T29-02）
  */
-async function getPreviewBundle(
-  projectId: string,
-  ifNoneMatch?: string | null
-): Promise<StudioPreviewBundle | null> {
+async function getPreviewBundle(projectId: string, ifNoneMatch?: string | null): Promise<StudioPreviewBundle | null> {
   const pathId = asPathId(projectId, '项目');
   const headers: Record<string, string> = {};
   if (ifNoneMatch) headers['If-None-Match'] = ifNoneMatch;
@@ -291,6 +288,36 @@ async function deletePages(ids: string[]): Promise<void> {
   await invoke(
     request({
       url: `${BASE}/page/${ids.join(',')}`,
+      method: 'delete',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+async function listTrashPages(projectId: string): Promise<StudioPageRecord[]> {
+  const raw = await unwrap<unknown>(
+    request({
+      url: `${BASE}/page/trash/${encodeURIComponent(projectId)}`,
+      method: 'get'
+    })
+  );
+  return normalizeList(raw, normalizePage);
+}
+
+async function restorePages(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/page/restore/${ids.join(',')}`,
+      method: 'put',
+      headers: WRITE_HEADERS
+    })
+  );
+}
+
+async function purgePages(ids: string[]): Promise<void> {
+  await invoke(
+    request({
+      url: `${BASE}/page/purge/${ids.join(',')}`,
       method: 'delete',
       headers: WRITE_HEADERS
     })
@@ -479,6 +506,9 @@ export const studioRepository: StudioRepository = {
   savePage,
   updatePageOrder,
   deletePages,
+  listTrashPages,
+  restorePages,
+  purgePages,
   listCanvases,
   listTrashCanvases,
   getCanvas,

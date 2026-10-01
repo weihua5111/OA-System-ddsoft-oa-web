@@ -9,6 +9,7 @@
 
 import { computed, nextTick, ref } from 'vue';
 import { usePageActions } from '../../composables/usePageActions';
+import { confirmStudioDanger } from '../../core/confirmDanger';
 
 defineOptions({ name: 'StudioPageNavigator' });
 
@@ -68,7 +69,16 @@ function move(id: string, delta: -1 | 1) {
 }
 
 function onDelete(id: string) {
-  deletePage(id).catch(() => undefined);
+  if (pages.value.length <= 1) return;
+  const page = pages.value.find(p => p.id === id);
+  const name = page?.name ?? '页面';
+  confirmStudioDanger({
+    title: '删除页面',
+    content: `确定将「${name}」移入回收站？可在回收站恢复。`
+  }).then(ok => {
+    if (!ok) return;
+    deletePage(id).catch(() => undefined);
+  });
 }
 
 function toggleSearch() {
