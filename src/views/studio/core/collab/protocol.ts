@@ -14,6 +14,12 @@ export interface CollabCursorMessage {
   color: string;
   x: number;
   y: number;
+  /**
+   * 光标所在页 id。
+   * 20261001-chenweihua：世界坐标是「页内」的，不带页 id 的话，
+   * 对方在 B 页移动会被画成本页同坐标，看着就像另一个人的光标在乱飘。
+   */
+  pageId: string;
 }
 
 export interface CollabViewMessage {
@@ -64,7 +70,8 @@ export function parseCollabMessage(raw: unknown): CollabMessage | null {
       name: typeof cursor.name === 'string' ? cursor.name : '同事',
       color: typeof cursor.color === 'string' ? cursor.color : colorForClient(msg.from),
       x: cursor.x,
-      y: cursor.y
+      y: cursor.y,
+      pageId: typeof cursor.pageId === 'string' ? cursor.pageId : ''
     };
   }
   if (msg.t === 'view') {

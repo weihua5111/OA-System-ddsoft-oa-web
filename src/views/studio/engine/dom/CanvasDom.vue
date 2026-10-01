@@ -1607,7 +1607,7 @@ function paintOverlay(ctx: CanvasRenderingContext2D, size: ContainerSize, palett
   }
   if (laserPts.length > 1) drawLaser(target, laserPts);
   drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
-  drawPeerCursors(target, collabPeers.value);
+  drawPeerCursors(target, peerCursorsForDraw());
 
   // 调试层压最顶：空间格子 + 视口裁剪框。20260922-chenweihua
   if (props.debug) {
@@ -1635,7 +1635,7 @@ function paintSceneMarks(target: PaintTarget) {
   paintLayoutGrids(target);
   paintSafeAreaGuides(target);
   drawCommentPins(target, document.currentPage?.comments ?? [], activeCommentId.value);
-  drawPeerCursors(target, collabPeers.value);
+  drawPeerCursors(target, peerCursorsForDraw());
 }
 
 // 框选区域、视图变化与网格偏好都要重画覆盖层。参考线变化由 useSnapEngine 的
@@ -1653,11 +1653,105 @@ watch(
     () => guidesStore.transient,
     () => guidesStore.selectedIds.length,
     () => activeCommentId.value,
-    () => collabPeers.value,
     () => props.debug
   ],
   () => overlayRef.value?.requestDraw()
 );
+
+// ============================================================
+// 他人光标插值
+// ============================================================
+
+/**
+ * 网络上的光标约 30Hz，直接按收到的坐标画会一跳一跳。
+ *
+ * 20261001-chenweihua：把「最新目标点」和「当前画到哪」分开存，
+ * 覆盖层每帧向目标点收敛，于是 30Hz 的输入画出来是 60fps 的连续轨迹；
+ * 收敛完成的帧不再请求重绘，静止时零开销。
+ */
+const PEER_CURSOR_EASE = 0.4;
+/** 与目标点相差不到半个像素就直接落位，避免无限逼近 */
+const PEER_CURSOR_SNAP_PX = 0.5;
+
+interface PeerCursorRender {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+}
+
+const peerCursorRender = new Map<string, PeerCursorRender>();
+let peerCursorRaf = 0;
+
+/**
+ * 把协作者最新位置并进渲染表。
+ * 只收「已带真实坐标」且「与本机同页」的人：join 帧的 0,0 和别页光标都不该出现在本页。
+ */
+function syncPeerCursorTargets() {
+  const pageId = document.doc?.currentPageId ?? '';
+  const alive = new Set<string>();
+  for (const peer of collabPeers.value) {
+    if (peer.hasCursor && peer.pageId === pageId) {
+      alive.add(peer.id);
+      const current = peerCursorRender.get(peer.id);
+      if (current) {
+        current.tx = peer.x;
+        current.ty = peer.y;
+      } else {
+        // 首次出现（或刚换页）直接落位，不要从画布别处滑过来
+        peerCursorRender.set(peer.id, { x: peer.x, y: peer.y, tx: peer.x, ty: peer.y });
+      }
+    }
+  }
+  // 不在本页 / 已离开的人从渲染表里清掉，避免残影留在画布上
+  for (const id of [...peerCursorRender.keys()]) {
+    if (!alive.has(id)) peerCursorRender.delete(id);
+  }
+}
+
+/** 一帧插值：向目标收敛，还在动就继续排帧 */
+function stepPeerCursor() {
+  peerCursorRaf = 0;
+  let moving = false;
+  for (const item of peerCursorRender.values()) {
+    const dx = item.tx - item.x;
+    const dy = item.ty - item.y;
+    if (Math.abs(dx) < PEER_CURSOR_SNAP_PX && Math.abs(dy) < PEER_CURSOR_SNAP_PX) {
+      // 已经贴到目标点：直接落位，不必再逼近，也不产生新的排帧
+      item.x = item.tx;
+      item.y = item.ty;
+    } else {
+      item.x += dx * PEER_CURSOR_EASE;
+      item.y += dy * PEER_CURSOR_EASE;
+      moving = true;
+    }
+  }
+  overlayRef.value?.requestDraw();
+  if (moving) peerCursorRaf = requestAnimationFrame(stepPeerCursor);
+}
+
+/** 协作者状态或当前页变了：刷新目标点、立刻重绘，再按需启动插值 */
+function pumpPeerCursor() {
+  syncPeerCursorTargets();
+  // 无论是否有光标要动都要重绘：名单里有人离开时得把残留的光标擦掉
+  overlayRef.value?.requestDraw();
+  if (peerCursorRender.size === 0 || peerCursorRaf) return;
+  peerCursorRaf = requestAnimationFrame(stepPeerCursor);
+}
+
+/** 交给绘制层的插值后光标：只有同页、拿到过真实坐标的人 */
+function peerCursorsForDraw(): { x: number; y: number; color: string; name: string }[] {
+  const out: { x: number; y: number; color: string; name: string }[] = [];
+  for (const peer of collabPeers.value) {
+    const item = peerCursorRender.get(peer.id);
+    // 渲染表里没有 = 不同页 / 还没收到真实坐标，跳过即可
+    if (item) out.push({ x: item.x, y: item.y, color: peer.color, name: peer.name });
+  }
+  return out;
+}
+
+watch(() => collabPeers.value, pumpPeerCursor);
+watch(() => document.doc?.currentPageId, pumpPeerCursor);
 
 // 节点集合变化才重建量测 / 点命中空间索引（不进每帧）
 watch(
@@ -2645,6 +2739,11 @@ onBeforeUnmount(() => {
   cancelPendingRefresh();
   clearPanPaint();
   stopRenderBatch();
+  if (peerCursorRaf) {
+    cancelAnimationFrame(peerCursorRaf);
+    peerCursorRaf = 0;
+  }
+  peerCursorRender.clear();
   bindReadonlyHover(false);
   clearReadonlyLongTimer();
   readonlyGesture = null;

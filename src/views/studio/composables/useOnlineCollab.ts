@@ -30,7 +30,16 @@ const SEQ_KEY = 'studio.collab.seq.';
  * 记 pageId 是为了收到 reject 时能把对应页交回 HTTP 落库 —— 只存 id 就没法定位页。20260929-chenweihua
  */
 const sentIds = new Map<string, { pageId: string; kind: string }>();
-let presenceAt = 0;
+/**
+ * 光标上行合并窗口。
+ *
+ * 20261001-chenweihua：指针在本地已按帧合过一次，这里只负责「别让 60Hz 直接灌网络」。
+ * 30Hz 足够肉眼跟手，且窗口结束时发的是窗口内最后一个位置——丢中间帧、不丢位置，
+ * 端到端时延约为 窗口 + 网络往返，同机房实测几十毫秒。
+ */
+const PRESENCE_INTERVAL_MS = 33;
+/** 视角帧合并窗口：平移/缩放是被帧驱动的，逐帧发会把小帧塞满通道 */
+const VIEW_INTERVAL_MS = 50;
 let sender: ((body: unknown) => void) | null = null;
 let noticeTimer = 0;
 
@@ -157,26 +166,39 @@ function readShareParam(): string {
   }
 }
 
+/**
+ * 收下一条协作者状态。
+ *
+ * 20261001-chenweihua：多两个维度——
+ * pageId 决定这个光标画在哪一页（世界坐标只在页内成立）；
+ * hasCursor 决定画不画（join 帧只报身份，坐标是 0,0，画出来会闪在原点）。
+ */
 function notePeer(
   id: string,
   name: string,
   color: string,
   x: number,
   y: number,
+  pageId: string,
+  hasCursor: boolean,
   view?: { x: number; y: number; zoom: number; pageId: string }
 ) {
   if (!id || id === collabSelf.value.id) return;
   const now = Date.now();
   const prev = collabPeers.value.find(item => item.id === id);
   const next = collabPeers.value.filter(item => item.id !== id && now - item.at < 8000);
+  // 同上：只报身份的消息不要覆盖已画位置
+  const useNewPoint = hasCursor || !prev;
   next.push({
     id,
     name: name || prev?.name || '同事',
     color: color || prev?.color || '#4c6fff',
-    x,
-    y,
+    x: useNewPoint ? x : prev.x,
+    y: useNewPoint ? y : prev.y,
     at: now,
-    view: view ?? prev?.view
+    view: view ?? prev?.view,
+    pageId: pageId || prev?.pageId || '',
+    hasCursor: hasCursor || prev?.hasCursor === true
   });
   collabPeers.value = next;
 }
@@ -194,14 +216,60 @@ function dropPendingLocal(hadPending: boolean) {
 
 export function useOnlineCollab(projectId: Ref<string>) {
   const document = useDocumentStore();
+  // 身份要用真实显示名，握手参数靠它，晚于协作者建连就会一直显示成占位名
+  ensureSelfName();
   let socket: WebSocket | null = null;
   let closed = false;
   let retry = 0;
   let activePid = '';
+  /** 待发的最新指针点与合并窗口句柄（见 PRESENCE_INTERVAL_MS） */
+  let presencePending: { x: number; y: number } | null = null;
+  let presenceTimer = 0;
+  /** 待发的最新视角与合并窗口句柄；在一行帧里反复平移只发最新一帧 */
+  let viewPending: { x: number; y: number; zoom: number; pageId: string } | null = null;
+  let viewTimer = 0;
 
   function send(body: unknown) {
     if (socket?.readyState !== WebSocket.OPEN) return;
     socket.send(JSON.stringify(body));
+  }
+
+  /** 合并窗口到点：把窗口内最后一个指针位置发出去 */
+  function flushPresence() {
+    presenceTimer = 0;
+    const point = presencePending;
+    presencePending = null;
+    if (!point) return;
+    send({
+      t: 'presence',
+      x: point.x,
+      y: point.y,
+      color: collabSelf.value.color,
+      pageId: document.doc?.currentPageId ?? ''
+    });
+  }
+
+  /** 合并窗口到点：没有别的协作者时视角帧没人消费，直接不发 */
+  function flushView() {
+    viewTimer = 0;
+    const point = viewPending;
+    viewPending = null;
+    if (!point || collabPeers.value.length === 0) return;
+    send({ t: 'view', x: point.x, y: point.y, zoom: point.zoom, pageId: point.pageId, color: collabSelf.value.color });
+  }
+
+  /** 清掉在等的合并帧：断线/销毁后再发没有意义 */
+  function dropPendingFrames() {
+    presencePending = null;
+    viewPending = null;
+    if (presenceTimer) {
+      window.clearTimeout(presenceTimer);
+      presenceTimer = 0;
+    }
+    if (viewTimer) {
+      window.clearTimeout(viewTimer);
+      viewTimer = 0;
+    }
   }
 
   function onMessage(raw: string) {
@@ -334,27 +402,47 @@ export function useOnlineCollab(projectId: Ref<string>) {
     if (message.t === 'view' && message.userId) {
       const zoom = typeof message.zoom === 'number' && message.zoom > 0 ? message.zoom : 1;
       const pageId = message.pageId || '';
-      notePeer(message.userId, message.name || '同事', message.color || '', message.x ?? 0, message.y ?? 0, {
-        x: message.x ?? 0,
-        y: message.y ?? 0,
-        zoom,
-        pageId
-      });
+      // 视角帧说明对方正在看这一页，但没带光标；有没有光标沿用上一次的状态
+      notePeer(
+        message.userId,
+        message.name || '同事',
+        message.color || '',
+        message.x ?? 0,
+        message.y ?? 0,
+        pageId,
+        false,
+        {
+          x: message.x ?? 0,
+          y: message.y ?? 0,
+          zoom,
+          pageId
+        }
+      );
       followPeerView(message.userId, message.x ?? 0, message.y ?? 0, zoom, pageId);
       return;
     }
     if (message.t === 'join' && message.userId) {
       if (message.role) noteRole(message.userId, message.role);
-      notePeer(message.userId, message.name || '同事', message.color || '#4c6fff', message.x ?? 0, message.y ?? 0);
+      // 只上名单，不带坐标：对方一动就会推 presence，光标自然出现
+      notePeer(message.userId, message.name || '同事', message.color || '#4c6fff', 0, 0, '', false);
       return;
     }
     if (message.t === 'presence' && message.userId) {
-      notePeer(message.userId, message.name || '同事', message.color || '#4c6fff', message.x ?? 0, message.y ?? 0);
+      notePeer(
+        message.userId,
+        message.name || '同事',
+        message.color || '#4c6fff',
+        message.x ?? 0,
+        message.y ?? 0,
+        message.pageId || '',
+        true
+      );
     }
   }
 
   function disconnect() {
     sender = null;
+    dropPendingFrames();
     // 断线时在飞的落库请求不会再有回音，直接按失败结束，别让点保存的人干等 8 秒超时
     failPendingFlush('协作连接已断开，保存未获服务器确认');
     if (!socket) return;
@@ -400,13 +488,14 @@ export function useOnlineCollab(projectId: Ref<string>) {
     send({ t: 'op', op });
   });
   bindPresenceSink((x, y) => {
-    const now = Date.now();
-    if (now - presenceAt < 70) return;
-    presenceAt = now;
-    send({ t: 'presence', x, y, color: collabSelf.value.color, pageId: document.doc?.currentPageId ?? '' });
+    presencePending = { x, y };
+    if (presenceTimer) return;
+    presenceTimer = window.setTimeout(flushPresence, PRESENCE_INTERVAL_MS);
   });
   bindViewSink((x, y, zoom, pageId) => {
-    send({ t: 'view', x, y, zoom, pageId, color: collabSelf.value.color });
+    viewPending = { x, y, zoom, pageId };
+    if (viewTimer) return;
+    viewTimer = window.setTimeout(flushView, VIEW_INTERVAL_MS);
   });
 
   watch(projectId, pid => connect(pid), { immediate: true });
