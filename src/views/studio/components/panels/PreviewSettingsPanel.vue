@@ -153,47 +153,50 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
     </div>
 
     <template v-if="showFixedSize">
-      <div class="studio-prop studio-prop--stack">
-        <span class="studio-prop__label">宽度</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            step="1"
-            :value="current.width?.value ?? 100"
-            @change="onLengthValue('width', $event)"
-          />
-          <select
-            class="studio-select"
-            :value="current.width?.unit ?? '%'"
-            @change="onLengthUnit('width', $event)"
-          >
-            <option value="px">px</option>
-            <option value="%">%</option>
-          </select>
+      <!-- 20261001-chenweihua：宽/高并排一行，避免各占一行把面板拉长 -->
+      <div class="studio-size-grid">
+        <div class="studio-prop studio-prop--stack">
+          <span class="studio-prop__label">宽度</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              step="1"
+              :value="current.width?.value ?? 100"
+              @change="onLengthValue('width', $event)"
+            />
+            <select
+              class="studio-select"
+              :value="current.width?.unit ?? '%'"
+              @change="onLengthUnit('width', $event)"
+            >
+              <option value="px">px</option>
+              <option value="%">%</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      <div class="studio-prop studio-prop--stack">
-        <span class="studio-prop__label">高度</span>
-        <div class="studio-prop__body">
-          <input
-            class="studio-input studio-input--num"
-            type="number"
-            min="0"
-            step="1"
-            :value="current.height?.value ?? 100"
-            @change="onLengthValue('height', $event)"
-          />
-          <select
-            class="studio-select"
-            :value="current.height?.unit ?? '%'"
-            @change="onLengthUnit('height', $event)"
-          >
-            <option value="px">px</option>
-            <option value="%">%</option>
-          </select>
+        <div class="studio-prop studio-prop--stack">
+          <span class="studio-prop__label">高度</span>
+          <div class="studio-prop__body">
+            <input
+              class="studio-input studio-input--num"
+              type="number"
+              min="0"
+              step="1"
+              :value="current.height?.value ?? 100"
+              @change="onLengthValue('height', $event)"
+            />
+            <select
+              class="studio-select"
+              :value="current.height?.unit ?? '%'"
+              @change="onLengthUnit('height', $event)"
+            >
+              <option value="px">px</option>
+              <option value="%">%</option>
+            </select>
+          </div>
         </div>
       </div>
     </template>
@@ -201,6 +204,30 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
 </template>
 
 <style scoped>
+/* 宽/高并排两列；单元格只有原来一半宽，数值框改为弹性占满，单位选择按内容自适应宽度。20261001-chenweihua */
+.studio-size-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+/* 单元格内 label/body 通栏排布：body 需撑满单元格宽，弹性数值框才有可分配的剩余空间。 */
+.studio-size-grid .studio-prop--stack {
+  align-items: stretch;
+  margin-bottom: 4px;
+}
+
+.studio-size-grid .studio-input--num {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.studio-size-grid .studio-select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .studio-prop--stack {
   align-items: flex-start;
   margin-bottom: 4px;

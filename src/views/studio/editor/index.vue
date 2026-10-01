@@ -1516,10 +1516,18 @@ function backToHome() {
  * 20260930-chenweihua：成败都以服务器返回为准 —— 后台没回执就算失败（底栏红色「保存失败」由
  * useDocumentSession 写入 saveErrorText），成功才给一句明确提示，
  * 避免协作模式下「点保存其实什么都没发」却显示成已保存。
+ *
+ * 20261001-chenweihua：反馈形式换成会自动消失的轻提示（window.$message）。
+ * 原先写 noticeText 走画布顶部横幅，必须点「知道了」才消失，按钮上却只有一句话要说，太重。
+ * 失败也一并提示（文案取 saveErrorText），底栏红色「保存失败」仍保留，作为可点重试的常驻入口。
  */
 async function saveNow() {
   const ok = await flushToServer();
-  if (ok) noticeText.value = localDraftMode.value ? '已保存到本地草稿' : '已保存到服务器';
+  if (ok) {
+    window.$message?.success(localDraftMode.value ? '已保存到本地草稿' : '已保存到服务器');
+    return;
+  }
+  window.$message?.error(saveErrorText.value || '保存失败，改动仍保留在内存中');
 }
 
 /**

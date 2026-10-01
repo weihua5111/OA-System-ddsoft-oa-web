@@ -416,8 +416,11 @@ const docVersionHint = computed(() => version.value);
 
 .studio-versions__card {
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  /* 20261001-chenweihua：名称/时间在上、操作按钮在下整行铺开。
+     原先是左右并排 + 按钮纵向排列，四个按钮会被压成两三行。 */
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
   padding: 6px 8px;
   background: var(--st-bg-canvas);
   border: 1px solid transparent;
@@ -455,11 +458,24 @@ const docVersionHint = computed(() => version.value);
   color: var(--st-text-3);
 }
 
+/*
+ * 对比/恢复/重命名/删除 一行横排。
+ * 20261001-chenweihua：默认宽度（280px 面板）下四个按钮一行放得下；
+ * 留 wrap 是兜底 —— 删除确认态会多出「确认删除/取消」两个按钮、面板也可能被拖窄，
+ * 此时若强行 nowrap 会被 .studio-panel__content 的 overflow:hidden 裁掉，按钮点不到。
+ * flex:none 防止 flex-shrink 把按钮压扁导致文字溢出；padding 收到 6px 让 5 个按钮也挤得下。
+ */
 .studio-versions__actions {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
+}
+
+.studio-versions__actions > .studio-chip {
+  flex: none;
+  padding: 0 6px;
 }
 
 .studio-versions__danger {

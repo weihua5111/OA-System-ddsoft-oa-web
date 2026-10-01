@@ -531,6 +531,9 @@ export default defineConfig<Theme>({
     // Studio 编辑器专用 Lucide 图标（工具栏、面板、素材、操作栏）
     'i-lucide-mouse-pointer',
     'i-lucide-hand',
+    // 20261001-chenweihua：补比例缩放工具图标。TOOL_ICONS 只存在于 stores/tool.ts 字符串里，
+    // 与下面同批工具图标一样会被摇树掉，导致工具条上「比例缩放」按钮空白（漏了这一条）。
+    'i-lucide-scaling',
     'i-lucide-sticky-note',
     'i-lucide-type',
     'i-lucide-table',

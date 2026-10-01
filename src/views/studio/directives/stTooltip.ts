@@ -33,9 +33,17 @@ let tipEl: HTMLDivElement | null = null;
 let showTimer: number | null = null;
 let hostEl: HTMLElement | null = null;
 let visible = false;
-let boundValue: StTipValue | null = null;
+/** 当前正在展示的提示内容。只在真正要显示时从 valueMap 取，不跨元素复用。 */
+let shownValue: StTipValue | null = null;
 /** 每个宿主元素一份监听引用，卸载时可精确移除 */
 const listenerMap = new WeakMap<HTMLElement, { enter: () => void; leave: () => void }>();
+/**
+ * 每个宿主元素各自的提示内容。
+ * 20261001-chenweihua：原先用一个模块级变量存 value，但 mounted/updated 是按元素先后触发的，
+ * 工具条上 14 个按钮共用一个变量时，最后更新的按钮会把内容覆盖成自己的 ——
+ * 悬浮 A 却显示 B 的工具名（正是「提示文字不对」的根因）。改为按元素存值，显示时取自己的。
+ */
+const valueMap = new WeakMap<HTMLElement, StTipValue>();
 
 function ensureTip(app: HTMLElement | null): HTMLDivElement {
   if (tipEl && tipEl.isConnected) return tipEl;
@@ -54,16 +62,16 @@ function normalize(value: StTipValue | string): StTipValue | null {
 }
 
 function renderTip() {
-  if (!tipEl || !boundValue) return;
+  if (!tipEl || !shownValue) return;
   tipEl.innerHTML = '';
   const textSpan = window.document.createElement('span');
   textSpan.className = 'studio-tip__text';
-  textSpan.textContent = boundValue.text;
+  textSpan.textContent = shownValue.text;
   tipEl.appendChild(textSpan);
-  if (boundValue.shortcut) {
+  if (shownValue.shortcut) {
     const kbd = window.document.createElement('kbd');
     kbd.className = 'studio-tip__kbd';
-    kbd.textContent = boundValue.shortcut;
+    kbd.textContent = shownValue.shortcut;
     tipEl.appendChild(kbd);
   }
 }
@@ -108,8 +116,12 @@ function hideTip() {
 }
 
 function onEnter(host: HTMLElement, app: HTMLElement | null) {
+  const value = valueMap.get(host);
+  if (!value) return;
   hideTip();
   hostEl = host;
+  // 取该元素自己的提示内容，避免显示成别的元素最后一次写入的内容
+  shownValue = value;
   showTimer = window.setTimeout(() => {
     showTimer = null;
     void ensureTip(app);
@@ -136,13 +148,15 @@ function unbindListeners(el: HTMLElement) {
 
 const stTooltip: StTipDirective = {
   mounted(el, binding) {
-    boundValue = normalize(binding.value);
-    if (!boundValue) return;
+    const value = normalize(binding.value);
+    if (!value) return;
+    valueMap.set(el, value);
     bindListeners(el, el.closest('.studio-app'));
   },
   updated(el, binding) {
-    boundValue = normalize(binding.value);
-    if (!boundValue) return;
+    const value = normalize(binding.value);
+    if (!value) return;
+    valueMap.set(el, value);
     // app 容器在 DOM 中可能已变化（挂载晚于指令），尽量重新锚定
     if (!tipEl || !tipEl.isConnected) {
       void ensureTip(el.closest('.studio-app'));
@@ -151,6 +165,7 @@ const stTooltip: StTipDirective = {
   beforeUnmount(el) {
     hideTip();
     unbindListeners(el);
+    valueMap.delete(el);
     if (hostEl === el) hostEl = null;
   }
 };
