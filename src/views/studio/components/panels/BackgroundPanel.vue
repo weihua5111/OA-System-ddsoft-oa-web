@@ -78,7 +78,7 @@ const currentType = computed<BackgroundType>(() => current.value.type);
 /** 当前生效色（页→画布→项目）；取色器展示用。20260923-chenweihua */
 const workspaceBg = computed(() => {
   void docStore.version;
-  return docStore.effectiveWorkspaceBackground ?? '#e8e8e8';
+  return docStore.effectiveWorkspaceBackground ?? '#e0e0e0';
 });
 
 /** 当前写入范围内是否已有自定义色（「恢复默认」可点）。20260923-chenweihua */
@@ -98,7 +98,7 @@ function onWorkspaceBg(color: string) {
 }
 
 function clearWorkspaceBg() {
-  docStore.setWorkspaceBackground(null, workspaceScope.value);
+  docStore.setWorkspaceBackground('#e0e0e0', workspaceScope.value);
 }
 
 /**

@@ -152,6 +152,7 @@ import type { ComponentLibrary, ComponentProp } from '../types/component';
 import type { TokenBinding, TokenCollection, TokenType } from '../types/token';
 import type { StudioPageRecord } from '../repository/types';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
+import { isLocalDraftMode } from '../core/localDraftMode';
 import { type DocumentHealStats, applyPageRecordContent } from '../composables/documentMapper';
 import { useHistoryStore } from './history';
 
@@ -184,9 +185,22 @@ const TOKEN_MODE_SYNC_DEBOUNCE_MS = 500;
 let tokenModeLatest = 'light';
 let tokenModeTimer: ReturnType<typeof setTimeout> | null = null;
 let tokenModeInFlight = false;
-const tokenMode = ref(readTokenMode());
+const tokenMode = ref(initialTokenMode());
 
-function readTokenMode(): string {
+/**
+ * 变量模式初始值（文档 35 §7 后台优先）：
+ * 草稿模式下 localStorage 是数据源（读离线草稿）；
+ * 后台通时禁止 localStorage —— 后台偏好响应前用默认值渲染，
+ * 后台值回来由 loadRemoteTokenMode 覆盖，不闪也不依赖本地副本。
+ * 2026-10-01 chenweihua
+ */
+function initialTokenMode(): string {
+  if (isLocalDraftMode()) return readStoredTokenMode();
+  return 'light';
+}
+
+/** 直接读 localStorage 里的变量模式；缺省或隐私模式返回默认 'light' */
+function readStoredTokenMode(): string {
   try {
     return localStorage.getItem(TOKEN_MODE_KEY) || 'light';
   } catch {
@@ -194,12 +208,41 @@ function readTokenMode(): string {
   }
 }
 
+/** 草稿模式落盘当前变量模式（后台不可达时本机数据源） */
+function writeTokenModeDraft(modeId: string): void {
+  try {
+    localStorage.setItem(TOKEN_MODE_KEY, modeId);
+  } catch {
+    // 隐私模式等：忽略
+  }
+}
+
+/** 读变量模式草稿；不存在返回 null（与「默认 light」区分开，草稿存在即需上推） */
+function readTokenModeDraft(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_MODE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** 清除变量模式草稿（后台已确认最新后调用，草稿是冗余副本） */
+function clearTokenModeDraft(): void {
+  try {
+    localStorage.removeItem(TOKEN_MODE_KEY);
+  } catch {
+    // 隐私模式等：忽略
+  }
+}
+
 /**
- * 变量模式防抖上推后台（文档 35 §4.2.1 步骤 3 双写语义）。
+ * 变量模式防抖上推后台（文档 35 §4.2.1 步骤 3）。
  *
  * 防抖 500ms 合并连续切换；某次请求在途时又把模式切走了，响应回来补发最新值，
  * 保证后台记录的始终是最后一次切换 —— 否则后发先至会让旧值覆盖新值。
- * 后台不可达静默：localStorage 已兜底，下一次切换会重试。
+ * 后台不可达时落 localStorage 草稿兜底（本机值不能丢）：恢复在线后由
+ * watch(isLocalDraftMode) 或 loadRemoteTokenMode 整体上推并清除。
+ * 2026-10-01 chenweihua
  */
 function scheduleTokenModeBackendPush(modeId: string): void {
   tokenModeLatest = modeId;
@@ -211,13 +254,26 @@ function scheduleTokenModeBackendPush(modeId: string): void {
     studioPreferenceHttp
       .batchSaveUserPreferences({ [TOKEN_MODE_PREF_KEY]: toSend })
       .catch(() => {
-        // 后台不可达：静默降级，等待下一次切换重试
+        // 后台不可达：落草稿兜底（记录用户最后一次切换的值），等待恢复后上推
+        writeTokenModeDraft(tokenModeLatest);
       })
       .finally(() => {
         tokenModeInFlight = false;
         if (tokenModeLatest !== toSend) scheduleTokenModeBackendPush(tokenModeLatest);
       });
   }, TOKEN_MODE_SYNC_DEBOUNCE_MS);
+}
+
+/** 仅测试用：重置变量模式同步状态机（模块级 ref/timer 跨用例残留），避免用例间串味 */
+export function resetTokenModeForTest(): void {
+  if (tokenModeTimer) {
+    clearTimeout(tokenModeTimer);
+    tokenModeTimer = null;
+  }
+  tokenModeInFlight = false;
+  tokenModeLatest = 'light';
+  tokenMode.value = 'light';
+  clearTokenModeDraft();
 }
 
 /**
@@ -3159,6 +3215,42 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
+   * 把本机这一页的当前内容整页重放进协作房间，返回本次发出的 clientOpId（没发出去则为空数组）。
+   *
+   * 20261001-chenweihua：这是「服务端拒收」的唯一回退路径。
+   * 原来拒收后退回 HTTP 整页 PUT，而 PUT 带 revision 乐观锁、协作期间的改动又不会回写本机 revision，
+   * 于是反复撞 409「该页面已被其他会话修改」，用户只能刷新页面。改成走 op 通道后，
+   * 房间内存是权威、没有 revision 这一层，重放就能把内容对齐，409 与「必须刷新」一起消失。
+   *
+   * 为什么发整页而不是只补被拒的那几条：拒收意味着房间这一页已经和本机脱节（缺页 / 缺节点 / 缺字段），
+   * 单独补一条只解决表面症状，下一轮还会被拒。整页对齐一次到位，重放批次由调用方去抖合并。
+   *
+   * 字段集必须与服务端 CollabApplier.PAGE_FIELDS 完全一致（11 个），少一个键对端就漏一块内容；
+   * 用 null 表示「本机没有这个字段」，两边都把 null 当删除处理，口径一致。
+   */
+  function replayCollabPage(pageId: string): string[] {
+    const page = doc.value?.pages.find(item => item.id === pageId);
+    // 未水合页壳没有真实内容，重放等于用空页覆盖房间，直接放弃
+    if (!page || page.contentReady === false) return [];
+    const fields: Record<string, unknown> = {
+      name: page.name,
+      background: page.background ?? null,
+      guides: cloneValue(page.guides ?? []),
+      // components 整块替换：节点级补丁在脱节状态下补不全，整页替换才是幂等的
+      components: cloneValue(page.components ?? []),
+      comments: cloneValue(page.comments ?? []),
+      workspaceBackground: page.workspaceBackground ?? null,
+      breakpoints: cloneValue(page.breakpoints ?? []),
+      activeBreakpointId: page.activeBreakpointId ?? null,
+      events: cloneValue(page.events ?? []),
+      variables: cloneValue(page.variables ?? []),
+      preview: page.preview ?? null
+    };
+    const clientOpId = emitCollab('page.patch', pageId, { fields });
+    return clientOpId ? [clientOpId] : [];
+  }
+
+  /**
    * 容器化：选中对象包进新 Frame（文档 11 P1-T26-05）。
    * 一条撤销；成功返回 frame id，失败 null。
    * 20260922-chenweihua
@@ -4090,11 +4182,13 @@ export const useDocumentStore = defineStore('studio-document', () => {
   }
 
   /**
-   * 从后台偏好恢复变量模式（跨设备；文档 35 §2.2）。
+   * 从后台偏好恢复变量模式（跨设备；文档 35 §2.2 / §7 后台优先）。
    *
-   * 首帧仍按 localStorage 同步渲染（快，不阻塞），后台值回来后若不同则覆盖；
-   * 后台不可用静默 —— localStorage 已兜底。不回写后台（值本来就是后台发的），
-   * 仅等价于 setTokenMode 的本地生效部分：换 ref + 落 localStorage + 清理 token 缓存并标脏。
+   * 后台响应即确认：值以后台为准（后台通时禁 localStorage，这里也不写回）。
+   * 若本机存在偏好转草稿（上次会话离线切换、或后台写失败兜底），且与后台值不同，
+   * 说明后台记录的是用户「上一次切换之前」的旧值 —— 草稿才是用户最后一次操作：
+   * 本机采用草稿并整体上推覆盖后台，保证后台也记录最新切换；一致则仅清草稿。
+   * 后台不可用静默 —— 草稿模式的数据源本来就是 localStorage。
    */
   async function loadRemoteTokenMode(): Promise<void> {
     let remote: Record<string, unknown>;
@@ -4104,26 +4198,30 @@ export const useDocumentStore = defineStore('studio-document', () => {
       return;
     }
     const mode = remote[TOKEN_MODE_PREF_KEY];
-    if (typeof mode !== 'string' || mode.length === 0 || mode === tokenMode.value) return;
-    tokenMode.value = mode;
-    try {
-      localStorage.setItem(TOKEN_MODE_KEY, mode);
-    } catch {
-      // 忽略隐私模式
+    if (typeof mode === 'string' && mode.length > 0 && mode !== tokenMode.value) {
+      tokenMode.value = mode;
+      clearTokenCache();
+      markStruct();
     }
-    clearTokenCache();
-    markStruct();
+    const draft = readTokenModeDraft();
+    clearTokenModeDraft();
+    if (draft !== null && draft !== mode) {
+      tokenMode.value = draft;
+      clearTokenCache();
+      markStruct();
+      scheduleTokenModeBackendPush(draft);
+    }
   }
 
-  /** 切换编辑器变量模式（不进撤销，不落文档）。双写：localStorage 即时 + 后台防抖。 */
+  /**
+   * 切换编辑器变量模式（不进撤销，不落文档）。
+   * 后台通时只防抖写后台偏好（禁 localStorage）；草稿模式落 localStorage 草稿，
+   * 恢复在线后整体上推（文档 35 §7）。20260918-chenweihua / 20261001 后台优先
+   */
   function setTokenMode(modeId: string): void {
     if (tokenMode.value === modeId) return;
     tokenMode.value = modeId;
-    try {
-      localStorage.setItem(TOKEN_MODE_KEY, modeId);
-    } catch {
-      // 忽略隐私模式
-    }
+    if (isLocalDraftMode()) writeTokenModeDraft(modeId);
     scheduleTokenModeBackendPush(modeId);
     clearTokenCache();
     markStruct();
@@ -4145,6 +4243,22 @@ export const useDocumentStore = defineStore('studio-document', () => {
     },
     { immediate: true }
   );
+
+  // 后台恢复（草稿模式 → 在线）：把草稿期间的变量模式整体上推后台并清草稿。
+  // 草稿存在 = 用户离线切过模式，后台记录的还是切换前的旧值，必须补推；
+  // 本机与草稿对齐（防「后台已更新但本机显示旧值」的时序错位）。20261001-chenweihua
+  watch(isLocalDraftMode, isLocal => {
+    if (isLocal) return;
+    const draft = readTokenModeDraft();
+    if (draft === null) return;
+    clearTokenModeDraft();
+    if (draft !== tokenMode.value) {
+      tokenMode.value = draft;
+      clearTokenCache();
+      markStruct();
+    }
+    scheduleTokenModeBackendPush(draft);
+  });
 
   /** 改集合内字面量；只读集合也允许改值（文档 07 §4.5）。 */
   function updateTokenLiteral(
@@ -4864,6 +4978,7 @@ export const useDocumentStore = defineStore('studio-document', () => {
     restorePageSlices,
     applyRemoteOp,
     applyCollabSnapshot,
+    replayCollabPage,
     setAutoLayout,
     setLayoutFields,
     setLayoutGrids,

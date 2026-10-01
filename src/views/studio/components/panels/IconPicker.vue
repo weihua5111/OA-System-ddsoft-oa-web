@@ -8,13 +8,11 @@ import { computed, ref } from 'vue';
 import {
   ICON_CATEGORY_LABEL,
   ICON_CATEGORY_ORDER,
-  findIcon,
-  searchIcons,
   type IconCategory,
-  type IconItem
+  type IconItem,
+  findIcon,
+  searchIcons
 } from '../../core/specific/icons';
-
-defineOptions({ name: 'StudioIconPicker' });
 
 const props = withDefaults(
   defineProps<{
@@ -35,6 +33,8 @@ const emit = defineEmits<{
   (e: 'pick', item: IconItem | null): void;
 }>();
 
+defineOptions({ name: 'StudioIconPicker' });
+
 const query = ref('');
 const category = ref<IconCategory | null>(null);
 const open = ref(false);
@@ -43,7 +43,7 @@ const current = computed(() => findIcon(props.modelValue));
 
 const filtered = computed(() => searchIcons(query.value, category.value));
 
-const previewClass = computed(() => current.value?.className ?? 'i-lucide-circle-help');
+const previewClass = computed(() => current.value?.className ?? 'i-lucide-circle-question-mark');
 const previewLabel = computed(() => {
   if (props.mixed) return '混合';
   if (!props.modelValue || props.modelValue === 'none') return props.allowNone ? '无' : '选择图标';
@@ -86,7 +86,7 @@ function pickNone() {
     >
       <span :class="previewClass" class="studio-icon-picker__preview" />
       <span class="studio-icon-picker__name">{{ previewLabel }}</span>
-      <span class="i-lucide-chevron-down studio-icon-picker__caret" :class="{ 'is-open': open }" />
+      <span class="studio-icon-picker__caret i-lucide-chevron-down" :class="{ 'is-open': open }" />
     </button>
 
     <div v-if="open" class="studio-icon-picker__panel" role="listbox" aria-label="图标库">

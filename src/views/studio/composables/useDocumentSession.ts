@@ -39,9 +39,9 @@ import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
-import { readViewSession, setViewportPersistHook } from '../core/viewSession';
+import { listViewSessions, readViewSession, removeViewSession, setViewportPersistHook } from '../core/viewSession';
+import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useViewportStore } from '../stores/viewport';
-import { bindRejectSink } from '../core/collab/bus';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
 import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument } from './documentMapper';
@@ -194,11 +194,6 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    * 不单独记一份的话页级事件/变量就只留在内存。20260929-chenweihua
    */
   const pendingSideFlush = new Set<string>();
-  /**
-   * 被服务端拒收、需要改走 HTTP 整页落库的页。
-   * 拒收说明服务端并没应用这条 op，不补一次 PUT 这次改动就永久丢了。20260929-chenweihua
-   */
-  const pendingHttpFallback = new Set<string>();
   /** 本机脏时暂存对端 docSaved，落库后再提示。20260923-chenweihua（审计 P1） */
   let pendingPeerSaved: TabDocSavedMessage | null = null;
   /** 最近一次成功落库的页 revision（供 BC 只广播本次涉及页）。20260923-chenweihua */
@@ -249,12 +244,24 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   /**
-   * 用本地缓存视口覆盖内存页（刷新场景；协作跳过 PUT 时尤其依赖这条）。
-   * 写回 page.view 后强制 hydrate live，不依赖 watch 时序。20260922-chenweihua
+   * 载入后整合视口（文档 35 §7：后台通时视口数据源是后台，禁 localStorage）。
+   *
+   * 草稿模式：localStorage 是唯一数据源，覆盖所有页（刷新还原主路径）；
+   * 在线模式：不读 localStorage。文档 page.view 即最近一次随文档保存的后台视口；
+   * 残留的本地草稿（上次离线遗留、本会话未及上推）整体补推后台并清除，
+   * 再对当前页拉一次 view_session（协作跳过整页 PUT 时它比文档里旧 view 新）。
+   * 当前页只拉一次：视口是瞬态，非当前页切到时由文档 view 兜底，避免每页一次请求。
+   * 20260922-chenweihua / 20261001 后台优先
    */
   function applyViewSessionCache(): void {
     const doc = documentStore.doc;
     if (!doc) return;
+    if (!isLocalDraftMode()) {
+      pushResidualViewSessionDrafts(doc.id);
+      restoreCurrentViewFromBackend(doc.id);
+      useViewportStore().hydrateFromDocument();
+      return;
+    }
     let touched = false;
     for (const page of doc.pages) {
       const cached = readViewSession(doc.id, page.id);
@@ -270,6 +277,42 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (touched) documentStore.markStruct();
     // 无论是否 markStruct，都把当前页视口抄进 live（load 后 CanvasDom 才挂载）
     useViewportStore().hydrateFromDocument();
+  }
+
+  /**
+   * 在线加载时残留视口草稿的补推（覆盖 viewport store 的 watch 未及触发的场景：
+   * 上次会话离线遗留草稿、或本会话 store 实例化前已恢复在线）。
+   * 逐页上推后台，成功清掉草稿；失败保留，下次再推，值不丢。
+   */
+  function pushResidualViewSessionDrafts(projectId: string): void {
+    for (const { pageId, view } of listViewSessions(projectId)) {
+      studioViewSessionHttp
+        .saveViewSession(projectId, pageId, view)
+        .then(() => removeViewSession(projectId, pageId))
+        .catch(() => undefined);
+    }
+  }
+
+  /**
+   * 在线加载后把当前页视口从后台 view_session 表还原。
+   * 正常路径下视口随文档自动保存（page.view 已是最新）；这条只兜协作会话
+   * （整页 PUT 被跳过，view_session 防抖写仍在进行）的刷新回退。
+   * 拉到即覆盖，拉不到（无记录/失败）维持文档 view，静默。
+   */
+  function restoreCurrentViewFromBackend(projectId: string): void {
+    const doc = documentStore.doc;
+    const page = doc?.pages.find(item => item.id === doc.currentPageId);
+    if (!doc || !page) return;
+    studioViewSessionHttp
+      .getViewSession(projectId, page.id)
+      .then(cached => {
+        if (!cached) return;
+        if (page.view.x === cached.x && page.view.y === cached.y && page.view.zoom === cached.zoom) return;
+        page.view = { x: cached.x, y: cached.y, zoom: cached.zoom };
+        documentStore.markStruct();
+        useViewportStore().hydrateFromDocument();
+      })
+      .catch(() => undefined);
   }
 
   /** 载入后若有草稿，合并进内存并标脏，待下次保存回主存 */
@@ -318,7 +361,6 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     // 换了文档：旧文档的指纹对新文档的页 id 毫无意义。20260929-chenweihua
     savedContentHash.clear();
     pendingSideFlush.clear();
-    pendingHttpFallback.clear();
     pendingPeerSaved = null;
     hydrateFlight.clear();
     foregroundHydrateWaiters.clear();
@@ -397,7 +439,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
 
       const healNotice = formatHealNotice(heal.corruptPages, heal.droppedNodes, skippedFetches);
       const restoredDraft = applyDraftIfAny(id);
-      // 草稿合并后再叠 session：同标签 F5 时平移比库里的旧 view 新。20260922-chenweihua
+      // 草稿合并后再整合视口：草稿模式叠本地缓存，在线模式补推残留草稿并从后台还原。
+      // 20260922-chenweihua / 20261001 后台优先
       applyViewSessionCache();
       noticeText.value = formatLoadNotices(healNotice, restoredDraft, migratedEvents);
 
@@ -551,15 +594,16 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   }
 
   async function saveDirtyPages(): Promise<number | undefined> {
-    // 协作会话期间整页只由服务端压实写入；
-    // 例外是被服务端拒收的页 —— 那次改动服务端没有，必须自己 PUT 补上。20260920-chenweihua / 20260929-chenweihua
-    if (collabConnected.value && pendingHttpFallback.size === 0) {
+    // 协作会话期间整页只由服务端压实写入，这里只刷独立表。
+    //
+    // 20261001-chenweihua：原先「被拒收的页改走 HTTP 整页 PUT」这条路已删除。
+    // 那条路本身就会和别的会话打架 —— 整页 PUT 带 revision 乐观锁，房间里的改动
+    // 又不会同步回本机的 revision，于是 PUT 反复撞 409「该页面已被其他会话修改」，
+    // 用户只能靠刷新页面才恢复。现在拒收回退统一走 op 通道整页重放（见 useOnlineCollab）。
+    if (collabConnected.value) {
       await flushSideStoresWhileCollab();
       return undefined;
     }
-    // 拒收回退的页并入普通 PUT 队列，只有真正写成功才会出队。20260929-chenweihua
-    pendingHttpFallback.forEach(pageId => dirtyPageIds.add(pageId));
-    pendingHttpFallback.clear();
     const doc = documentStore.doc;
     if (!doc) return undefined;
     lastSavedPageRevs = {};
@@ -726,18 +770,6 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       persistDraftFallback(error);
     }
   });
-
-  /**
-   * 服务端拒收 → 该页改走 HTTP 整页落库。
-   * 拒收只说明这一条 op 没被应用（字段不认 / 权限 / 超限），服务端内存页里没有这次改动；
-   * 不补一次 PUT，用户这次修改就永久留在本机。只标脏不立刻发：一次拒收常成批来，
-   * 交给自动保存的防抖合并成一轮。20260929-chenweihua
-   */
-  bindRejectSink(pageIds => {
-    pageIds.forEach(pageId => pendingHttpFallback.add(pageId));
-    autosave.schedule();
-  });
-  onScopeDispose(() => bindRejectSink(null));
 
   // 平移/缩放松手后立刻 flush：不等防抖，刷新前尽量落库。协作中跳过 PUT。20260922-chenweihua
   setViewportPersistHook(() => {

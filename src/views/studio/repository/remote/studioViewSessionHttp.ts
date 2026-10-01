@@ -10,6 +10,8 @@
  */
 
 import { request } from '@/service/request';
+import { getAuthorization } from '@/service/request/shared';
+import { getServiceBaseURL } from '@/utils/service';
 
 const BASE = '/studio';
 const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
@@ -60,5 +62,35 @@ export const studioViewSessionHttp = {
         data: { x: view.x, y: view.y, zoom: view.zoom }
       })
     );
+  },
+
+  /**
+   * 页面卸载阶段的视口补发（文档 35 §7：后台通时数据读写全部走后台）。
+   *
+   * 后台通时视口不落 localStorage，防抖窗口（500ms）内关闭/刷新页面会让
+   * 最后一批待发视口丢在内存里。pagehide 时用 keepalive fetch 直达后台：
+   * 浏览器保证请求在页面销毁后仍发出，且 keepalive 可携带 Authorization 头
+   * （sendBeacon 做不到，故不用；鉴权与本项目其他请求一致走 Bearer token）。
+   *
+   * 只补发防抖窗口内的待发载荷；后台不可达时静默 —— 视口同时随文档自动保存
+   * （page.view 已 markStruct），文档侧卸载 flush 是另一路保险。
+   * 2026-10-01 chenweihua
+   */
+  flushViewSessionOnUnload(projectId: string, pageId: string, view: StudioViewSession): void {
+    const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
+    const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const authorization = getAuthorization();
+    if (authorization) {
+      headers.Authorization = authorization;
+    }
+    headers.clientid = import.meta.env.VITE_APP_CLIENT_ID;
+    // keepalive 请求浏览器不等待响应，失败也不影响页面关闭流程，静默即可
+    void fetch(`${baseURL}${BASE}/view-session/${encodeURIComponent(projectId)}/${encodeURIComponent(pageId)}`, {
+      method: 'put',
+      headers,
+      keepalive: true,
+      body: JSON.stringify({ x: view.x, y: view.y, zoom: view.zoom })
+    }).catch(() => {});
   }
 };

@@ -1,37 +1,56 @@
 /**
  * 本机偏好的单测
  *
- * 20260916-chenweihua
- * 重点在「容错」：localStorage 里可能是旧版本残留、被手工改坏、甚至根本读不到。
- * 这些情况下都必须回落到默认值 —— 读不到偏好只是体验问题，
+ * 20260916-chenweihua（20261001 后台优先策略）
+ * 重点在「容错 + 数据源切换」：localStorage 里可能是旧版本残留、被手工改坏、甚至根本读不到；
+ * 同时存储策略已改为「后台优先」——后台已确认可用（backendAlive）时读写全部走后台、
+ * 禁止落 localStorage；仅后台未确认/离线时写草稿兜底，后台恢复后草稿随同步流程清除或上推。
+ * 任何容错失败都只回落到默认值 —— 读不到偏好只是体验问题，
  * 升级成「编辑器打不开」才是事故。
  */
 
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LS_PREFS, LS_RECENT_COLORS, LS_THEME } from '../route';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
 import { RECENT_COLOR_LIMIT } from '../core/paint';
-import { DEFAULT_PREFS, hasPendingPreferenceSync, readPrefs, readRecentColors, readThemeMode, resetPreferenceSyncForTest, usePrefsStore } from './prefs';
+import {
+  DEFAULT_PREFS,
+  hasPendingPreferenceSync,
+  readPrefs,
+  readRecentColors,
+  readThemeMode,
+  resetPreferenceSyncForTest,
+  usePrefsStore
+} from './prefs';
 
 /**
  * prefs store 启动会拉取后台偏好（syncPreferences），保存会防抖写后台。
- * 单测关注本机读写与容错，统一 mock 后台客户端，不碰真实网络。
+ * 单测关注本机读写、容错与数据源切换，统一 mock 后台客户端，不碰真实网络。
  * 20260930-chenweihua
  */
 const prefHttp = vi.hoisted(() => ({
   listUserPreferences: vi.fn(async () => ({})),
-  batchSaveUserPreferences: vi.fn(async () => {})
+  batchSaveUserPreferences: vi.fn(async () => {}),
+  flushUserPreferencesOnUnload: vi.fn(() => {})
 }));
 
 vi.mock('../repository/remote/studioPreferenceHttp', () => ({
   studioPreferenceHttp: prefHttp
 }));
 
+/** 显式等 store 启动 sync 落定（fire-and-forget，直接 await store.syncPreferences 最可靠） */
+async function settleSync(store: ReturnType<typeof usePrefsStore>): Promise<void> {
+  await store.syncPreferences();
+  await nextTick();
+}
+
 describe('stores/prefs', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     localStorage.clear();
+    // 模块级同步状态机跨用例共享，必须重置，否则 dirty 标记会串味
+    resetPreferenceSyncForTest();
   });
 
   describe('readPrefs', () => {
@@ -107,11 +126,34 @@ describe('stores/prefs', () => {
       expect(store.resolvedTheme).toBe('light');
     });
 
-    it('主题变更会落 localStorage，下次创建 store 时能读回', async () => {
-      usePrefsStore().setTheme('dark');
+    it('后台可用时主题变更只走后台、不落 localStorage', async () => {
+      const store = usePrefsStore();
+      await settleSync(store);
+      store.setTheme('dark');
       await nextTick();
 
-      expect(localStorage.getItem(LS_THEME)).toBe('dark');
+      // 数据源是后台：本机变更标记待同步，但绝不写 localStorage
+      expect(hasPendingPreferenceSync()).toBe(true);
+      expect(localStorage.getItem(LS_THEME)).toBeNull();
+      expect(localStorage.getItem(LS_PREFS)).toBeNull();
+    });
+
+    it('后台不可达（离线）时主题变更落草稿，可读回；Sync 时后台仍是主源', async () => {
+      // 永久离线：fire-and-forget 与显式 sync 都失败，backendAlive 保持 false
+      prefHttp.listUserPreferences.mockRejectedValue(new Error('离线'));
+      const store = usePrefsStore();
+      await store.syncPreferences();
+      store.setTheme('light');
+      await nextTick();
+
+      // 离线期间本机值落草稿，不丢
+      expect(localStorage.getItem(LS_THEME)).toBe('light');
+      expect(readThemeMode()).toBe('light');
+
+      // 重建 store（新 pinia）以草稿为初值渲染本机
+      setActivePinia(createPinia());
+      const rebuilt = usePrefsStore();
+      expect(rebuilt.theme).toBe('light');
     });
 
     it('updatePrefs 是局部更新，不会重置未传的字段', async () => {
@@ -126,11 +168,6 @@ describe('stores/prefs', () => {
       expect(store.prefs.gridSize).toBe(16);
       expect(store.prefs.snapToGuide).toBe(false);
       expect(store.prefs.snapToLayoutGrid).toBe(DEFAULT_PREFS.snapToLayoutGrid);
-      expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({
-        showGrid: true,
-        gridSize: 16,
-        snapToGuide: false
-      });
     });
 
     it('snapToLayoutGrid 默认开，可独立关闭', async () => {
@@ -139,7 +176,6 @@ describe('stores/prefs', () => {
       store.updatePrefs({ snapToLayoutGrid: false });
       await nextTick();
       expect(store.prefs.snapToLayoutGrid).toBe(false);
-      expect(JSON.parse(localStorage.getItem(LS_PREFS) ?? '{}')).toMatchObject({ snapToLayoutGrid: false });
     });
   });
 
@@ -184,6 +220,70 @@ describe('stores/prefs', () => {
       // 非数组、含非字符串项时都只挑可用的，不允许把坏值带进色板
       localStorage.setItem(LS_RECENT_COLORS, JSON.stringify(['#111111', 42, '#111111', null]));
       expect(readRecentColors()).toEqual(['#111111']);
+    });
+  });
+
+  describe('最近使用列表后台化（文档 35 §7.4，20261001）', () => {
+    beforeEach(() => {
+      vi.useRealTimers();
+      resetPreferenceSyncForTest();
+      prefHttp.listUserPreferences.mockReset().mockResolvedValue({});
+      prefHttp.batchSaveUserPreferences.mockReset().mockResolvedValue(undefined);
+    });
+
+    it('后台已确认时 recent 变更只走后台、不落 localStorage，且不污染偏好脏标记', async () => {
+      const store = usePrefsStore();
+      await settleSync(store);
+      store.pushRecentColor('#123456');
+      store.pushRecentCommand('cmd-a');
+      await nextTick();
+
+      expect(localStorage.getItem(LS_RECENT_COLORS)).toBeNull();
+      expect(localStorage.getItem(LS_RECENT_COMMANDS)).toBeNull();
+      // recent 走 applyRemoteRecentList 独立合并通道上推，不得把 theme/prefs 脏标记顶起来
+      expect(hasPendingPreferenceSync()).toBe(false);
+
+      expect(await store.flushPreferencesToBackend()).toBe(true);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ recentColors: ['#123456'], recentCommands: ['cmd-a'] })
+      );
+    });
+
+    it('离线时 recent 落草稿可读回；后台恢复后并集收敛、上推并清草稿', async () => {
+      prefHttp.listUserPreferences.mockRejectedValue(new Error('离线'));
+      const store = usePrefsStore();
+      await store.syncPreferences();
+      store.pushRecentColor('#aaa111');
+      await nextTick();
+      // 离线期：本机值落草稿，不丢
+      expect(readRecentColors()).toEqual(['#aaa111']);
+
+      // 后台恢复：拉到后台既有值，并集收敛（本机在前、后台特有项追加），等防抖窗口过期真实上推并清草稿
+      prefHttp.listUserPreferences.mockResolvedValueOnce({ recentColors: ['#bbb222'] });
+      await store.syncPreferences();
+      expect(store.recentColors).toEqual(['#aaa111', '#bbb222']);
+      await new Promise(resolve => setTimeout(resolve, 550));
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ recentColors: ['#aaa111', '#bbb222'] })
+      );
+      expect(localStorage.getItem(LS_RECENT_COLORS)).toBeNull();
+    });
+
+    it('后台已有值且本机不同时并集收敛采纳，不弹偏好冲突框', async () => {
+      const store = usePrefsStore();
+      await settleSync(store);
+      store.pushRecentColor('#123123');
+      await nextTick();
+
+      prefHttp.listUserPreferences.mockResolvedValueOnce({
+        theme: 'light',
+        recentColors: ['#999999', '#123123']
+      });
+      await store.syncPreferences();
+
+      expect(store.recentColors).toEqual(['#123123', '#999999']);
+      // recent 合并不置起 theme/prefs 冲突框（本机从未改过主题偏好，只是用过颜色）
+      expect(store.preferenceConflict).toBeNull();
     });
   });
 
@@ -250,6 +350,34 @@ describe('stores/prefs', () => {
       expect(hasPendingPreferenceSync()).toBe(true);
     });
 
+    it('断网期间连续编辑偏好，恢复后整体上推且载荷与本地一致（文档 35 §7 4.4）', async () => {
+      const store = usePrefsStore();
+      await flushAsync();
+
+      // 断网阶段：多次修改，flush 全部失败 → 变更留在本地待同步
+      prefHttp.batchSaveUserPreferences.mockRejectedValue(new Error('离线'));
+      store.setTheme('dark');
+      store.updatePrefs({ showGrid: true });
+      await nextTick();
+      expect(await store.flushPreferencesToBackend()).toBe(false);
+      expect(hasPendingPreferenceSync()).toBe(true);
+      // 断网期继续编辑（合并进同一批待同步载荷）
+      store.updatePrefs({ snapToGuide: false });
+      await nextTick();
+
+      // 恢复联网：整体上推成功，载荷包含断网期间的全部变更，且与本地字段一致
+      prefHttp.batchSaveUserPreferences.mockReset().mockResolvedValue(undefined);
+      expect(await store.flushPreferencesToBackend()).toBe(true);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenCalledTimes(1);
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ theme: 'dark', showGrid: true, snapToGuide: false })
+      );
+      expect(store.theme).toBe('dark');
+      expect(store.prefs.showGrid).toBe(true);
+      expect(store.prefs.snapToGuide).toBe(false);
+      expect(hasPendingPreferenceSync()).toBe(false);
+    });
+
     it('有未同步变更且后台值不同 → 置冲突、不自动覆盖', async () => {
       const store = usePrefsStore();
       await flushAsync();
@@ -283,9 +411,7 @@ describe('stores/prefs', () => {
 
       expect(store.preferenceConflict).toBeNull();
       expect(store.theme).toBe('dark');
-      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ theme: 'dark' })
-      );
+      expect(prefHttp.batchSaveUserPreferences).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }));
       expect(hasPendingPreferenceSync()).toBe(false);
     });
 

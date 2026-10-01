@@ -12,11 +12,20 @@
 
 import { computed, isReactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
-import { createPage, useDocumentStore } from './document';
-import { useHistoryStore } from './history';
 import { defaultAutoLayout } from '../types/layout';
+import { enterLocalDraftMode, exitLocalDraftMode, resetLocalDraftModeForTest } from '../core/localDraftMode';
+import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
+import { createPage, resetTokenModeForTest, useDocumentStore } from './document';
+import { useHistoryStore } from './history';
+
+vi.mock('../repository/remote/studioPreferenceHttp', () => ({
+  studioPreferenceHttp: {
+    listUserPreferences: vi.fn(async () => ({})),
+    batchSaveUserPreferences: vi.fn(async () => {})
+  }
+}));
 
 /** 造一个字段齐全的节点。样式全部可选，因此取空对象即可 */
 function makeNode(id: string, zIndex = 0): ComponentSchema {
@@ -71,6 +80,10 @@ function makeDocument(pages: StudioPage[] = [], currentPageId = ''): StudioDocum
 describe('stores/document', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    resetLocalDraftModeForTest();
+    resetTokenModeForTest();
+    localStorage.clear();
+    vi.clearAllMocks();
   });
 
   it('load 在没有页面时补一页，并把 currentPageId 指过去', () => {
@@ -999,9 +1012,7 @@ describe('stores/document', () => {
           condition: { expression: 'true', fallback: 'hide' }
         })
       ).toBe(true);
-      expect(store.currentPage!.components.find(c => c.id === 't1')!.bindings?.[0]?.expression).toContain(
-        'demo.title'
-      );
+      expect(store.currentPage!.components.find(c => c.id === 't1')!.bindings?.[0]?.expression).toContain('demo.title');
       expect(store.currentPage!.components.find(c => c.id === 't1')!.condition?.fallback).toBe('hide');
 
       const entry = history.popPast();
@@ -1024,9 +1035,7 @@ describe('stores/document', () => {
       store.load({ document: makeDocument([page], page.id) });
 
       expect(store.setNodeTextRunStyle(['t1'], { start: 0, end: 2 }, { fontWeight: 700 })).toBe(true);
-      expect(store.currentPage!.components[0]!.props.runs).toEqual([
-        { start: 0, end: 2, style: { fontWeight: 700 } }
-      ]);
+      expect(store.currentPage!.components[0]!.props.runs).toEqual([{ start: 0, end: 2, style: { fontWeight: 700 } }]);
       const runEntry = history.popPast();
       expect(runEntry?.label).toBe('区间样式');
       if (runEntry) store.applyPageEdit(runEntry.pageId, runEntry.before);
@@ -1044,6 +1053,79 @@ describe('stores/document', () => {
       expect(store.applyTextStyle(['t2'], id!)).toBe(true);
       expect(store.currentPage!.components.find(c => c.id === 't2')!.props.textStyleId).toBe(id);
       expect(store.currentPage!.components.find(c => c.id === 't2')!.style.fontSize).toBe(16);
+    });
+  });
+
+  describe('TOKEN_MODE 后台优先（文档 35 §7）', () => {
+    const preferKey = 'variableMode';
+    const lsKey = 'studio.variableMode';
+
+    /** 等一个真实防抖周期（500ms），让上推真正发出 */
+    function waitFlush(): Promise<void> {
+      return new Promise(resolve => setTimeout(resolve, 520));
+    }
+
+    it('后台通切换模式：只防抖写后台，不落 localStorage', async () => {
+      const store = useDocumentStore();
+      store.load({ document: makeDocument([createPage('p1')], 'p1') });
+
+      store.setTokenMode('dark');
+      expect(store.tokenMode).toBe('dark');
+      // 后台通时禁 localStorage：同步角度不可见任何本地副本
+      expect(localStorage.getItem(lsKey)).toBeNull();
+      expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
+
+      await waitFlush();
+      expect(studioPreferenceHttp.batchSaveUserPreferences).toHaveBeenCalledWith({ [preferKey]: 'dark' });
+      expect(localStorage.getItem(lsKey)).toBeNull();
+    });
+
+    it('草稿模式切换：落 localStorage 草稿；恢复在线后上推并清除', async () => {
+      const store = useDocumentStore();
+      store.load({ document: makeDocument([createPage('p1')], 'p1') });
+      store.setTokenMode('light');
+
+      enterLocalDraftMode();
+      store.setTokenMode('dark');
+      expect(store.tokenMode).toBe('dark');
+      expect(localStorage.getItem(lsKey)).toBe('dark');
+
+      exitLocalDraftMode();
+      // 上推是防抖 500ms，等真实周期落定
+      await waitFlush();
+      expect(studioPreferenceHttp.batchSaveUserPreferences).toHaveBeenCalledWith({ [preferKey]: 'dark' });
+      // 上推走防抖：watch 已清草稿，后台才是数据源
+      expect(localStorage.getItem(lsKey)).toBeNull();
+      expect(store.tokenMode).toBe('dark');
+    });
+
+    it('后台写失败：落草稿兜底，本机值不丢', async () => {
+      const store = useDocumentStore();
+      store.load({ document: makeDocument([createPage('p1')], 'p1') });
+
+      vi.mocked(studioPreferenceHttp.batchSaveUserPreferences).mockRejectedValueOnce(new Error('down'));
+      store.setTokenMode('dark');
+
+      await waitFlush();
+      expect(localStorage.getItem(lsKey)).toBe('dark');
+    });
+
+    it('后台偏好恢复：值以后台为准；残留草稿与后台不同则上推覆盖', async () => {
+      vi.mocked(studioPreferenceHttp.listUserPreferences).mockResolvedValueOnce({
+        [preferKey]: 'dark'
+      } as Record<string, unknown>);
+      localStorage.setItem(lsKey, 'dark');
+
+      const store = useDocumentStore();
+      store.load({ document: makeDocument([createPage('p1')], 'p1') });
+      // loadRemoteTokenMode 是 setup 异步，等微任务落定
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(store.tokenMode).toBe('dark');
+      // 草稿与后台一致：只清草稿，不再重复上推
+      expect(localStorage.getItem(lsKey)).toBeNull();
+      expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
     });
   });
 });

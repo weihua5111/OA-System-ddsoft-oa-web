@@ -46,9 +46,37 @@ export interface CollabPeer {
    * 若无此标记，新人一进房就会在画布原点闪出一个光标。
    */
   hasCursor: boolean;
+  /**
+   * 是否来自同机 BroadcastChannel。
+   * 20261001-chenweihua：服务端对端有 join/roster/leave 做权威，不需要过期；
+   * 同机对端没有这些信号，只能靠心跳续期 + 超时清理（见 LOCAL_PEER_TTL_MS）。
+   */
+  local?: boolean;
 }
 
-const PEER_TTL_MS = 8000;
+/** 一个协作者（服务端或同机）的全部可更新字段 */
+export interface CollabPeerInput {
+  id: string;
+  name: string;
+  color: string;
+  x: number;
+  y: number;
+  pageId: string;
+  hasCursor: boolean;
+  view?: CollabPeerView;
+  /** 同机 BroadcastChannel 对端才置 true */
+  local?: boolean;
+}
+
+/**
+ * 同机对端的存活时长：存活标签页每 LOCAL_HEARTBEAT_MS 续期一次，
+ * 超过这个时长没续期的（崩溃 / 被强杀，来不及 post leave）就清掉，避免幽灵光标常驻。20261001-chenweihua
+ */
+const LOCAL_PEER_TTL_MS = 8000;
+/** 同机心跳周期。必须明显小于 TTL：中间丢一两次心跳也不会把活着的标签页误判成掉线 */
+const LOCAL_HEARTBEAT_MS = 4000;
+/** 同机对端清扫周期 */
+const LOCAL_SWEEP_MS = 2000;
 
 export const collabPeers = shallowRef<CollabPeer[]>([]);
 export const collabFollowId = ref<string | null>(null);
@@ -112,33 +140,48 @@ function post(message: CollabMessage) {
   }
 }
 
-function upsertPeer(
-  id: string,
-  name: string,
-  color: string,
-  x: number,
-  y: number,
-  pageId: string,
-  hasCursor: boolean,
-  view?: CollabPeerView
-) {
+/** 超时未续期的同机对端才该被清掉；服务端对端不过期。20261001-chenweihua */
+function isExpiredLocal(item: CollabPeer, now: number): boolean {
+  return item.local === true && now - item.at >= LOCAL_PEER_TTL_MS;
+}
+
+/**
+ * 写入 / 更新一个协作者。服务端（useOnlineCollab）与同机 BroadcastChannel 共用这一份，
+ * 保证两边的「谁该被清掉」口径一致。20261001-chenweihua
+ */
+export function upsertCollabPeer(input: CollabPeerInput) {
   const now = Date.now();
-  const next = collabPeers.value.filter(item => item.id !== id && now - item.at < PEER_TTL_MS);
-  const prev = collabPeers.value.find(item => item.id === id);
-  // 只报身份的消息（join）会带 0,0 坐标，别把已经画着的真实位置冲掉
-  const useNewPoint = hasCursor || !prev;
+  const prev = collabPeers.value.find(item => item.id === input.id);
+  const next = collabPeers.value.filter(item => item.id !== input.id && !isExpiredLocal(item, now));
+  // 只报身份的消息（join / 心跳）会带 0,0 坐标，别把已经画着的真实位置冲掉
+  const useNewPoint = input.hasCursor || !prev;
   next.push({
-    id,
-    name: name || prev?.name || '同事',
-    color: color || prev?.color || colorForClient(id),
-    x: useNewPoint ? x : prev.x,
-    y: useNewPoint ? y : prev.y,
+    id: input.id,
+    name: input.name || prev?.name || '同事',
+    color: input.color || prev?.color || colorForClient(input.id),
+    x: useNewPoint ? input.x : prev.x,
+    y: useNewPoint ? input.y : prev.y,
     at: now,
-    view: view ?? prev?.view,
-    pageId: pageId || prev?.pageId || '',
-    hasCursor: hasCursor || prev?.hasCursor === true
+    view: input.view ?? prev?.view,
+    pageId: input.pageId || prev?.pageId || '',
+    hasCursor: input.hasCursor || prev?.hasCursor === true,
+    // 一旦被标成同机对端就保持：服务端对端 id 是 userId、同机是随机 id，两者不会撞
+    local: input.local === true || prev?.local === true
   });
   collabPeers.value = next;
+}
+
+/**
+ * 按服务端全量名单对齐：摘掉不在名单里的服务端对端（同机对端留着）。
+ * 名单是权威，新人进房时用它一次校正，不必等对方下一次移动光标。20261001-chenweihua
+ */
+export function retainServerPeers(ids: Set<string>) {
+  const next = collabPeers.value.filter(item => item.local === true || ids.has(item.id));
+  if (next.length === collabPeers.value.length) return;
+  collabPeers.value = next;
+  if (collabFollowId.value && !next.some(item => item.id === collabFollowId.value)) {
+    collabFollowId.value = null;
+  }
 }
 
 function dropPeer(id: string) {
@@ -275,9 +318,32 @@ export function useCollabSync(projectId: Ref<string>) {
         dropPeer(message.from);
         return;
       }
-      if (message.t === 'hello') return;
+      if (message.t === 'hello') {
+        // 打招呼 / 心跳：把对方挂上名单并续期。坐标传 0、hasCursor=false，
+        // 已有记录时 upsertCollabPeer 会保留原先画着的真实位置。20261001-chenweihua
+        upsertCollabPeer({
+          id: message.from,
+          name: '',
+          color: '',
+          x: 0,
+          y: 0,
+          pageId: '',
+          hasCursor: false,
+          local: true
+        });
+        return;
+      }
       if (message.t === 'cursor') {
-        upsertPeer(message.from, message.name, message.color, message.x, message.y, message.pageId, true);
+        upsertCollabPeer({
+          id: message.from,
+          name: message.name,
+          color: message.color,
+          x: message.x,
+          y: message.y,
+          pageId: message.pageId,
+          hasCursor: true,
+          local: true
+        });
         return;
       }
       if (message.t === 'view') {
@@ -285,16 +351,17 @@ export function useCollabSync(projectId: Ref<string>) {
         const view: CollabPeerView = { ...clamped, pageId: message.pageId };
         const prev = collabPeers.value.find(item => item.id === message.from);
         // 视角帧是旁观信号：没有光标坐标就不把 x/y 当真实位置，只更新视角
-        upsertPeer(
-          message.from,
-          prev?.name ?? '同事',
-          prev?.color ?? colorForClient(message.from),
-          prev?.x ?? message.x,
-          prev?.y ?? message.y,
-          view.pageId,
-          prev?.hasCursor ?? false,
-          view
-        );
+        upsertCollabPeer({
+          id: message.from,
+          name: prev?.name ?? '同事',
+          color: prev?.color ?? colorForClient(message.from),
+          x: prev?.x ?? message.x,
+          y: prev?.y ?? message.y,
+          pageId: view.pageId,
+          hasCursor: prev?.hasCursor ?? false,
+          view,
+          local: true
+        });
         if (collabFollowId.value !== message.from) return;
         applyFollowView({ ...message, zoom: view.zoom });
       }
@@ -339,13 +406,22 @@ export function useCollabSync(projectId: Ref<string>) {
     () => broadcastView()
   );
 
+  // 同机心跳：广播 hello 给同机其它标签页续期。
+  // 20261001-chenweihua：没有它的话，「同机对端」只能靠对方移动光标来续期，
+  // 对方一静下来就被清扫当成掉线；有了它，静止的活标签页一直在，崩溃标签页最迟 LOCAL_PEER_TTL_MS 后消失。
+  const heartbeat = window.setInterval(() => {
+    if (channel) post({ t: 'hello', from: id });
+  }, LOCAL_HEARTBEAT_MS);
+
+  // 清扫只针对同机对端：服务端对端由 join/roster/leave 决定，不按活动度过期。
   const sweep = window.setInterval(() => {
     const now = Date.now();
-    const alive = collabPeers.value.filter(item => now - item.at < PEER_TTL_MS);
+    const alive = collabPeers.value.filter(item => !isExpiredLocal(item, now));
     if (alive.length !== collabPeers.value.length) collabPeers.value = alive;
-  }, 2000);
+  }, LOCAL_SWEEP_MS);
 
   onScopeDispose(() => {
+    window.clearInterval(heartbeat);
     window.clearInterval(sweep);
     closeChannel();
   });

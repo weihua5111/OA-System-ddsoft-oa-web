@@ -46,6 +46,45 @@ export function readViewSession(projectId: string, pageId: string): ViewState | 
   }
 }
 
+/**
+ * 删除某页视口草稿。
+ * 后台已确认收到最新视口后调用：草稿是离线兜底副本，后台最新后即冗余，应清除，
+ * 否则下次恢复在线会把它再推一次（重复推无害，但属于不必要的脏数据）。
+ * 2026-10-01 chenweihua
+ */
+export function removeViewSession(projectId: string, pageId: string): void {
+  if (!projectId || !pageId) return;
+  try {
+    localStorage.removeItem(storageKey(String(projectId), String(pageId)));
+  } catch {
+    // 隐私模式等：忽略
+  }
+}
+
+/**
+ * 列出某项目的全部视口草稿（页 id + 视口），恢复在线后整体上推后台用。
+ * localStorage 以 prefix 前缀区分项目，枚举所有键过滤即可，无则返回空数组。
+ * 2026-10-01 chenweihua
+ */
+export function listViewSessions(projectId: string): Array<{ pageId: string; view: ViewState }> {
+  if (!projectId) return [];
+  try {
+    const prefix = `${PREFIX}${String(projectId)}:`;
+    const drafts: Array<{ pageId: string; view: ViewState }> = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const pageId = key.slice(prefix.length);
+      if (!pageId) continue;
+      const view = readViewSession(String(projectId), pageId);
+      if (view) drafts.push({ pageId, view });
+    }
+    return drafts;
+  } catch {
+    return [];
+  }
+}
+
 /** 松手后立刻 flush 的钩子（由 documentSession 注册） */
 let persistHook: (() => void) | null = null;
 

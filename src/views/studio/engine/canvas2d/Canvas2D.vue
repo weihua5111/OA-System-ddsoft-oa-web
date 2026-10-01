@@ -1297,7 +1297,7 @@ onBeforeUnmount(() => {
   height: 100%;
   overflow: hidden;
   touch-action: none;
-  background: var(--studio-workspace-bg, var(--studio-canvas-bg, #e5e7eb));
+  background: var(--studio-workspace-bg, var(--studio-canvas-bg, #e0e0e0));
 }
 .studio-canvas2d[data-tool='pen'],
 .studio-canvas2d[data-tool='eraser'],

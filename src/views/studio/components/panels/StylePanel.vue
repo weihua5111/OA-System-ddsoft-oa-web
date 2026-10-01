@@ -184,23 +184,23 @@ const showFill = computed(() => {
 
 /** 便签 / 流程图形状：只暴露无+纯色（文档 10 §9.1 / §9.3）。20260923-chenweihua */
 const SOLID_ONLY_FILL = new Set([
-  "sticky",
-  "shapeRect",
-  "shapeRound",
-  "shapeEllipse",
-  "shapeTriangle",
-  "shapeDiamond",
-  "shapeHexagon",
-  "shapePentagon",
-  "shapeStar",
-  "shapeCross",
-  "shapeArrow",
-  "shapeTerminator",
-  "shapeParallelogram",
-  "shapeDocument",
-  "shapeDatabase",
-  "shapeCallout",
-  "shapeCloud"
+  'sticky',
+  'shapeRect',
+  'shapeRound',
+  'shapeEllipse',
+  'shapeTriangle',
+  'shapeDiamond',
+  'shapeHexagon',
+  'shapePentagon',
+  'shapeStar',
+  'shapeCross',
+  'shapeArrow',
+  'shapeTerminator',
+  'shapeParallelogram',
+  'shapeDocument',
+  'shapeDatabase',
+  'shapeCallout',
+  'shapeCloud'
 ]);
 
 const selectedTypes = computed(() => {
@@ -217,7 +217,7 @@ const selectedTypes = computed(() => {
 const fillTypeOptions = computed(() => {
   const types = selectedTypes.value;
   if (types.length && types.every(type => SOLID_ONLY_FILL.has(type))) {
-    return FILL_TYPES.filter(item => item.value === "none" || item.value === "solid");
+    return FILL_TYPES.filter(item => item.value === 'none' || item.value === 'solid');
   }
   return FILL_TYPES;
 });
@@ -225,7 +225,7 @@ const fillTypeOptions = computed(() => {
 /** 全体都是便签才隐藏阴影细调。20260923-chenweihua */
 const hideDetailShadow = computed(() => {
   const types = selectedTypes.value;
-  return types.length > 0 && types.every(type => type === "sticky");
+  return types.length > 0 && types.every(type => type === 'sticky');
 });
 
 /** 当前回显节点是否绑了该颜色变量。绑定时取色器让位。 */
@@ -536,10 +536,10 @@ function toggleAspectLock() {
       <span class="studio-prop__label">翻转</span>
       <div class="studio-prop__body">
         <button type="button" class="studio-icon-btn" title="水平翻转" @click="flip('horizontal')">
-          <span class="i-lucide-flip-horizontal" />
+          <span class="i-lucide-flip-horizontal-2" />
         </button>
         <button type="button" class="studio-icon-btn" title="垂直翻转" @click="flip('vertical')">
-          <span class="i-lucide-flip-vertical" />
+          <span class="i-lucide-flip-vertical-2" />
         </button>
       </div>
     </div>

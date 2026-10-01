@@ -52,7 +52,7 @@
 
   /* ===== 颜色令牌 — 浅色（默认，文档 06 §4.3）===== */
   --st-bg: #ffffff;
-  --st-bg-canvas: #f5f5f5;
+  --st-bg-canvas: #e0e0e0;
   --st-bg-hover: #f0f0f0;
   --st-bg-active: #e5e5e5;
   --st-border: #e5e5e5;

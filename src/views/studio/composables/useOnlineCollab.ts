@@ -9,14 +9,20 @@ import {
   bindCollabSink,
   bindPresenceSink,
   bindViewSink,
-  emitCollabReject,
   resetCollabSeq,
   setCollabRole,
   setCollabSeq
 } from '../core/collab/bus';
 import type { CollabOp } from '../core/collab/apply';
 import { useDocumentStore } from '../stores';
-import { collabPeers, collabSelf, followPeerView } from './useCollabSync';
+import {
+  collabPeers,
+  collabSelf,
+  ensureSelfName,
+  followPeerView,
+  retainServerPeers,
+  upsertCollabPeer
+} from './useCollabSync';
 
 export const collabConnected = ref(false);
 export const collabShare = ref<{ token: string; permission: string } | null>(null);
@@ -27,9 +33,22 @@ export const collabNotice = ref('');
 const SEQ_KEY = 'studio.collab.seq.';
 /**
  * 在飞 op：clientOpId → 该 op 的落点。
- * 记 pageId 是为了收到 reject 时能把对应页交回 HTTP 落库 —— 只存 id 就没法定位页。20260929-chenweihua
+ * 记 pageId 是为了收到 reject 时能定位到要重放的页 —— 只存 id 就没法定位页。20260929-chenweihua
  */
 const sentIds = new Map<string, { pageId: string; kind: string }>();
+/**
+ * 「整页重放」批次产生的 clientOpId。
+ * 重放本身就是对拒收的补救，如果它又被拒还继续重放就会无限拉锯，所以记一份：
+ * 命中即说明重放也救不回来（服务端会打 warn 记原因），这条不再触发重放。20261001-chenweihua
+ */
+const replayOpIds = new Set<string>();
+/** 重放去抖窗口：一次拒收常成批来（一个拖动会带出一串 node.patch），合并成一页一条整页重放 */
+const REPLAY_DEBOUNCE_MS = 120;
+/** 待重放的页；同一页在一次窗口里只重放一次 */
+const replayPages = new Set<string>();
+let replayTimer = 0;
+/** 失败保护上限：正常情况这张表很小，涨到 400 说明长期在拒绝循环里，丢掉最老的避免无界增长 */
+const REPLAY_ID_LIMIT = 400;
 /**
  * 光标上行合并窗口。
  *
@@ -184,23 +203,75 @@ function notePeer(
   view?: { x: number; y: number; zoom: number; pageId: string }
 ) {
   if (!id || id === collabSelf.value.id) return;
-  const now = Date.now();
-  const prev = collabPeers.value.find(item => item.id === id);
-  const next = collabPeers.value.filter(item => item.id !== id && now - item.at < 8000);
-  // 同上：只报身份的消息不要覆盖已画位置
-  const useNewPoint = hasCursor || !prev;
-  next.push({
-    id,
-    name: name || prev?.name || '同事',
-    color: color || prev?.color || '#4c6fff',
-    x: useNewPoint ? x : prev.x,
-    y: useNewPoint ? y : prev.y,
-    at: now,
-    view: view ?? prev?.view,
-    pageId: pageId || prev?.pageId || '',
-    hasCursor: hasCursor || prev?.hasCursor === true
-  });
-  collabPeers.value = next;
+  // 服务端对端：名单由 join/roster/leave 决定，不按活动度过期（见 upsertCollabPeer）。20261001-chenweihua
+  upsertCollabPeer({ id, name, color, x, y, pageId, hasCursor, view });
+}
+
+/**
+ * 把某一页的当前内容整页重放进房间（拒收回退）。
+ *
+ * 20261001-chenweihua：只入队不立刻发 —— 一次拒收往往成批来（拖动一个节点会带出一串 node.patch，
+ * 撞上房间缺页就整批被拒），逐条重放等于把同样的整页发好几遍。120ms 内合并成「一页一条」，
+ * 代价是这一小段时间房间仍是旧内容，肉眼无感。
+ */
+function scheduleReplay(pageId: string) {
+  if (!pageId || !collabConnected.value) return;
+  replayPages.add(pageId);
+  if (replayTimer) return;
+  replayTimer = window.setTimeout(flushReplay, REPLAY_DEBOUNCE_MS);
+}
+
+/** 窗口到点：逐页整页重放，记下批次 op id 用于防循环 */
+function flushReplay() {
+  replayTimer = 0;
+  const pages = [...replayPages];
+  replayPages.clear();
+  if (pages.length === 0) return;
+  const document = useDocumentStore();
+  for (const pageId of pages) {
+    for (const opId of document.replayCollabPage(pageId)) {
+      replayOpIds.add(opId);
+    }
+  }
+  while (replayOpIds.size > REPLAY_ID_LIMIT) {
+    const oldest = replayOpIds.values().next().value;
+    if (!oldest) break;
+    replayOpIds.delete(oldest);
+  }
+}
+
+/**
+ * 收到拒收后的回退决策：要不要整页重放、重放哪一页。
+ *
+ * 20261001-chenweihua：从 onMessage 抽出来，一是让消息分支保持扁平，二是这段逻辑里有
+ * 「重放自身又被拒就停手」这条防循环判断，独立成函数更好读也更好改。
+ */
+function handleReject(clientOpId: string, reason: string | undefined) {
+  const pending = clientOpId ? sentIds.get(clientOpId) : undefined;
+  if (clientOpId) sentIds.delete(clientOpId);
+  // 权限不足（越权改内容）不是数据问题，重放也会再被拒
+  if (reason === 'forbidden') return;
+  // 重放自己又被拒：服务端已按需补过页仍失败（库里也找不到 / 字段不认），再重放只会来回拉锯
+  if (clientOpId && replayOpIds.delete(clientOpId)) return;
+  if (pending?.pageId) {
+    scheduleReplay(pending.pageId);
+    return;
+  }
+  if (clientOpId) return;
+  // 服务端连 op 都没解析出来（如整帧超限），定位不到单页：整批在飞的页一起重放
+  for (const item of new Set([...sentIds.values()].map(entry => entry.pageId))) {
+    if (item) scheduleReplay(item);
+  }
+}
+
+/** 断线 / 重连清场：在等的重放没有意义，重放批次 id 也一并作废 */
+function dropPendingReplay() {
+  replayPages.clear();
+  replayOpIds.clear();
+  if (replayTimer) {
+    window.clearTimeout(replayTimer);
+    replayTimer = 0;
+  }
 }
 
 function noteRole(userId: string, role: string) {
@@ -211,6 +282,7 @@ function noteRole(userId: string, role: string) {
 /** 重连收到快照/补发时丢掉未确认本地 op。20260920-chenweihua */
 function dropPendingLocal(hadPending: boolean) {
   sentIds.clear();
+  dropPendingReplay();
   if (hadPending) showAlignNotice();
 }
 
@@ -295,6 +367,18 @@ export function useOnlineCollab(projectId: Ref<string>) {
       requestId?: string;
       persisted?: boolean;
       members?: { userId?: string; role?: string }[];
+      /** 服务端下发的房间在线名单（join 时全量）。20261001-chenweihua */
+      peers?: {
+        userId?: string;
+        name?: string;
+        role?: string;
+        color?: string;
+        x?: number;
+        y?: number;
+        pageId?: string;
+        hasCursor?: boolean;
+        view?: { x?: number; y?: number; zoom?: number; pageId?: string };
+      }[];
     };
     try {
       message = JSON.parse(raw);
@@ -357,6 +441,7 @@ export function useOnlineCollab(projectId: Ref<string>) {
       if (typeof message.seq === 'number') noteSeq(pid, message.seq);
       if (sentIds.has(message.op.clientOpId)) {
         sentIds.delete(message.op.clientOpId);
+        replayOpIds.delete(message.op.clientOpId);
         return;
       }
       document.applyRemoteOp(message.op);
@@ -364,22 +449,18 @@ export function useOnlineCollab(projectId: Ref<string>) {
     }
     if (message.t === 'ack' && typeof message.seq === 'number') {
       noteSeq(pid, message.seq);
-      if (message.clientOpId) sentIds.delete(message.clientOpId);
+      if (message.clientOpId) {
+        sentIds.delete(message.clientOpId);
+        replayOpIds.delete(message.clientOpId);
+      }
       return;
     }
     if (message.t === 'reject') {
       // 拒收必须回退：服务端内存页并没有这次改动，只删 sentIds 不重发就永久丢。
-      // 权限不足（越权改内容）不是数据问题，交给 HTTP 也只会再被拒，不触发回退。20260929-chenweihua
-      const pending = message.clientOpId ? sentIds.get(message.clientOpId) : undefined;
-      if (message.clientOpId) sentIds.delete(message.clientOpId);
-      if (message.reason !== 'forbidden') {
-        if (pending?.pageId) {
-          emitCollabReject([pending.pageId]);
-        } else if (!message.clientOpId) {
-          // 服务端连 op 都没解析出来（如整帧超限），定位不到单页：整批在飞的页一起回退。
-          emitCollabReject([...new Set([...sentIds.values()].map(item => item.pageId).filter(Boolean))]);
-        }
-      }
+      // 20261001-chenweihua：回退改走 op 通道整页重放（见 handleReject）—— 房间内存是权威；
+      // 老路（HTTP 整页 PUT）带 revision 乐观锁，协作期间的改动不回写本机 revision，
+      // 于是反复 409「该页面已被其他会话修改」，用户只能刷新页面。
+      handleReject(message.clientOpId ?? '', message.reason);
       showAlignNotice('已与服务器对齐');
       return;
     }
@@ -427,6 +508,39 @@ export function useOnlineCollab(projectId: Ref<string>) {
       notePeer(message.userId, message.name || '同事', message.color || '#4c6fff', 0, 0, '', false);
       return;
     }
+    if (message.t === 'roster' && Array.isArray(message.peers)) {
+      // 服务端全量名单：先摘掉不在名单里的「服务端对端」（同机 BroadcastChannel 对端不算），
+      // 再把名单里的人补上。这样对方静止不动也在线名单与画布上，不用等他下一次移动。20261001-chenweihua
+      const ids = new Set<string>();
+      for (const item of message.peers) {
+        if (item?.userId && item.userId !== collabSelf.value.id) ids.add(item.userId);
+      }
+      retainServerPeers(ids);
+      for (const item of message.peers) {
+        if (item?.userId) {
+          if (item.role) noteRole(item.userId, item.role);
+          const peerView = item.view;
+          const view =
+            peerView &&
+            typeof peerView.x === 'number' &&
+            typeof peerView.y === 'number' &&
+            typeof peerView.zoom === 'number'
+              ? { x: peerView.x, y: peerView.y, zoom: peerView.zoom, pageId: peerView.pageId ?? '' }
+              : undefined;
+          notePeer(
+            item.userId,
+            item.name || '同事',
+            item.color || '#4c6fff',
+            typeof item.x === 'number' ? item.x : 0,
+            typeof item.y === 'number' ? item.y : 0,
+            item.pageId ?? '',
+            item.hasCursor === true,
+            view
+          );
+        }
+      }
+      return;
+    }
     if (message.t === 'presence' && message.userId) {
       notePeer(
         message.userId,
@@ -443,6 +557,8 @@ export function useOnlineCollab(projectId: Ref<string>) {
   function disconnect() {
     sender = null;
     dropPendingFrames();
+    // 重放要经 op 通道，连接没了就发不出去；留着只会在下次连接时用旧内容误伤房间
+    dropPendingReplay();
     // 断线时在飞的落库请求不会再有回音，直接按失败结束，别让点保存的人干等 8 秒超时
     failPendingFlush('协作连接已断开，保存未获服务器确认');
     if (!socket) return;

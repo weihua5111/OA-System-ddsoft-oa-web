@@ -28,7 +28,7 @@ const LAYER_TYPE_ICONS: Record<ComponentType, string> = {
   image: 'i-lucide-image',
   icon: 'i-lucide-smile',
   divider: 'i-lucide-separator-horizontal',
-  avatar: 'i-lucide-user-circle',
+  avatar: 'i-lucide-circle-user',
   badge: 'i-lucide-badge',
   tag: 'i-lucide-tag',
   progress: 'i-lucide-loader',

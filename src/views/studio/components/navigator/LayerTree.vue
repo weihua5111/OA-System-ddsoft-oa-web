@@ -15,7 +15,7 @@ import { useLayerActions } from '../../composables/useLayerActions';
 import { buildInheritMap, inheritOf } from '../../core/lockHideInherit';
 import { layerTypeIcon } from '../../core/layerIcons';
 import { materialTypeLabel } from '../../materials';
-import { layerThumbOf, type LayerThumb } from '../../core/layerThumb';
+import { type LayerThumb, layerThumbOf } from '../../core/layerThumb';
 import { useDocumentStore } from '../../stores';
 import type { ComponentType } from '../../types';
 
@@ -176,12 +176,7 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
 </script>
 
 <template>
-  <div
-    ref="treeRoot"
-    class="studio-nav__sub studio-layer-tree"
-    tabindex="0"
-    @keydown="onTreeKeydown"
-  >
+  <div ref="treeRoot" class="studio-nav__sub studio-layer-tree" tabindex="0" @keydown="onTreeKeydown">
     <div v-if="searchOpen" class="studio-nav__search">
       <input
         v-model="search"
@@ -238,7 +233,9 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
               v-else-if="element.thumb.kind === 'text'"
               class="studio-layer-tree__thumb-letter"
               :style="{ color: element.thumb.color }"
-            >{{ element.thumb.letter }}</span>
+            >
+              {{ element.thumb.letter }}
+            </span>
             <span v-else :class="layerTypeIcon(element.type)" class="studio-layer-tree__thumb-icon" />
           </span>
           <input
@@ -272,7 +269,7 @@ defineExpose({ onCreate, toggleSearch, startRenameSelected });
               :class="{ 'is-on': element.locked || element.inheritLocked }"
               @click="toggleLocked(element.id)"
             >
-              <span :class="element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-unlock'" />
+              <span :class="element.locked || element.inheritLocked ? 'i-lucide-lock' : 'i-lucide-lock-open'" />
             </button>
           </div>
         </div>

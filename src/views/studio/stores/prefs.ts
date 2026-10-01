@@ -1,14 +1,17 @@
 /**
  * 本机偏好：主题、网格与吸附开关
  *
- * 20260916-chenweihua
+ * 20260916-chenweihua（20261001 重构读写策略）
  * 依赖：route.ts（存储键与取值枚举）、core/constants.ts（默认值）、repository/remote/studioPreferenceHttp.ts
  * 被依赖：index.vue、components/Toolbar.vue、core/snap.ts（读吸附开关）
  * 约束：
- *   1. 双写：偏好变更立即落 localStorage（本机即时可用 + 离线兜底），
- *      同时防抖 500ms 合并写后台（跨设备同步，文档 35 §2.2/§4.2.1）。
- *      启动时先读后台偏好并合并覆盖本地，后台不可用则静默沿用 localStorage。
- *      后台不可达只影响跨设备同步，不影响本机 —— 下次变更按最新值自动重试。
+ *   1. 后台优先（文档 35 §7 新策略）：后台已确认可用时，偏好读写全部走后台，
+ *      不再读写 localStorage（后台是唯一权威数据源）。theme / StudioPrefs /
+ *      最近使用颜色 / 最近使用命令同规则（20261001 起 recent 两键接入后台主存，
+ *      见 PREF_KEY_RECENT_* 与 applyRemoteRecentList）。
+ *      localStorage 仅充当「本地草稿」：后台尚未确认过（首帧渲染前 / 离线）时，
+ *      变更先落草稿并尝试写后台；后台恢复后草稿随同步流程自动上推并清除，
+ *      此后切换为纯后台数据源。后台不可达只影响跨设备同步，不影响本机渲染。
  *   2. 读写必须容忍两种异常：localStorage 不可用（隐私模式 / 禁用存储）与内容损坏
  *      （手工改过、旧版本残留）。任何一处异常都只回落到默认值，
  *      绝不让「读不到偏好」升级成「编辑器打不开」。
@@ -17,6 +20,7 @@
  */
 
 import { computed, ref, watch } from 'vue';
+import type { Ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { ResolvedTheme, ThemeMode } from '../route';
 import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
@@ -151,6 +155,15 @@ function writeStorage(key: string, value: string): void {
     localStorage.setItem(key, value);
   } catch {
     // 写失败只影响下次打开时的初始值，本次会话的状态仍在内存里，无需打断用户
+  }
+}
+
+/** 删除一个 localStorage 键；仅用于清除草稿，失败静默（草稿是冗余副本，清不掉不影响本轮） */
+function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // 隐私模式等场景 removeItem 可能抛异常，草稿清不掉时下次启动按 pending 处理即可
   }
 }
 
@@ -332,38 +345,170 @@ export function readPrefs(): StudioPrefs {
 
 /** 后台偏好键：主题（与后端 studio_user_preference.preference_key 对应，文档 35 §3.1.1） */
 const PREF_KEY_THEME = 'theme';
+/** 后台偏好键：最近使用颜色/命令（20261001 起随主题、prefs 一并后台主存，文档 35 §7.4 新增键） */
+const PREF_KEY_RECENT_COLORS = 'recentColors';
+const PREF_KEY_RECENT_COMMANDS = 'recentCommands';
 /** 偏好写后台的防抖时长（毫秒；文档 35 §6.1：500ms 合并多次变更为一次请求） */
 const PREF_SYNC_DEBOUNCE_MS = 500;
 
 /** 防抖窗口内叠加待写后台的偏好（键即 StudioPrefs 字段名 / theme；值为原始类型） */
 let pendingRemote: Record<string, unknown> | null = null;
 let remoteTimer: ReturnType<typeof setTimeout> | null = null;
-/** 正在应用后台返回值；此阶段 watch 不再回写后台（远程值本来就是后台发的，避免无意义回写） */
-let applyingRemote = false;
 /**
- * 偏好同步状态机（文档 35 §8.1 的脏标记）：
- * lastLocalChangeAt（本地最后一次变更）晚于 lastRemoteOkAt（后台最后一次成功确认），
- * 即存在还没进后台的本地偏好。
+ * 最近一次「应用后台值」写入的值的快照（theme 单值 / prefs 整包 JSON）。
+ *
+ * 应用后台值的 watch 回显在 nextTick（pre-flush）才执行，同步 flag 撑不到那时——
+ * 靠 flag 复位判定回显，会把回显误记成本地变更、引发虚假的「待同步」。
+ * 用值级匹配识别：恰好等于刚应用的后台值即回显，跳过（不回写、不计本地变更）；
+ * 不匹配说明回显后又产生了真实变更，走正常同步路径，快照随之作废。20261001-chenweihua
  */
-let lastLocalChangeAt = 0;
-let lastRemoteOkAt = 0;
+let lastAppliedTheme: ThemeMode | null = null;
+let lastAppliedPrefsJson: string | null = null;
+/**
+ * 最近使用列表同一套回显抑制快照（值级匹配，语义见 lastAppliedPrefsJson）。
+ * 用对象而非裸变量承载：applyRemoteRecentList 通过引用更新、watch 读同一引用，
+ * 裸变量会被新对象隔断，回显抑制失效（100% 无 bug 的细节）。
+ */
+const lastAppliedRecentColors = { json: null as string | null };
+const lastAppliedRecentCommands = { json: null as string | null };
+/**
+ * 偏好同步状态机（文档 35 §8.1 的脏标记）。
+ *
+ * 用单调递增序号而非时间戳比较：localStorage/内存写入与后台确认可能落在同一毫秒，
+ * Date.now() 会误判「变更已确认」而静默丢弃未同步状态（100% 无 bug 的细节）。
+ * localSeq 每发生一次本地变更自增；ackedSeq 记录后台已确认到第几笔变更——
+ * ackedSeq 落后即存在还没进后台的本地偏好。跨会话的未同步记忆不靠序号（模块重启归零），
+ * 由 syncPreferences 内的草稿存在性（localStorage 有值）显式识别。20261001-chenweihua
+ */
+let localSeq = 0;
+let ackedSeq = 0;
+/**
+ * 本会话内是否已与后台成功对过账（list 成功 / save 成功任一即置 true）。
+ * 与 ackedSeq 分开记：首轮同步时本地变更数为 0，ackedSeq 仍为 0，
+ * 若用 ackedSeq>0 判断后台可用，会把「已确认但无变更」误判成「从未确认」，
+ * 导致后台通时仍落 localStorage 草稿。20261001-chenweihua
+ */
+let remoteConfirmed = false;
+
+/** 标记一次本地变更（用户改了主题/偏好），序号自增 */
+function markLocalChange(): void {
+  localSeq += 1;
+}
+
+/** 标记后台已确认当前全部本地变更（批量写成功 / 整体 flush / sync 采纳后台值） */
+function markRemoteAck(): void {
+  remoteConfirmed = true;
+  ackedSeq = localSeq;
+}
 
 /** 是否存在未同步到后台的本地偏好变更（退出本地草稿、冲突检测共用的判据） */
 export function hasPendingPreferenceSync(): boolean {
-  return lastLocalChangeAt > lastRemoteOkAt;
+  return localSeq > ackedSeq;
+}
+
+/**
+ * 后台是否已确认可用（本会话内至少成功读/写过一次后台）。
+ *
+ * 它是「草稿模式」与「后台优先模式」的分界：后台未确认前（首帧渲染/离线），
+ * 一切变更只落 localStorage 草稿；确认成功后切换到纯后台数据源，
+ * localStorage 只做 pagehide/写失败时的防丢兜底，不再作为读写路径。
+ * 20261001-chenweihua
+ */
+function backendAlive(): boolean {
+  return remoteConfirmed;
+}
+
+/**
+ * 把一份待发载荷落成 localStorage 草稿（离线 / 后台写失败时的防丢兜底）。
+ *
+ * theme 键写 LS_THEME，最近使用两键写各自的 LS_RECENT_* 草稿桶，
+ * 其余字段按「覆盖对应键」合并进 LS_PREFS —— recent 不进 LS_PREFS：
+ * 那里是 StudioPrefs 整包的对账域，混入会让 prefs 冲突/补推判定失真。
+ * 草稿不是数据源 —— 后台恢复后 sync 会拿它与后台对账，一致则清除、不一致则收敛合并。
+ * 20261001-chenweihua
+ */
+function persistDraft(payload: Record<string, unknown>): void {
+  const themeVal = payload[PREF_KEY_THEME];
+  if (themeVal !== undefined) writeStorage(LS_THEME, String(themeVal));
+  const recentColorsVal = payload[PREF_KEY_RECENT_COLORS];
+  if (recentColorsVal !== undefined) writeStorage(LS_RECENT_COLORS, JSON.stringify(recentColorsVal));
+  const recentCommandsVal = payload[PREF_KEY_RECENT_COMMANDS];
+  if (recentCommandsVal !== undefined) writeStorage(LS_RECENT_COMMANDS, JSON.stringify(recentCommandsVal));
+  const prefsPart: Record<string, unknown> = {};
+  let hit = false;
+  for (const [key, value] of Object.entries(payload)) {
+    if (key === PREF_KEY_THEME || key === PREF_KEY_RECENT_COLORS || key === PREF_KEY_RECENT_COMMANDS) continue;
+    prefsPart[key] = value;
+    hit = true;
+  }
+  if (hit) writeStorage(LS_PREFS, JSON.stringify({ ...readPrefs(), ...prefsPart }));
+}
+
+/** 清除偏好草稿（后台已确认最新，草稿是冗余副本；下次启动不应再把它当未同步变更） */
+function clearDraft(): void {
+  removeStorage(LS_THEME);
+  removeStorage(LS_PREFS);
+  removeStorage(LS_RECENT_COLORS);
+  removeStorage(LS_RECENT_COMMANDS);
+}
+
+/**
+ * 按载荷内容精确清除草稿键：各自命中的键清各自的草稿桶
+ * （theme→LS_THEME、recent 两键→LS_RECENT_*、其余任意键即 prefs 整包已同步，清 LS_PREFS）。
+ * 不清掉「本次未同步」的另一半草稿 —— 它会在下次启动对账时继续走合并/补推流程。
+ */
+function clearDraftKeysFor(payload: Record<string, unknown>): void {
+  if (payload[PREF_KEY_THEME] !== undefined) removeStorage(LS_THEME);
+  if (payload[PREF_KEY_RECENT_COLORS] !== undefined) removeStorage(LS_RECENT_COLORS);
+  if (payload[PREF_KEY_RECENT_COMMANDS] !== undefined) removeStorage(LS_RECENT_COMMANDS);
+  if (
+    Object.keys(payload).some(
+      key => key !== PREF_KEY_THEME && key !== PREF_KEY_RECENT_COLORS && key !== PREF_KEY_RECENT_COMMANDS
+    )
+  )
+    removeStorage(LS_PREFS);
+}
+
+let pageHideBound = false;
+
+/**
+ * 页面卸载兜底：把防抖窗口内尚未发出的待发载荷落草稿并 keepalive 补发后台。
+ *
+ * 后台通时不落草稿，一旦在 500ms 防抖窗口内关页面且 keepalive 发送失败，
+ * 未确认的载荷就会丢失（内存随页面销毁）。故卸载瞬间先落草稿双保险：
+ * 下次启动 sync 会拿草稿与后台对账 —— 后台已收到则无差异自动清除，没收到的草稿补推。
+ * 模块级 flag 防止多实例重复绑定（store 是单例，但测试里 createPinia 会反复运行 setup）。
+ * 20261001-chenweihua
+ */
+function bindPageHideFlush(): void {
+  if (pageHideBound) return;
+  pageHideBound = true;
+  window.addEventListener('pagehide', () => {
+    if (remoteTimer) {
+      clearTimeout(remoteTimer);
+      remoteTimer = null;
+    }
+    const payload = pendingRemote;
+    pendingRemote = null;
+    if (!payload) return;
+    persistDraft(payload);
+    studioPreferenceHttp.flushUserPreferencesOnUnload(payload);
+  });
 }
 
 /** 仅测试用：重置同步状态机，避免用例间串味 */
 export function resetPreferenceSyncForTest(): void {
-  lastLocalChangeAt = 0;
-  lastRemoteOkAt = 0;
+  localSeq = 0;
+  ackedSeq = 0;
+  remoteConfirmed = false;
 }
 
 /**
  * 防抖合并写后台（文档 35 §4.2.1 步骤 3）。
  *
- * 500ms 内多次变更叠加成一次批量请求；后台不可达时静默 ——
- * localStorage 已即时写入，本机行为不受影响，下次变更会带上最新值重试。
+ * 500ms 内多次变更叠加成一次批量请求。后台不可达时把载荷落成 localStorage 草稿
+ * （本机值不能丢，后台恢复后 sync 会拿草稿与后台对账）——注意：网络中断 ≠ 本机丢失。
+ * 下次变更会带上最新值重试。
  */
 function scheduleBackendSave(next: Record<string, unknown>): void {
   pendingRemote = pendingRemote ? { ...pendingRemote, ...next } : { ...next };
@@ -376,11 +521,13 @@ function scheduleBackendSave(next: Record<string, unknown>): void {
     studioPreferenceHttp
       .batchSaveUserPreferences(payload)
       .then(() => {
-        // 后台确认写入成功：此后没有新变更就不算未同步
-        lastRemoteOkAt = Date.now();
+        // 后台确认写入成功：此后没有新变更就不算未同步；payload 对应键的草稿转正为后台值，清除冗余
+        markRemoteAck();
+        clearDraftKeysFor(payload);
       })
       .catch(() => {
-        // 后台不可达：静默降级，等待下一次偏好变更重试
+        // 后台不可达：载荷落草稿兜底（不丢本机值），等待下次变更/重启同步补推
+        persistDraft(payload);
       });
   }, PREF_SYNC_DEBOUNCE_MS);
 }
@@ -403,6 +550,62 @@ function decodeRemotePrefs(remote: Record<string, unknown>, current: StudioPrefs
   if (!hit) return null;
   // 增量合并：本地保留远程没有的字段（这台机器的近期改动），远程字段覆盖为权威值
   return sanitizePrefs({ ...current, ...source });
+}
+
+/**
+ * 解析后台返回的最近使用列表：只留非空字符串并去重。
+ * 与 readRecentColors 同一容错口径：后台数据被手工改坏时宁可从空开始，
+ * 也不让无法渲染的项混进色板/命令面板。不在此限长，长度由合并处按各自上限截断。
+ */
+function parseRecentList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of value) {
+    if (typeof item === 'string' && item.length > 0 && !seen.has(item)) {
+      seen.add(item);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+/**
+ * 把后台返回的「最近使用」列表应用到本机（文档 35 §7.4 新增对账键）。
+ *
+ * recent 是低风险使用记录，不与 theme/prefs 共用冲突框：后台为主存，
+ * 两端并集（本机序为基线 + 后台特有项追加尾部，超限保留「本机刚用过」语义）
+ * 为收敛态并即时回写后台 —— 跨设备各自攒的色板/命令都不丢，且收敛后再次
+ * 同步前后一致，不会反复追加。应用后台值触发的 watch 回显由传入的
+ * lastApplied{json} 值级匹配抑制（语义同 lastAppliedPrefsJson）。
+ * 后台尚未初始化（remoteValue 为空）时视同空列表，本机草稿靠合并回写整体转正。
+ * 20261001-chenweihua
+ */
+function applyRemoteRecentList(
+  remoteValue: unknown,
+  target: Ref<string[]>,
+  prefKey: string,
+  lsKey: string,
+  limit: number,
+  lastApplied: { json: string | null }
+): void {
+  const remote = parseRecentList(remoteValue);
+  const local = target.value;
+  const localJson = JSON.stringify(local);
+  if (JSON.stringify(remote) === localJson) {
+    // 后台与本机已一致（含都为空）：草稿若存在即为冗余，清除
+    removeStorage(lsKey);
+    return;
+  }
+  // 并集收敛：本机序为基线，后台特有项追加尾部
+  const merged = [...local, ...remote.filter(item => !local.includes(item))].slice(0, limit);
+  const mergedJson = JSON.stringify(merged);
+  if (mergedJson !== localJson) {
+    lastApplied.json = mergedJson;
+    target.value = merged;
+  }
+  // 合并结果回写后台：后台通时数据源只有后台，本机增量必须进主存才能跨设备可见
+  scheduleBackendSave({ [prefKey]: merged });
 }
 
 export const usePrefsStore = defineStore('studio-prefs', () => {
@@ -463,12 +666,12 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   const preferenceConflict = ref<PreferenceConflict | null>(null);
 
   /**
-   * 立即把当前主题与偏好整体写后台（文档 35 §4.2 退出本地草稿的偏好补推、
-   * §8.1「保留本机」的上传动作共用）。
+   * 立即把当前主题、编辑器偏好与最近使用列表整体写后台
+   * （文档 35 §4.2 退出本地草稿的偏好补推、§8.1「保留本机」的上传动作共用）。
    *
    * 绕过防抖：先清掉未发出的合并载荷，避免旧值在 flush 之后补刀；
-   * 成功记下确认时刻并返回 true；后台不可达返回 false（不抛，由调用方决定提示）。
-   * 20260930-chenweihua
+   * 成功记下确认时刻、清除草稿并返回 true；后台不可达返回 false（不抛，由调用方决定提示）。
+   * 20260930-chenweihua（20261001 载荷并入 recent 两键）
    */
   async function flushPreferencesToBackend(): Promise<boolean> {
     if (remoteTimer) {
@@ -477,8 +680,15 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     }
     pendingRemote = null;
     try {
-      await studioPreferenceHttp.batchSaveUserPreferences({ [PREF_KEY_THEME]: theme.value, ...prefs.value });
-      lastRemoteOkAt = Date.now();
+      await studioPreferenceHttp.batchSaveUserPreferences({
+        [PREF_KEY_THEME]: theme.value,
+        ...prefs.value,
+        [PREF_KEY_RECENT_COLORS]: recentColors.value,
+        [PREF_KEY_RECENT_COMMANDS]: recentCommands.value
+      });
+      markRemoteAck();
+      // 已整体上推成功：后台即权威，本地草稿成为冗余并清除，避免下次启动被误判为未同步变更
+      clearDraft();
       return true;
     } catch {
       return false;
@@ -496,17 +706,20 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     if (!conflict) return;
     preferenceConflict.value = null;
     if (choice === 'remote') {
-      applyingRemote = true;
-      try {
-        if (conflict.theme) theme.value = conflict.theme;
-        if (conflict.prefs) prefs.value = conflict.prefs;
-      } finally {
-        applyingRemote = false;
+      if (conflict.theme) {
+        lastAppliedTheme = conflict.theme;
+        theme.value = conflict.theme;
       }
-      lastRemoteOkAt = Date.now();
+      if (conflict.prefs) {
+        lastAppliedPrefsJson = JSON.stringify(conflict.prefs);
+        prefs.value = conflict.prefs;
+      }
+      markRemoteAck();
+      // 已明确采纳后台值：本机草稿弃用，清除后下次启动不会再当未同步变更
+      clearDraft();
     } else {
       // 记成「刚变更过」再上推：flush 即使失败，下次同步/退出草稿也会补推
-      lastLocalChangeAt = Date.now();
+      markLocalChange();
       void flushPreferencesToBackend();
     }
   }
@@ -514,13 +727,17 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
   /**
    * 从后台拉取偏好并应用（文档 35 §4.2.1 步骤 1-2）。
    *
-   * 远程字段为权威（跨设备以最后一次保存为准），本地保留远程没有的字段；
-   * watch 会把合并结果落到 localStorage，作为离线兜底。
-   * 后台不可用或返回慢时静默 —— 首帧按 localStorage 渲染，不阻塞编辑器启动。
+   * 远程字段为权威（跨设备以最后一次保存为准），本地保留远程没有的字段
+   * （decodeRemotePrefs 增量合并）；后台已确认可用后本地不再写 localStorage —— 数据源只有后台。
+   * 后台不可用或返回慢时静默 —— 首帧按 localStorage 草稿渲染，不阻塞编辑器启动。
    * 应用阶段不回写后台（applyingRemote 抑制），值本来就是后台发的。
    *
-   * 唯一例外是冲突（§8.1）：本机有未同步变更（离线期间改过）且后台是不同的值，
-   * 此时不自动覆盖、不销毁本地变更，置起 preferenceConflict 交用户选择。
+   * 分三种情形：
+   *  1) 后台返回的键与本地一致（含后台尚未初始化、返回空）→ 确认可用；已一致键的清草稿；
+   *     若后台全空而本地留有草稿（老版本/纯离线首启迁移），把草稿整体上推，后台跟上本机。
+   *  2) 本机有未同步变更（序号脏标记，或首次同步时本地留有草稿）且后台是不同的值 →
+   *     不自动覆盖、不销毁本地变更，置起 preferenceConflict 交用户选择（§8.1）。
+   *  3) 其余（后台有数据、本机无未同步变更）→ 采纳后台值（增量合并保留本机缺失的键）。
    * 20260930-chenweihua
    */
   async function syncPreferences(): Promise<void> {
@@ -530,57 +747,138 @@ export const usePrefsStore = defineStore('studio-prefs', () => {
     } catch {
       return;
     }
+    // 最近使用列表先行对账（独立于 theme/prefs 分支）：recent 是低风险使用记录，
+    // 冲突直接并集收敛 + 回写，不置起 conflict 框（见 applyRemoteRecentList）。
+    // 必须在 theme/prefs 的 return 分支之前执行，否则提前返回会漏掉 recent 合并。
+    applyRemoteRecentList(
+      remote[PREF_KEY_RECENT_COLORS],
+      recentColors,
+      PREF_KEY_RECENT_COLORS,
+      LS_RECENT_COLORS,
+      RECENT_COLOR_LIMIT,
+      lastAppliedRecentColors
+    );
+    applyRemoteRecentList(
+      remote[PREF_KEY_RECENT_COMMANDS],
+      recentCommands,
+      PREF_KEY_RECENT_COMMANDS,
+      LS_RECENT_COMMANDS,
+      RECENT_COMMAND_LIMIT,
+      lastAppliedRecentCommands
+    );
     const remoteTheme = remote[PREF_KEY_THEME];
     const remoteThemeValid = typeof remoteTheme === 'string' && THEME_MODES.includes(remoteTheme as ThemeMode);
+    // null 表示后台未返回任何 prefs 字段（增量同步：后台缺失的字段由本地保留）
     const nextPrefs = decodeRemotePrefs(remote, prefs.value);
     const themeDiffers = remoteThemeValid && remoteTheme !== theme.value;
     const prefsDiffer = nextPrefs !== null && JSON.stringify(nextPrefs) !== JSON.stringify(prefs.value);
+    // 本地草稿存在性：上次会话离线/写失败留下的未同步变更（模块重启后序号清零，
+    // 不能靠序号识别，必须读 localStorage 存在性；这是跨会话的唯一记忆）
+    const hasDraft = readStorage(LS_THEME) !== null || readStorage(LS_PREFS) !== null;
+
     if (!themeDiffers && !prefsDiffer) {
-      lastRemoteOkAt = Date.now();
+      // 后台返回的键与本地一致（或后台为空、尚未初始化）
+      markRemoteAck();
+      // 只清「后台已确认一致」的键：后台未返回的键可能还有本地草稿，不能删
+      if (remoteThemeValid) removeStorage(LS_THEME);
+      if (nextPrefs !== null) removeStorage(LS_PREFS);
+      // 仍有草稿键没被后台覆盖（后台从未写入过该键 / 老版本纯离线首启迁移）：
+      // 整体上推让后台跟上本机。成功则 flush 内清草稿；失败保留草稿，下次启动再试。
+      const draftThemePending = !remoteThemeValid && readStorage(LS_THEME) !== null;
+      const draftPrefsPending = nextPrefs === null && readStorage(LS_PREFS) !== null;
+      if (draftThemePending || draftPrefsPending) {
+        void flushPreferencesToBackend();
+      }
       return;
     }
-    // 冲突检测必须赶在确认时刻更新之前：lastRemoteOkAt 一更新，脏标记就清零了
-    if (hasPendingPreferenceSync()) {
+    // 冲突检测必须赶在确认时刻更新（markRemoteAck）之前：ackedSeq 一追平，脏标记就清零了。
+    // 「首次同步 + 本地有草稿」同样是本地有未同步变更的证据 —— 刚升级/上次会话离线留下的
+    // 草稿若被后台旧值静默覆盖，会让用户丢掉离线编辑。用草稿存在性而非时间戳 hack：
+    // 启动检测与 sync 完成可能落在同一毫秒，时间比较会误判「已同步」（100% 无 bug 的细节）。20261001-chenweihua
+    if (hasPendingPreferenceSync() || (!remoteConfirmed && hasDraft)) {
       preferenceConflict.value = {
         theme: themeDiffers ? (remoteTheme as ThemeMode) : null,
         prefs: prefsDiffer ? nextPrefs : null
       };
-      lastRemoteOkAt = Date.now();
+      // 冲突仅记录一次：置起后不再以「未同步」重复提示（草稿保留，等用户选择后清除）
+      markRemoteAck();
       return;
     }
-    applyingRemote = true;
-    try {
-      if (remoteThemeValid) theme.value = remoteTheme as ThemeMode;
-      if (nextPrefs) prefs.value = nextPrefs;
-    } finally {
-      applyingRemote = false;
+    if (remoteThemeValid) {
+      lastAppliedTheme = remoteTheme as ThemeMode;
+      theme.value = remoteTheme as ThemeMode;
     }
-    lastRemoteOkAt = Date.now();
+    if (nextPrefs) {
+      lastAppliedPrefsJson = JSON.stringify(nextPrefs);
+      prefs.value = nextPrefs;
+    }
+    markRemoteAck();
+    // 已采纳后台值：后台已返回的键是本机权威，清对应草稿（后台未返回的键保留本地值）
+    if (remoteThemeValid) removeStorage(LS_THEME);
+    if (nextPrefs !== null) removeStorage(LS_PREFS);
   }
 
   watch(theme, mode => {
-    writeStorage(LS_THEME, mode);
-    if (!applyingRemote) {
-      lastLocalChangeAt = Date.now();
-      scheduleBackendSave({ [PREF_KEY_THEME]: mode });
+    // 应用后台值触发的回显：恰好等于刚应用的值即为回显，跳过（不回写、不计本地变更）。
+    // 先存局部再清快照：清空后 compare 会永远 false，回显会被误判成真实变更。
+    if (lastAppliedTheme !== null) {
+      const applied = lastAppliedTheme;
+      lastAppliedTheme = null;
+      if (mode === applied) return;
     }
+    // 后台通时数据只走后台，不落 localStorage；后台尚未确认/离线时才写草稿兜底
+    if (!backendAlive()) writeStorage(LS_THEME, mode);
+    markLocalChange();
+    scheduleBackendSave({ [PREF_KEY_THEME]: mode });
   });
   watch(
     prefs,
     value => {
-      writeStorage(LS_PREFS, JSON.stringify(value));
-      if (!applyingRemote) {
-        lastLocalChangeAt = Date.now();
-        scheduleBackendSave({ ...value });
+      const json = JSON.stringify(value);
+      if (lastAppliedPrefsJson !== null) {
+        const applied = lastAppliedPrefsJson;
+        lastAppliedPrefsJson = null;
+        if (json === applied) return;
       }
+      if (!backendAlive()) writeStorage(LS_PREFS, JSON.stringify(value));
+      markLocalChange();
+      scheduleBackendSave({ ...value });
     },
     { deep: true }
   );
-  watch(recentColors, value => writeStorage(LS_RECENT_COLORS, JSON.stringify(value)));
-  watch(recentCommands, value => writeStorage(LS_RECENT_COMMANDS, JSON.stringify(value)));
+  /**
+   * 最近使用列表本机变更（20261001 起接入后台，语义与 theme watch 一致）：
+   * 后台通时只写后台不落 localStorage；后台未确认/离线时落草稿兜底。
+   * 回显抑制：应用后台合并值恰好等于本机即为回显，跳过（不回写、不计本地变更）。
+   * 不参与 markLocalChange：recent 走 applyRemoteRecentList 的独立合并通道上推，
+   * 若计入 theme/prefs 共用脏标记，只用几次取色就会误报主题偏好冲突。
+   */
+  watch(recentColors, value => {
+    const json = JSON.stringify(value);
+    if (lastAppliedRecentColors.json !== null) {
+      const applied = lastAppliedRecentColors.json;
+      lastAppliedRecentColors.json = null;
+      if (json === applied) return;
+    }
+    if (!backendAlive()) writeStorage(LS_RECENT_COLORS, json);
+    scheduleBackendSave({ [PREF_KEY_RECENT_COLORS]: value });
+  });
+  watch(recentCommands, value => {
+    const json = JSON.stringify(value);
+    if (lastAppliedRecentCommands.json !== null) {
+      const applied = lastAppliedRecentCommands.json;
+      lastAppliedRecentCommands.json = null;
+      if (json === applied) return;
+    }
+    if (!backendAlive()) writeStorage(LS_RECENT_COMMANDS, json);
+    scheduleBackendSave({ [PREF_KEY_RECENT_COMMANDS]: value });
+  });
 
-  // 启动即拉取后台偏好，失败自动降级 localStorage；函数内部已吞掉一切异常，不会拒绝
+  // 启动即拉取后台偏好，失败自动降级 localStorage 草稿；函数内部已吞掉一切异常，不会拒绝。
+  // 上次会话离线的草稿不在这里做序号标记（与 sync 完成时刻存在启动竞态，见 syncPreferences
+  // 内 pendingByDraft 判据注释）：sync 会读草稿存在性判断是否需要走冲突/补推流程。
   syncPreferences();
+  bindPageHideFlush();
 
   return {
     theme,

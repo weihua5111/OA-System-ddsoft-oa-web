@@ -79,6 +79,7 @@ import { STUDIO_HOME_PATH, studioEditorPath, studioPreviewPath } from '../route'
 import { collabRole } from '../core/collab/bus';
 import { collabConnected } from '../composables/useOnlineCollab';
 import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
+import { refreshShareRecords } from '../core/share/roster';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useCropsEditStore } from '../stores/cropsEdit';
@@ -274,6 +275,17 @@ watch(
     });
     if (!access.role || !isReadOnlyShareRole(access.role)) return;
     router.replace({ path: studioPreviewPath(id), query: { share: token } }).catch(() => undefined);
+  },
+  { immediate: true }
+);
+
+// 分享数据主存后台（文档 35 §7.4）：进入编辑器即预热会话缓存，缩小跨设备
+// 权限判定的空窗（share token 以后台发布的主 token 为权威）；后台不可达静默
+watch(
+  projectId,
+  id => {
+    if (!id) return;
+    void refreshShareRecords(id);
   },
   { immediate: true }
 );

@@ -97,7 +97,7 @@ function buildEmptyItems(): ContextMenuItem[] {
     {
       id: 'select-all',
       label: '全选',
-      icon: 'i-lucide-box-select',
+      icon: 'i-lucide-square-dashed-mouse-pointer',
       chord: chordOf('select-all'),
       dividerBefore: true
     },
@@ -200,8 +200,7 @@ function buildNodeItems(): ContextMenuItem[] {
   });
   // 路径编辑下有选中锚点才可轮换端点类型。20260924-chenweihua（D3.20）
   const vectorEdit = useVectorEditStore();
-  const canCycleAnchor =
-    Boolean(vectorEdit.nodeId) && vectorEdit.anchorIds.length > 0;
+  const canCycleAnchor = Boolean(vectorEdit.nodeId) && vectorEdit.anchorIds.length > 0;
   // 蒙版：可转曲且尚未 isMask 才能「用作」；已 isMask 才能「释放」。20260923-chenweihua
   const canUseMask = nodes.some(n => canUseAsMask(n) && !n.isMask);
   const canReleaseMask = nodes.some(n => Boolean(n.isMask));
@@ -238,25 +237,61 @@ function buildNodeItems(): ContextMenuItem[] {
   const canRelease = nodes.some(n => document.isMainComponent(n.id));
 
   const boolChildren: ContextMenuItem[] = [
-    { id: 'bool-union', label: '并集', icon: 'i-lucide-layers', disabled: !canBool },
-    { id: 'bool-subtract', label: '差集', icon: 'i-lucide-minus', disabled: !canBool },
-    { id: 'bool-intersect', label: '交集', icon: 'i-lucide-intersection', disabled: !canBool },
-    { id: 'bool-exclude', label: '排除', icon: 'i-lucide-difference', disabled: !canBool }
+    { id: 'bool-union', label: '并集', icon: 'i-lucide-squares-unite', disabled: !canBool },
+    { id: 'bool-subtract', label: '差集', icon: 'i-lucide-squares-subtract', disabled: !canBool },
+    { id: 'bool-intersect', label: '交集', icon: 'i-lucide-squares-intersect', disabled: !canBool },
+    { id: 'bool-exclude', label: '排除', icon: 'i-lucide-squares-exclude', disabled: !canBool }
   ];
 
   const alignChildren: ContextMenuItem[] = [
-    { id: 'align-left', label: '左对齐', icon: 'i-lucide-align-left', chord: chordOf('align-left'), disabled: !canAlign },
-    { id: 'align-right', label: '右对齐', icon: 'i-lucide-align-right', chord: chordOf('align-right'), disabled: !canAlign },
-    { id: 'align-top', label: '顶对齐', icon: 'i-lucide-align-vertical-justify-top', chord: chordOf('align-top'), disabled: !canAlign },
-    { id: 'align-bottom', label: '底对齐', icon: 'i-lucide-align-vertical-justify-bottom', chord: chordOf('align-bottom'), disabled: !canAlign },
-    { id: 'align-hcenter', label: '水平居中', icon: 'i-lucide-align-vertical-justify-center', chord: chordOf('align-hcenter'), disabled: !canAlign },
-    { id: 'align-vcenter', label: '垂直居中', icon: 'i-lucide-align-horizontal-justify-center', chord: chordOf('align-vcenter'), disabled: !canAlign }
+    {
+      id: 'align-left',
+      label: '左对齐',
+      icon: 'i-lucide-align-left',
+      chord: chordOf('align-left'),
+      disabled: !canAlign
+    },
+    {
+      id: 'align-right',
+      label: '右对齐',
+      icon: 'i-lucide-align-right',
+      chord: chordOf('align-right'),
+      disabled: !canAlign
+    },
+    {
+      id: 'align-top',
+      label: '顶对齐',
+      icon: 'i-lucide-align-vertical-justify-start',
+      chord: chordOf('align-top'),
+      disabled: !canAlign
+    },
+    {
+      id: 'align-bottom',
+      label: '底对齐',
+      icon: 'i-lucide-align-vertical-justify-end',
+      chord: chordOf('align-bottom'),
+      disabled: !canAlign
+    },
+    {
+      id: 'align-hcenter',
+      label: '水平居中',
+      icon: 'i-lucide-align-vertical-justify-center',
+      chord: chordOf('align-hcenter'),
+      disabled: !canAlign
+    },
+    {
+      id: 'align-vcenter',
+      label: '垂直居中',
+      icon: 'i-lucide-align-horizontal-justify-center',
+      chord: chordOf('align-vcenter'),
+      disabled: !canAlign
+    }
   ];
 
   /** 变换子菜单：每节点独立映射角度，见 document.mapNodeRotate */
   const transformChildren: ContextMenuItem[] = [
-    { id: 'flip-h', label: '水平翻转', icon: 'i-lucide-flip-horizontal', disabled: !hasSel },
-    { id: 'flip-v', label: '垂直翻转', icon: 'i-lucide-flip-vertical', disabled: !hasSel },
+    { id: 'flip-h', label: '水平翻转', icon: 'i-lucide-flip-horizontal-2', disabled: !hasSel },
+    { id: 'flip-v', label: '垂直翻转', icon: 'i-lucide-flip-vertical-2', disabled: !hasSel },
     {
       id: 'rotate-90-cw',
       label: '顺时针旋转 90°',
@@ -297,7 +332,7 @@ function buildNodeItems(): ContextMenuItem[] {
     {
       id: 'select-all',
       label: '全选',
-      icon: 'i-lucide-box-select',
+      icon: 'i-lucide-square-dashed-mouse-pointer',
       chord: chordOf('select-all'),
       dividerBefore: true
     },
@@ -423,7 +458,7 @@ function buildNodeItems(): ContextMenuItem[] {
     {
       id: 'bool-menu',
       label: '布尔运算',
-      icon: 'i-lucide-circles-intersect',
+      icon: 'i-lucide-venetian-mask',
       disabled: !canBool,
       dividerBefore: true,
       children: boolChildren
@@ -431,7 +466,7 @@ function buildNodeItems(): ContextMenuItem[] {
     {
       id: 'use-as-mask',
       label: '用作蒙版',
-      icon: 'i-lucide-box-select',
+      icon: 'i-lucide-square-dashed-bottom',
       disabled: !canUseMask
     },
     {
@@ -582,7 +617,7 @@ function buildNodeItems(): ContextMenuItem[] {
     items.unshift({
       id: 'mindmap-sibling',
       label: '添加同级便签',
-      icon: 'i-lucide-git-commit',
+      icon: 'i-lucide-git-commit-horizontal',
       chord: chordOf('mindmap-sibling')
     });
     items.unshift({

@@ -16,8 +16,7 @@ export type IconCategory =
   | 'devices'
   | 'weather'
   | 'text'
-  | 'status'
-;
+  | 'status';
 
 export interface IconItem {
   id: string;
@@ -56,7 +55,7 @@ export const ICON_CATEGORY_LABEL: Readonly<Record<IconCategory, string>> = {
   devices: '设备与硬件',
   weather: '天气与出行',
   text: '文本与排版',
-  status: '状态与情绪',
+  status: '状态与情绪'
 };
 
 export const ICON_CATALOG: readonly IconItem[] = [
@@ -113,16 +112,21 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'panelRightOpen', label: 'Panel Right Open', className: 'i-lucide-panel-right-open', category: 'arrows' },
   { id: 'panelLeftClose', label: 'Panel Left Close', className: 'i-lucide-panel-left-close', category: 'arrows' },
   { id: 'panelRightClose', label: 'Panel Right Close', className: 'i-lucide-panel-right-close', category: 'arrows' },
-  { id: 'home', label: '首页', className: 'i-lucide-home', category: 'navigation' },
+  { id: 'home', label: '首页', className: 'i-lucide-house', category: 'navigation' },
   { id: 'house', label: 'House', className: 'i-lucide-house', category: 'navigation' },
   { id: 'menu', label: '菜单', className: 'i-lucide-menu', category: 'navigation' },
   { id: 'more', label: '更多', className: 'i-lucide-ellipsis', category: 'navigation' },
-  { id: 'ellipsisVertical', label: 'Ellipsis Vertical', className: 'i-lucide-ellipsis-vertical', category: 'navigation' },
+  {
+    id: 'ellipsisVertical',
+    label: 'Ellipsis Vertical',
+    className: 'i-lucide-ellipsis-vertical',
+    category: 'navigation'
+  },
   { id: 'grid', label: '宫格', className: 'i-lucide-layout-grid', category: 'navigation' },
   { id: 'layoutDashboard', label: 'Layout Dashboard', className: 'i-lucide-layout-dashboard', category: 'navigation' },
   { id: 'layoutList', label: 'Layout List', className: 'i-lucide-layout-list', category: 'navigation' },
   { id: 'layoutTemplate', label: 'Layout Template', className: 'i-lucide-layout-template', category: 'navigation' },
-  { id: 'sidebar', label: 'Sidebar', className: 'i-lucide-sidebar', category: 'navigation' },
+  { id: 'sidebar', label: 'Sidebar', className: 'i-lucide-panel-left', category: 'navigation' },
   { id: 'compass', label: 'Compass', className: 'i-lucide-compass', category: 'navigation' },
   { id: 'map', label: '地图', className: 'i-lucide-map', category: 'navigation' },
   { id: 'pin', label: '定位', className: 'i-lucide-map-pin', category: 'navigation' },
@@ -178,7 +182,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'badgeCheck', label: 'Badge Check', className: 'i-lucide-badge-check', category: 'people' },
   { id: 'badgeAlert', label: 'Badge Alert', className: 'i-lucide-badge-alert', category: 'people' },
   { id: 'badgeInfo', label: 'Badge Info', className: 'i-lucide-badge-info', category: 'people' },
-  { id: 'badgeHelp', label: 'Badge Help', className: 'i-lucide-badge-help', category: 'people' },
+  { id: 'badgeHelp', label: 'Badge Help', className: 'i-lucide-badge-question-mark', category: 'people' },
   { id: 'badgePlus', label: 'Badge Plus', className: 'i-lucide-badge-plus', category: 'people' },
   { id: 'badgeMinus', label: 'Badge Minus', className: 'i-lucide-badge-minus', category: 'people' },
   { id: 'badgeX', label: 'Badge X', className: 'i-lucide-badge-x', category: 'people' },
@@ -202,8 +206,18 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'sendHorizontal', label: 'Send Horizontal', className: 'i-lucide-send-horizontal', category: 'communication' },
   { id: 'message', label: '消息', className: 'i-lucide-message-square', category: 'communication' },
   { id: 'messageCircle', label: 'Message Circle', className: 'i-lucide-message-circle', category: 'communication' },
-  { id: 'messageSquarePlus', label: 'Message Square Plus', className: 'i-lucide-message-square-plus', category: 'communication' },
-  { id: 'messageCirclePlus', label: 'Message Circle Plus', className: 'i-lucide-message-circle-plus', category: 'communication' },
+  {
+    id: 'messageSquarePlus',
+    label: 'Message Square Plus',
+    className: 'i-lucide-message-square-plus',
+    category: 'communication'
+  },
+  {
+    id: 'messageCirclePlus',
+    label: 'Message Circle Plus',
+    className: 'i-lucide-message-circle-plus',
+    category: 'communication'
+  },
   { id: 'messagesSquare', label: 'Messages Square', className: 'i-lucide-messages-square', category: 'communication' },
   { id: 'phone', label: '电话', className: 'i-lucide-phone', category: 'communication' },
   { id: 'phoneCall', label: 'Phone Call', className: 'i-lucide-phone-call', category: 'communication' },
@@ -234,7 +248,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'fileSearch', label: 'File Search', className: 'i-lucide-file-search', category: 'files' },
   { id: 'fileCode', label: 'File Code', className: 'i-lucide-file-code', category: 'files' },
   { id: 'fileImage', label: 'File Image', className: 'i-lucide-file-image', category: 'files' },
-  { id: 'fileVideo', label: 'File Video', className: 'i-lucide-file-video', category: 'files' },
+  { id: 'fileVideo', label: 'File Video', className: 'i-lucide-file-video-camera', category: 'files' },
   { id: 'fileAudio', label: 'File Audio', className: 'i-lucide-file-audio', category: 'files' },
   { id: 'fileArchive', label: 'File Archive', className: 'i-lucide-file-archive', category: 'files' },
   { id: 'fileSpreadsheet', label: 'File Spreadsheet', className: 'i-lucide-file-spreadsheet', category: 'files' },
@@ -269,7 +283,12 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'download', label: '下载', className: 'i-lucide-download', category: 'files' },
   { id: 'upload', label: '上传', className: 'i-lucide-upload', category: 'files' },
   { id: 'hardDrive', label: 'Hard Drive', className: 'i-lucide-hard-drive', category: 'files' },
-  { id: 'hardDriveDownload', label: 'Hard Drive Download', className: 'i-lucide-hard-drive-download', category: 'files' },
+  {
+    id: 'hardDriveDownload',
+    label: 'Hard Drive Download',
+    className: 'i-lucide-hard-drive-download',
+    category: 'files'
+  },
   { id: 'hardDriveUpload', label: 'Hard Drive Upload', className: 'i-lucide-hard-drive-upload', category: 'files' },
   { id: 'import', label: 'Import', className: 'i-lucide-import', category: 'files' },
   { id: 'package', label: 'Package', className: 'i-lucide-package', category: 'files' },
@@ -296,9 +315,9 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'zoomOut', label: 'Zoom Out', className: 'i-lucide-zoom-out', category: 'media' },
   { id: 'play', label: 'Play', className: 'i-lucide-play', category: 'media' },
   { id: 'pause', label: 'Pause', className: 'i-lucide-pause', category: 'media' },
-  { id: 'playCircle', label: 'Play Circle', className: 'i-lucide-play-circle', category: 'media' },
-  { id: 'pauseCircle', label: 'Pause Circle', className: 'i-lucide-pause-circle', category: 'media' },
-  { id: 'stopCircle', label: 'Stop Circle', className: 'i-lucide-stop-circle', category: 'media' },
+  { id: 'playCircle', label: 'Play Circle', className: 'i-lucide-circle-play', category: 'media' },
+  { id: 'pauseCircle', label: 'Pause Circle', className: 'i-lucide-circle-pause', category: 'media' },
+  { id: 'stopCircle', label: 'Stop Circle', className: 'i-lucide-circle-stop', category: 'media' },
   { id: 'skipBack', label: 'Skip Back', className: 'i-lucide-skip-back', category: 'media' },
   { id: 'skipForward', label: 'Skip Forward', className: 'i-lucide-skip-forward', category: 'media' },
   { id: 'fastForward', label: 'Fast Forward', className: 'i-lucide-fast-forward', category: 'media' },
@@ -320,7 +339,12 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'cast', label: 'Cast', className: 'i-lucide-cast', category: 'media' },
   { id: 'airplay', label: 'Airplay', className: 'i-lucide-airplay', category: 'media' },
   { id: 'pictureInPicture', label: 'Picture In Picture', className: 'i-lucide-picture-in-picture', category: 'media' },
-  { id: 'pictureInPicture2', label: 'Picture In Picture 2', className: 'i-lucide-picture-in-picture-2', category: 'media' },
+  {
+    id: 'pictureInPicture2',
+    label: 'Picture In Picture 2',
+    className: 'i-lucide-picture-in-picture-2',
+    category: 'media'
+  },
   { id: 'galleryHorizontal', label: 'Gallery Horizontal', className: 'i-lucide-gallery-horizontal', category: 'media' },
   { id: 'galleryVertical', label: 'Gallery Vertical', className: 'i-lucide-gallery-vertical', category: 'media' },
   { id: 'galleryThumbnails', label: 'Gallery Thumbnails', className: 'i-lucide-gallery-thumbnails', category: 'media' },
@@ -331,7 +355,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'penTool', label: 'Pen Tool', className: 'i-lucide-pen-tool', category: 'design' },
   { id: 'brush', label: 'Brush', className: 'i-lucide-brush', category: 'design' },
   { id: 'paintbrush', label: 'Paintbrush', className: 'i-lucide-paintbrush', category: 'design' },
-  { id: 'paintbrush2', label: 'Paintbrush 2', className: 'i-lucide-paintbrush-2', category: 'design' },
+  { id: 'paintbrush2', label: 'Paintbrush 2', className: 'i-lucide-paintbrush-vertical', category: 'design' },
   { id: 'palette', label: 'Palette', className: 'i-lucide-palette', category: 'design' },
   { id: 'pipette', label: 'Pipette', className: 'i-lucide-pipette', category: 'design' },
   { id: 'droplet', label: 'Droplet', className: 'i-lucide-droplet', category: 'design' },
@@ -350,8 +374,8 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'frame', label: 'Frame', className: 'i-lucide-frame', category: 'design' },
   { id: 'crop', label: 'Crop', className: 'i-lucide-crop', category: 'design' },
   { id: 'scaling', label: 'Scaling', className: 'i-lucide-scaling', category: 'design' },
-  { id: 'flipHorizontal', label: 'Flip Horizontal', className: 'i-lucide-flip-horizontal', category: 'design' },
-  { id: 'flipVertical', label: 'Flip Vertical', className: 'i-lucide-flip-vertical', category: 'design' },
+  { id: 'flipHorizontal', label: 'Flip Horizontal', className: 'i-lucide-flip-horizontal-2', category: 'design' },
+  { id: 'flipVertical', label: 'Flip Vertical', className: 'i-lucide-flip-vertical-2', category: 'design' },
   { id: 'rotate3d', label: 'Rotate 3d', className: 'i-lucide-rotate-3d', category: 'design' },
   { id: 'box', label: 'Box', className: 'i-lucide-box', category: 'design' },
   { id: 'boxes', label: 'Boxes', className: 'i-lucide-boxes', category: 'design' },
@@ -380,11 +404,11 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'x', label: '关闭', className: 'i-lucide-x', category: 'ui' },
   { id: 'plus', label: '加号', className: 'i-lucide-plus', category: 'ui' },
   { id: 'minus', label: '减号', className: 'i-lucide-minus', category: 'ui' },
-  { id: 'plusCircle', label: 'Plus Circle', className: 'i-lucide-plus-circle', category: 'ui' },
-  { id: 'minusCircle', label: 'Minus Circle', className: 'i-lucide-minus-circle', category: 'ui' },
-  { id: 'xCircle', label: 'X Circle', className: 'i-lucide-x-circle', category: 'ui' },
-  { id: 'checkCircle', label: 'Check Circle', className: 'i-lucide-check-circle', category: 'ui' },
-  { id: 'checkCircle2', label: 'Check Circle 2', className: 'i-lucide-check-circle-2', category: 'ui' },
+  { id: 'plusCircle', label: 'Plus Circle', className: 'i-lucide-circle-plus', category: 'ui' },
+  { id: 'minusCircle', label: 'Minus Circle', className: 'i-lucide-circle-minus', category: 'ui' },
+  { id: 'xCircle', label: 'X Circle', className: 'i-lucide-circle-x', category: 'ui' },
+  { id: 'checkCircle', label: 'Check Circle', className: 'i-lucide-circle-check', category: 'ui' },
+  { id: 'checkCircle2', label: 'Check Circle 2', className: 'i-lucide-circle-check-big', category: 'ui' },
   { id: 'circleCheck', label: 'Circle Check', className: 'i-lucide-circle-check', category: 'ui' },
   { id: 'circleX', label: 'Circle X', className: 'i-lucide-circle-x', category: 'ui' },
   { id: 'circlePlus', label: 'Circle Plus', className: 'i-lucide-circle-plus', category: 'ui' },
@@ -395,7 +419,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'squareMinus', label: 'Square Minus', className: 'i-lucide-square-minus', category: 'ui' },
   { id: 'ban', label: 'Ban', className: 'i-lucide-ban', category: 'ui' },
   { id: 'info', label: '信息', className: 'i-lucide-info', category: 'ui' },
-  { id: 'help', label: '帮助', className: 'i-lucide-circle-help', category: 'ui' },
+  { id: 'help', label: '帮助', className: 'i-lucide-circle-question-mark', category: 'ui' },
   { id: 'alert', label: '警告', className: 'i-lucide-triangle-alert', category: 'ui' },
   { id: 'shield', label: 'Shield', className: 'i-lucide-shield', category: 'ui' },
   { id: 'shieldCheck', label: 'Shield Check', className: 'i-lucide-shield-check', category: 'ui' },
@@ -431,7 +455,12 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'gripHorizontal', label: 'Grip Horizontal', className: 'i-lucide-grip-horizontal', category: 'ui' },
   { id: 'equal', label: 'Equal', className: 'i-lucide-equal', category: 'ui' },
   { id: 'equalNot', label: 'Equal Not', className: 'i-lucide-equal-not', category: 'ui' },
-  { id: 'separatorHorizontal', label: 'Separator Horizontal', className: 'i-lucide-separator-horizontal', category: 'ui' },
+  {
+    id: 'separatorHorizontal',
+    label: 'Separator Horizontal',
+    className: 'i-lucide-separator-horizontal',
+    category: 'ui'
+  },
   { id: 'separatorVertical', label: 'Separator Vertical', className: 'i-lucide-separator-vertical', category: 'ui' },
   { id: 'cart', label: '购物车', className: 'i-lucide-shopping-cart', category: 'commerce' },
   { id: 'shoppingBag', label: 'Shopping Bag', className: 'i-lucide-shopping-bag', category: 'commerce' },
@@ -466,7 +495,12 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'timer', label: 'Timer', className: 'i-lucide-timer', category: 'commerce' },
   { id: 'timerOff', label: 'Timer Off', className: 'i-lucide-timer-off', category: 'commerce' },
   { id: 'hourglass', label: 'Hourglass', className: 'i-lucide-hourglass', category: 'commerce' },
-  { id: 'circleDollarSign', label: 'Circle Dollar Sign', className: 'i-lucide-circle-dollar-sign', category: 'commerce' },
+  {
+    id: 'circleDollarSign',
+    label: 'Circle Dollar Sign',
+    className: 'i-lucide-circle-dollar-sign',
+    category: 'commerce'
+  },
   { id: 'handCoins', label: 'Hand Coins', className: 'i-lucide-hand-coins', category: 'commerce' },
   { id: 'piggyBank', label: 'Piggy Bank', className: 'i-lucide-piggy-bank', category: 'commerce' },
   { id: 'landmark', label: 'Landmark', className: 'i-lucide-landmark', category: 'commerce' },
@@ -476,13 +510,23 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'truck', label: 'Truck', className: 'i-lucide-truck', category: 'commerce' },
   { id: 'package2', label: 'Package 2', className: 'i-lucide-package-2', category: 'commerce' },
   { id: 'laptop', label: 'Laptop', className: 'i-lucide-laptop', category: 'devices' },
-  { id: 'monitorSmartphone', label: 'Monitor Smartphone', className: 'i-lucide-monitor-smartphone', category: 'devices' },
+  {
+    id: 'monitorSmartphone',
+    label: 'Monitor Smartphone',
+    className: 'i-lucide-monitor-smartphone',
+    category: 'devices'
+  },
   { id: 'watch', label: 'Watch', className: 'i-lucide-watch', category: 'devices' },
   { id: 'keyboard', label: 'Keyboard', className: 'i-lucide-keyboard', category: 'devices' },
   { id: 'mouse', label: 'Mouse', className: 'i-lucide-mouse', category: 'devices' },
   { id: 'mousePointer', label: 'Mouse Pointer', className: 'i-lucide-mouse-pointer', category: 'devices' },
   { id: 'mousePointer2', label: 'Mouse Pointer 2', className: 'i-lucide-mouse-pointer-2', category: 'devices' },
-  { id: 'mousePointerClick', label: 'Mouse Pointer Click', className: 'i-lucide-mouse-pointer-click', category: 'devices' },
+  {
+    id: 'mousePointerClick',
+    label: 'Mouse Pointer Click',
+    className: 'i-lucide-mouse-pointer-click',
+    category: 'devices'
+  },
   { id: 'cpu', label: 'Cpu', className: 'i-lucide-cpu', category: 'devices' },
   { id: 'memoryStick', label: 'Memory Stick', className: 'i-lucide-memory-stick', category: 'devices' },
   { id: 'server', label: '服务器', className: 'i-lucide-server', category: 'devices' },
@@ -492,9 +536,19 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'databaseZap', label: 'Database Zap', className: 'i-lucide-database-zap', category: 'devices' },
   { id: 'usb', label: 'Usb', className: 'i-lucide-usb', category: 'devices' },
   { id: 'bluetooth', label: 'Bluetooth', className: 'i-lucide-bluetooth', category: 'devices' },
-  { id: 'bluetoothConnected', label: 'Bluetooth Connected', className: 'i-lucide-bluetooth-connected', category: 'devices' },
+  {
+    id: 'bluetoothConnected',
+    label: 'Bluetooth Connected',
+    className: 'i-lucide-bluetooth-connected',
+    category: 'devices'
+  },
   { id: 'bluetoothOff', label: 'Bluetooth Off', className: 'i-lucide-bluetooth-off', category: 'devices' },
-  { id: 'bluetoothSearching', label: 'Bluetooth Searching', className: 'i-lucide-bluetooth-searching', category: 'devices' },
+  {
+    id: 'bluetoothSearching',
+    label: 'Bluetooth Searching',
+    className: 'i-lucide-bluetooth-searching',
+    category: 'devices'
+  },
   { id: 'wifi', label: '网络', className: 'i-lucide-wifi', category: 'devices' },
   { id: 'wifiOff', label: 'Wifi Off', className: 'i-lucide-wifi-off', category: 'devices' },
   { id: 'wifiZero', label: 'Wifi Zero', className: 'i-lucide-wifi-zero', category: 'devices' },
@@ -532,12 +586,17 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'cloudHail', label: 'Cloud Hail', className: 'i-lucide-cloud-hail', category: 'weather' },
   { id: 'cloudy', label: 'Cloudy', className: 'i-lucide-cloudy', category: 'weather' },
   { id: 'moonStar', label: 'Moon Star', className: 'i-lucide-moon-star', category: 'weather' },
-  { id: 'stars', label: 'Stars', className: 'i-lucide-stars', category: 'weather' },
+  { id: 'stars', label: 'Stars', className: 'i-lucide-sparkles', category: 'weather' },
   { id: 'sunrise', label: 'Sunrise', className: 'i-lucide-sunrise', category: 'weather' },
   { id: 'sunset', label: 'Sunset', className: 'i-lucide-sunset', category: 'weather' },
   { id: 'thermometer', label: 'Thermometer', className: 'i-lucide-thermometer', category: 'weather' },
   { id: 'thermometerSun', label: 'Thermometer Sun', className: 'i-lucide-thermometer-sun', category: 'weather' },
-  { id: 'thermometerSnowflake', label: 'Thermometer Snowflake', className: 'i-lucide-thermometer-snowflake', category: 'weather' },
+  {
+    id: 'thermometerSnowflake',
+    label: 'Thermometer Snowflake',
+    className: 'i-lucide-thermometer-snowflake',
+    category: 'weather'
+  },
   { id: 'umbrella', label: 'Umbrella', className: 'i-lucide-umbrella', category: 'weather' },
   { id: 'umbrellaOff', label: 'Umbrella Off', className: 'i-lucide-umbrella-off', category: 'weather' },
   { id: 'wind', label: 'Wind', className: 'i-lucide-wind', category: 'weather' },
@@ -557,7 +616,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'car', label: 'Car', className: 'i-lucide-car', category: 'weather' },
   { id: 'bike', label: 'Bike', className: 'i-lucide-bike', category: 'weather' },
   { id: 'bus', label: 'Bus', className: 'i-lucide-bus', category: 'weather' },
-  { id: 'train', label: 'Train', className: 'i-lucide-train', category: 'weather' },
+  { id: 'train', label: 'Train', className: 'i-lucide-train-front', category: 'weather' },
   { id: 'tramFront', label: 'Tram Front', className: 'i-lucide-tram-front', category: 'weather' },
   { id: 'type', label: 'Type', className: 'i-lucide-type', category: 'text' },
   { id: 'aLargeSmall', label: 'A Large Small', className: 'i-lucide-a-large-small', category: 'text' },
@@ -586,7 +645,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'textQuote', label: 'Text Quote', className: 'i-lucide-text-quote', category: 'text' },
   { id: 'textCursor', label: 'Text Cursor', className: 'i-lucide-text-cursor', category: 'text' },
   { id: 'textCursorInput', label: 'Text Cursor Input', className: 'i-lucide-text-cursor-input', category: 'text' },
-  { id: 'textSelect', label: 'Text Select', className: 'i-lucide-text-select', category: 'text' },
+  { id: 'textSelect', label: 'Text Select', className: 'i-lucide-scan-text', category: 'text' },
   { id: 'wrapText', label: 'Wrap Text', className: 'i-lucide-wrap-text', category: 'text' },
   { id: 'removeFormatting', label: 'Remove Formatting', className: 'i-lucide-remove-formatting', category: 'text' },
   { id: 'pilcrow', label: 'Pilcrow', className: 'i-lucide-pilcrow', category: 'text' },
@@ -652,7 +711,7 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'botMessageSquare', label: 'Bot Message Square', className: 'i-lucide-bot-message-square', category: 'status' },
   // 旧清单兼容项（文档/素材默认 id）。20260922-chenweihua
   { id: 'trash', label: '删除', className: 'i-lucide-trash-2', category: 'ui' },
-  { id: 'briefcase', label: '公文包', className: 'i-lucide-briefcase', category: 'commerce' },
+  { id: 'briefcase', label: '公文包', className: 'i-lucide-briefcase', category: 'commerce' }
 ];
 
 const BY_ID = new Map(ICON_CATALOG.map(item => [item.id, item]));
@@ -682,7 +741,7 @@ export function groupIconsByCategory(
  */
 const SEARCH_INDEX: ReadonlyArray<{ item: IconItem; hay: string }> = ICON_CATALOG.map(item => ({
   item,
-  hay: (item.id + ' ' + item.label + ' ' + item.className.slice('i-lucide-'.length)).toLowerCase()
+  hay: `${item.id} ${item.label} ${item.className.slice('i-lucide-'.length)}`.toLowerCase()
 }));
 
 export function searchIcons(query: string, category?: IconCategory | null): IconItem[] {

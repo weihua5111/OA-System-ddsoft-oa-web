@@ -250,10 +250,10 @@ describe('read', () => {
     expect(readOptionSource('menu')).toBe('menu');
     expect(readOptionSource('x')).toBe('custom');
     const mapped = menuNodesToOptionTree([
-      { name: '首页', icon: 'i-lucide-home', children: [{ name: '子', icon: 'https://a.com/a.png' }] },
+      { name: '首页', icon: 'i-lucide-house', children: [{ name: '子', icon: 'https://a.com/a.png' }] },
       { title: '关于' }
     ]);
-    expect(mapped[0].icon).toBe('i-lucide-home');
+    expect(mapped[0].icon).toBe('i-lucide-house');
     expect(mapped[0].children?.[0].icon).toBe('https://a.com/a.png');
     expect(optionIconRender('https://a.com/a.png').kind).toBe('img');
     expect(optionIconRender('fa fa-home').kind).toBe('class');

@@ -1,20 +1,26 @@
 /**
  * 版本历史持久化单测。
- * 20260919-chenweihua / 20260930-chenweihua
+ * 20260919-chenweihua / 20260930-chenweihua / 20261001-chenweihua
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioPage } from '../../types';
+import type { StudioVersionMeta } from '../../repository/remote/studioVersionHttp';
+import { enterLocalDraftMode, resetLocalDraftModeForTest } from '../localDraftMode';
 import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';
 import {
   AUTO_VERSION_GAP_MS,
   LS_VERSIONS,
   VERSION_MAX,
+  VERSION_SYNC_DEBOUNCE_MS,
+  type VersionEntry,
   capturePageSlices,
   decodeVersionData,
   deleteVersion,
   encodeVersionData,
   findVersion,
+  flushVersionSync,
+  listMergedVersionEntries,
   listVersions,
   pushVersion,
   renameVersion,
@@ -33,13 +39,6 @@ vi.mock('../../repository/remote/studioVersionHttp', () => ({
     createStudioVersion: vi.fn(async () => 'mock-version-id')
   }
 }));
-
-/** 等待 fire-and-forget 的上推微任务链落定（create → 回填 backendId → 落盘） */
-function flushAsync(): Promise<void> {
-  return new Promise(resolve => {
-    setTimeout(resolve, 0);
-  });
-}
 
 function page(id: string, left = 0): StudioPage {
   return {
@@ -136,14 +135,27 @@ describe('versionHistory/persist', () => {
     beforeEach(() => {
       vi.mocked(studioVersionHttp.createStudioVersion).mockReset();
       vi.mocked(studioVersionHttp.createStudioVersion).mockResolvedValue('mock-version-id');
+      vi.useFakeTimers();
     });
 
-    it('pushVersion 后异步上推后台并回填 backendId', async () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** 推进 2s 防抖窗口并等待上推/回填的微任务链落定 */
+    async function flushAsync(): Promise<void> {
+      await vi.advanceTimersByTimeAsync(VERSION_SYNC_DEBOUNCE_MS);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    it('pushVersion 后 2s 防抖窗口内不立即上推，到点才补推并回填 backendId', async () => {
       const entry = pushVersion('prj', [page('p1', 1)], '手动');
       expect(entry).toBeTruthy();
-      expect(vi.mocked(studioVersionHttp.createStudioVersion)).toHaveBeenCalledTimes(1);
+      // 防抖窗口内：调度但未发出请求
+      expect(vi.mocked(studioVersionHttp.createStudioVersion)).not.toHaveBeenCalled();
 
       await flushAsync();
+      expect(vi.mocked(studioVersionHttp.createStudioVersion)).toHaveBeenCalledTimes(1);
       expect(listVersions('prj')[0].backendId).toBe('mock-version-id');
       // 上推载荷与本地快照一致
       const payload = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls[0][0];
@@ -200,6 +212,195 @@ describe('versionHistory/persist', () => {
     it('空项目 ID 直接返回 0，不请求', async () => {
       await expect(syncLocalVersions('')).resolves.toBe(0);
       expect(vi.mocked(studioVersionHttp.createStudioVersion)).not.toHaveBeenCalled();
+    });
+
+    it('断网期间连续编辑产生多条积压，恢复后整体补推且载荷与本地逐条一致（文档 35 §7 4.4）', async () => {
+      // 断网阶段：连续保存 3 条版本，全部上推失败，本地快照完整保留
+      vi.mocked(studioVersionHttp.createStudioVersion)
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockRejectedValueOnce(new Error('offline'));
+      pushVersion('prj', [page('p1', 1)], '断网点 1');
+      pushVersion('prj', [page('p1', 2)], '断网点 2');
+      pushVersion('prj', [page('p1', 3)], '断网点 3');
+      await flushAsync();
+      const offlineBatches = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length;
+      expect(offlineBatches).toBe(3);
+      expect(listVersions('prj').every(item => item.backendId === undefined)).toBe(true);
+      // 本地按新→旧展示，3 条一条不少
+      expect(listVersions('prj').map(item => item.label)).toEqual(['断网点 3', '断网点 2', '断网点 1']);
+
+      // 恢复联网：一次 syncLocalVersions 把 3 条积压全部补推
+      await expect(syncLocalVersions('prj')).resolves.toBe(3);
+      expect(listVersions('prj').every(item => item.backendId === 'mock-version-id')).toBe(true);
+
+      // 载荷与本地数据逐条一致：版本显示名、快照一一对应（旧→新顺序上传）
+      const localByLabel = new Map(listVersions('prj').map(item => [item.label, item]));
+      const pushed = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.slice(offlineBatches);
+      expect(pushed).toHaveLength(3);
+      for (const [payload] of pushed) {
+        expect(payload.projectId).toBe('prj');
+        const local = localByLabel.get(payload.versionLabel)!;
+        expect(local).toBeDefined();
+        expect(payload.snapshot).toBe(local.data);
+      }
+    });
+
+    it('flushVersionSync 立即冲刷防抖窗口并补齐窗口内全部条目', async () => {
+      pushVersion('prj', [page('p1', 1)], 'a');
+      pushVersion('prj', [page('p1', 2)], 'b');
+      // 不推进 2s，调 flushVersionSync 手动落盘（语义 = 到点）
+      const synced = await flushVersionSync('prj');
+      expect(synced).toBe(2);
+      expect(listVersions('prj').every(item => item.backendId === 'mock-version-id')).toBe(true);
+      // 冲刷后再推为零（幂等）
+      await expect(flushVersionSync('prj')).resolves.toBe(0);
+    });
+
+    it('nodeCount 为全部页组件数真实统计（20261001）', async () => {
+      vi.mocked(studioVersionHttp.createStudioVersion).mockClear();
+      pushVersion('prj', [page('p1', 1), page('p2', 2)], '双页');
+      await flushAsync();
+      const payload = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls[0][0];
+      expect(payload.nodeCount).toBe(2);
+      expect(payload.snapshot).toBe(listVersions('prj')[0].data);
+    });
+
+    it('旧数据无 nodeCount 字段时上推按快照解码回退统计（20261001）', async () => {
+      const legacy: VersionEntry = {
+        id: 'ver-legacy',
+        at: Date.now(),
+        label: '升级前旧版',
+        data: encodeVersionData(capturePageSlices([page('p1', 1), page('p2', 2)])),
+        by: '我'
+      };
+      localStorage.setItem(LS_VERSIONS, JSON.stringify({ prj: [legacy] }));
+      await expect(syncLocalVersions('prj')).resolves.toBe(1);
+      const payload = vi.mocked(studioVersionHttp.createStudioVersion).mock.calls[0][0];
+      expect(payload.nodeCount).toBe(2);
+    });
+
+    it('syncLocalVersions 并发上限 2，3 条积压一次性补推完成（20261001）', async () => {
+      let inFlight = 0;
+      let peak = 0;
+      /** 手动闸门替代真实 setTimeout：fake timers 下定时器不推进，无法用它观测并发 */
+      const releases: Array<() => void> = [];
+      vi.mocked(studioVersionHttp.createStudioVersion).mockImplementation(
+        () =>
+          new Promise<string>(resolve => {
+            inFlight += 1;
+            peak = Math.max(peak, inFlight);
+            releases.push(() => {
+              inFlight -= 1;
+              resolve('mock-version-id');
+            });
+          })
+      );
+      vi.mocked(studioVersionHttp.createStudioVersion).mockClear();
+      pushVersion('prj', [page('p1', 1)], '断网 1');
+      pushVersion('prj', [page('p1', 2)], '断网 2');
+      pushVersion('prj', [page('p1', 3)], '断网 3');
+      // 直接调同步（绕过防抖）：3 条积压由固定 2 个 worker 竞争推进
+      const settled = syncLocalVersions('prj');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length).toBe(2);
+      expect(peak).toBe(2);
+      // 释放前两条 → 空闲 worker 继续取第三条，全程并发不超过 2
+      releases.splice(0).forEach(release => release());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(vi.mocked(studioVersionHttp.createStudioVersion).mock.calls.length).toBe(3);
+      expect(peak).toBeLessThanOrEqual(2);
+      releases.splice(0).forEach(release => release());
+      await expect(settled).resolves.toBe(3);
+      expect(listVersions('prj').every(item => item.backendId === 'mock-version-id')).toBe(true);
+      // 已全部同步，再次同步为零（幂等）
+      await expect(syncLocalVersions('prj')).resolves.toBe(0);
+    });
+  });
+
+  describe('listMergedVersionEntries 后台主合并（20261001 跨设备全量）', () => {
+    beforeEach(() => {
+      // 各用例独立：清空上层用例的 mock 调用残留，避免污染断言
+      vi.mocked(studioVersionHttp.listStudioVersions).mockClear();
+      vi.mocked(studioVersionHttp.createStudioVersion).mockClear();
+      localStorage.removeItem(LS_VERSIONS);
+    });
+
+    /** 后端列表返回的元信息（无 snapshot 大字段） */
+    function meta(id: string, time: string, label: string, by: string, nodeCount = 1): StudioVersionMeta {
+      return {
+        id,
+        projectId: 'prj',
+        pageId: null,
+        versionLabel: label,
+        nodeCount,
+        createBy: by,
+        createTime: time
+      };
+    }
+
+    it('后台全量 + 本地草稿合并，新→旧排序；后台独有条目无快照数据', async () => {
+      vi.mocked(studioVersionHttp.listStudioVersions).mockResolvedValue([
+        meta('b-1', '2026-09-30T10:00:00.000Z', '远端 1', '同事'),
+        meta('b-2', '2026-09-30T11:00:00.000Z', '远端 2', '同事', 5)
+      ]);
+      // 本地草稿：防抖窗口内尚未上推，无 backendId
+      pushVersion('prj', [page('p1', 1)], '本地草稿');
+      const merged = await listMergedVersionEntries('prj');
+      expect(merged).toHaveLength(3);
+      expect(merged.map(item => item.label)).toEqual(['本地草稿', '远端 2', '远端 1']);
+      // 跨设备条目：data 为空（列表不含快照），仅元信息可见
+      expect(merged[1].id).toBe('b-2');
+      expect(merged[1].data).toBe('');
+      expect(merged[1].backendId).toBe('b-2');
+      expect(merged[1].nodeCount).toBe(5);
+      expect(merged[2].by).toBe('同事');
+    });
+
+    it('本地已同步条目按 backendId 对齐后台，保留完整快照', async () => {
+      vi.mocked(studioVersionHttp.listStudioVersions).mockResolvedValue([
+        meta('b-9', '2026-09-30T09:00:00.000Z', '后台名', '同事', 2)
+      ]);
+      const local: VersionEntry = {
+        id: 'ver-local',
+        at: Date.parse('2026-09-30T09:30:00.000Z'),
+        label: '本地名',
+        data: encodeVersionData(capturePageSlices([page('p1', 9)])),
+        by: '我',
+        backendId: 'b-9',
+        nodeCount: 1
+      };
+      localStorage.setItem(LS_VERSIONS, JSON.stringify({ prj: [local] }));
+      const merged = await listMergedVersionEntries('prj');
+      expect(merged).toHaveLength(1);
+      // 本地对齐条目不重复出现后台元信息条目，且快照完整
+      expect(merged[0].id).toBe('ver-local');
+      expect(merged[0].data).toBe(local.data);
+      expect(merged[0].label).toBe('本地名');
+    });
+
+    it('后台不可达时静默回退本地快照', async () => {
+      vi.mocked(studioVersionHttp.listStudioVersions).mockRejectedValue(new Error('network down'));
+      pushVersion('prj', [page('p1', 1)], '本地');
+      const merged = await listMergedVersionEntries('prj');
+      expect(merged.map(item => item.label)).toEqual(['本地']);
+    });
+
+    it('草稿模式不请求后台，纯本地列表', async () => {
+      enterLocalDraftMode();
+      try {
+        pushVersion('prj', [page('p1', 1)], '草稿版');
+        const merged = await listMergedVersionEntries('prj');
+        expect(vi.mocked(studioVersionHttp.listStudioVersions)).not.toHaveBeenCalled();
+        expect(merged.map(item => item.label)).toEqual(['草稿版']);
+      } finally {
+        resetLocalDraftModeForTest();
+      }
+    });
+
+    it('空项目 ID 直接返回空列表，不请求', async () => {
+      await expect(listMergedVersionEntries('')).resolves.toEqual([]);
+      expect(vi.mocked(studioVersionHttp.listStudioVersions)).not.toHaveBeenCalled();
     });
   });
 });

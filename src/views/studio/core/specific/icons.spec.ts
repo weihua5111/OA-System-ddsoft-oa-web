@@ -2,13 +2,7 @@
  * 内置图标库单测（P1-T26-14）。20260922-chenweihua
  */
 import { describe, expect, it } from 'vitest';
-import {
-  ICON_CATALOG,
-  ICON_CATEGORY_ORDER,
-  findIcon,
-  groupIconsByCategory,
-  searchIcons
-} from './icons';
+import { ICON_CATALOG, ICON_CATEGORY_ORDER, findIcon, groupIconsByCategory, searchIcons } from './icons';
 
 describe('ICON_CATALOG', () => {
   it('不少于 500 且 id/className 唯一', () => {
@@ -24,7 +18,7 @@ describe('ICON_CATALOG', () => {
   });
 
   it('findIcon 按 id 命中', () => {
-    expect(findIcon('home')?.className).toBe('i-lucide-home');
+    expect(findIcon('home')?.className).toBe('i-lucide-house');
     expect(findIcon('')).toBeUndefined();
   });
 });

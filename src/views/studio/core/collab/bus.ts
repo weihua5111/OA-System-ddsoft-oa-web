@@ -10,17 +10,10 @@ import type { CollabOp } from './apply';
 type Sink = (op: CollabOp) => void;
 type PresenceSink = (x: number, y: number) => void;
 type ViewSink = (x: number, y: number, zoom: number, pageId: string) => void;
-/**
- * 服务器拒收某条 op 的回退口：把涉及页交给 HTTP 整页落库。
- * 拒收说明服务端内存页没有这次改动，继续只靠 op 通道就会永久丢；
- * 由会话层订（见 useDocumentSession），bus 只负责转发。20260929-chenweihua
- */
-type RejectSink = (pageIds: string[]) => void;
 
 let sink: Sink | null = null;
 let presenceSink: PresenceSink | null = null;
 let viewSink: ViewSink | null = null;
-let rejectSink: RejectSink | null = null;
 let applying = 0;
 let knownSeq = 0;
 
@@ -42,16 +35,6 @@ export function bindPresenceSink(next: PresenceSink | null) {
 
 export function bindViewSink(next: ViewSink | null) {
   viewSink = next;
-}
-
-export function bindRejectSink(next: RejectSink | null) {
-  rejectSink = next;
-}
-
-/** 服务端拒收后通知会话层回退整页落库；无订阅者时忽略。20260929-chenweihua */
-export function emitCollabReject(pageIds: string[]) {
-  if (pageIds.length === 0) return;
-  rejectSink?.(pageIds);
 }
 
 export function setCollabSeq(seq: number, force = false) {
@@ -80,15 +63,24 @@ export function runCollabRemote<T>(fn: () => T): T {
   }
 }
 
-export function emitCollab(kind: string, pageId: string, payload: Record<string, unknown>) {
-  if (applying > 0 || !sink) return;
+/**
+ * 发一条协作 op，返回本次的 clientOpId。
+ *
+ * 20261001-chenweihua：返回值是给「拒收回退」用的 —— 调用方（整页重放）要记下这批 id，
+ * 万一重放本身又被拒，靠它对上号、不再反复重放，避免与服务端来回拉锯。
+ * 远程写入期间 / 未连接时返回空串，表示这条 op 没有真正发出去。
+ */
+export function emitCollab(kind: string, pageId: string, payload: Record<string, unknown>): string {
+  if (applying > 0 || !sink) return '';
+  const clientOpId = nextId('op');
   sink({
-    clientOpId: nextId('op'),
+    clientOpId,
     baseSeq: knownSeq,
     pageId,
     kind,
     payload
   });
+  return clientOpId;
 }
 
 export function emitPresence(x: number, y: number) {

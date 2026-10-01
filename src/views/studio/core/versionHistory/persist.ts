@@ -1,20 +1,28 @@
 /**
- * 版本历史：独立 localStorage + 后台 studio_version 双写（文档 35 §2.7 / §4.3）。
+ * 版本历史：后台 studio_version 主存储 + 本地 localStorage 草稿兜底（文档 35 §2.7 / §4.3）。
  *
+ * - 后台通时「列表以上台为主」：listMergedVersionEntries 拉后台全量（跨设备可见，
+ *   文档 35 + 20261001 跨设备全量增强），本地仅按 backendId 对齐补完整快照，
+ *   并把无 backendId 的本地草稿合入；后台不可达 / 草稿模式回退本地最近 5 条；
  * - 本地保留最近 5 条作为离线兜底（VERSION_MAX=5），后台维护全量（服务端 30 条上限）；
- * - pushVersion 保存时本地立即可用，同时异步 POST 到后台，成功回填 backendId；
+ * - pushVersion 保存时本地立即可用，上推改为 2s 防抖合并（文档 35 §7 4.3）：
+ *   窗口内连续保存只触发一次 syncLocalVersions 批量补推（并发上限 2），成功回填 backendId；
  * - 启动/切项目由 document store 触发 syncLocalVersions，把无 backendId 的
  *   本地积压条目补推上后台 —— 以 backendId 为幂等标记，重启/多端不产生重复版本；
+ * - 多实例缓存一致性：本模块不设共享缓存，合并列表每次实时拉后台，不存在
+ *   多实例缓存不一致问题；后端偏好缓存的一致性取舍见 StudioPreferenceApplicationService。
  * - 后台不可达一律静默降级，本地快照不受影响（恢复/对比永不依赖网络）。
  *
  * 对齐 miro store.js 版本段。
- * 20260919-chenweihua / 20260930-chenweihua
+ * 20260919-chenweihua / 20260930-chenweihua / 20261001-chenweihua
  */
 
 import { cloneValue } from '../historySnapshot';
 import { nextId } from '../id';
+import { isLocalDraftMode } from '../localDraftMode';
 import { STUDIO_LS_PREFIX } from '../../route';
 import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';
+import type { StudioVersionMeta } from '../../repository/remote/studioVersionHttp';
 import type { CanvasBackground, CommentPin, ComponentSchema, Guide, StudioPage, ViewState } from '../../types';
 
 export const LS_VERSIONS = `${STUDIO_LS_PREFIX}versions.v1`;
@@ -30,6 +38,8 @@ export const VERSION_OVERFLOW = 5;
 export const AUTO_VERSION_GAP_MS = 3 * 60_000;
 /** 版本显示名上限（与面板 maxlength 对齐）。20260923-chenweihua */
 export const VERSION_LABEL_MAX = 40;
+/** 版本历史上推防抖窗口（ms）：文档 35 §7 4.3 要求版本历史 2s 防抖合并 */
+export const VERSION_SYNC_DEBOUNCE_MS = 2_000;
 
 export interface PageVersionSlice {
   id: string;
@@ -49,6 +59,8 @@ export interface VersionEntry {
   by: string;
   /** 后台版本 ID（成功 POST 后回填）。存在即代表已同步，幂等标记 */
   backendId?: string;
+  /** 快照节点总数（真实统计）；旧数据缺失时由上推路径回退解码计算。20261001-chenweihua */
+  nodeCount?: number;
 }
 
 type VersionBucket = Record<string, VersionEntry[]>;
@@ -104,29 +116,37 @@ export function decodeVersionData(data: string): PageVersionSlice[] | null {
 }
 
 /**
- * 单条版本上推后台：成功回填 backendId 落本地（幂等到下次 sync）。
- * 失败静默 —— 本地兜底仍在，下次 syncLocalVersions 会再试。
- * 内部重读最新 store 再回填，避免覆盖回填期间其它 pushVersion 的并发写入。
+ * 版本历史上推防抖（文档 35 §7 4.3：版本历史 2s 防抖合并）。
+ * pushVersion 不逐条即时 POST（会产生请求风暴），而是重置项目级定时器，
+ * 2s 窗口结束只触发一次 syncLocalVersions 批量补推 —— 幂等（backendId 去重）且请求数收敛。
+ * 按 projectId 独立计时，跨项目互不干扰。20260930-chenweihua
  */
-async function pushEntryToBackend(projectId: string, entry: VersionEntry): Promise<void> {
-  let backendId: string;
-  try {
-    backendId = await studioVersionHttp.createStudioVersion({
-      projectId,
-      pageId: null,
-      versionLabel: entry.label,
-      snapshot: entry.data,
-      nodeCount: 0
-    });
-  } catch {
-    return;
+const projectSyncTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function scheduleVersionSync(projectId: string): void {
+  if (!projectId) return;
+  const timer = projectSyncTimers.get(projectId);
+  if (timer) clearTimeout(timer);
+  projectSyncTimers.set(
+    projectId,
+    setTimeout(() => {
+      projectSyncTimers.delete(projectId);
+      void syncLocalVersions(projectId);
+    }, VERSION_SYNC_DEBOUNCE_MS)
+  );
+}
+
+/**
+ * 立即冲刷某项目的防抖窗口并同步（页面切走/测试收尾用，语义 = 2s 到点）。
+ * 返回本次补推成功条数；返回 0 表示无待同步或全部失败（幂等）。
+ */
+export async function flushVersionSync(projectId: string): Promise<number> {
+  const timer = projectSyncTimers.get(projectId);
+  if (timer) {
+    clearTimeout(timer);
+    projectSyncTimers.delete(projectId);
   }
-  const latest = readStore();
-  const arr = latest[projectId];
-  const found = arr?.find(item => item.id === entry.id);
-  if (!found || found.backendId) return;
-  found.backendId = backendId;
-  writeStore(latest);
+  return syncLocalVersions(projectId);
 }
 
 /** 新→旧。 */
@@ -147,7 +167,8 @@ export function pushVersion(
   by = '我'
 ): VersionEntry | null {
   if (!projectId) return null;
-  const data = encodeVersionData(capturePageSlices(pages));
+  const slices = capturePageSlices(pages);
+  const data = encodeVersionData(slices);
   const store = readStore();
   const arr = (store[projectId] ||= []);
   const last = arr[arr.length - 1];
@@ -157,12 +178,15 @@ export function pushVersion(
     at: Date.now(),
     label: label.trim().slice(0, VERSION_LABEL_MAX) || '手动保存',
     data,
-    by
+    by,
+    /** 真实节点数：全部页组件求和，随上推写入后台 nodeCount 列。20261001-chenweihua */
+    nodeCount: slices.reduce((total, slice) => total + slice.components.length, 0)
   };
   arr.push(entry);
   while (arr.length > VERSION_MAX) arr.shift();
   writeStore(store);
-  void pushEntryToBackend(projectId, entry);
+  // 本地即时返回；后台异步双写经 2s 防抖合并批量补推（文档 35 §7 4.3）
+  scheduleVersionSync(projectId);
   return entry;
 }
 
@@ -208,8 +232,21 @@ export function deleteVersion(projectId: string, versionId: string): boolean {
 }
 
 /**
- * 把本地尚未同步（无 backendId）的版本逐一补推上后台（文档 35 §4.3 联网自动同步）。
- * 逐条 try-catch：单条失败（如离线/快照超限）不阻断其余，返回成功条数供调用方判断。
+ * 旧版本记录（升级前数据无 nodeCount 字段）上推前的回退统计：解码后逐页组件求和。
+ * 仅旧数据触发，量级为本地兜底 5 条，单次解码开销可接受。20261001-chenweihua
+ */
+function countNodesInData(data: string): number {
+  const slices = decodeVersionData(data);
+  if (!slices) return 0;
+  return slices.reduce((total, slice) => total + slice.components.length, 0);
+}
+
+/** 批量上推并发上限：积压多条时不逐条串行等待，也不打爆后端。20261001-chenweihua */
+const SYNC_CONCURRENCY_MAX = 2;
+
+/**
+ * 把本地尚未同步（无 backendId）的版本补推上后台（文档 35 §4.3 联网自动同步）。
+ * 并发上限 2；单条失败（如离线/快照超限）不阻断其余，返回成功条数供调用方判断。
  * 并发安全：回填前重读最新 store，只写 backendId 字段，不整体覆盖。
  */
 export async function syncLocalVersions(projectId: string): Promise<number> {
@@ -220,21 +257,28 @@ export async function syncLocalVersions(projectId: string): Promise<number> {
   const pending = arr.filter(item => !item.backendId);
   if (pending.length === 0) return 0;
   let synced = 0;
-  for (const entry of pending) {
-    try {
-      const backendId = await studioVersionHttp.createStudioVersion({
-        projectId,
-        pageId: null,
-        versionLabel: entry.label,
-        snapshot: entry.data,
-        nodeCount: 0
-      });
-      entry.backendId = backendId;
-      synced += 1;
-    } catch {
-      /* 单条失败继续下一条；全部失败时静默，本地兜底仍在 */
+  let cursor = 0;
+  /** 固定 2 个 worker 竞争推进 pending 游标，互不等待单条失败 */
+  const worker = async (): Promise<void> => {
+    while (cursor < pending.length) {
+      const entry = pending[cursor];
+      cursor += 1;
+      try {
+        const backendId = await studioVersionHttp.createStudioVersion({
+          projectId,
+          pageId: null,
+          versionLabel: entry.label,
+          snapshot: entry.data,
+          nodeCount: entry.nodeCount ?? countNodesInData(entry.data)
+        });
+        entry.backendId = backendId;
+        synced += 1;
+      } catch {
+        /* 单条失败继续下一条；全部失败时静默，本地兜底仍在 */
+      }
     }
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(SYNC_CONCURRENCY_MAX, pending.length) }, () => worker()));
   if (synced === 0) return 0;
   const latest = readStore();
   const target = latest[projectId] || [];
@@ -245,6 +289,59 @@ export async function syncLocalVersions(projectId: string): Promise<number> {
   }
   writeStore(latest);
   return synced;
+}
+
+/**
+ * 后台版本元信息 → 面板条目。data 置空串：后台列表刻意不含 snapshot 大字段
+ * （《StudioVersionRepositoryImpl》注释：一个快照可达数 MB），
+ * 跨设备条目仅元信息可见，恢复/对比由面板按 data 为空禁用。20261001-chenweihua
+ */
+function backendMetaToEntry(meta: StudioVersionMeta): VersionEntry {
+  return {
+    id: meta.id,
+    at: Date.parse(meta.createTime) || 0,
+    label: meta.versionLabel?.trim() || '版本',
+    data: '',
+    by: meta.createBy || '我',
+    backendId: meta.id,
+    nodeCount: meta.nodeCount
+  };
+}
+
+/**
+ * 版本列表统一入口（文档 35 §4.3 + 20261001 跨设备全量增强，后台主存储）：
+ * - 后台通时：后台全量列表为主（含其他设备创建的版本），本地已同步条目按 backendId
+ *   对齐取本地（快照完整可恢复/对比），无 backendId 的本地草稿合入；
+ * - 后台不可达：静默回退本地最近 5 条（离线兜底，恢复/对比能力不退）；
+ * - 草稿模式（isLocalDraftMode）：仅本地，不请求后台。
+ * 返回新→旧。20261001-chenweihua
+ */
+export async function listMergedVersionEntries(projectId: string): Promise<VersionEntry[]> {
+  if (!projectId) return [];
+  const localEntries = listVersions(projectId);
+  if (isLocalDraftMode()) return localEntries;
+  let metas: StudioVersionMeta[];
+  try {
+    metas = await studioVersionHttp.listStudioVersions(projectId);
+  } catch {
+    return localEntries;
+  }
+  const localByBackendId = new Map<string, VersionEntry>();
+  for (const entry of localEntries) {
+    if (entry.backendId) localByBackendId.set(entry.backendId, entry);
+  }
+  const merged: VersionEntry[] = [];
+  const seen = new Set<string>();
+  for (const meta of metas) {
+    merged.push(localByBackendId.get(meta.id) ?? backendMetaToEntry(meta));
+    seen.add(meta.id);
+  }
+  for (const entry of localEntries) {
+    if (entry.backendId && seen.has(entry.backendId)) continue;
+    merged.push(entry);
+  }
+  merged.sort((a, b) => b.at - a.at);
+  return merged;
 }
 
 /** 3 分钟内已有自动点则跳过。手动保存不走这里。 */

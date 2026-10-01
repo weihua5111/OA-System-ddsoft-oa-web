@@ -842,7 +842,7 @@ export const MATERIALS: MaterialItem[] = [
       category: 'whiteboard',
       name: 'shapeTerminator',
       label: '起止框',
-      icon: 'i-lucide-git-commit',
+      icon: 'i-lucide-git-commit-horizontal',
       type: 'shapeTerminator'
     },
     { width: 140, height: 70 },

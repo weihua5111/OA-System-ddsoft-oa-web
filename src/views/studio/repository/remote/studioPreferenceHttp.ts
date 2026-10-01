@@ -12,6 +12,8 @@
  */
 
 import { request } from '@/service/request';
+import { getAuthorization } from '@/service/request/shared';
+import { getServiceBaseURL } from '@/utils/service';
 
 const BASE = '/studio';
 const WRITE_HEADERS = { repeatSubmit: false, 'Cache-Control': 'no-cache' } as const;
@@ -86,6 +88,36 @@ export const studioPreferenceHttp = {
         data: encodeAll(prefs)
       })
     );
+  },
+
+  /**
+   * 页面卸载阶段的待发载荷补发（文档 35 §7：后台通时数据读写全部走后台）。
+   *
+   * 后台通时变更不落 localStorage 草稿，防抖窗口（500ms）内关闭/刷新页面
+   * 会让最后一批写进后台的变更丢失。pagehide 时用 keepalive fetch 直达后台：
+   * 浏览器保证该请求在页面销毁后仍会发出，且 keepalive 请求可携带自定义
+   * 请求头（Authorization 等），这是 sendBeacon 做不到的 —— 本项目鉴权走
+   * Bearer token 头，sendBeacon 无法携带，故不用。
+   *
+   * 只补发防抖窗口内的待发载荷；后台不可达时静默（草稿已在离线模式落盘）。
+   * 2026-10-01 chenweihua
+   */
+  flushUserPreferencesOnUnload(prefs: Record<string, unknown>): void {
+    const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
+    const { baseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const authorization = getAuthorization();
+    if (authorization) {
+      headers.Authorization = authorization;
+    }
+    headers.clientid = import.meta.env.VITE_APP_CLIENT_ID;
+    // keepalive 请求浏览器不等待响应，失败也不影响页面关闭流程，静默即可
+    void fetch(`${baseURL}${BASE}/preference/user`, {
+      method: 'post',
+      headers,
+      keepalive: true,
+      body: JSON.stringify(encodeAll(prefs))
+    }).catch(() => {});
   }
 };
 

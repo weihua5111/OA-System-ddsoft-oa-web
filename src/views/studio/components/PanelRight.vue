@@ -104,10 +104,10 @@ const LAYER_ACTIONS: { value: 'front' | 'up' | 'down' | 'back'; icon: string; ti
 
 /** 布尔四运算：与命令面板 / 右键菜单同口径。20260924-chenweihua */
 const BOOL_ACTIONS: { op: BoolOp; icon: string; title: string; label: string }[] = [
-  { op: 'union', icon: 'i-lucide-circle-plus', title: '并集', label: '并集' },
-  { op: 'subtract', icon: 'i-lucide-circle-minus', title: '差集（上层减下层）', label: '差集' },
-  { op: 'intersect', icon: 'i-lucide-circles-intersect', title: '交集', label: '交集' },
-  { op: 'exclude', icon: 'i-lucide-circle-x', title: '排除（异或）', label: '排除' }
+  { op: 'union', icon: 'i-lucide-squares-unite', title: '并集', label: '并集' },
+  { op: 'subtract', icon: 'i-lucide-squares-subtract', title: '差集（上层减下层）', label: '差集' },
+  { op: 'intersect', icon: 'i-lucide-squares-intersect', title: '交集', label: '交集' },
+  { op: 'exclude', icon: 'i-lucide-squares-exclude', title: '排除（异或）', label: '排除' }
 ];
 
 function onBoolean(op: BoolOp) {
@@ -287,7 +287,7 @@ const visibleSections = computed(() =>
               :disabled="!boolEnabled"
               @click="boolMenuOpen = !boolMenuOpen"
             >
-              <span class="i-lucide-circles-intersect" />
+              <span class="i-lucide-squares-intersect" />
             </button>
             <div v-if="boolMenuOpen && boolEnabled" class="studio-dropdown__menu" role="menu" @mousedown.stop>
               <button

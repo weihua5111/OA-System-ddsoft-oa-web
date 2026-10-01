@@ -366,7 +366,11 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   const isLogin = Boolean(getToken());
 
   if (!isLogin) {
-    if (to.meta.constant && !isNotFoundRoute) {
+    // 20261001-工作台虽标记 constant（免登录注册，用于标签页去重与首页直链），
+    // 但它是 OA 内部首页（routeHome），未登录访问必须跳登录页，不能放行显示未登录 UI。
+    // 其余 constant 路由（customer-portal / service-hall / Studio 等对外或演示页）保持免登录放行。
+    const isWorkbenchPath = to.path === '/wecom/workbench';
+    if (to.meta.constant && !isNotFoundRoute && !isWorkbenchPath) {
       routeStore.onRouteSwitchWhenNotLoggedIn();
       return null;
     }

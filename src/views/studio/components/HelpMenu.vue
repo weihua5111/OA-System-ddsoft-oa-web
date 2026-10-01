@@ -28,7 +28,7 @@ interface HelpItem {
 
 const ITEMS: HelpItem[] = [
   { id: 'quickstart', label: '快速入门', icon: 'i-lucide-circle-play', available: false },
-  { id: 'help', label: '帮助中心', icon: 'i-lucide-circle-help', available: false },
+  { id: 'help', label: '帮助中心', icon: 'i-lucide-circle-question-mark', available: false },
   { id: 'feedback', label: '需求反馈', icon: 'i-lucide-mail', available: false },
   { id: 'support', label: '在线客服', icon: 'i-lucide-message-circle', available: false },
   { id: 'shortcuts', label: '快捷键', icon: 'i-lucide-keyboard', action: 'shortcuts', available: true }
@@ -96,7 +96,7 @@ function onPick(item: HelpItem | undefined) {
       :aria-controls="MENU_ID"
       @click.stop="toggle"
     >
-      <span :class="helpMenuOpen ? 'i-lucide-x' : 'i-lucide-circle-help'" />
+      <span :class="helpMenuOpen ? 'i-lucide-x' : 'i-lucide-circle-question-mark'" />
     </button>
 
     <Teleport to="body">

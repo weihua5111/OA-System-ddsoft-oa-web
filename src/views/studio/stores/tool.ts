@@ -191,7 +191,7 @@ export const SHAPE_ICONS: Record<ShapeTypeId, string> = {
   star: 'i-lucide-star',
   cross: 'i-lucide-x',
   arrowRight: 'i-lucide-arrow-right',
-  terminator: 'i-lucide-git-commit',
+  terminator: 'i-lucide-git-commit-horizontal',
   parallelogram: 'i-lucide-stretch-horizontal',
   document: 'i-lucide-file-text',
   database: 'i-lucide-database',

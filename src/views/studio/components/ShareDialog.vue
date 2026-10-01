@@ -15,7 +15,17 @@ import {
   requestCollabShare
 } from '../composables/useOnlineCollab';
 import { useFocusTrap } from '../composables/useFocusTrap';
-import { SHARE_ROLES, type ShareRole, ensureShare, linkPermissionOf, memberRole, setLinkPermission, setMemberRole, shareLink } from '../core/share/roster';
+import {
+  SHARE_ROLES,
+  type ShareRole,
+  ensureShare,
+  linkPermissionOf,
+  memberRole,
+  refreshShareRecords,
+  setLinkPermission,
+  setMemberRole,
+  shareLink
+} from '../core/share/roster';
 import { usePrefsStore } from '../stores';
 
 const props = defineProps<{
@@ -44,10 +54,17 @@ watch(
     if (!open) return;
     copied.value = '';
     if (connected) requestCollabShare();
+    // 分享数据主存后台（文档 35 §7.4）：打开即从后台确认一次；完成后把链接/权限/成员
+    // 全部重算（token 可能被跨设备发布的后台主 token 覆盖，linkPermTick 驱动重算）
+    void refreshShareRecords(props.projectId).then(() => {
+      linkPermTick.value += 1;
+      roleTick.value += 1;
+    });
   }
 );
 
 const link = computed(() => {
+  linkPermTick.value;
   if (!props.projectId) return '';
   const origin = typeof location === 'undefined' ? '' : location.origin;
   const token = collabShare.value?.token || ensureShare(props.projectId).token;

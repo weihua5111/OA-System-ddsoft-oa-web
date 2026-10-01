@@ -3,6 +3,8 @@
  * 左栏版本历史：命名打点、列表、恢复、结构 diff、重命名/删除（12.24）。
  * 独立 localStorage；与撤销栈分开。20260919-chenweihua
  * P2-T30-01：命名 + 恢复前存档 + diff + 重命名/删除 + 审计优化。20260923-chenweihua
+ * 20261001-chenweihua：数据源改为「后台全量 + 本地草稿合并」（跨设备可见，文档 35 §4.3）；
+ *   本地无快照的后台条目（其他设备创建）仅元信息展示，恢复/对比/改名/删除禁用（无快照与后端接口支撑）。
  */
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
@@ -16,11 +18,11 @@ import {
   formatDiffItem
 } from '../../core/versionHistory/diff';
 import {
-  type VersionEntry,
   VERSION_LABEL_MAX,
+  type VersionEntry,
   decodeVersionData,
   deleteVersion,
-  listVersions,
+  listMergedVersionEntries,
   pushVersion,
   renameVersion
 } from '../../core/versionHistory/persist';
@@ -33,7 +35,12 @@ const docStore = useDocumentStore();
 const selection = useSelectionStore();
 const viewport = useViewportStore();
 const { version } = storeToRefs(docStore);
-const tick = ref(0);
+/** 后台全量 + 本地草稿合并后的版本列表（异步加载，见 reload）。20261001-chenweihua */
+const entries = ref<VersionEntry[]>([]);
+/** 后台列表加载中：避免空态提示闪现「还没有版本」。20261001-chenweihua */
+const loading = ref(false);
+/** 递增请求代号：丢弃切换项目/快速刷新时迟到的旧响应。20261001-chenweihua */
+let reloadSeq = 0;
 const busyId = ref('');
 /** 命名快照草稿；空则落「手动保存」。20260923-chenweihua */
 const nameDraft = ref('');
@@ -57,15 +64,30 @@ function bindRenameInput(el: Element | null) {
 
 const projectId = computed(() => docStore.doc?.id ?? '');
 
-/** 仅随 tick 刷新，不绑 document.version，避免编辑帧重读 localStorage。20260923-chenweihua */
-const entries = computed(() => {
-  void tick.value;
-  return listVersions(projectId.value);
-});
-
-function refresh() {
-  tick.value += 1;
+/**
+ * 重新拉取版本列表：后台全量（跨设备可见）+ 本地草稿合并。
+ * 异步防竞态：项目切换/连续刷新时只接受最新一次响应。20261001-chenweihua
+ */
+async function reload() {
+  const pid = projectId.value;
+  const seq = ++reloadSeq;
+  loading.value = true;
+  const next = await listMergedVersionEntries(pid);
+  if (seq !== reloadSeq) return; // 过期响应：已有更新的请求在途，丢弃
+  loading.value = false;
+  entries.value = next;
 }
+
+/**
+ * 后台独有条目（其他设备创建、本机无快照 data）：
+ * 列表可见，但恢复/对比无快照数据、改名/删除无后端接口 → 相关操作一律禁用。
+ * 20261001-chenweihua
+ */
+function isRemoteOnly(entry: VersionEntry): boolean {
+  return entry.data === '';
+}
+
+const REMOTE_ONLY_HINT = '跨设备版本，本机无快照，暂不可操作';
 
 function showFeedback(text: string) {
   feedback.value = text;
@@ -98,7 +120,7 @@ function saveNow() {
   } else {
     showFeedback('内容未变，未新增版本');
   }
-  refresh();
+  void reload();
 }
 
 /**
@@ -107,6 +129,8 @@ function saveNow() {
  */
 function restore(entry: VersionEntry) {
   if (busyId.value || renameId.value || pendingDeleteId.value) return;
+  // 后台独有条目无本地快照，恢复需后端快照详情接口支撑，暂不可用。20261001-chenweihua
+  if (isRemoteOnly(entry)) return;
   const doc = docStore.doc;
   if (!doc) return;
   const slices = decodeVersionData(entry.data);
@@ -122,7 +146,7 @@ function restore(entry: VersionEntry) {
     });
     closeDiff();
     showFeedback('已恢复版本');
-    refresh();
+    void reload();
   } finally {
     busyId.value = '';
   }
@@ -130,6 +154,8 @@ function restore(entry: VersionEntry) {
 
 /** 按需计算 diff 并缓存；同时高亮当前页变更节点。20260923-chenweihua */
 function computeDiffFor(entry: VersionEntry): VersionDiffSummary | null {
+  // 后台独有条目无本地快照，无 diff 可比。20261001-chenweihua
+  if (isRemoteOnly(entry)) return null;
   const slices = decodeVersionData(entry.data);
   if (!slices) return null;
   const pages = docStore.doc?.pages;
@@ -184,6 +210,8 @@ function refreshOpenDiff() {
 /** 双击标题或点「重命名」进入行内编辑。20260923-chenweihua */
 async function startRename(entry: VersionEntry) {
   if (busyId.value || pendingDeleteId.value) return;
+  // 后台独有条目不在本地版本库，无重命名接口。20261001-chenweihua
+  if (isRemoteOnly(entry)) return;
   pendingDeleteId.value = '';
   renameId.value = entry.id;
   renameDraft.value = entry.label;
@@ -203,12 +231,12 @@ function commitRename() {
   const next = renameDraft.value.trim().slice(0, VERSION_LABEL_MAX);
   renameDraft.value = '';
   if (!next) {
-    refresh();
+    void reload();
     return;
   }
   const updated = renameVersion(project, id, next);
   if (updated) showFeedback('已重命名');
-  refresh();
+  void reload();
 }
 
 function cancelRename() {
@@ -222,6 +250,8 @@ function cancelRename() {
  */
 function askDelete(entry: VersionEntry) {
   if (busyId.value || renameId.value) return;
+  // 后台独有条目不在本地版本库，无删除接口。20261001-chenweihua
+  if (isRemoteOnly(entry)) return;
   const project = projectId.value;
   if (!project) return;
   if (pendingDeleteId.value !== entry.id) {
@@ -233,20 +263,25 @@ function askDelete(entry: VersionEntry) {
   if (diffOpenId.value === entry.id) closeDiff();
   if (renameId.value === entry.id) cancelRename();
   showFeedback('已删除版本');
-  refresh();
+  void reload();
 }
 
 function cancelPendingDelete() {
   pendingDeleteId.value = '';
 }
 
-watch(projectId, () => {
-  nameDraft.value = '';
-  closeDiff();
-  cancelRename();
-  pendingDeleteId.value = '';
-  refresh();
-});
+/** 项目切换时重置行内状态并重拉列表；immediate 让面板打开即加载（pid 为空时安全返回空表）。20261001-chenweihua */
+watch(
+  projectId,
+  () => {
+    nameDraft.value = '';
+    closeDiff();
+    cancelRename();
+    pendingDeleteId.value = '';
+    void reload();
+  },
+  { immediate: true }
+);
 
 /** 换页后若对比仍开着，刷新高亮到当前页节点。20260923-chenweihua */
 watch(
@@ -269,7 +304,7 @@ const docVersionHint = computed(() => version.value);
     <h4 class="studio-group__title">
       版本历史
       <PanelTitleHint
-        text="本机独立存档，每项目最多 30 条；与撤销栈分开。恢复前会自动再存一版。可对比结构差异并高亮当前页变更层；双击名称重命名；删除需点两次确认。"
+        text="后台主存储：在线时全量版本跨设备可见，本机离线编辑自动存草稿、联网后上推。恢复前自动存档；可对比结构差异并高亮当前页变更层；双击名称重命名；删除需点两次确认。其他设备创建的版本本机无快照，暂只读。"
       />
     </h4>
 
@@ -292,7 +327,8 @@ const docVersionHint = computed(() => version.value);
     </div>
     <button type="button" class="studio-chip" :disabled="!projectId" @click="saveNow">保存当前版本</button>
 
-    <p v-if="entries.length === 0" class="studio-panel__empty">还没有版本。保存文档后会自动打点，也可手动保存。</p>
+    <p v-if="loading" class="studio-panel__empty">正在加载版本…</p>
+    <p v-else-if="entries.length === 0" class="studio-panel__empty">还没有版本。保存文档后会自动打点，也可手动保存。</p>
     <article v-for="item in entries" :key="item.id" class="studio-versions__card">
       <div class="studio-versions__body">
         <input
@@ -311,12 +347,15 @@ const docVersionHint = computed(() => version.value);
         <h4
           v-else
           class="studio-versions__title"
-          title="双击重命名"
+          :title="isRemoteOnly(item) ? REMOTE_ONLY_HINT : '双击重命名'"
           @dblclick="startRename(item)"
         >
           {{ item.label }}
         </h4>
-        <p class="studio-versions__meta">{{ formatAt(item.at) }} · {{ item.by }}</p>
+        <p class="studio-versions__meta">
+          {{ formatAt(item.at) }} · {{ item.by }}
+          <template v-if="item.nodeCount">· {{ item.nodeCount }} 节点</template>
+        </p>
         <template v-if="diffOpenId === item.id && cachedDiff">
           <p class="studio-versions__diff-sum">
             {{ formatDiffCounts(cachedDiff.counts) }}
@@ -349,8 +388,8 @@ const docVersionHint = computed(() => version.value);
           type="button"
           class="studio-chip"
           :class="{ 'is-active': diffOpenId === item.id }"
-          :disabled="!projectId || !!renameId || !!pendingDeleteId"
-          title="相对当前文档的结构差异，并高亮当前页变更层"
+          :disabled="!projectId || !!renameId || !!pendingDeleteId || isRemoteOnly(item)"
+          :title="isRemoteOnly(item) ? REMOTE_ONLY_HINT : '相对当前文档的结构差异，并高亮当前页变更层'"
           @click="toggleDiff(item)"
         >
           对比
@@ -358,7 +397,8 @@ const docVersionHint = computed(() => version.value);
         <button
           type="button"
           class="studio-chip"
-          :disabled="busyId === item.id || !!renameId || !!pendingDeleteId"
+          :disabled="busyId === item.id || !!renameId || !!pendingDeleteId || isRemoteOnly(item)"
+          :title="isRemoteOnly(item) ? REMOTE_ONLY_HINT : '恢复到此版本（恢复前自动存档）'"
           @click="restore(item)"
         >
           恢复
@@ -366,8 +406,8 @@ const docVersionHint = computed(() => version.value);
         <button
           type="button"
           class="studio-chip"
-          :disabled="!projectId || busyId === item.id || !!pendingDeleteId"
-          title="重命名此版本"
+          :disabled="!projectId || busyId === item.id || !!pendingDeleteId || isRemoteOnly(item)"
+          :title="isRemoteOnly(item) ? REMOTE_ONLY_HINT : '重命名此版本'"
           @click="startRename(item)"
         >
           重命名
@@ -387,8 +427,8 @@ const docVersionHint = computed(() => version.value);
           v-else
           type="button"
           class="studio-chip studio-versions__danger"
-          :disabled="!projectId || busyId === item.id || !!renameId"
-          title="删除此版本（需再确认一次）"
+          :disabled="!projectId || busyId === item.id || !!renameId || isRemoteOnly(item)"
+          :title="isRemoteOnly(item) ? REMOTE_ONLY_HINT : '删除此版本（需再确认一次）'"
           @click="askDelete(item)"
         >
           删除
