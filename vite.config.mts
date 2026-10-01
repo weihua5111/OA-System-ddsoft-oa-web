@@ -314,7 +314,18 @@ export default defineConfig(configEnv => {
         // Umo Editor 富文本（src/views/FormCreate/component/umoEditorBootstrap.ts 懒加载）。
         // 显式写入 optimizeDeps.include，dev 启动阶段就完成 esbuild 预打包（写完整 .vite/deps 文件），
         // 杜绝浏览器首次请求时才触发 optimize deps 产生半截缓存，导致 GET 500 (net::ERR_ABORTED)。
-        '@umoteam/editor'
+        '@umoteam/editor',
+        // 【2026-10-01 chenweihua】open-file-viewer（@open-file-viewer/*）只在文件预览组件里懒加载
+        //（见 src/components/file-viewer/OpenFileViewerAdapter.vue、prefetch-engines.ts），
+        // 既不在上面的 entries 扫描范围内，也没写进 include，于是浏览器首次预取时才被 Vite 发现，
+        // 触发运行期二次 esbuild 预构建；预构建一改写产物名与 ?v= 哈希，页面上正在请求的
+        // /node_modules/.vite/deps/open-file-viewer_core.js?v=<旧哈希> 就直接拿到
+        // 504 (Outdated Optimize Dep) 报错，且优化中途失败时不会落盘、控制台会反复报同一条。
+        // 处理方式与上方 @umoteam/editor 保持一致：显式声明，dev 启动阶段打包完，
+        // 运行期不再有二次优化，也就没有半截缓存。注意 OpenFileViewerAdapter 里
+        // '@open-file-viewer/core/style.css' 是子路径导出，走 CSS 管道，不受此处影响。
+        '@open-file-viewer/core',
+        '@open-file-viewer/vue'
         // 注：camunda-bpmn-moddle 虽在 package.json 中，但 src 中零引用（仅注释提及）
         // 且该包无 main/module/exports 入口，纳入 include 会导致 dev server 启动失败，故不加入。
       ]
