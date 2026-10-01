@@ -1,6 +1,9 @@
 /**
  * 内置图标清单（文档 11 P1-T26-14 / §7.13 15.1/15.2）。
  * className 必须是完整字面量，UnoCSS 才会扫到。20260922-chenweihua
+ * 20261001-chenweihua：去重 11 个新旧命名并存的别名条目（house/sidebar/playCircle
+ * /pauseCircle/stopCircle/plusCircle/minusCircle/xCircle/checkCircle/checkCircle2/stars
+ * 均指向同一 className 的重复项），id 与 className 现保持一一对应（569 项完全唯一）。
  */
 
 export type IconCategory =
@@ -113,7 +116,6 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'panelLeftClose', label: 'Panel Left Close', className: 'i-lucide-panel-left-close', category: 'arrows' },
   { id: 'panelRightClose', label: 'Panel Right Close', className: 'i-lucide-panel-right-close', category: 'arrows' },
   { id: 'home', label: '首页', className: 'i-lucide-house', category: 'navigation' },
-  { id: 'house', label: 'House', className: 'i-lucide-house', category: 'navigation' },
   { id: 'menu', label: '菜单', className: 'i-lucide-menu', category: 'navigation' },
   { id: 'more', label: '更多', className: 'i-lucide-ellipsis', category: 'navigation' },
   {
@@ -126,7 +128,6 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'layoutDashboard', label: 'Layout Dashboard', className: 'i-lucide-layout-dashboard', category: 'navigation' },
   { id: 'layoutList', label: 'Layout List', className: 'i-lucide-layout-list', category: 'navigation' },
   { id: 'layoutTemplate', label: 'Layout Template', className: 'i-lucide-layout-template', category: 'navigation' },
-  { id: 'sidebar', label: 'Sidebar', className: 'i-lucide-panel-left', category: 'navigation' },
   { id: 'compass', label: 'Compass', className: 'i-lucide-compass', category: 'navigation' },
   { id: 'map', label: '地图', className: 'i-lucide-map', category: 'navigation' },
   { id: 'pin', label: '定位', className: 'i-lucide-map-pin', category: 'navigation' },
@@ -315,9 +316,6 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'zoomOut', label: 'Zoom Out', className: 'i-lucide-zoom-out', category: 'media' },
   { id: 'play', label: 'Play', className: 'i-lucide-play', category: 'media' },
   { id: 'pause', label: 'Pause', className: 'i-lucide-pause', category: 'media' },
-  { id: 'playCircle', label: 'Play Circle', className: 'i-lucide-circle-play', category: 'media' },
-  { id: 'pauseCircle', label: 'Pause Circle', className: 'i-lucide-circle-pause', category: 'media' },
-  { id: 'stopCircle', label: 'Stop Circle', className: 'i-lucide-circle-stop', category: 'media' },
   { id: 'skipBack', label: 'Skip Back', className: 'i-lucide-skip-back', category: 'media' },
   { id: 'skipForward', label: 'Skip Forward', className: 'i-lucide-skip-forward', category: 'media' },
   { id: 'fastForward', label: 'Fast Forward', className: 'i-lucide-fast-forward', category: 'media' },
@@ -404,11 +402,6 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'x', label: '关闭', className: 'i-lucide-x', category: 'ui' },
   { id: 'plus', label: '加号', className: 'i-lucide-plus', category: 'ui' },
   { id: 'minus', label: '减号', className: 'i-lucide-minus', category: 'ui' },
-  { id: 'plusCircle', label: 'Plus Circle', className: 'i-lucide-circle-plus', category: 'ui' },
-  { id: 'minusCircle', label: 'Minus Circle', className: 'i-lucide-circle-minus', category: 'ui' },
-  { id: 'xCircle', label: 'X Circle', className: 'i-lucide-circle-x', category: 'ui' },
-  { id: 'checkCircle', label: 'Check Circle', className: 'i-lucide-circle-check', category: 'ui' },
-  { id: 'checkCircle2', label: 'Check Circle 2', className: 'i-lucide-circle-check-big', category: 'ui' },
   { id: 'circleCheck', label: 'Circle Check', className: 'i-lucide-circle-check', category: 'ui' },
   { id: 'circleX', label: 'Circle X', className: 'i-lucide-circle-x', category: 'ui' },
   { id: 'circlePlus', label: 'Circle Plus', className: 'i-lucide-circle-plus', category: 'ui' },
@@ -586,7 +579,6 @@ export const ICON_CATALOG: readonly IconItem[] = [
   { id: 'cloudHail', label: 'Cloud Hail', className: 'i-lucide-cloud-hail', category: 'weather' },
   { id: 'cloudy', label: 'Cloudy', className: 'i-lucide-cloudy', category: 'weather' },
   { id: 'moonStar', label: 'Moon Star', className: 'i-lucide-moon-star', category: 'weather' },
-  { id: 'stars', label: 'Stars', className: 'i-lucide-sparkles', category: 'weather' },
   { id: 'sunrise', label: 'Sunrise', className: 'i-lucide-sunrise', category: 'weather' },
   { id: 'sunset', label: 'Sunset', className: 'i-lucide-sunset', category: 'weather' },
   { id: 'thermometer', label: 'Thermometer', className: 'i-lucide-thermometer', category: 'weather' },
