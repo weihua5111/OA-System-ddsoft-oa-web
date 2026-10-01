@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   PEN_MAX_DRAFT_POINTS,
-  appendPenDraftPoint,
   appendPenDraftSample,
   distToSeg,
   fitPenStrokeToCanvas,
@@ -69,16 +68,6 @@ describe('canvas2d/penStroke', () => {
     expect(lo[lo.length - 1]).toEqual({ x: 10, y: 0 });
     expect(penSimplifyEps(1, 1)).toBeGreaterThan(penSimplifyEps(1, 0));
     expect(hi.length).toBeLessThanOrEqual(lo.length);
-  });
-
-  it('appendPenDraftPoint 触顶后抽稀再追加', () => {
-    const draft: { x: number; y: number }[] = [];
-    for (let i = 0; i < PEN_MAX_DRAFT_POINTS; i += 1) {
-      draft.push({ x: i, y: Math.sin(i) * 0.01 });
-    }
-    const next = appendPenDraftPoint(draft, { x: PEN_MAX_DRAFT_POINTS + 10, y: 0 }, 1, 0.8);
-    expect(next.length).toBeLessThanOrEqual(PEN_MAX_DRAFT_POINTS);
-    expect(next[next.length - 1]!.x).toBe(PEN_MAX_DRAFT_POINTS + 10);
   });
 
   it('路径总长丢弃误点击，闭环不丢', () => {

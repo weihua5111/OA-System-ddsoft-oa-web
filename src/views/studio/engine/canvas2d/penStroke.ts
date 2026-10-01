@@ -213,27 +213,9 @@ export function simplifyPenWorld(pts: readonly Point[], zoom: number, smoothing:
   return simplify(pts, penSimplifyEps(zoom, smoothing));
 }
 
-/**
- * 草稿触顶：原地 RDP 抽稀再追加，避免前缀冻结。
- * 返回新数组（可能仍触顶则改末点）。20260923-chenweihua
- */
-export function appendPenDraftPoint(draft: Point[], next: Point, zoom: number, smoothing: unknown = 0.5): Point[] {
-  if (draft.length < PEN_MAX_DRAFT_POINTS) {
-    draft.push({ x: next.x, y: next.y });
-    return draft;
-  }
-  const simplified = simplifyPenWorld(draft, zoom, smoothing);
-  if (simplified.length < PEN_MAX_DRAFT_POINTS) {
-    simplified.push({ x: next.x, y: next.y });
-    return simplified;
-  }
-  simplified[simplified.length - 1] = { x: next.x, y: next.y };
-  return simplified;
-}
-
 // —— 压感管线（D3-3.22，20260930-chenweihua）——
 
-/** 草稿触顶抽稀（压力平行）：与 appendPenDraftPoint 同语义，但同步过滤压力字段。 */
+/** 草稿触顶抽稀（压力平行）：与旧版 appendPenDraftPoint 同语义，但同步过滤压力字段。 */
 export function appendPenDraftSample(
   draft: PenSample[],
   next: PenSample,
