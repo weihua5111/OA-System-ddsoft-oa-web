@@ -373,7 +373,7 @@ const customRoutes: CustomRoute[] = [
       }
     ]
   },
-  // 企业微信风格单页面应用 (静态数据演示)
+  // 企业微信风格单页面应用
   {
     name: 'wecom',
     path: '/wecom',
@@ -382,7 +382,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom',
       i18nKey: 'route.wecom',
       icon: 'ant-design:wechat-outlined',
-      constant: true,
       hideInMenu: true
     }
   },
@@ -394,9 +393,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_workbench',
       i18nKey: 'route.wecom_workbench',
       icon: 'ant-design:appstore-outlined',
-      // 20260828-设为 constant：使工作台在 initConstantRoute 阶段即可注册，
-      // 替代原来冗余的 /home 路由，避免两个"工作台"标签页同时出现
-      constant: true,
       hideInMenu: true,
       keepAlive: false
     }
@@ -409,7 +405,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_edit',
       i18nKey: 'route.wecom_edit',
       icon: 'ant-design:setting-outlined',
-      constant: true,
       hideInMenu: true,
       keepAlive: false
     }
@@ -422,7 +417,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',
       icon: 'ant-design:bank-outlined',
-      constant: true,
       hideInMenu: true,
       keepAlive: false
     }
@@ -435,7 +429,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_hall',
       i18nKey: 'route.wecom_hall',
       icon: 'ant-design:bank-outlined',
-      constant: true,
       hideInMenu: true,
       keepAlive: false
     }
@@ -448,7 +441,6 @@ const customRoutes: CustomRoute[] = [
       title: 'wecom_services',
       i18nKey: 'route.wecom_services',
       icon: 'ant-design:appstore-outlined',
-      constant: true,
       hideInMenu: true,
       keepAlive: false
     }

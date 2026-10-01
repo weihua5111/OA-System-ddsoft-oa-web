@@ -28,6 +28,16 @@ function isDesignDeepLinkPath(path: string): boolean {
   return isDesignEditorPath(path) || isDesignPreviewPath(path);
 }
 
+/**
+ * 20261002-收紧访问控制：未登录仅放行白名单页面，其余页面（含仍标记
+ * constant: true 的内部页）一律跳转登录页。
+ * 白名单限定为：登录页 / 403 / 404 / 500 / SSO 回调页。
+ */
+function isPublicFreeAccessPath(to: RouteLocationNormalized): boolean {
+  const publicFreeAccessNames: RouteKey[] = ['login', '403', '404', '500', 'social-callback'];
+  return publicFreeAccessNames.includes(to.name as RouteKey);
+}
+
 /** Studio 编辑器深链 /studio/editor/:projectId */
 function isStudioEditorPath(path: string): boolean {
   return path === '/studio/editor' || path.startsWith('/studio/editor/');
@@ -266,7 +276,9 @@ export function createRouteGuard(router: Router) {
     const noAuthorizationRoute: RouteKey = '403';
 
     const isLogin = Boolean(getToken());
-    const needLogin = !to.meta.constant;
+    // 20261002-不再以 meta.constant 判定"免登录"：登录判定改为基于白名单，
+    // 保证未登录访问任何内部页（含 constant 路由）都会被拦到登录页。
+    const needLogin = !isPublicFreeAccessPath(to);
     const routeRoles = to.meta.roles || [];
 
     const hasRole = authStore.userInfo.roles.some(role => routeRoles.includes(role));
@@ -366,11 +378,9 @@ async function initRoute(router: Router, to: RouteLocationNormalized): Promise<R
   const isLogin = Boolean(getToken());
 
   if (!isLogin) {
-    // 20261001-工作台虽标记 constant（免登录注册，用于标签页去重与首页直链），
-    // 但它是 OA 内部首页（routeHome），未登录访问必须跳登录页，不能放行显示未登录 UI。
-    // 其余 constant 路由（customer-portal / service-hall / Studio 等对外或演示页）保持免登录放行。
-    const isWorkbenchPath = to.path === '/wecom/workbench';
-    if (to.meta.constant && !isNotFoundRoute && !isWorkbenchPath) {
+    // 20261002-收紧访问控制：未登录仅放行白名单（登录页/错误页/SSO 回调），
+    // 其余页面（包括仍标记 constant: true 的内部业务页、对外门户、设计器/预览等）一律跳登录页。
+    if (isPublicFreeAccessPath(to) && !isNotFoundRoute) {
       routeStore.onRouteSwitchWhenNotLoggedIn();
       return null;
     }

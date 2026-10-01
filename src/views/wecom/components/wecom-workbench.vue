@@ -39,6 +39,19 @@ const bannerStyle = computed(() => {
   return triple ? { '--primary-color': triple } : {};
 });
 
+/**
+ * 20261002-chenweihua：白色横幅底色。
+ * 只在「指定颜色」模式下下发 --wb-top-bg（"r g b" 三元组），
+ * 由 .workbench-top-cards 的 rgb(var(--wb-top-bg, var(--container-bg-color))) 消费；
+ * 「跟随系统容器底色」时不下发，沿用主题容器底色（亮色即白、暗色随主题）。
+ * 用 CSS 变量而非直接 background，是为了绕开该规则里的 !important。
+ */
+const whiteBannerStyle = computed(() => {
+  if (wbConfig.value.whiteBannerColorMode !== 'custom') return {};
+  const triple = hexToRgbTriple(wbConfig.value.whiteBannerColor);
+  return triple ? { '--wb-top-bg': triple } : {};
+});
+
 const authStore = useAuthStore();
 const userName = computed(() => authStore.userInfo?.user?.nickName || authStore.userInfo?.user?.userName || '');
 const greetWord = computed(() => {
@@ -593,10 +606,10 @@ function materialNextPage() {
 
 <template>
   <div class="wecom-workbench" :class="{ 'no-banner': !wbConfig.banner }">
-    <!-- ═══ 搜索轮播（受工作台设置-搜索轮播控制）：默认静态头部轮播 ═══ -->
-    <template v-if="wbConfig.searchCarousel">
-      <!-- ═══ 轮播上方独立卡片（A/B 两种风格，用于对比选型） ═══ -->
-      <div class="workbench-top-cards">
+    <!-- 20261002-chenweihua：外层条件放宽为「两个开关任一开启」，让白色横幅与搜索轮播互不影响（template 不产生真实节点，.workbench-top-cards 仍是 .wecom-workbench 的直接子元素） -->
+    <template v-if="wbConfig.whiteBanner || wbConfig.searchCarousel">
+      <!-- ═══ 白色横幅（受工作台设置-白色横幅控制）：轮播上方独立白色问候卡，底色可配 ═══ -->
+      <div v-if="wbConfig.whiteBanner" class="workbench-top-cards" :style="whiteBannerStyle">
         <!-- 风格A：问候 + 三个统计（待办/待阅/通知） -->
         <div class="greet-card">
           <div class="greet-info">
@@ -643,7 +656,8 @@ function materialNextPage() {
         </div>
       </div>
 
-      <div class="search-carousel">
+      <!-- ═══ 搜索轮播（受工作台设置-轮播横幅控制）：默认静态头部轮播 ═══ -->
+      <div v-if="wbConfig.searchCarousel" class="search-carousel">
         <!-- 轮播背景图 -->
         <div class="carousel-slides">
           <div
@@ -1283,7 +1297,7 @@ function materialNextPage() {
   border-radius: 4px;
 }
 
-/* ═══ 轮播上方独立卡片（A/B 两种风格，供对比选型） ═══ */
+/* ═══ 白色横幅（原「轮播上方独立卡片」）：受工作台设置-白色横幅控制 ═══ */
 .workbench-top-cards {
   margin: 12px auto 0;
   width: 100%;
@@ -1292,6 +1306,16 @@ function materialNextPage() {
   flex-direction: column;
   gap: 12px;
   flex-shrink: 0;
+  /* 20261002-chenweihua：「白色横幅」指定底色时由行内 --wb-top-bg 覆盖；未指定则沿用原容器底色。
+     保留 !important（它是页面底色的既有覆盖），故改用变量注入而非行内 background */
+  background: rgb(var(--wb-top-bg, var(--container-bg-color))) !important;
+  border: 1px solid var(--line-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-1);
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
 }
 /* 风格A：问候 + 三个统计
    20260910-背景/边框全部去掉：全透明，直接透出页面底色 */

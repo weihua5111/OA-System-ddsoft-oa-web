@@ -55,6 +55,12 @@ export interface WorkbenchCardConfig {
   carouselId?: string | number | null;
   bannerColorMode?: 'theme' | 'custom';
   bannerColor?: string;
+  /** 20261002-chenweihua：白色横幅（轮播上方那张白色问候卡）显示开关，与「轮播横幅」解耦 */
+  whiteBanner: boolean;
+  /** 白色横幅底色模式：theme=跟随系统容器底色 / custom=指定颜色 */
+  whiteBannerColorMode?: 'theme' | 'custom';
+  /** 白色横幅指定底色，如 "#FFFFFF" */
+  whiteBannerColor?: string;
   statSources?: StatSource[];
   noticeCarouselId?: string | number | null;
   noticeColumns?: string[];
@@ -113,6 +119,10 @@ const DEFAULT_CONFIG: WorkbenchCardConfig = {
   carouselId: null,
   bannerColorMode: 'theme',
   bannerColor: '#0E42D2',
+  // 白色横幅默认开启、底色跟随系统容器底色（亮色即白），保持与改动前一致的观感
+  whiteBanner: true,
+  whiteBannerColorMode: 'theme',
+  whiteBannerColor: '#FFFFFF',
   statSources: DEFAULT_STAT_SOURCES.map(s => ({ ...s })),
   noticeCarouselId: null,
   noticeColumns: [...DEFAULT_NOTICE_COLUMNS],
@@ -234,6 +244,10 @@ function parseConfig(raw: Record<string, any>): WorkbenchCardConfig {
     carouselId: raw.carouselId ?? null,
     bannerColorMode: raw.bannerColorMode === 'custom' ? 'custom' : 'theme',
     bannerColor: typeof raw.bannerColor === 'string' ? raw.bannerColor : '#0E42D2',
+    // 旧配置无该字段时按默认开启，避免老用户升级后白色横幅整块消失
+    whiteBanner: raw.whiteBanner !== false,
+    whiteBannerColorMode: raw.whiteBannerColorMode === 'custom' ? 'custom' : 'theme',
+    whiteBannerColor: typeof raw.whiteBannerColor === 'string' ? raw.whiteBannerColor : '#FFFFFF',
     statSources: buildStatSources(raw.statSources),
     noticeCarouselId: raw.noticeCarouselId ?? null,
     noticeColumns: Array.isArray(raw.noticeColumns) ? raw.noticeColumns : [...DEFAULT_NOTICE_COLUMNS],

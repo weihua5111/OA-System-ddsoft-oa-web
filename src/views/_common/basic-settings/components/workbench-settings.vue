@@ -49,6 +49,8 @@ const rows: {
     | 'materialView'
     | 'bannerColorMode'
     | 'bannerColor'
+    | 'whiteBannerColorMode'
+    | 'whiteBannerColor'
     | 'statSources'
     | 'cardLayout'
   >;
@@ -56,6 +58,8 @@ const rows: {
   desc: string;
 }[] = [
   { key: 'searchCarousel', label: '轮播横幅', desc: '工作台顶部轮播横幅（问候+搜索栏）' },
+  // 20261002-chenweihua：白色横幅=轮播上方那张白色问候卡，与「轮播横幅」开关互不影响，底色可单独配
+  { key: 'whiteBanner', label: '白色横幅', desc: '轮播上方白色问候卡（问候 + 待办/待阅/通知）' },
   { key: 'banner', label: '纯色横幅', desc: '工作台顶部纯色横幅问候卡' },
   { key: 'statCards', label: '动态数据', desc: '待办/已办/抄送/消息 动态统计数据' },
   { key: 'todoCard', label: '待办数据', desc: '待办/待阅/通知 任务列表' },
@@ -232,6 +236,21 @@ onMounted(async () => {
                 @update:value="v => (config.bannerColor = typeof v === 'string' ? v : undefined)"
               />
             </template>
+            <!-- 白色横幅行：底色设置与「纯色横幅」一致（跟随系统容器底色 / 指定颜色 + 颜色选择器） -->
+            <template v-else-if="row.key === 'whiteBanner'">
+              <NRadioGroup v-model:value="config.whiteBannerColorMode">
+                <NRadio value="theme">跟随系统容器底色</NRadio>
+                <NRadio value="custom">指定颜色</NRadio>
+              </NRadioGroup>
+              <NColorPicker
+                v-if="config.whiteBannerColorMode === 'custom'"
+                :value="config.whiteBannerColor ?? null"
+                :show-alpha="false"
+                size="small"
+                class="wb-color-picker"
+                @update:value="v => (config.whiteBannerColor = typeof v === 'string' ? v : undefined)"
+              />
+            </template>
             <!-- 信息栏目行：绑定轮播图 + 展示的信息栏目多选（flex 容器保证两个下拉左右间距） -->
             <template v-else-if="row.key === 'noticeCard'">
               <div class="wb-notice-extend">
@@ -320,7 +339,9 @@ onMounted(async () => {
             </template>
           </div>
           <!-- 20260910-背景设置按钮：展开该卡背景类型/颜色/图片配置（type=none 时高亮为默认态） -->
+          <!-- 20261002-chenweihua：白色横幅行的底色由上面的「指定颜色」控件负责；通用背景面板写入的 cardBackgrounds.whiteBanner 不在卡片键白名单内、保存后会被丢弃，故此行不放该按钮，避免给出一个存不下来的入口 -->
           <NButton
+            v-if="row.key !== 'whiteBanner'"
             size="small"
             quaternary
             :type="bgOf(row.key).type === 'none' ? 'default' : 'primary'"

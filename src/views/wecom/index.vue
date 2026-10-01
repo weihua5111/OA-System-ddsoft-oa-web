@@ -172,15 +172,17 @@ onMounted(async () => {
   await im.initialize();
   await openSessionFromRoute();
 
-  // 20260912-新增：加载敏感词配置
-  try {
-    const res: any = await fetchSensitiveWordConfig();
-    if (res?.data) {
-      sensitiveWordFilter.init(res.data);
-      console.log('[SensitiveWord] 敏感词配置加载完成:', res.data);
+  // 20260912-新增：加载敏感词配置（仅在已登录时加载，避免未登录场景触发 401）
+  if (authStore.isLogin) {
+    try {
+      const res: any = await fetchSensitiveWordConfig();
+      if (res?.data) {
+        sensitiveWordFilter.init(res.data);
+        console.log('[SensitiveWord] 敏感词配置加载完成:', res.data);
+      }
+    } catch (e) {
+      console.warn('[SensitiveWord] 敏感词配置加载失败:', e);
     }
-  } catch (e) {
-    console.warn('[SensitiveWord] 敏感词配置加载失败:', e);
   }
 });
 
