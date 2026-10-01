@@ -4,10 +4,9 @@
  * 通讯录搜索和筛选组件
  * @author chenweihua
  */
-import { ref, onMounted } from 'vue';
-import { NInput, NSelect, NButton, NSpace, NAutoComplete } from 'naive-ui';
-
-import { fetchPositionList } from '../../api';
+import { onMounted, ref } from 'vue';
+import { NAutoComplete, NButton, NInput, NSelect, NSpace } from 'naive-ui';
+import { fetchPositionList } from '../api';
 
 interface Props {
   searchName?: string;
@@ -21,7 +20,7 @@ interface Position {
 
 const props = withDefaults(defineProps<Props>(), {
   searchName: '',
-  position: null,
+  position: null
 });
 
 const emit = defineEmits<{
@@ -46,7 +45,7 @@ async function loadPositions() {
       positionList.value = res.data;
       positionOptions.value = res.data.map((p: Position) => ({
         label: p.name,
-        value: p.value,
+        value: p.value
       }));
     }
   } catch (error) {
@@ -82,9 +81,7 @@ function handleReset() {
 const positionSuggestions = ref<string[]>([]);
 function handleSearchInput(value: string) {
   if (value) {
-    positionSuggestions.value = positionList.value
-      .filter((p) => p.name.includes(value))
-      .map((p) => p.name);
+    positionSuggestions.value = positionList.value.filter(p => p.name.includes(value)).map(p => p.name);
   } else {
     positionSuggestions.value = [];
   }

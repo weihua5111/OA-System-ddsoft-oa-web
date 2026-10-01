@@ -5,14 +5,9 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import { NButton, NUpload, NSpace, NModal, NResult, NDivider, useMessage } from 'naive-ui';
+import { NButton, NDivider, NModal, NResult, NSpace, NUpload, useMessage } from 'naive-ui';
 import type { UploadFileInfo } from 'naive-ui';
-
-
-import {
-  fetchImportTemplate,
-  fetchImportUsers,
-} from '../../api';
+import { fetchImportTemplate, fetchImportUsers } from '../api';
 
 interface Props {
   show: boolean;
@@ -30,7 +25,9 @@ const message = useMessage();
 // 下载模板
 async function downloadTemplate() {
   try {
-    const blob = await fetchImportTemplate();
+    // request 统一返回 { data, error }，二进制体挂在 data 上
+    const { data: blob, error: downloadError } = await fetchImportTemplate();
+    if (downloadError || !blob) throw new Error('模板下载失败');
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -66,20 +63,22 @@ async function handleUpload(options: { file: File }) {
   try {
     const formData = new FormData();
     formData.append('file', file);
-    const res = await fetchImportUsers(formData);
-    const messageText = res.message || `导入完成：成功 ${res.successCount} 条，失败 ${res.failCount} 条`;
+    // request 统一返回 { data, error }，导入结果在 data 上
+    const { data } = await fetchImportUsers(formData);
+    const successCount = data?.successCount ?? 0;
+    const messageText = data?.message || `导入完成：成功 ${successCount} 条，失败 ${data?.failCount ?? 0} 条`;
     importResult.value = {
-      success: res.successCount > 0,
-      message: messageText,
+      success: successCount > 0,
+      message: messageText
     };
     showResult.value = true;
-    if (res.successCount > 0) {
+    if (successCount > 0) {
       emit('success');
     }
   } catch (error: any) {
     importResult.value = {
       success: false,
-      message: error.message || '导入失败',
+      message: error.message || '导入失败'
     };
     showResult.value = true;
   } finally {
@@ -102,7 +101,7 @@ function handleClose() {
     title="批量导入用户"
     style="width: 480px"
     :mask-closable="false"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
     @close="handleClose"
   >
     <div v-if="!showResult" class="import-container">
@@ -131,16 +130,9 @@ function handleClose() {
       <NDivider />
 
       <div class="upload-area">
-        <NUpload
-          :show-file-list="true"
-          accept=".xlsx,.xls"
-          :custom-request="handleUpload"
-          :disabled="uploading"
-        >
+        <NUpload :show-file-list="true" accept=".xlsx,.xls" :custom-request="handleUpload" :disabled="uploading">
           <NButton type="primary" :loading="uploading" size="large">
-            <template v-if="uploading">
-              导入中...
-            </template>
+            <template v-if="uploading">导入中...</template>
             <template v-else>
               <i class="i-carbon-upload mr-1" />
               选择文件上传
@@ -162,9 +154,7 @@ function handleClose() {
     <template #footer>
       <NSpace justify="end">
         <NButton @click="handleClose">关闭</NButton>
-        <NButton v-if="showResult" type="primary" @click="showResult = false">
-          继续导入
-        </NButton>
+        <NButton v-if="showResult" type="primary" @click="showResult = false">继续导入</NButton>
       </NSpace>
     </template>
   </NModal>

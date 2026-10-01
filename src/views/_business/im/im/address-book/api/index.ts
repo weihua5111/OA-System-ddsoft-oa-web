@@ -58,13 +58,71 @@ export function fetchSaveUser(data: UserEditForm) {
 /** ========== 组织架构相关 ========== */
 
 /**
- * 获取部门选择树（完整加载）
- * @description 获取完整的部门树形结构
+ * 获取部门选择树（按父部门懒加载）
+ * @description 后端 GET /system/dept/lazyTree，parentId 省略时返回顶级部门
+ * 20261001-chenweihua：通讯录各组件统一按 fetchDeptTree({ parentId }) 调用并取 res.data.children，
+ *   故这里保持 {children} 结构，与调用方一致。
  */
-export function fetchDeptTree() {
-  return request<DeptTreeNode[]>({
-    url: '/api/office/getOfficeTreeData',
+export function fetchDeptTree(params?: { parentId?: string }) {
+  return request<{ children: DeptTreeNode[] }>({
+    url: '/system/dept/lazyTree',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * 获取公司下拉列表
+ * @description 新增/编辑用户弹窗的「公司」选项
+ */
+export function fetchCompanyList(params?: { type?: number }) {
+  return request<{ id: string; name: string }[]>({
+    url: '/system/company/treeData',
+    method: 'get',
+    params
+  });
+}
+
+/**
+ * 获取角色列表
+ * @description 新增/编辑用户弹窗的「角色」选项
+ */
+export function fetchRoleList() {
+  return request<{ id: string; name: string }[]>({
+    url: '/system/role/findList',
     method: 'get'
+  });
+}
+
+/**
+ * 上传单个文件（头像等）
+ * @description 走统一的文件上传接口，返回可直接入库的相对地址
+ * 20261001-chenweihua：调用方取 res.data.relativeUrl，故这里显式返回 relativeUrl 字段，
+ *   不直接把后端原始结构抛给组件。
+ */
+export function fetchUploadFile(formData: FormData) {
+  return request<{ relativeUrl: string; name: string; size: number }>({
+    url: '/file/upload',
+    method: 'post',
+    data: formData
+  });
+}
+
+/**
+ * 分页查询通讯录用户
+ * @description 通讯录主页面的用户列表
+ */
+export function fetchAddressBookUsers(params: {
+  name?: string;
+  officeId?: string;
+  position?: string;
+  pageNo?: number;
+  pageSize?: number;
+}) {
+  return request<{ data: UserInfo[]; totalCount: number }>({
+    url: '/system/user/addressBook/list',
+    method: 'get',
+    params
   });
 }
 

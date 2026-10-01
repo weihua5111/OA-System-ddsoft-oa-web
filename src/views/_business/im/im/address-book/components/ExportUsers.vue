@@ -5,11 +5,12 @@
  * @author chenweihua
  */
 import { ref } from 'vue';
-import { NModal, NForm, NFormItem, NInput, NTreeSelect, NButton, NSpace, NSpin, useMessage } from 'naive-ui';
+import { watch } from 'vue';
+import { NButton, NForm, NFormItem, NInput, NModal, NSpace, NSpin, NTreeSelect, useMessage } from 'naive-ui';
 import type { TreeSelectOption } from 'naive-ui';
+import { fetchDeptTree, fetchExportUsers } from '../api';
 
-
-import { fetchExportUsers, fetchDeptTree } from '../../api';
+// 监听显示状态
 
 interface Props {
   show: boolean;
@@ -30,7 +31,7 @@ const exporting = ref(false);
 // 导出参数
 const exportParams = ref({
   name: '',
-  officeId: null as string | null,
+  officeId: null as string | null
 });
 
 // 部门选项
@@ -51,10 +52,10 @@ async function loadDeptOptions() {
 
 // 转换部门数据
 function convertDeptToOptions(depts: any[]): TreeSelectOption[] {
-  return depts.map((d) => ({
+  return depts.map(d => ({
     label: d.name,
     value: d.id,
-    children: d.children ? convertDeptToOptions(d.children) : undefined,
+    children: d.children ? convertDeptToOptions(d.children) : undefined
   }));
 }
 
@@ -70,7 +71,9 @@ async function handleExport() {
       params.officeId = exportParams.value.officeId;
     }
 
-    const blob = await fetchExportUsers(params);
+    // request 统一返回 { data, error }，二进制体挂在 data 上
+    const { data: blob, error } = await fetchExportUsers(params);
+    if (error || !blob) throw new Error('导出失败');
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -91,15 +94,12 @@ function handleClose() {
   emit('update:show', false);
   exportParams.value = {
     name: '',
-    officeId: null,
+    officeId: null
   };
 }
-
-// 监听显示状态
-import { watch } from 'vue';
 watch(
   () => props.show,
-  (val) => {
+  val => {
     if (val) {
       loadDeptOptions();
     }
@@ -114,17 +114,13 @@ watch(
     title="导出用户"
     style="width: 480px"
     :mask-closable="false"
-    @update:show="(val) => emit('update:show', val)"
+    @update:show="val => emit('update:show', val)"
     @close="handleClose"
   >
     <NSpin :show="loading">
       <NForm :model="exportParams" label-placement="left" label-width="80">
         <NFormItem label="用户名称">
-          <NInput
-            v-model:value="exportParams.name"
-            placeholder="请输入用户名称（可选）"
-            clearable
-          />
+          <NInput v-model:value="exportParams.name" placeholder="请输入用户名称（可选）" clearable />
         </NFormItem>
 
         <NFormItem label="部门">

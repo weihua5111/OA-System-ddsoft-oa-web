@@ -5,7 +5,7 @@
  */
 import { ref, watch } from 'vue';
 import { NImage, NModal, NSpin, useMessage } from 'naive-ui';
-import { fetchUserQRCode } from '../../api';
+import { fetchUserQrCode } from '../api';
 
 interface Props {
   visible: boolean;
@@ -28,7 +28,7 @@ async function loadQRCode() {
   loading.value = true;
   qrCodeUrl.value = '';
   try {
-    const res: any = await fetchUserQRCode({ userId: props.userId });
+    const res: any = await fetchUserQrCode({ userId: props.userId });
     const data = res?.data ?? res;
     const url = data?.dataUrl || (data?.base64 ? `data:image/png;base64,${data.base64}` : '');
     if (!url) {

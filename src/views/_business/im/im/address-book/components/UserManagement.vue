@@ -39,8 +39,8 @@ import {
 } from 'naive-ui';
 import type { DataTableColumns, FormRules, PaginationProps, UploadFile, UploadFileStatus } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
-import type { DeptTreeNode, Position, UserEditForm, UserInfo } from './types';
-import * as addressBookApi from './api/index';
+import type { DeptTreeNode, Position, UserEditForm, UserInfo } from '../types';
+import * as addressBookApi from '../api';
 
 const message = useMessage();
 const dialog = useDialog();

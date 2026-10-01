@@ -20,7 +20,7 @@ import {
 } from 'naive-ui';
 import type { UploadFile } from 'naive-ui';
 import { resolveImStaticUrl } from '../../utils/media-url';
-import * as addressBookApi from './api/index';
+import * as addressBookApi from '../api';
 
 const message = useMessage();
 

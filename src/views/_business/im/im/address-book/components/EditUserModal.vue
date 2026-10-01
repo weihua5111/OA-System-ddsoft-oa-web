@@ -32,7 +32,7 @@ import {
   fetchUpdateUser,
   fetchUploadFile,
   fetchUserDetail
-} from '../../api';
+} from '../api';
 import { resolveImAvatarUrl } from '../../utils/media-url';
 
 interface AddressUser {
@@ -187,8 +187,9 @@ async function handleUploadAvatar(options: { file: File }) {
   try {
     const formDataUpload = new FormData();
     formDataUpload.append('file', file);
+    // request 统一返回 { data, error }，文件信息在 data 上
     const res = await fetchUploadFile(formDataUpload);
-    formData.value.photo = res.relativeUrl;
+    formData.value.photo = res.data?.relativeUrl || '';
     message.success('头像上传成功');
   } catch (error) {
     message.error('头像上传失败');

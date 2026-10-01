@@ -328,7 +328,19 @@ export default defineConfig(configEnv => {
         '@open-file-viewer/vue'
         // 注：camunda-bpmn-moddle 虽在 package.json 中，但 src 中零引用（仅注释提及）
         // 且该包无 main/module/exports 入口，纳入 include 会导致 dev server 启动失败，故不加入。
-      ]
+      ],
+      // 【2026-10-01 chenweihua】排除原生/Node 专用依赖，避免 esbuild 预构建整体失败。
+      // 背景：@open-file-viewer/core 依赖 emf-converter，后者把 @napi-rs/canvas 声明为
+      // 「可选 peer 依赖」（只在 Node 侧把 EMF 转成位图时用）。pnpm 已在根目录装上该包，
+      // 于是 esbuild 顺着 require 链真去打包它，撞上两个硬错误：
+      //   1) No loader is configured for ".node" files  —— 原生 .node 二进制无法被 esbuild 处理；
+      //   2) Failed to resolve entry for package "https" —— 其 load-image.js 里 require('https')。
+      // 而 Vite 的依赖预构建是「全有全无」：任一依赖报错即整份预构建被跳过，
+      // 已改写产物的 ?v= 哈希与 _metadata.json 对不上，页面请求优化产物就会拿到
+      // 504 (Outdated Optimize Dep)（即本次报错）。
+      // exclude 会被 esbuildDepPlugin 当作 external（见 vite 源码 external = optimizeDeps.exclude），
+      // esbuild 不再解析/读取该包，问题根除；该包只在 Node 分支被调用，浏览器运行期不会真正执行。
+      exclude: ['@napi-rs/canvas']
     },
     preview: {
       port: 9725

@@ -4,11 +4,27 @@
  * 企业通讯录管理界面，支持部门筛选、用户搜索、详情查看
  * @author chenweihua
  */
-import { ref, computed, onMounted } from 'vue';
-import { NLayout, NLayoutSider, NLayoutContent, NTree, NInput, NButton, NSpace, NSpin, NImage, NModal, NDrawer, NDrawerContent, NDescriptions, NDescriptionsItem, NTag, NDivider, useMessage } from 'naive-ui';
+import { computed, onMounted, ref } from 'vue';
+import {
+  NButton,
+  NDescriptions,
+  NDescriptionsItem,
+  NDivider,
+  NDrawer,
+  NDrawerContent,
+  NImage,
+  NInput,
+  NLayout,
+  NLayoutContent,
+  NLayoutSider,
+  NModal,
+  NSpace,
+  NSpin,
+  NTag,
+  NTree,
+  useMessage
+} from 'naive-ui';
 import type { TreeOption } from 'naive-ui';
-
-
 import ImEmpty from '../components/ImEmpty.vue';
 import UserList from './components/UserList.vue';
 import UserFilters from './components/UserFilters.vue';
@@ -17,11 +33,9 @@ import AddUserModal from './components/AddUserModal.vue';
 import EditUserModal from './components/EditUserModal.vue';
 import ImportUsers from './components/ImportUsers.vue';
 import ExportUsers from './components/ExportUsers.vue';
-import {
-  fetchAddressBookUsers,
-  fetchDeptTree,
-  fetchDeleteUser,
-} from '../api';
+// 20261001-chenweihua：本文件在模块根目录，接口统一走模块自带 api；
+//   components/ 下的子组件才用 '../api'（相对 components 目录）。
+import { fetchAddressBookUsers, fetchDeleteUser, fetchDeptTree } from './api';
 
 // 消息提示
 const message = useMessage();
@@ -88,12 +102,12 @@ const tableLoading = ref(false);
 
 // 树形数据转换为 Naive UI 格式
 function convertToTreeData(depts: DeptNode[]): TreeOption[] {
-  return depts.map((dept) => ({
+  return depts.map(dept => ({
     key: dept.id,
     label: dept.name,
     userCount: dept.userCount,
     isLeaf: !dept.hasChildren,
-    children: dept.children ? convertToTreeData(dept.children) : undefined,
+    children: dept.children ? convertToTreeData(dept.children) : undefined
   }));
 }
 
@@ -146,7 +160,7 @@ async function loadUsers() {
       officeId: selectedDeptId.value || undefined,
       position: selectedPosition.value || undefined,
       pageNo: pageNo.value,
-      pageSize: pageSize.value,
+      pageSize: pageSize.value
     });
     userList.value = res.data?.data || [];
     totalCount.value = res.data?.totalCount || 0;
@@ -280,11 +294,11 @@ onMounted(async () => {
       <!-- 顶部工具栏 -->
       <div class="content-header">
         <div class="header-left">
-          <span class="current-dept" v-if="selectedDeptName">
+          <span v-if="selectedDeptName" class="current-dept">
             <i class="i-carbon-folder-details text-primary" />
             {{ selectedDeptName }}
           </span>
-          <span class="current-dept" v-else>
+          <span v-else class="current-dept">
             <i class="i-carbon-document text-primary" />
             全部用户
           </span>
@@ -312,7 +326,7 @@ onMounted(async () => {
 
       <!-- 搜索筛选区 -->
       <UserFilters
-        v-model:searchName="searchName"
+        v-model:search-name="searchName"
         v-model:position="selectedPosition"
         @search="handleSearch"
         @filter-change="handleFilterChange"
@@ -342,28 +356,16 @@ onMounted(async () => {
     </NDrawer>
 
     <!-- 新增用户弹窗 -->
-    <AddUserModal
-      v-model:show="showAddModal"
-      @success="loadUsers"
-    />
+    <AddUserModal v-model:show="showAddModal" @success="loadUsers" />
 
     <!-- 编辑用户弹窗 -->
-    <EditUserModal
-      v-model:show="showEditModal"
-      :user="editingUser"
-      @success="loadUsers"
-    />
+    <EditUserModal v-model:show="showEditModal" :user="editingUser" @success="loadUsers" />
 
     <!-- 导入用户弹窗 -->
-    <ImportUsers
-      v-model:show="showImportModal"
-      @success="loadUsers"
-    />
+    <ImportUsers v-model:show="showImportModal" @success="loadUsers" />
 
     <!-- 导出用户弹窗 -->
-    <ExportUsers
-      v-model:show="showExportModal"
-    />
+    <ExportUsers v-model:show="showExportModal" />
   </div>
 </template>
 
