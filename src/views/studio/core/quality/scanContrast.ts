@@ -16,19 +16,12 @@ function solidFillColor(node: QualityScanNode | undefined): string | null {
 
 function isLargeText(node: QualityScanNode): boolean {
   const size = node.style?.fontSize ?? 14;
-  const weight = node.style?.fontWeight;
-  const bold =
-    weight === 'bold' ||
-    weight === 'bolder' ||
-    (typeof weight === 'number' && weight >= 700) ||
-    (typeof weight === 'string' && Number(weight) >= 700);
+  // 字重跟引擎契约走，只有数字档位（见 ComponentStyle.fontWeight），不判 'bold' 这类字符串
+  const bold = (node.style?.fontWeight ?? 400) >= 700;
   return size >= 18 || (size >= 14 && bold);
 }
 
-function parentOf(
-  node: QualityScanNode,
-  byId: Map<string, QualityScanNode>
-): QualityScanNode | undefined {
+function parentOf(node: QualityScanNode, byId: Map<string, QualityScanNode>): QualityScanNode | undefined {
   const pid = node.parentId;
   if (!pid) return undefined;
   return byId.get(pid);
@@ -48,8 +41,7 @@ export function checkContrastNode(
   const ownFill = solidFillColor(node);
   const parentFill = solidFillColor(parentOf(node, byId));
   // 自身填充与文字同色时不当作底（与 TextPanel 一致）
-  const fillColor =
-    ownFill && ownFill.toLowerCase() !== fg.toLowerCase() ? ownFill : null;
+  const fillColor = ownFill && ownFill.toLowerCase() !== fg.toLowerCase() ? ownFill : null;
   const bg = resolveContrastBackground({
     fillColor,
     parentFillColor: parentFill,
