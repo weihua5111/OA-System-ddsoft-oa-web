@@ -609,7 +609,9 @@ export default defineConfig<Theme>({
     'i-lucide-square-dashed-mouse-pointer',
     'i-lucide-ruler',
     'i-lucide-separator-vertical',
-    'i-lucide-scan-search',
+    // 「恢复视图」图标：同时挂在底栏按钮的模板 class 与右键菜单的字符串 icon 上，
+    // 字符串那侧扫不稳，按本区惯例一并登记防摇树。
+    'i-lucide-maximize',
     'i-lucide-lock-open',
     // 布尔运算：lucide 新版 squares-* 系列四联图标
     'i-lucide-squares-unite',
