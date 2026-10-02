@@ -12,15 +12,35 @@
  * - 文章详情配置（专题类型、栏目、类型）
  * - 专题详情配置（专题类型、栏目、类型）
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NSelect, NSwitch, NTag, NIcon, NCollapse, NCollapseItem, NDivider, NAlert, NAvatar, NTabs, NTabPane, NRadioGroup, NRadio, NRadioButton } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  AddCircleOutline,
-  TrashOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NRadio,
+  NRadioButton,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag
+} from 'naive-ui';
+import { AddCircleOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
-import { getSubclassListValue, DictValueItem } from '@/service/api/application';
+import type { DictValueItem } from '@/service/api/application';
+import { getSubclassListValue } from '@/service/api/application';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'BusinessSetting' });
@@ -53,12 +73,14 @@ const allCompanyUserList = ref<{
   configId?: string | number;
   type?: string;
 }>({ companyMemberList: [] });
-const assignCompanyUserList = ref<Array<{
-  id?: string | number;
-  companyId: string | number;
-  companyName?: string;
-  companyMemberList: Array<{ userId: string | number; name: string; photo?: string }>;
-}>>([]);
+const assignCompanyUserList = ref<
+  Array<{
+    id?: string | number;
+    companyId: string | number;
+    companyName?: string;
+    companyMemberList: Array<{ userId: string | number; name: string; photo?: string }>;
+  }>
+>([]);
 
 // 公司权限-角色
 const allCompanyRoleList = ref<{
@@ -68,29 +90,35 @@ const allCompanyRoleList = ref<{
   configId?: string | number;
   type?: string;
 }>({ companyRoleList: [] });
-const assignCompanyRoleList = ref<Array<{
-  id?: string | number;
-  companyId: string | number;
-  companyName?: string;
-  companyRoleList: Array<string | number>;
-  configId?: string | number;
-}>>([]);
+const assignCompanyRoleList = ref<
+  Array<{
+    id?: string | number;
+    companyId: string | number;
+    companyName?: string;
+    companyRoleList: Array<string | number>;
+    configId?: string | number;
+  }>
+>([]);
 
 // 通讯录权限
-const addressBookLookList = ref<Array<{
-  id?: string | number;
-  range: string | number;
-  rangeName?: string;
-  memberList: Array<{ userId: string | number; name: string; photo?: string }>;
-  type?: string;
-}>>([]);
-const addressBookEditList = ref<Array<{
-  id?: string | number;
-  range: string | number;
-  rangeName?: string;
-  memberList: Array<{ userId: string | number; name: string; photo?: string }>;
-  type?: string;
-}>>([]);
+const addressBookLookList = ref<
+  Array<{
+    id?: string | number;
+    range: string | number;
+    rangeName?: string;
+    memberList: Array<{ userId: string | number; name: string; photo?: string }>;
+    type?: string;
+  }>
+>([]);
+const addressBookEditList = ref<
+  Array<{
+    id?: string | number;
+    range: string | number;
+    rangeName?: string;
+    memberList: Array<{ userId: string | number; name: string; photo?: string }>;
+    type?: string;
+  }>
+>([]);
 
 // 信息系统配置
 const indexThematicType = ref<(string | number)[]>([]); // 首页专题类型
@@ -397,7 +425,6 @@ async function onSaveWage() {
       photo: user.photo
     }));
     await setSystemApi.saveWaga({
-      id: '1',
       wagaMaintainList: wagaMaintainArr,
       wagaMonitorList: wagaMonitorArr
     });
@@ -426,7 +453,6 @@ async function onSaveContract() {
       photo: user.photo
     }));
     await setSystemApi.saveContract({
-      id: '1',
       contractMaintainList: maintainArr,
       contractMonitorList: monitorArr
     });
@@ -455,7 +481,6 @@ async function onSaveArchives() {
       photo: user.photo
     }));
     await setSystemApi.saveRecord({
-      id: '1',
       recordMaintainList: maintainArr,
       recordtMonitorList: monitorArr
     });
@@ -507,7 +532,7 @@ async function onSaveAllCompanyUser() {
   }
 }
 
-async function onSaveAssignCompanyUser(item: typeof assignCompanyUserList.value[0]) {
+async function onSaveAssignCompanyUser(item: (typeof assignCompanyUserList.value)[0]) {
   saving.value = true;
   try {
     const userArr = item.companyMemberList.map(user => ({
@@ -553,7 +578,7 @@ async function onSaveAllCompanyRole() {
   }
 }
 
-async function onSaveAssignCompanyRole(item: typeof assignCompanyRoleList.value[0]) {
+async function onSaveAssignCompanyRole(item: (typeof assignCompanyRoleList.value)[0]) {
   saving.value = true;
   try {
     const roleArr = item.companyRoleList.map(roleId => ({
@@ -832,7 +857,9 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('wageMaintain', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -848,7 +875,9 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('wageMonitor', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -875,11 +904,15 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('contractMaintain', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
-                    <NButton type="primary" size="small" @click="openUserSelector('contractMaintain')">添加人员</NButton>
+                    <NButton type="primary" size="small" @click="openUserSelector('contractMaintain')">
+                      添加人员
+                    </NButton>
                   </NSpace>
                 </NFormItem>
               </NGi>
@@ -891,7 +924,9 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('contractMonitor', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -918,7 +953,9 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('recordMaintain', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -934,7 +971,9 @@ onMounted(async () => {
                         <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                         <NTag v-else type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('recordMonitor', 0, idx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
@@ -979,7 +1018,9 @@ onMounted(async () => {
                     <NAvatar v-if="user.photo" :src="user.photo" :size="32" round />
                     <NTag v-else type="info" round>{{ user.name }}</NTag>
                     <NButton text type="error" size="small" @click="removeUser('allCompanyUser', 0, idx)">
-                      <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                      </template>
                     </NButton>
                   </NSpace>
                 </template>
@@ -1009,8 +1050,15 @@ onMounted(async () => {
                       <template v-for="(user, userIdx) in item.companyMemberList" :key="user.userId">
                         <NSpace align="center">
                           <NTag type="info" round>{{ user.name }}</NTag>
-                          <NButton text type="error" size="small" @click="removeUser('assignCompanyUser', idx, userIdx)">
-                            <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <NButton
+                            text
+                            type="error"
+                            size="small"
+                            @click="removeUser('assignCompanyUser', idx, userIdx)"
+                          >
+                            <template #icon>
+                              <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                            </template>
                           </NButton>
                         </NSpace>
                       </template>
@@ -1019,12 +1067,16 @@ onMounted(async () => {
                   </NGi>
                 </NGrid>
                 <NSpace style="margin-top: 8px">
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveAssignCompanyUser(item)">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveAssignCompanyUser(item)">
+                    保存
+                  </NButton>
                   <NButton text type="error" size="small" @click="deleteCompanyUserRow(idx)">删除</NButton>
                 </NSpace>
               </div>
-              <NButton type="default" size="small" @click="addCompanyUserRow" style="margin-top: 8px">
-                <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+              <NButton type="default" size="small" style="margin-top: 8px" @click="addCompanyUserRow">
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                </template>
                 添加公司权限
               </NButton>
             </div>
@@ -1077,12 +1129,16 @@ onMounted(async () => {
                   </NGi>
                 </NGrid>
                 <NSpace style="margin-top: 8px">
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveAssignCompanyRole(item)">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" @click="onSaveAssignCompanyRole(item)">
+                    保存
+                  </NButton>
                   <NButton text type="error" size="small" @click="deleteCompanyRoleRow(idx)">删除</NButton>
                 </NSpace>
               </div>
-              <NButton type="default" size="small" @click="addCompanyRoleRow" style="margin-top: 8px">
-                <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+              <NButton type="default" size="small" style="margin-top: 8px" @click="addCompanyRoleRow">
+                <template #icon>
+                  <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                </template>
                 添加公司权限
               </NButton>
             </div>
@@ -1108,19 +1164,27 @@ onMounted(async () => {
                       <NSpace align="center">
                         <NTag type="info" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('addressBookLook', idx, userIdx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
                     <NButton size="small" @click="openUserSelector('addressBookLook', idx)">添加人员</NButton>
                   </NSpace>
                   <NSpace style="margin-top: 8px">
-                    <NButton type="primary" size="small" :loading="saving" @click="onSaveAddressBook('look', idx)">保存</NButton>
-                    <NButton text type="error" size="small" @click="onDeleteAddressBook('look', idx, item.id)">删除</NButton>
+                    <NButton type="primary" size="small" :loading="saving" @click="onSaveAddressBook('look', idx)">
+                      保存
+                    </NButton>
+                    <NButton text type="error" size="small" @click="onDeleteAddressBook('look', idx, item.id)">
+                      删除
+                    </NButton>
                   </NSpace>
                 </div>
-                <NButton type="default" size="small" @click="addAddressBookRow('look')" style="margin-top: 8px">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                <NButton type="default" size="small" style="margin-top: 8px" @click="addAddressBookRow('look')">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   添加查看权限
                 </NButton>
               </NGi>
@@ -1140,19 +1204,27 @@ onMounted(async () => {
                       <NSpace align="center">
                         <NTag type="warning" round>{{ user.name }}</NTag>
                         <NButton text type="error" size="small" @click="removeUser('addressBookEdit', idx, userIdx)">
-                          <template #icon><NIcon aria-hidden="true"><TrashOutline /></NIcon></template>
+                          <template #icon>
+                            <NIcon aria-hidden="true"><TrashOutline /></NIcon>
+                          </template>
                         </NButton>
                       </NSpace>
                     </template>
                     <NButton size="small" @click="openUserSelector('addressBookEdit', idx)">添加人员</NButton>
                   </NSpace>
                   <NSpace style="margin-top: 8px">
-                    <NButton type="primary" size="small" :loading="saving" @click="onSaveAddressBook('edit', idx)">保存</NButton>
-                    <NButton text type="error" size="small" @click="onDeleteAddressBook('edit', idx, item.id)">删除</NButton>
+                    <NButton type="primary" size="small" :loading="saving" @click="onSaveAddressBook('edit', idx)">
+                      保存
+                    </NButton>
+                    <NButton text type="error" size="small" @click="onDeleteAddressBook('edit', idx, item.id)">
+                      删除
+                    </NButton>
                   </NSpace>
                 </div>
-                <NButton type="default" size="small" @click="addAddressBookRow('edit')" style="margin-top: 8px">
-                  <template #icon><NIcon aria-hidden="true"><AddCircleOutline /></NIcon></template>
+                <NButton type="default" size="small" style="margin-top: 8px" @click="addAddressBookRow('edit')">
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddCircleOutline /></NIcon>
+                  </template>
                   添加编辑权限
                 </NButton>
               </NGi>
@@ -1177,7 +1249,14 @@ onMounted(async () => {
                     placeholder="请选择专题类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('indexThematicType')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('indexThematicType')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1189,7 +1268,14 @@ onMounted(async () => {
                     placeholder="请选择栏目"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('indexColumn')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('indexColumn')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1201,7 +1287,14 @@ onMounted(async () => {
                     placeholder="请选择类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('indexType')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('indexType')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -1225,7 +1318,14 @@ onMounted(async () => {
                     placeholder="请选择专题类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('articleThematicType')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('articleThematicType')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1237,7 +1337,14 @@ onMounted(async () => {
                     placeholder="请选择栏目"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('articleColumn')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('articleColumn')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1249,7 +1356,14 @@ onMounted(async () => {
                     placeholder="请选择类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('articleType')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('articleType')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -1273,7 +1387,14 @@ onMounted(async () => {
                     placeholder="请选择专题类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('thematicType')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('thematicType')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1285,7 +1406,14 @@ onMounted(async () => {
                     placeholder="请选择栏目"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('thematicColumn')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('thematicColumn')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1297,7 +1425,14 @@ onMounted(async () => {
                     placeholder="请选择类型"
                     style="width: 300px"
                   />
-                  <NButton type="primary" :loading="saving" @click="onSaveConfigure('thematic')" style="margin-left: 12px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    :loading="saving"
+                    style="margin-left: 12px"
+                    @click="onSaveConfigure('thematic')"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -1307,11 +1442,7 @@ onMounted(async () => {
     </NSpin>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelected" />
   </NCard>
 </template>
 

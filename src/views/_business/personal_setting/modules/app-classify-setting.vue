@@ -1,18 +1,41 @@
 <script setup lang="ts">
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NSelect, NButton, NSpace, NSpin, NDivider, NTabs, NTabPane, NIcon, NPopconfirm, NImage, NTooltip, NDataTable, NPopover, NColorPicker, NUpload, useMessage, useDialog } from 'naive-ui';
-
-import { ref, onMounted, computed, h } from 'vue';
+import { computed, h, onMounted, ref } from 'vue';
 import {
-  getAppList,
-  getColumnList,
-  getCategoryList,
-  getAppClassify,
-  saveAppClassify,
-  getPersion,
-  savePersion,
-  getFindIndexSetting,
-  saveIndexSetting,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NPopconfirm,
+  NPopover,
+  NSelect,
+  NSpace,
+  NSpin,
+  NTabPane,
+  NTabs,
+  NTooltip,
+  NUpload,
+  useDialog,
+  useMessage
+} from 'naive-ui';
+import {
   delAppUrlSettin,
+  getAppClassify,
+  getAppList,
+  getCategoryList,
+  getColumnList,
+  getFindIndexSetting,
+  getPersion,
+  saveAppClassify,
+  saveIndexSetting,
+  savePersion,
   uploadFile
 } from '@/service/api/system/personal-setting';
 import { useAuthStore } from '@/store';
@@ -27,7 +50,7 @@ const dialog = useDialog();
 const authStore = useAuthStore();
 
 // 文件上传地址
-const fileAction = computed(() => import.meta.env.VITE_SERVICE_BASE_URL + '/admin/FileUploadServer/uploadFile');
+const fileAction = computed(() => `${import.meta.env.VITE_SERVICE_BASE_URL}/admin/FileUploadServer/uploadFile`);
 const uploadDirName = 'fly';
 
 const loading = ref(false);
@@ -301,8 +324,8 @@ function beforeUpload(file: File) {
 async function loadAppList() {
   try {
     const res = await getAppList();
-    if (res && Array.isArray(res)) {
-      appOptions.value = res.map((item: any) => ({
+    if (res.data && Array.isArray(res.data)) {
+      appOptions.value = res.data.map((item: any) => ({
         label: item.name,
         value: item.id,
         ...item
@@ -317,8 +340,8 @@ async function loadAppList() {
 async function loadColumnList() {
   try {
     const res = await getColumnList({ pageNo: 1, pageSize: 100 });
-    if (res && Array.isArray(res)) {
-      columnList.value = res;
+    if (res.data && Array.isArray(res.data)) {
+      columnList.value = res.data;
     }
   } catch (error) {
     console.error('获取栏目列表失败:', error);
@@ -329,8 +352,8 @@ async function loadColumnList() {
 async function loadClassifyList(columnId: number) {
   try {
     const res = await getCategoryList({ columnId });
-    if (res && Array.isArray(res)) {
-      classOptions.value = res.map((item: any) => ({
+    if (res.data && Array.isArray(res.data)) {
+      classOptions.value = res.data.map((item: any) => ({
         label: item.name,
         value: item.id
       }));
@@ -344,7 +367,7 @@ async function loadClassifyList(columnId: number) {
 async function loadPersion() {
   try {
     const res: any = await getPersion();
-    if (res && res.code === 0 && res.data) {
+    if (res.data) {
       infoId = res.data.id;
       if (res.data.topApp) {
         const topAppData = JSON.parse(res.data.topApp);
@@ -368,7 +391,7 @@ async function loadPersion() {
 async function loadIndexSetting() {
   try {
     const res: any = await getFindIndexSetting({ origin: window.location.origin });
-    if (res && res.code === 0 && res.data && res.data[0]) {
+    if (res.data && res.data[0]) {
       const data = res.data[0];
       indexSettingId = data.id;
 
@@ -487,19 +510,61 @@ async function loadIndexSetting() {
 
 // 获取默认项的辅助函数
 function getDefaultHomePageItem() {
-  return { id: Date.now(), name: '', classId: '', columnId: '', classifyList: [], appList: [], appName: '', userList: [], deptList: [], roleList: [] };
+  return {
+    id: Date.now(),
+    name: '',
+    classId: '',
+    columnId: '',
+    classifyList: [],
+    appList: [],
+    appName: '',
+    userList: [],
+    deptList: [],
+    roleList: []
+  };
 }
 function getDefaultNewsDataItem() {
-  return { id: Date.now(), name: '', classId: '', columnId: [], classifyList: [], appList: [], appName: '', userList: [], deptList: [], roleList: [] };
+  return {
+    id: Date.now(),
+    name: '',
+    classId: '',
+    columnId: [],
+    classifyList: [],
+    appList: [],
+    appName: '',
+    userList: [],
+    deptList: [],
+    roleList: []
+  };
 }
 function getDefaultPersonalPanelItem() {
   return { id: Date.now(), name: '', appName: '', appList: [], userList: [], deptList: [], roleList: [] };
 }
 function getDefaultIMItem() {
-  return { id: Date.now(), name: '', appName: '', appList: [], content: 'top', userList: [], deptList: [], roleList: [] };
+  return {
+    id: Date.now(),
+    name: '',
+    appName: '',
+    appList: [],
+    content: 'top',
+    userList: [],
+    deptList: [],
+    roleList: []
+  };
 }
 function getDefaultSuspensionItem() {
-  return { id: Date.now(), name: '', appName: '', content: undefined, appList: [], userList: [], deptList: [], roleList: [], style: '', class: '' };
+  return {
+    id: Date.now(),
+    name: '',
+    appName: '',
+    content: undefined,
+    appList: [],
+    userList: [],
+    deptList: [],
+    roleList: [],
+    style: '',
+    class: ''
+  };
 }
 function getDefaultPartyItem() {
   return { id: Date.now(), name: '', appName: '', appList: [], userList: [], deptList: [], roleList: [] };
@@ -511,10 +576,32 @@ function getDefaultSpecialColumnItem() {
   return { id: Date.now(), name: '', appName: '', img: '', appList: [], userList: [], deptList: [], roleList: [] };
 }
 function getDefaultAppPageItem() {
-  return { id: Date.now(), name: '', appName: '', content: '', appList: [], userList: [], deptList: [], roleList: [], style: '', class: '' };
+  return {
+    id: Date.now(),
+    name: '',
+    appName: '',
+    content: '',
+    appList: [],
+    userList: [],
+    deptList: [],
+    roleList: [],
+    style: '',
+    class: ''
+  };
 }
 function getDefaultSpecialAppItem() {
-  return { id: Date.now(), name: '', appName: '', content: '', appList: [], userList: [], deptList: [], roleList: [], style: '', class: '' };
+  return {
+    id: Date.now(),
+    name: '',
+    appName: '',
+    content: '',
+    appList: [],
+    userList: [],
+    deptList: [],
+    roleList: [],
+    style: '',
+    class: ''
+  };
 }
 function getDefaultSpecialItem() {
   return { id: Date.now(), name: '', appName: '', img: '', appList: [], userList: [], deptList: [], roleList: [] };
@@ -545,7 +632,10 @@ async function savePersonalInfo() {
       belowApp: JSON.stringify(belowApp.value),
       id: infoId
     };
-    await savePersion(params);
+    const saveRes = await savePersion(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('个人信息保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -564,7 +654,10 @@ async function saveHomePageData() {
       newsDataSources: JSON.stringify(newsData.value),
       personalPanelApplication: JSON.stringify(personalPanelList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -581,7 +674,10 @@ async function saveIMData() {
       id: indexSettingId,
       imtopApp: JSON.stringify(IMList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -598,7 +694,10 @@ async function saveSuspensionData() {
       id: indexSettingId,
       suspension: JSON.stringify(suspensionList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -615,7 +714,10 @@ async function savePartyData() {
       id: indexSettingId,
       professionalApplication: JSON.stringify(partyList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -632,7 +734,10 @@ async function saveAppHomeData() {
       id: indexSettingId,
       indexApp: JSON.stringify(appHomeList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -649,7 +754,10 @@ async function saveSpecialColumnData() {
       id: indexSettingId,
       featuredColumn: JSON.stringify(specialColumnList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -666,7 +774,10 @@ async function saveAppPageData() {
       id: indexSettingId,
       applicationPage: JSON.stringify(appPageList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -683,7 +794,10 @@ async function saveSpecialAppData() {
       id: indexSettingId,
       thematicApplication: JSON.stringify(specialAppList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -700,7 +814,10 @@ async function saveSpecialData() {
       id: indexSettingId,
       featuredApplication: JSON.stringify(specialList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -717,7 +834,10 @@ async function saveAppPictureData() {
       id: indexSettingId,
       valueSet: JSON.stringify(appPictureList.value)
     };
-    await saveIndexSetting(params);
+    const saveRes = await saveIndexSetting(params);
+    if (saveRes.data?.code !== 200) {
+      throw new Error('首页设置保存失败');
+    }
     message.success('保存成功');
   } catch {
     message.error('保存失败');
@@ -781,7 +901,10 @@ async function deleteItem(list: any[], index: number, id: string | number | unde
 
   if (id) {
     try {
-      await delAppUrlSettin({ id });
+      const delRes = await delAppUrlSettin({ id });
+      if (delRes.data?.code !== 200) {
+        throw new Error('删除失败');
+      }
       list.splice(index, 1);
       message.success('删除成功');
     } catch {
@@ -913,7 +1036,7 @@ async function handleImageUpload(file: File, type: string, index: number) {
   formData.append('file', file);
 
   try {
-    const res: any = await window.$http.post(fileAction.value + '?direName=' + uploadDirName, formData, {
+    const res: any = await window.$http.post(`${fileAction.value}?direName=${uploadDirName}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
@@ -959,11 +1082,7 @@ onMounted(() => {
             <!-- 个人信息顶部 -->
             <div class="setting-row">
               <NFormItem label="顶部应用名称">
-                <NInput
-                  v-model:value="topApp.name"
-                  placeholder="请输入名称"
-                  style="width: 300px"
-                />
+                <NInput v-model:value="topApp.name" placeholder="请输入名称" style="width: 300px" />
               </NFormItem>
               <NFormItem label="顶部应用">
                 <NInput
@@ -979,11 +1098,7 @@ onMounted(() => {
             <!-- 个人信息底部 -->
             <div class="setting-row">
               <NFormItem label="底部应用名称">
-                <NInput
-                  v-model:value="belowApp.name"
-                  placeholder="请输入名称"
-                  style="width: 300px"
-                />
+                <NInput v-model:value="belowApp.name" placeholder="请输入名称" style="width: 300px" />
               </NFormItem>
               <NFormItem label="底部应用">
                 <NInput
@@ -994,9 +1109,7 @@ onMounted(() => {
                   @click="openAppSelector('belowApp', 0)"
                 />
               </NFormItem>
-              <NButton type="primary" @click="savePersonalInfo" :loading="loadingStates.personal">
-                保存
-              </NButton>
+              <NButton type="primary" :loading="loadingStates.personal" @click="savePersonalInfo">保存</NButton>
             </div>
           </div>
         </NTabPane>
@@ -1018,9 +1131,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('homePage', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('homePage', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(homePage, 'homePage')">
@@ -1059,9 +1170,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('newsData', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('newsData', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(newsData, 'newsData')">
@@ -1099,9 +1208,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('personalPanelList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('personalPanelList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(personalPanelList, 'personalPanelList')">
@@ -1128,9 +1235,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveHomePageData" :loading="loadingStates.home">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.home" @click="saveHomePageData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1162,9 +1267,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('IMList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('IMList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(IMList, 'IMList')">
@@ -1173,10 +1276,7 @@ onMounted(() => {
                   </template>
                   添加
                 </NButton>
-                <NPopconfirm
-                  v-if="IMList.length > 1"
-                  @positive-click="deleteItem(IMList, index, item.id, 'IMList')"
-                >
+                <NPopconfirm v-if="IMList.length > 1" @positive-click="deleteItem(IMList, index, item.id, 'IMList')">
                   <template #trigger>
                     <NButton size="small" type="error">
                       <template #icon>
@@ -1191,9 +1291,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveIMData" :loading="loadingStates.im">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.im" @click="saveIMData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1225,9 +1323,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('suspensionList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('suspensionList', index, item)">权限设置</NButton>
               </NFormItem>
               <NFormItem label="">
                 <NButton text type="primary" @click="openDesigner('suspensionList', index, item, '悬浮框')">
@@ -1259,9 +1355,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveSuspensionData" :loading="loadingStates.suspension">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.suspension" @click="saveSuspensionData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1284,9 +1378,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('partyList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('partyList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(partyList, 'partyList')">
@@ -1313,9 +1405,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="savePartyData" :loading="loadingStates.party">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.party" @click="savePartyData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1338,9 +1428,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('appHomeList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('appHomeList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(appHomeList, 'appHomeList')">
@@ -1367,9 +1455,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveAppHomeData" :loading="loadingStates.appHome">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.appHome" @click="saveAppHomeData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1399,7 +1485,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="(options) => handleImageUpload(options.file.file, 'specialColumnList', index)"
+                    @finish="options => handleImageUpload(options.file.file, 'specialColumnList', index)"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
@@ -1413,7 +1499,7 @@ onMounted(() => {
                     :src="item.img"
                     width="60"
                     height="60"
-                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px;"
+                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px"
                   />
                   <NButton
                     v-if="item.img"
@@ -1427,9 +1513,7 @@ onMounted(() => {
                 </div>
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('specialColumnList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('specialColumnList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(specialColumnList, 'specialColumnList')">
@@ -1456,9 +1540,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveSpecialColumnData" :loading="loadingStates.specialColumn">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.specialColumn" @click="saveSpecialColumnData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1484,9 +1566,7 @@ onMounted(() => {
                 <NInput v-model:value="item.content" placeholder="URL(自动生成)" readonly style="width: 300px" />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('appPageList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('appPageList', index, item)">权限设置</NButton>
               </NFormItem>
               <NFormItem label="">
                 <NButton text type="primary" @click="openDesigner('appPageList', index, item, '应用页面')">
@@ -1518,9 +1598,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveAppPageData" :loading="loadingStates.appPage">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.appPage" @click="saveAppPageData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1549,9 +1627,7 @@ onMounted(() => {
                 <NInput v-model:value="item.content" placeholder="URL(自动生成)" readonly style="width: 200px" />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('specialAppList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('specialAppList', index, item)">权限设置</NButton>
               </NFormItem>
               <NFormItem label="">
                 <NButton text type="primary" @click="openDesigner('specialAppList', index, item, '专题应用')">
@@ -1583,9 +1659,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveSpecialAppData" :loading="loadingStates.specialApp">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.specialApp" @click="saveSpecialAppData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1606,7 +1680,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="(options) => handleImageUpload(options.file.file, 'specialList', index)"
+                    @finish="options => handleImageUpload(options.file.file, 'specialList', index)"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
@@ -1620,15 +1694,9 @@ onMounted(() => {
                     :src="item.img"
                     width="60"
                     height="60"
-                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px;"
+                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px"
                   />
-                  <NButton
-                    v-if="item.img"
-                    size="small"
-                    type="error"
-                    text
-                    @click="deleteImage('specialList', index)"
-                  >
+                  <NButton v-if="item.img" size="small" type="error" text @click="deleteImage('specialList', index)">
                     删除
                   </NButton>
                 </div>
@@ -1643,9 +1711,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('specialList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('specialList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(specialList, 'specialList')">
@@ -1672,9 +1738,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveSpecialData" :loading="loadingStates.special">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.special" @click="saveSpecialData">保存</NButton>
           </div>
         </NTabPane>
 
@@ -1692,7 +1756,7 @@ onMounted(() => {
                     :show-file-list="false"
                     :before-upload="beforeUpload"
                     accept="image/*"
-                    @finish="(options) => handleImageUpload(options.file.file, 'appPictureList', index)"
+                    @finish="options => handleImageUpload(options.file.file, 'appPictureList', index)"
                   >
                     <NButton v-if="!item.img" size="small">
                       <template #icon>
@@ -1706,15 +1770,9 @@ onMounted(() => {
                     :src="item.img"
                     width="60"
                     height="60"
-                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px;"
+                    style="border: 1px solid #d9d9d9; border-radius: 4px; margin-left: 8px"
                   />
-                  <NButton
-                    v-if="item.img"
-                    size="small"
-                    type="error"
-                    text
-                    @click="deleteImage('appPictureList', index)"
-                  >
+                  <NButton v-if="item.img" size="small" type="error" text @click="deleteImage('appPictureList', index)">
                     删除
                   </NButton>
                 </div>
@@ -1732,9 +1790,7 @@ onMounted(() => {
                 />
               </NFormItem>
               <NFormItem label="">
-                <NButton text type="primary" @click="openAuthority('appPictureList', index, item)">
-                  权限设置
-                </NButton>
+                <NButton text type="primary" @click="openAuthority('appPictureList', index, item)">权限设置</NButton>
               </NFormItem>
               <NSpace>
                 <NButton size="small" @click="addItem(appPictureList, 'appPictureList')">
@@ -1761,9 +1817,7 @@ onMounted(() => {
             </div>
 
             <NDivider />
-            <NButton type="primary" @click="saveAppPictureData" :loading="loadingStates.appPicture">
-              保存
-            </NButton>
+            <NButton type="primary" :loading="loadingStates.appPicture" @click="saveAppPictureData">保存</NButton>
           </div>
         </NTabPane>
       </NTabs>
@@ -1773,16 +1827,12 @@ onMounted(() => {
     <AppSelector
       :visible="showAppSelector"
       :limit="0"
-      @update:visible="(val: boolean) => showAppSelector = val"
+      @update:visible="(val: boolean) => (showAppSelector = val)"
       @confirm="handleAppSelected"
     />
 
     <!-- 权限设置弹窗 -->
-    <AuthoritySet
-      v-model:show="showAuthority"
-      :data="authorityFormData"
-      @close="handleAuthorityClose"
-    />
+    <AuthoritySet v-model:show="showAuthority" :data="authorityFormData" @close="handleAuthorityClose" />
 
     <!-- 样式设计弹窗 -->
     <Designer

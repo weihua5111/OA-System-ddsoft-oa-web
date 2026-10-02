@@ -9,6 +9,8 @@
  * 20260923-chenweihua：默认提供透明度；无独立 opacity 时把 alpha 写入色串（#rrggbbaa）
  * 20260923-chenweihua：P2-T37-02 HEX/RGB/HSL/HSB 切换 + EyeDropper 吸管
  * 20260923-chenweihua：透明度单独成行，避免 280 栏宽裁切滑块
+ * 20261002-chenweihua：原生 input[type=color] 的弹窗由浏览器绘制、不带透明度，
+ *   换成自研面板（SV 方块 + 色相条 + 透明条），透明度可在面板内直接拖
  * 约束：
  *   1. **全模块唯一的颜色入口**。填充、描边、文字、画布背景、渐变色标都必须用它 ——
  *      各处自己写一个 `input[type=color]`，「最近使用颜色」就会被割裂成互不可见的几份。
@@ -20,18 +22,15 @@
  *      浮层会被裁掉一半；就地展开没有层级与定位问题，键盘可达性也更好。
  */
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { COLOR_SWATCHES, type Rgba, colorToHex, formatCssColor, parseColor, toHex } from '../../core/paint';
 import {
-  COLOR_SWATCHES,
-  colorToHex,
-  formatCssColor,
-  parseColor
-} from '../../core/paint';
-import {
+  type ColorFormatId,
   commitColorText,
   displayColorText,
+  hsbToRgba,
   nextColorFormat,
-  type ColorFormatId
+  rgbaToHsb
 } from '../../core/colorFormat';
 import { isEyeDropperSupported, pickScreenColor } from '../../core/eyedropper';
 import { contrastReport } from '../../core/contrast';
@@ -68,6 +67,16 @@ const draft = ref('');
 /** 展示格式；会话内本地，不落盘。20260923-chenweihua */
 const format = ref<ColorFormatId>('hex');
 const eyedropBusy = ref(false);
+/** 自研取色面板是否展开。20261002-chenweihua */
+const pickerOpen = ref(false);
+/**
+ * 面板内的 HSB 状态。
+ *
+ * 为什么不每次从 modelValue 反推：灰色（s=0）、黑色（b=0）从 RGB 反推时色相是丢失的，
+ * 若边拖边重算，明度一拉到顶/底色相就归零，再拖回来颜色会突然跳到红 —— 面板打开期间
+ * 以这里为真源，只在「外部改了色」时才重新同步。20261002-chenweihua
+ */
+const hsv = ref({ h: 0, s: 0, b: 100 });
 
 const contrast = computed(() => {
   const bg = props.contrastAgainst;
@@ -88,6 +97,18 @@ const effectiveOpacity = computed(() => {
   const parsed = parseColor(props.modelValue);
   return parsed?.a ?? 1;
 });
+
+/** 当前色相的纯色（s=100、b=100）：SV 方块与透明条的底色，也是色相指针的取色底 */
+const hueColor = computed(() => formatCssColor(hsbToRgba(hsv.value.h, 100, 100, 1)));
+
+/** SV 方块指针：左=饱和度，上=明度反动（b=100 在顶端）。20261002-chenweihua */
+const svCursorStyle = computed(() => ({
+  left: `${hsv.value.s}%`,
+  top: `${100 - hsv.value.b}%`
+}));
+
+const hueCursorStyle = computed(() => ({ left: `${(hsv.value.h / 360) * 100}%` }));
+const alphaCursorStyle = computed(() => ({ left: `${effectiveOpacity.value * 100}%` }));
 
 const eyedropTitle = computed(() => {
   if (!isEyeDropperSupported()) return '当前浏览器不支持吸管取色';
@@ -120,6 +141,103 @@ function pick(color: string) {
   prefs.pushRecentColor(color);
 }
 
+/** 从颜色串同步面板 HSB；解析不了（oklch 等）时保持原值，不凭空猜一个色 */
+function syncHsv(color: string) {
+  const parsed = parseColor(color);
+  if (!parsed) return;
+  const next = rgbaToHsb(parsed);
+  hsv.value = { h: next.h, s: next.s, b: next.b };
+}
+
+/**
+ * 新色是否就是面板当前 HSB 对应的颜色（即由面板自己拖出来的）。
+ *
+ * 用来区分「自己 emit 回来的」和「外部改的」：前者不能重算 HSB（灰黑会丢色相），
+ * 后者必须重算（否则点色板、改输入框后面板不跟着动）。只比 RGB，透明度差异不算。
+ */
+function matchesPanelColor(): boolean {
+  const parsed = parseColor(props.modelValue);
+  if (!parsed) return false;
+  return toHex(parsed) === toHex(hsbToRgba(hsv.value.h, hsv.value.s, hsv.value.b, 1));
+}
+
+watch(
+  () => props.modelValue,
+  () => {
+    if (!matchesPanelColor()) syncHsv(props.modelValue);
+  }
+);
+
+function togglePicker() {
+  pickerOpen.value = !pickerOpen.value;
+  if (pickerOpen.value) syncHsv(props.modelValue);
+}
+
+/**
+ * 由面板 HSB + 透明度口径合成颜色：有独立 opacity 字段时色串不带 alpha，否则写入色串。
+ * 口径与 pick() 保持一致，避免面板与色板两条链路存出两种格式。20261002-chenweihua
+ */
+function rgbaFromHsv(): Rgba {
+  return hsbToRgba(hsv.value.h, hsv.value.s, hsv.value.b, hasOpacityProp.value ? 1 : effectiveOpacity.value);
+}
+
+/** 指针在元素内的相对坐标，越界（拖出面板）时收敛到 0~1 */
+function pointerRatio(event: PointerEvent, el: HTMLElement) {
+  const rect = el.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
+  return { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+}
+
+function onAreaDown(event: PointerEvent) {
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  onAreaMove(event);
+}
+
+/** 拖 SV 方块。setPointerCapture 保证指针移出面板后仍持续响应，鼠标偏一点不会断拖 */
+function onAreaMove(event: PointerEvent) {
+  const el = event.currentTarget as HTMLElement;
+  if (!el.hasPointerCapture(event.pointerId)) return;
+  const { x, y } = pointerRatio(event, el);
+  hsv.value = { h: hsv.value.h, s: Math.round(x * 100), b: Math.round((1 - y) * 100) };
+  commit(formatCssColor(rgbaFromHsv()));
+}
+
+function onHueDown(event: PointerEvent) {
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  onHueMove(event);
+}
+
+/** 拖色相条。只改 h，s/b 保留，避免拖色相把颜色拖成灰或黑 */
+function onHueMove(event: PointerEvent) {
+  const el = event.currentTarget as HTMLElement;
+  if (!el.hasPointerCapture(event.pointerId)) return;
+  const { x } = pointerRatio(event, el);
+  hsv.value = { ...hsv.value, h: Math.round(x * 360) };
+  commit(formatCssColor(rgbaFromHsv()));
+}
+
+function onAlphaDown(event: PointerEvent) {
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  onAlphaMove(event);
+}
+
+/** 拖透明条：透明度沿用 applyOpacity 的两种口径（独立字段 / 写入色串） */
+function onAlphaMove(event: PointerEvent) {
+  const el = event.currentTarget as HTMLElement;
+  if (!el.hasPointerCapture(event.pointerId)) return;
+  const { x } = pointerRatio(event, el);
+  applyOpacity(Math.round(x * 1000) / 1000);
+}
+
+/**
+ * 拖动结束才写入「最近使用」。拖动过程每帧都在提交颜色，
+ * 若每帧都记一笔，一次拖动就会把最近使用刷成一串同色的深浅渐变。20261002-chenweihua
+ */
+function onDragEnd() {
+  prefs.pushRecentColor(parseColor(props.modelValue) ? formatCssColor(rgbaFromHsv()) : props.modelValue);
+}
+
 function onColorInput(event: Event) {
   const target = event.target as HTMLInputElement;
   draft.value = target.value;
@@ -142,11 +260,8 @@ function onColorBlur() {
   draft.value = '';
 }
 
-function onOpacityInput(event: Event) {
-  const target = event.target as HTMLInputElement;
-  const value = Number(target.value) / 100;
-  if (!Number.isFinite(value)) return;
-  const next = Math.min(1, Math.max(0, value));
+/** 透明度变更的两种口径：有独立 opacity 字段就 emit，否则把 alpha 写进色串 */
+function applyOpacity(next: number) {
   if (hasOpacityProp.value) {
     emit('update:opacity', next);
     return;
@@ -156,22 +271,51 @@ function onOpacityInput(event: Event) {
   commit(formatCssColor({ ...parsed, a: next }));
 }
 
-function onNativeColor(event: Event) {
-  const hex = (event.target as HTMLInputElement).value;
-  if (hasOpacityProp.value) {
-    pick(hex);
-    return;
-  }
-  const parsed = parseColor(hex);
-  if (!parsed) {
-    pick(hex);
-    return;
-  }
-  pick(formatCssColor({ ...parsed, a: effectiveOpacity.value }));
+function onOpacityInput(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const value = Number(target.value) / 100;
+  if (!Number.isFinite(value)) return;
+  applyOpacity(Math.min(1, Math.max(0, value)));
 }
 
 function opacityPercent(): number {
   return Math.round(effectiveOpacity.value * 100);
+}
+
+/**
+ * 面板内 R/G/B/A 逐通道输入的显示值。
+ * 直接由当前色反算：拖 SV / 色相 / 透明条时它每帧都会重算，输入框跟着走。
+ * 解析不了（oklch 等非常规色）时退化为 0，避免输入框显示 NaN。20261002-chenweihua
+ */
+const channels = computed(() => {
+  const parsed = parseColor(props.modelValue);
+  return {
+    r: Math.round(parsed?.r ?? 0),
+    g: Math.round(parsed?.g ?? 0),
+    b: Math.round(parsed?.b ?? 0),
+    a: Math.round(effectiveOpacity.value * 100)
+  };
+});
+
+/**
+ * 逐通道输入。
+ * RGB 沿用 pick() 的透明度口径（有独立字段时色串不带 alpha，否则把 alpha 写进色串）；
+ * A 直接复用 applyOpacity，两条口径的差异只在 applyOpacity 一处维护。20261002-chenweihua
+ */
+function onChannelInput(key: 'r' | 'g' | 'b' | 'a', event: Event) {
+  const target = event.target as HTMLInputElement;
+  // 清空输入框时不要当成 0 提交，否则用户删掉重输的瞬间颜色就被刷成黑
+  if (target.value.trim() === '') return;
+  const raw = Number(target.value);
+  if (!Number.isFinite(raw)) return;
+  if (key === 'a') {
+    applyOpacity(Math.min(1, Math.max(0, raw / 100)));
+    return;
+  }
+  const parsed = parseColor(props.modelValue) ?? { r: 0, g: 0, b: 0, a: 1 };
+  const value = Math.min(255, Math.max(0, Math.round(raw)));
+  const next = { ...parsed, [key]: value };
+  commit(formatCssColor(hasOpacityProp.value ? { ...next, a: 1 } : next));
 }
 
 function togglePalette() {
@@ -204,10 +348,16 @@ async function onEyedrop() {
   <div class="studio-color">
     <div class="studio-prop studio-prop--color">
       <span v-if="label" class="studio-prop__label">{{ label }}</span>
-      <label class="studio-color-trigger" title="系统拾色">
+      <!-- 触发块：点击就地展开自研取色面板（原生取色弹窗无 alpha，已弃用）。20261002-chenweihua -->
+      <button
+        type="button"
+        class="studio-color-trigger"
+        :class="{ 'is-open': pickerOpen }"
+        title="取色面板"
+        @click="togglePicker"
+      >
         <span class="studio-color-trigger__fill" :style="{ background: swatchBackground() }" />
-        <input type="color" :value="colorToHex(modelValue)" @input="onNativeColor" />
-      </label>
+      </button>
       <div class="studio-prop__body">
         <button
           type="button"
@@ -243,15 +393,102 @@ async function onEyedrop() {
         >
           <span class="i-lucide-palette" />
         </button>
-        <span
-          v-if="contrast"
-          class="studio-color__contrast"
-          :class="[`is-${contrast.normal}`]"
-          :title="contrastTitle"
-        >
+        <span v-if="contrast" class="studio-color__contrast" :class="[`is-${contrast.normal}`]" :title="contrastTitle">
           {{ contrast.label }}
           <em>{{ contrast.normal === 'fail' ? '未达标' : contrast.normal }}</em>
         </span>
+      </div>
+    </div>
+
+    <!-- 自研取色面板：SV 方块 + 色相条 + 透明条，就地展开（浮层会被属性面板裁掉）。20261002-chenweihua -->
+    <div v-if="pickerOpen" class="studio-picker">
+      <div
+        class="studio-picker__area"
+        :style="{ background: hueColor }"
+        title="拖动调整饱和度与明度"
+        @pointerdown="onAreaDown"
+        @pointermove="onAreaMove"
+        @pointerup="onDragEnd"
+        @pointercancel="onDragEnd"
+      >
+        <span class="studio-picker__area-white" />
+        <span class="studio-picker__area-black" />
+        <span class="studio-picker__cursor" :style="[svCursorStyle, { background: swatchBackground() }]" />
+      </div>
+      <div
+        class="studio-picker__hue"
+        title="色相"
+        @pointerdown="onHueDown"
+        @pointermove="onHueMove"
+        @pointerup="onDragEnd"
+        @pointercancel="onDragEnd"
+      >
+        <span class="studio-picker__cursor" :style="[hueCursorStyle, { background: hueColor }]" />
+      </div>
+      <div
+        class="studio-picker__alpha"
+        title="透明度"
+        @pointerdown="onAlphaDown"
+        @pointermove="onAlphaMove"
+        @pointerup="onDragEnd"
+        @pointercancel="onDragEnd"
+      >
+        <span
+          class="studio-picker__alpha-grad"
+          :style="{ backgroundImage: `linear-gradient(90deg, transparent, ${hueColor})` }"
+        />
+        <span class="studio-picker__cursor" :style="[alphaCursorStyle, { background: swatchBackground() }]" />
+      </div>
+      <!-- R/G/B/A 逐通道输入：面板内直接精确改色，不必回到上方那行。20261002-chenweihua -->
+      <div class="studio-picker__channels">
+        <label class="studio-picker__channel">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="255"
+            :value="channels.r"
+            title="红 R"
+            @input="onChannelInput('r', $event)"
+          />
+          <span>R</span>
+        </label>
+        <label class="studio-picker__channel">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="255"
+            :value="channels.g"
+            title="绿 G"
+            @input="onChannelInput('g', $event)"
+          />
+          <span>G</span>
+        </label>
+        <label class="studio-picker__channel">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="255"
+            :value="channels.b"
+            title="蓝 B"
+            @input="onChannelInput('b', $event)"
+          />
+          <span>B</span>
+        </label>
+        <label class="studio-picker__channel">
+          <input
+            class="studio-input"
+            type="number"
+            min="0"
+            max="100"
+            :value="channels.a"
+            title="透明度 A（%）"
+            @input="onChannelInput('a', $event)"
+          />
+          <span>A</span>
+        </label>
       </div>
     </div>
 

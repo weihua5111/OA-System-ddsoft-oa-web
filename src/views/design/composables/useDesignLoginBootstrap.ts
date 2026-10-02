@@ -27,6 +27,15 @@ const SOYBEAN_TOKEN_KEY = 'token';
 const SOYBEAN_TOKEN_VUE_LS = 'pro__Access-Token';
 
 /**
+ * 20261002-配置后端化整改：后台返回的系统标题改为内存缓存，不再写入 localStorage。
+ * 仅用于路由切换时恢复 document.title，非配置存储。
+ */
+let cachedSystemTitle = '';
+export function getCachedSystemTitle(): string {
+  return cachedSystemTitle;
+}
+
+/**
  * 20260427-陈伟华-检测是否为 soybean 集成模式
  * 通过判断是否存在 soybean 的 token 存储来判断是否为集成模式
  */
@@ -186,14 +195,13 @@ export function useDesignLoginBootstrap() {
       if (data) {
         if (data.systemTitle) {
           document.title = data.systemTitle;
-          window.localStorage.setItem('systemTitle', data.systemTitle);
+          cachedSystemTitle = data.systemTitle;
         }
         if (data.systemTitleIcon) {
           let iconUrl = data.systemTitleIcon;
           if (iconUrl.startsWith('/upload') || iconUrl.startsWith('/userfiles')) {
             iconUrl = `/api${iconUrl}`;
           }
-          window.localStorage.setItem('systemTitleIcon', iconUrl);
           const link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
           if (link) {
             link.href = iconUrl;

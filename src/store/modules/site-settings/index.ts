@@ -1,22 +1,16 @@
 /**
  * 站点设置 store - 全局响应式配置
  *
- * 20260821-重构：数据通过后端 API 持久化（权威源），
- * 同时写入 localStorage（key: site_settings_v1）作为 index.html 内联脚本的加载屏缓存。
+ * 20261002-改造：数据仅通过后端 API 持久化（权威源），彻底移除 localStorage 镜像写入。
  * 初始化：首次加载时尝试从后端拉取，拉取失败时使用默认值。
- * 保存：修改即时保存到后端并应用到 DOM，同时更新 localStorage 为下次刷新做准备。
+ * 保存：修改即时保存到后端并应用到 DOM。
  */
 
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
+import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
+import { DEFAULTS, applySiteSettingsDom, getSiteSettings } from '@/utils/site-settings';
 import { SetupStoreId } from '@/enum';
-import {
-  applySiteSettingsDom,
-  getSiteSettings,
-  saveSiteSettingsToLocal,
-  DEFAULTS
-} from '@/utils/site-settings';
-import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';
 
 /** 站点配置的 JSON 结构 */
 interface SiteConfigData {
@@ -37,9 +31,8 @@ export const useSiteSettingsStore = defineStore(SetupStoreId.SiteSettings, () =>
   /** 将当前状态持久化到后端，并即时应用到浏览器标题 / Loading 屏文字 */
   async function persist() {
     const data: SiteConfigData = { title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value };
-    // 先同步到 DOM 和 localStorage（index.html 内联脚本在下次刷新时读取）
+    // 先同步到 DOM，再保存到后端（后端为唯一权威源，保存成功才提示成功）
     applySiteSettingsDom(data);
-    saveSiteSettingsToLocal(data);
     try {
       await saveUserConfig(ConfigType.SITE, JSON.stringify(data));
       window.$message?.success('设置已保存');
@@ -70,8 +63,6 @@ export const useSiteSettingsStore = defineStore(SetupStoreId.SiteSettings, () =>
         loadingText.value = data.loadingText || DEFAULTS.loadingText;
         logoUrl.value = data.logoUrl || DEFAULTS.logoUrl;
         applySiteSettingsDom({ title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value });
-        // 同步到 localStorage，下次刷新时 index.html 内联脚本可直接读取，无需等待后端
-        saveSiteSettingsToLocal({ title: title.value, loadingText: loadingText.value, logoUrl: logoUrl.value });
       }
     } catch {
       // 加载失败（如未登录），重置 loaded 标志，允许后续重试

@@ -4,12 +4,9 @@
  * 含：通知设置、聊天设置、隐私设置、同步设置、快捷键说明
  * 20260821-重构：数据通过后端 API 持久化，不再使用 localStorage。
  */
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NSwitch, NSelect, NInput, NButton, NSpace, useMessage } from 'naive-ui';
-
-import { request } from '@/service/request';
-import { isOk } from '@/utils/response';
-import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';
+import { onMounted, ref } from 'vue';
+import { NButton, NCard, NForm, NFormItem, NInput, NSelect, NSpace, NSwitch, useMessage } from 'naive-ui';
+import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
 
 const message = useMessage();
 
@@ -21,7 +18,7 @@ const notificationSettings = ref({
   onlyShowUnreadCount: false,
   doNotDisturb: false,
   dndStartTime: '22:00',
-  dndEndTime: '08:00',
+  dndEndTime: '08:00'
 });
 
 // ========== 聊天设置 ==========
@@ -31,7 +28,7 @@ const chatSettings = ref({
   enableImagePreview: true,
   enableReadReceipt: true,
   recallTime: 5,
-  groupMessageNotify: 'all',
+  groupMessageNotify: 'all'
 });
 
 // ========== 隐私设置 ==========
@@ -40,14 +37,14 @@ const privacySettings = ref({
   showLastOnlineTime: false,
   allowSearchByName: true,
   allowTempChat: true,
-  enableMessageRoaming: true,
+  enableMessageRoaming: true
 });
 
 // ========== 同步设置 ==========
 const syncSettings = ref({
   syncChatHistory: true,
   syncFiles: true,
-  keepDays: 30,
+  keepDays: 30
 });
 
 // ========== 从后端加载 IM 设置 ==========
@@ -73,7 +70,7 @@ const saveAllSettings = async () => {
       notification: { ...notificationSettings.value },
       chat: { ...chatSettings.value },
       privacy: { ...privacySettings.value },
-      sync: { ...syncSettings.value },
+      sync: { ...syncSettings.value }
     };
     await saveUserConfig(ConfigType.IM, JSON.stringify(data));
     message.success('所有设置已保存');
@@ -83,41 +80,30 @@ const saveAllSettings = async () => {
 };
 
 // ========== 辅助：获取用户详情 ==========
-async function fetchUserDetail() {
-  try {
-    const res = await request({
-      url: '/fe/im/session/userInfo',
-      method: 'get',
-      params: { userId: localStorage.getItem('USER_ID') || '' },
-    });
-    if (isOk(res) && res.name) {
-      localStorage.setItem('USER_NAME', res.name || '');
-    }
-  } catch (err) {
-    console.error('获取用户信息失败:', err);
-  }
-}
+/**
+ * 20261002-改造：移除 localStorage 读写（USER_ID/USER_NAME）。
+ * 当前用户信息统一从登录态/后端获取；IM 模块用户缓存由用户信息接口维护。
+ */
 
 // ========== 选项 ==========
 const sendKeyOptions = [
   { label: '按回车键(Enter)发送', value: 'enter' },
-  { label: '按Ctrl键+回车键(Enter)发送', value: 'enterAndCtrl' },
+  { label: '按Ctrl键+回车键(Enter)发送', value: 'enterAndCtrl' }
 ];
 const groupNotifyOptions = [
   { label: '提醒所有人', value: 'all' },
   { label: '仅提醒@我的消息', value: 'mention' },
-  { label: '不提醒', value: 'nobody' },
+  { label: '不提醒', value: 'nobody' }
 ];
 const keepDaysOptions = [
   { label: '7天', value: 7 },
   { label: '30天', value: 30 },
   { label: '90天', value: 90 },
-  { label: '永久', value: 0 },
+  { label: '永久', value: 0 }
 ];
 
 // ========== 生命周期：加载已保存设置 ==========
 onMounted(() => {
-  fetchUserDetail();
   loadSettings();
 });
 </script>
@@ -178,7 +164,7 @@ onMounted(() => {
               { label: '2分钟', value: 2 },
               { label: '5分钟', value: 5 },
               { label: '10分钟', value: 10 },
-              { label: '不限', value: 0 },
+              { label: '不限', value: 0 }
             ]"
             style="width: 100%"
           />
@@ -279,9 +265,9 @@ onMounted(() => {
   padding-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #0E42D2; /* 主题色 */
+  color: #0e42d2; /* 主题色 */
   /* 标题底部分隔线（主题色），区分不同设置区块 */
-  border-bottom: 1px solid #0E42D2;
+  border-bottom: 1px solid #0e42d2;
 }
 /* 相邻分组标题之间留出上间距 */
 .group-title:not(:first-child) {

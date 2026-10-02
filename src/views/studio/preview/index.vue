@@ -3,10 +3,11 @@
  * 站内只读预览：纯画布（无顶栏/底栏），视觉与编辑器画布一致。
  *
  * - 页面永久链：/studio/preview/:projectId/:pageId
- * - 排版读页级 preview（内容范围 + 全屏/居中/定宽高）
- * - 仅预览画布：等比 fit，多屏可见完整画板
+ * - 排版读页级 preview（全屏/居中/定宽高）
+ * - 画布固定按 100% 显示（zoom=1）：不做等比 fit，所见即设计稿真实尺寸
  *
  * 20260922-chenweihua（P1-T27-01）/ 20260923 纯画布 + 永久页链 + 预览设置
+ * / 20261002 视口固定 100%（详见 applyPreviewViewport）
  * 依赖：usePreviewSession、usePresentMode、usePrototypeRuntime、previewSettings、CanvasDom readonly
  * 被依赖：customRoutes studio_preview
  */
@@ -15,22 +16,19 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } f
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import StudioCanvasDom from '../engine/dom/CanvasDom.vue';
-import EventDebugPanel from '../components/EventDebugPanel.vue';
 import { usePreviewSession } from '../composables/usePreviewSession';
 import { usePresentMode } from '../composables/usePresentMode';
 import { usePrototypeRuntime } from '../composables/usePrototypeRuntime';
 import { PROTOTYPE_OVERRIDE_KEY } from '../core/event/prototypeContext';
 import { previewFrameStyle, resolvePagePreview } from '../core/previewSettings';
-import { useDocumentStore, usePrefsStore, useUiStore, useViewportStore } from '../stores';
+import { useDocumentStore, usePrefsStore, useViewportStore } from '../stores';
 import '../styles/studio.css';
 
 defineOptions({ name: 'StudioPreview' });
 
 const route = useRoute();
 const prefs = usePrefsStore();
-const ui = useUiStore();
 const { resolvedTheme } = storeToRefs(prefs);
-const { eventDebugOpen } = storeToRefs(ui);
 const docStore = useDocumentStore();
 const viewport = useViewportStore();
 
@@ -141,23 +139,32 @@ const frameEl = ref<HTMLElement | null>(null);
 let frameRo: ResizeObserver | null = null;
 
 /**
- * 仅预览画布：等比 fit 进画框（各屏完整画板、体验一致）；
- * 预览页面：沿用该页 page.view（绝对缩放，分辨率不同可见范围不同）。
- * 20260923-chenweihua
+ * 预览视口：固定按画布 100% 显示（zoom = 1），不缩放、不读 page.view。
+ *
+ * 为什么固定 100%：预览要的是设计稿 1:1 的真实观感 —— 字号、描边、间距就该是属性面板里填的那个数。
+ * 早先按画框等比 fit，画布一被缩放，这些值全部跟着缩：同一份设计在不同分辨率的屏幕上看起来不一样，
+ * 也和编辑器里的数值对不上。所以这里不看 contentMode、不做 fit，一律 zoom=1，只把画布摆到画框中间
+ * （画布比画框大时上下左右均匀溢出，由画框裁切）。
+ *
+ * 为什么 persist:false：预览不该把「100%」写回 page.view —— 那会改掉编辑器下次打开的视图，
+ * 还会 markStruct 触发一次没有内容变化的内容自动保存。20261002-chenweihua
  */
 function applyPreviewViewport() {
   if (loading.value || errorText.value || !docStore.doc) return;
-  const settings = previewSettings.value;
-  if (settings.contentMode === 'page') {
-    viewport.hydrateFromDocument();
-    return;
-  }
   const el = frameEl.value;
   const w = el?.clientWidth ?? 0;
   const h = el?.clientHeight ?? 0;
   if (w <= 0 || h <= 0) return;
   viewport.setSize({ width: w, height: h });
-  viewport.fitToCanvas({ width: docStore.doc.width, height: docStore.doc.height });
+  // 坐标系：screen = world * zoom + (x, y)；zoom=1 时居中即偏移半屏差
+  viewport.apply(
+    {
+      x: (w - docStore.doc.width) / 2,
+      y: (h - docStore.doc.height) / 2,
+      zoom: 1
+    },
+    { persist: false }
+  );
 }
 
 watch(
@@ -166,7 +173,7 @@ watch(
       loading.value,
       errorText.value,
       docStore.version,
-      previewSettings.value.contentMode,
+      // 不再监听 contentMode：视口固定 zoom=1 后它对摆放没有任何影响，监听只会白跑一次居中
       previewSettings.value.layout,
       frameStyle.value.width,
       frameStyle.value.height
@@ -202,10 +209,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!--
+    data-content 已摘除（原本输出 previewSettings.contentMode）：预览视口固定 100% 之后它没有任何
+    消费方 —— studio.css 里没有对应规则、脚本也不读，留着就是个死属性。
+    contentMode 字段本身仍保留在 page.preview 里（老数据带着它），完整理由见 PreviewSettingsPanel。
+    20261002-chenweihua
+  -->
   <div
     class="studio-app studio-preview-app"
     :data-theme="resolvedTheme"
-    :data-content="previewSettings.contentMode"
     :data-layout="previewSettings.layout"
     :style="workspaceStyle"
   >
@@ -244,17 +256,6 @@ onBeforeUnmount(() => {
         />
       </div>
     </main>
-    <button
-      v-if="!loading && !errorText"
-      type="button"
-      class="studio-preview-event-debug-btn"
-      :class="{ 'is-on': eventDebugOpen }"
-      title="事件调试"
-      @click="ui.toggleEventDebug()"
-    >
-      <span class="i-lucide-bug" />
-    </button>
-    <EventDebugPanel v-if="eventDebugOpen" @close="ui.setEventDebugOpen(false)" />
   </div>
 </template>
 
@@ -285,23 +286,5 @@ onBeforeUnmount(() => {
   border: 0;
   background: rgba(15, 23, 42, 0.35);
   cursor: pointer;
-}
-.studio-preview-event-debug-btn {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 70;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--studio-border, #e5e7eb);
-  background: var(--studio-surface, #fff);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-.studio-preview-event-debug-btn.is-on {
-  border-color: #2563eb;
-  color: #2563eb;
 }
 </style>

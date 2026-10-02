@@ -1,18 +1,41 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, reactive, h } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NTag, NCollapse, NCollapseItem, NAlert, NText, NDivider, NTabs, NTabPane, NBadge, NDataTable, NModal, NPagination, NSpin } from 'naive-ui';
-import type { DataTableColumns } from 'naive-ui';
-
-
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetDemoModeConfig,
-  fetchIsDemoModeEnabled,
-  fetchEnableDemoMode,
-  fetchDisableDemoMode,
-  fetchGetDemoUsers,
+  NAlert,
+  NBadge,
+  NButton,
+  NCard,
+  NCollapse,
+  NCollapseItem,
+  NDataTable,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText
+} from 'naive-ui';
+import type { DataTableColumns } from 'naive-ui';
+import {
   fetchAddDemoUser,
   fetchDeleteDemoUser,
-  fetchGetOaPlanning
+  fetchDisableDemoMode,
+  fetchEnableDemoMode,
+  fetchGetDemoModeConfig,
+  fetchGetDemoUsers,
+  fetchGetOaPlanning,
+  fetchIsDemoModeEnabled
 } from '@/service/api/system/personal-setting';
 import type { DemoModeConfig, DemoUser } from '@/types/api/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
@@ -104,8 +127,10 @@ async function loadFlowList() {
   flowLoading.value = true;
   try {
     const res = await fetchGetOaPlanning();
-    if (res.data) {
-      flowList.value = res.data.map((item: RawFlowItem) => ({
+    // 【20261002-整改: 查询类 res.data 已剥壳；后端返回 {oaplanning,fileplanning,userplanning}，兼容数组旧形态】
+    const list = res.data?.oaplanning || res.data || [];
+    if (Array.isArray(list)) {
+      flowList.value = list.map((item: RawFlowItem) => ({
         id: String(item.id || ''),
         name: item.name || item.tableName || ''
       }));
@@ -143,10 +168,7 @@ function confirmFlowSelection() {
 async function loadData() {
   loading.value = true;
   try {
-    const [configRes, usersRes] = await Promise.allSettled([
-      fetchGetDemoModeConfig(),
-      fetchGetDemoUsers()
-    ]);
+    const [configRes, usersRes] = await Promise.allSettled([fetchGetDemoModeConfig(), fetchGetDemoUsers()]);
 
     if (configRes.status === 'fulfilled' && configRes.value.data) {
       formData.value = configRes.value.data;
@@ -288,7 +310,7 @@ onMounted(() => {
         <NCollapse default-expanded-names="['users', 'config']" class="mt-16px">
           <!-- 演示用户配置 -->
           <NCollapseItem title="演示用户配置" name="users">
-            <NForm :label-placement="'left'" label-width="140">
+            <NForm label-placement="left" label-width="140">
               <NFormItem label="演示模式生效账号">
                 <NSpace align="center">
                   <NInput
@@ -302,14 +324,9 @@ onMounted(() => {
                 </NSpace>
               </NFormItem>
 
-              <NFormItem label="已有演示用户" v-if="demoUsers.length > 0">
+              <NFormItem v-if="demoUsers.length > 0" label="已有演示用户">
                 <NSpace>
-                  <NTag
-                    v-for="user in demoUsers"
-                    :key="user.id"
-                    closable
-                    @close="handleDeleteDemoUser(user.id!)"
-                  >
+                  <NTag v-for="user in demoUsers" :key="user.id" closable @close="handleDeleteDemoUser(user.id!)">
                     {{ (user as unknown as { name?: string }).name || user.id }}
                   </NTag>
                 </NSpace>
@@ -319,7 +336,7 @@ onMounted(() => {
 
           <!-- 演示模式参数 -->
           <NCollapseItem title="演示模式参数" name="config">
-            <NForm :label-placement="'left'" label-width="140">
+            <NForm label-placement="left" label-width="140">
               <NGrid :cols="2" :x-gap="16">
                 <NGi>
                   <NFormItem label="登录后提醒时间">
@@ -374,11 +391,7 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="过期提醒文字">
-                    <NInput
-                      v-model:value="formData.remindMsg"
-                      placeholder="请输入过期提醒文字"
-                      style="width: 300px"
-                    />
+                    <NInput v-model:value="formData.remindMsg" placeholder="请输入过期提醒文字" style="width: 300px" />
                   </NFormItem>
                 </NGi>
               </NGrid>
@@ -387,25 +400,25 @@ onMounted(() => {
         </NCollapse>
 
         <div class="save-btn-wrapper">
-          <NButton type="primary" :loading="saving" @click="onSave" size="large">
-            保存演示配置
-          </NButton>
+          <NButton type="primary" :loading="saving" size="large" @click="onSave">保存演示配置</NButton>
         </div>
       </NTabPane>
 
       <!-- 演示场景 -->
       <NTabPane name="scene" tab="演示场景">
-        <NAlert type="info" :show-icon="true" class="mb-16px">
-          选择预设的演示场景，快速配置演示内容
-        </NAlert>
+        <NAlert type="info" :show-icon="true" class="mb-16px">选择预设的演示场景，快速配置演示内容</NAlert>
 
         <NGrid :cols="4" :x-gap="16" :y-gap="16" class="scene-grid">
           <NGi v-for="scene in sceneOptions" :key="scene.value">
             <div
               class="scene-card"
               :class="{ 'scene-card-active': selectedScene === scene.value }"
+              role="button"
+              tabindex="0"
               @click="handleSceneChange(scene.value)"
-             role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+              @keydown.enter.prevent="$event.currentTarget?.click()"
+              @keydown.space.prevent="$event.currentTarget?.click()"
+            >
               <div class="scene-icon">
                 <NBadge v-if="selectedScene === scene.value" dot type="success" />
               </div>
@@ -448,26 +461,22 @@ onMounted(() => {
 
       <!-- 流程配置 -->
       <NTabPane name="flow" tab="流程配置">
-        <NAlert type="info" :show-icon="true" class="mb-16px">
-          选择演示流程，配置演示表单提交场景
-        </NAlert>
+        <NAlert type="info" :show-icon="true" class="mb-16px">选择演示流程，配置演示表单提交场景</NAlert>
 
-        <NForm :label-placement="'left'" label-width="140">
+        <NForm label-placement="left" label-width="140">
           <NFormItem label="演示提交表单">
             <NSpace align="center">
-              <NInput
-                v-model:value="formData.tableName"
-                placeholder="请选择流程表单"
-                readonly
-                style="width: 300px"
-              />
+              <NInput v-model:value="formData.tableName" placeholder="请选择流程表单" readonly style="width: 300px" />
               <NButton type="primary" size="small" @click="openFlowModal">选择流程</NButton>
               <NButton
                 v-if="formData.tableName"
                 size="small"
                 type="error"
                 ghost
-                @click="formData.tableId = ''; formData.tableName = ''"
+                @click="
+                  formData.tableId = '';
+                  formData.tableName = '';
+                "
               >
                 清除
               </NButton>
@@ -481,13 +490,7 @@ onMounted(() => {
     <UserSelector ref="userSelectorRef" @confirm="handleUserSelectorConfirm" />
 
     <!-- 流程选择弹窗 -->
-    <NModal
-      v-model:show="flowModalVisible"
-      preset="card"
-      title="选择流程"
-      style="width: 600px"
-      :mask-closable="false"
-    >
+    <NModal v-model:show="flowModalVisible" preset="card" title="选择流程" style="width: 600px" :mask-closable="false">
       <NSpin :show="flowLoading">
         <NDataTable
           :columns="flowColumns"
@@ -549,7 +552,13 @@ onMounted(() => {
   border: 2px solid var(--n-border-color);
   border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.3s ease, opacity 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
   background: var(--n-color);
 }
 

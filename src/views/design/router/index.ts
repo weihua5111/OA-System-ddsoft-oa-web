@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { createRouter, createWebHistory } from 'vue-router';
+import { getCachedSystemTitle } from '@/views/design/composables/useDesignLoginBootstrap';
 
 type RouteRecordRaw = typeof RouteRecordRaw;
 
@@ -190,7 +191,7 @@ const router = createRouter({
 
 router.beforeResolve((to: any, from: any, next: any) => {
   // 20260111-优先使用后台配置的系统名，如果没有则使用路由 meta.title
-  const savedTitle = localStorage.getItem('systemTitle');
+  const savedTitle = getCachedSystemTitle();
   if (savedTitle) {
     window.document.title = savedTitle;
   } else if (to.meta.title) {

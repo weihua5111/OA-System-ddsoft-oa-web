@@ -257,13 +257,8 @@ async function loadOnlineDevices() {
     // 后端返回分页结构 { rows, total }，实际设备列表在 rows 中
     const rows = data?.rows || data;
     if (Array.isArray(rows)) {
-      // 从 localStorage 获取当前 tokenId，用于标记当前设备
-      let currentToken = '';
-      try {
-        currentToken = localStorage.getItem('token') || '';
-      } catch {
-        // 忽略
-      }
+      // 20261002-改造：不再从 localStorage 读 token 判断当前设备，
+      // 改由后端在 /monitor/online/list 中返回当前会话标记（后端对比当前 token 与行 token）
       loginRecords.value = rows.map((item: any) => ({
         tokenId: item.tokenId || '',
         device: `${item.browser || ''} · ${item.os || ''}`,
@@ -272,7 +267,7 @@ async function loadOnlineDevices() {
         location: item.loginLocation || '',
         ip: item.ipaddr || '',
         time: item.loginTime || '',
-        current: item.tokenId === currentToken
+        current: Boolean(item.isCurrent)
       }));
     }
   } catch {

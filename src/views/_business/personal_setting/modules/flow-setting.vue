@@ -1,28 +1,54 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted, computed, h } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSelect, NSwitch, NButton, NSpace, NSpin, NAlert, NTabs, NTabPane, NDataTable, NTag, NPopconfirm, NEmpty, NTooltip, NModal, NImage, NPagination, NTimePicker, NText, NIcon } from 'naive-ui';
-
-import { $t } from '@/locales';
+import { computed, h, onMounted, reactive, ref } from 'vue';
 import {
-  fetchGetSystemConfig,
-  fetchUpdateSystemConfig,
-  fetchGetProcessConfig,
-  fetchSaveProcessConfig,
+  NAlert,
+  NButton,
+  NCard,
+  NDataTable,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPagination,
+  NPopconfirm,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTimePicker,
+  NTooltip
+} from 'naive-ui';
+import {
+  fetchDeletePlanning,
   fetchGetOaPlanning,
-  fetchSaveTimePlanning,
+  fetchGetProcessConfig,
+  fetchGetSystemConfig,
   fetchSaveFilePlanning,
+  fetchSaveProcessConfig,
+  fetchSaveTimePlanning,
   fetchSaveUserPlanning,
-  fetchDeletePlanning
+  fetchUpdateSystemConfig
 } from '@/service/api/system/personal-setting';
-
-defineOptions({
-  name: 'FlowSetting'
-});
+import { $t } from '@/locales';
 
 // 【对齐旧tr flowSetting.vue: 导入用户选择器和流程选择器】
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import flowModal from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
 import appAlicationSelector from '@/views/_business/workflow/workflow/freeflow/appAlicationSelector.vue';
+
+defineOptions({
+  name: 'FlowSetting'
+});
 
 const loading = ref(false);
 const saving = ref(false);
@@ -124,13 +150,7 @@ function getActionColumn() {
         );
       }
       if (index < quickComments.length - 1) {
-        buttons.push(
-          h(
-            NButton,
-            { size: 'tiny', onClick: () => moveComment(index, 'down') },
-            { default: () => '↓' }
-          )
-        );
+        buttons.push(h(NButton, { size: 'tiny', onClick: () => moveComment(index, 'down') }, { default: () => '↓' }));
       }
       return buttons;
     }
@@ -160,8 +180,7 @@ const commentColumns = computed(() => [
             onPositiveClick: () => deleteComment(index)
           },
           {
-            trigger: () =>
-              h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
             default: () => '确定删除？'
           }
         )
@@ -519,8 +538,10 @@ async function loadData() {
       if (configData.defaultStartFlow) flowPreference.defaultStartFlow = configData.defaultStartFlow;
       if (configData.defaultStartFlowName) flowPreference.defaultStartFlowName = configData.defaultStartFlowName;
       if (configData.autoSaveInterval) flowPreference.autoSaveInterval = Number(configData.autoSaveInterval);
-      if (configData.showProcessDiagram !== undefined) flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
-      if (configData.confirmBeforeSubmit !== undefined) flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
+      if (configData.showProcessDiagram !== undefined)
+        flowPreference.showProcessDiagram = configData.showProcessDiagram === '1';
+      if (configData.confirmBeforeSubmit !== undefined)
+        flowPreference.confirmBeforeSubmit = configData.confirmBeforeSubmit === '1';
       if (configData.enableDraftSave !== undefined) flowPreference.enableDraftSave = configData.enableDraftSave === '1';
       if (configData.defaultViewMode) flowPreference.defaultViewMode = Number(configData.defaultViewMode);
       if (configData.processSortField) flowPreference.processSortField = configData.processSortField;
@@ -528,9 +549,10 @@ async function loadData() {
 
       if (configData.quickComments) {
         try {
-          const comments = typeof configData.quickComments === 'string'
-            ? JSON.parse(configData.quickComments)
-            : configData.quickComments;
+          const comments =
+            typeof configData.quickComments === 'string'
+              ? JSON.parse(configData.quickComments)
+              : configData.quickComments;
           if (Array.isArray(comments)) {
             quickComments.splice(0, quickComments.length, ...comments);
           }
@@ -546,8 +568,10 @@ async function loadData() {
       if (configData.enable企业微信 !== undefined) flowNotifyConfig.enable企业微信 = configData.enable企业微信 === '1';
       if (configData.enable钉钉 !== undefined) flowNotifyConfig.enable钉钉 = configData.enable钉钉 === '1';
       if (configData.notifyOnStart !== undefined) flowNotifyConfig.notifyOnStart = configData.notifyOnStart === '1';
-      if (configData.notifyOnApproval !== undefined) flowNotifyConfig.notifyOnApproval = configData.notifyOnApproval === '1';
-      if (configData.notifyOnComplete !== undefined) flowNotifyConfig.notifyOnComplete = configData.notifyOnComplete === '1';
+      if (configData.notifyOnApproval !== undefined)
+        flowNotifyConfig.notifyOnApproval = configData.notifyOnApproval === '1';
+      if (configData.notifyOnComplete !== undefined)
+        flowNotifyConfig.notifyOnComplete = configData.notifyOnComplete === '1';
       if (configData.notifyOnReject !== undefined) flowNotifyConfig.notifyOnReject = configData.notifyOnReject === '1';
       if (configData.notifyOnCancel !== undefined) flowNotifyConfig.notifyOnCancel = configData.notifyOnCancel === '1';
       if (configData.notifyOnCC !== undefined) flowNotifyConfig.notifyOnCC = configData.notifyOnCC === '1';
@@ -561,10 +585,13 @@ async function loadData() {
       if (configData.allowAddSign !== undefined) signPreference.allowAddSign = configData.allowAddSign === '1';
       if (configData.allowRemoveSign !== undefined) signPreference.allowRemoveSign = configData.allowRemoveSign === '1';
       if (configData.signNotifyType) signPreference.signNotifyType = Number(configData.signNotifyType);
-      if (configData.signRequireReason !== undefined) signPreference.signRequireReason = configData.signRequireReason === '1';
+      if (configData.signRequireReason !== undefined)
+        signPreference.signRequireReason = configData.signRequireReason === '1';
       if (configData.maxAddSignCount) signPreference.maxAddSignCount = Number(configData.maxAddSignCount);
-      if (configData.autoCompleteAfterSign !== undefined) signPreference.autoCompleteAfterSign = configData.autoCompleteAfterSign === '1';
-      if (configData.keepOriginalApprovers !== undefined) signPreference.keepOriginalApprovers = configData.keepOriginalApprovers === '1';
+      if (configData.autoCompleteAfterSign !== undefined)
+        signPreference.autoCompleteAfterSign = configData.autoCompleteAfterSign === '1';
+      if (configData.keepOriginalApprovers !== undefined)
+        signPreference.keepOriginalApprovers = configData.keepOriginalApprovers === '1';
     }
   } finally {
     loading.value = false;
@@ -585,9 +612,11 @@ async function handleSavePreference() {
       processSortField: flowPreference.processSortField,
       processSortOrder: flowPreference.processSortOrder
     };
-    const { error } = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (!error) {
+    const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
+    if (saveRes.data?.code === 200) {
       window.$message?.success($t('common.saveSuccess'));
+    } else {
+      window.$message?.error(saveRes.data?.msg || '保存失败');
     }
   } finally {
     saving.value = false;
@@ -598,9 +627,11 @@ async function handleSaveQuickComments() {
   saving.value = true;
   try {
     const data = { quickComments: JSON.stringify(quickComments) };
-    const { error } = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (!error) {
+    const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
+    if (saveRes.data?.code === 200) {
       window.$message?.success($t('common.saveSuccess'));
+    } else {
+      window.$message?.error(saveRes.data?.msg || '保存失败');
     }
   } finally {
     saving.value = false;
@@ -630,9 +661,11 @@ async function handleSaveNotifyConfig() {
       dndStartTime: flowNotifyConfig.dndStartTime,
       dndEndTime: flowNotifyConfig.dndEndTime
     };
-    const { error } = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (!error) {
+    const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
+    if (saveRes.data?.code === 200) {
       window.$message?.success($t('common.saveSuccess'));
+    } else {
+      window.$message?.error(saveRes.data?.msg || '保存失败');
     }
   } finally {
     saving.value = false;
@@ -651,9 +684,11 @@ async function handleSaveSignPreference() {
       autoCompleteAfterSign: signPreference.autoCompleteAfterSign ? '1' : '0',
       keepOriginalApprovers: signPreference.keepOriginalApprovers ? '1' : '0'
     };
-    const { error } = await fetchSaveProcessConfig(data as ProcessConfig);
-    if (!error) {
+    const saveRes = await fetchSaveProcessConfig(data as ProcessConfig);
+    if (saveRes.data?.code === 200) {
       window.$message?.success($t('common.saveSuccess'));
+    } else {
+      window.$message?.error(saveRes.data?.msg || '保存失败');
     }
   } finally {
     saving.value = false;
@@ -717,12 +752,12 @@ function deleteOaPlanning(index: number, id?: string | number | null) {
         onPositiveClick: async () => {
           try {
             const res = await fetchDeletePlanning(id);
-            // 【对齐旧tr: if (res.code == 0) 而不是 if (!error)】
-            if (res.code == 0) {
+            // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+            if (res.data?.code === 200) {
               window.$message?.success('删除成功');
               oaPlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.message);
+              window.$message?.error(res.data?.msg || '保存失败');
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -746,12 +781,12 @@ async function saveOaPlanning(index: number) {
       time: item.time ? setTime(typeof item.time === 'string' ? item.time : item.time) : null
     };
     const res = await fetchSaveTimePlanning(data);
-    // 【对齐旧tr: if (res.code == 0) 而不是 if (!error)】
-    if (res.code == 0) {
+    // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+    if (res.data?.code === 200) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.message);
+      window.$message?.error(res.data?.msg || '保存失败');
       loadOaPlanning();
     }
   } finally {
@@ -797,12 +832,12 @@ function deleteFilePlanning(index: number, id?: string | number | null) {
         onPositiveClick: async () => {
           try {
             const res = await fetchDeletePlanning(id);
-            // 【对齐旧tr: if (res.code == 0)】
-            if (res.code == 0) {
+            // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+            if (res.data?.code === 200) {
               window.$message?.success('删除成功');
               filePlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.message);
+              window.$message?.error(res.data?.msg || '保存失败');
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -833,12 +868,12 @@ async function saveFilePlanning(index: number) {
       compareValue
     };
     const res = await fetchSaveFilePlanning(data);
-    // 【对齐旧tr: if (res.code == 0)】
-    if (res.code == 0) {
+    // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+    if (res.data?.code === 200) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.message);
+      window.$message?.error(res.data?.msg || '保存失败');
       loadOaPlanning();
     }
   } finally {
@@ -875,12 +910,12 @@ function deleteUserPlanning(index: number, id?: string | number | null) {
         onPositiveClick: async () => {
           try {
             const res = await fetchDeletePlanning(id);
-            // 【对齐旧tr: if (res.code == 0)】
-            if (res.code == 0) {
+            // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+            if (res.data?.code === 200) {
               window.$message?.success('删除成功');
               userPlanningList.splice(index, 1);
             } else {
-              window.$message?.error(res.message);
+              window.$message?.error(res.data?.msg || '保存失败');
             }
           } catch (e) {
             window.$message?.error('删除失败');
@@ -899,12 +934,12 @@ async function saveUserPlanning(index: number) {
   try {
     const item = userPlanningList[index];
     const res = await fetchSaveUserPlanning(item);
-    // 【对齐旧tr: if (res.code == 0)】
-    if (res.code == 0) {
+    // 【20261002-整改: R.SUCCESS=200，保存/删除类 res.data 为整个 R 对象】
+    if (res.data?.code === 200) {
       window.$message?.success('新增成功');
       loadOaPlanning();
     } else {
-      window.$message?.error(res.message);
+      window.$message?.error(res.data?.msg || '保存失败');
       loadOaPlanning();
     }
   } finally {
@@ -916,8 +951,8 @@ async function saveUserPlanning(index: number) {
 async function loadOaPlanning() {
   try {
     const res = await fetchGetOaPlanning();
-    // 【对齐旧tr: if (res.code == 0) 而不是 if (!error)】
-    if (res.code == 0) {
+    // 【20261002-整改: 查询类 res.data 已剥壳为 {oaplanning,fileplanning,userplanning}】
+    if (res.data) {
       const data = res.data;
       if (data) {
         const oaplanning = data.oaplanning || [];
@@ -926,15 +961,19 @@ async function loadOaPlanning() {
 
         // 【对齐旧tr: if (oaplanning.length > 0) 而不是 if (data.oaplanning && data.oaplanning.length > 0)】
         if (oaplanning.length > 0) {
-          oaPlanningList.splice(0, oaPlanningList.length, ...oaplanning.map((item: Record<string, unknown>) => ({
-            ...item,
-            // 【对齐旧tr: moment(item.time, 'HH:mm')】
-            time: item.time ? parseTime(item.time as string) : null,
-            planningValue: {
-              ...createDefaultPlanningValue(),
-              ...(item.planningValue as Record<string, unknown> || {})
-            }
-          })));
+          oaPlanningList.splice(
+            0,
+            oaPlanningList.length,
+            ...oaplanning.map((item: Record<string, unknown>) => ({
+              ...item,
+              // 【对齐旧tr: moment(item.time, 'HH:mm')】
+              time: item.time ? parseTime(item.time as string) : null,
+              planningValue: {
+                ...createDefaultPlanningValue(),
+                ...((item.planningValue as Record<string, unknown>) || {})
+              }
+            }))
+          );
         }
         // 【对齐旧tr: if (fileplanning.length > 0) 循环内部逐项解析，最后统一赋值】
         if (fileplanning.length > 0) {
@@ -951,7 +990,7 @@ async function loadOaPlanning() {
               compareValue: item.compareValueType === 2 ? '' : (item.compareValue as string) || '',
               planningValue: {
                 ...createDefaultPlanningValue(),
-                ...(item.planningValue as Record<string, unknown> || {})
+                ...((item.planningValue as Record<string, unknown>) || {})
               }
             };
             // 【对齐旧tr: if (fileplanning[i].compareValueType == 2) 单独处理 compareValue 分割】
@@ -982,7 +1021,7 @@ async function loadOaPlanning() {
 function userSelectorFun(data: { id: string | number; name: string }[]) {
   let userName = '';
   const userArr: { id: string | number; name: string }[] = [];
-  for (let i in data) {
+  for (const i in data) {
     if (userName.length > 0) {
       userName += '、';
     }
@@ -996,7 +1035,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
   }
 
   // 选择时间计划主办人 - 【对齐旧tr: sponsor】
-  if (searchUserType.value.indexOf('sponsor') >= 0) {
+  if (searchUserType.value.includes('sponsor')) {
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
       const idx = Number(searchUserTypeArr[1]);
@@ -1007,7 +1046,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
         oaPlanningList[idx].planningValue.sponsor = {};
       }
     }
-  } else if (searchUserType.value.indexOf('participants') >= 0) {
+  } else if (searchUserType.value.includes('participants')) {
     // 选择时间计划经办人 - 【对齐旧tr: participants】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1015,7 +1054,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       oaPlanningList[idx].planningValue.participantName = userName;
       oaPlanningList[idx].planningValue.participantList = userArr;
     }
-  } else if (searchUserType.value.indexOf('userIdName') >= 0) {
+  } else if (searchUserType.value.includes('userIdName')) {
     // 选择时间计划通知人 - 【对齐旧tr: userIdName】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1023,7 +1062,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       oaPlanningList[idx].planningValue.userIdName = userName;
       oaPlanningList[idx].planningValue.userids = userArr;
     }
-  } else if (searchUserType.value.indexOf('member') >= 0) {
+  } else if (searchUserType.value.includes('member')) {
     // 选择时间计划任务成员 - 【对齐旧tr: member】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1031,7 +1070,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       oaPlanningList[idx].planningValue.memberName = userName;
       oaPlanningList[idx].planningValue.member = userArr;
     }
-  } else if (searchUserType.value.indexOf('sendTo') >= 0) {
+  } else if (searchUserType.value.includes('sendTo')) {
     // 选择时间计划抄送成员 - 【对齐旧tr: sendTo】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1039,7 +1078,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       oaPlanningList[idx].planningValue.sendToName = userName;
       oaPlanningList[idx].planningValue.sendTo = userArr;
     }
-  } else if (searchUserType.value.indexOf('executor') >= 0) {
+  } else if (searchUserType.value.includes('executor')) {
     // 选择时间计划负责人 - 【对齐旧tr: executor】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1054,7 +1093,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
   }
 
   // 选择文件计划主办人 - 【对齐旧tr: fileplanningSponsor】
-  else if (searchUserType.value.indexOf('fileplanningSponsor') >= 0) {
+  else if (searchUserType.value.includes('fileplanningSponsor')) {
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
       const idx = Number(searchUserTypeArr[1]);
@@ -1065,7 +1104,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
         filePlanningList[idx].planningValue.sponsor = {};
       }
     }
-  } else if (searchUserType.value.indexOf('fileplanningParticipants') >= 0) {
+  } else if (searchUserType.value.includes('fileplanningParticipants')) {
     // 选择文件计划经办人 - 【对齐旧tr: fileplanningParticipants】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1073,7 +1112,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       filePlanningList[idx].planningValue.participantName = userName;
       filePlanningList[idx].planningValue.participantList = userArr;
     }
-  } else if (searchUserType.value.indexOf('fileUserIdName') >= 0) {
+  } else if (searchUserType.value.includes('fileUserIdName')) {
     // 选择文件计划通知人员 - 【对齐旧tr: fileUserIdName】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1081,7 +1120,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       filePlanningList[idx].planningValue.userIdName = userName;
       filePlanningList[idx].planningValue.userids = userArr;
     }
-  } else if (searchUserType.value.indexOf('fileMember') >= 0) {
+  } else if (searchUserType.value.includes('fileMember')) {
     // 选择文件计划任务成员 - 【对齐旧tr: fileMember】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1089,7 +1128,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       filePlanningList[idx].planningValue.memberName = userName;
       filePlanningList[idx].planningValue.member = userArr;
     }
-  } else if (searchUserType.value.indexOf('fileSendTo') >= 0) {
+  } else if (searchUserType.value.includes('fileSendTo')) {
     // 选择文件计划抄送成员 - 【对齐旧tr: fileSendTo】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1097,7 +1136,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
       filePlanningList[idx].planningValue.sendToName = userName;
       filePlanningList[idx].planningValue.sendTo = userArr;
     }
-  } else if (searchUserType.value.indexOf('fileExecutor') >= 0) {
+  } else if (searchUserType.value.includes('fileExecutor')) {
     // 选择文件计划负责人 - 【对齐旧tr: fileExecutor】
     const searchUserTypeArr = searchUserType.value.split('#');
     if (searchUserTypeArr.length == 2) {
@@ -1114,7 +1153,7 @@ function userSelectorFun(data: { id: string | number; name: string }[]) {
 
 // 选择主办人 - 【对齐旧tr flowSetting.vue setSponsor方法】
 function setSponsor(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 1;
   const arr: { id: string | number; name: string }[] = [];
   if (type === 'oaplanning') {
@@ -1133,18 +1172,22 @@ function setSponsor(userType: string, index: number, type: string) {
 
 // 选择经办人 - 【对齐旧tr flowSetting.vue setParticipants方法】
 function setParticipants(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 0;
   if (type === 'oaplanning') {
-    userSelectorModel.value?.show(oaPlanningList[index].planningValue.participantList as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (oaPlanningList[index].planningValue.participantList as { id: string | number; name: string }[]) || []
+    );
   } else if (type === 'fileplanning') {
-    userSelectorModel.value?.show(filePlanningList[index].planningValue.participantList as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (filePlanningList[index].planningValue.participantList as { id: string | number; name: string }[]) || []
+    );
   }
 }
 
 // 选择通知人员 - 【对齐旧tr flowSetting.vue setUserIdName方法】
 function setUserIdName(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 0;
   if (type === 'oaplanning') {
     userSelectorModel.value?.show(oaPlanningList[index].planningValue.userids || []);
@@ -1155,29 +1198,37 @@ function setUserIdName(userType: string, index: number, type: string) {
 
 // 选择任务成员 - 【对齐旧tr flowSetting.vue setTsakUser方法】
 function setTsakUser(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 0;
   if (type === 'oaplanning') {
-    userSelectorModel.value?.show(oaPlanningList[index].planningValue.member as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (oaPlanningList[index].planningValue.member as { id: string | number; name: string }[]) || []
+    );
   } else if (type === 'fileplanning') {
-    userSelectorModel.value?.show(filePlanningList[index].planningValue.member as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (filePlanningList[index].planningValue.member as { id: string | number; name: string }[]) || []
+    );
   }
 }
 
 // 选择抄送成员 - 【对齐旧tr flowSetting.vue setCopeUser方法】
 function setCopeUser(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 0;
   if (type === 'oaplanning') {
-    userSelectorModel.value?.show(oaPlanningList[index].planningValue.sendTo as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (oaPlanningList[index].planningValue.sendTo as { id: string | number; name: string }[]) || []
+    );
   } else if (type === 'fileplanning') {
-    userSelectorModel.value?.show(filePlanningList[index].planningValue.sendTo as { id: string | number; name: string }[] || []);
+    userSelectorModel.value?.show(
+      (filePlanningList[index].planningValue.sendTo as { id: string | number; name: string }[]) || []
+    );
   }
 }
 
 // 选择负责人 - 【对齐旧tr flowSetting.vue setExecutorUser方法】
 function setExecutorUser(userType: string, index: number, type: string) {
-  searchUserType.value = userType + '#' + index;
+  searchUserType.value = `${userType}#${index}`;
   userLimitNum.value = 1;
   const arr: { id: string | number; name: string }[] = [];
   if (type === 'oaplanning') {
@@ -1269,9 +1320,7 @@ onMounted(() => {
                     readonly
                     class="w-200px"
                   />
-                  <NButton size="small" type="primary" class="ml-8px">
-                    选择
-                  </NButton>
+                  <NButton size="small" type="primary" class="ml-8px">选择</NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1282,11 +1331,7 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="默认视图模式">
-                  <NSelect
-                    v-model:value="flowPreference.defaultViewMode"
-                    :options="viewModeOptions"
-                    class="w-150px"
-                  />
+                  <NSelect v-model:value="flowPreference.defaultViewMode" :options="viewModeOptions" class="w-150px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1299,7 +1344,7 @@ onMounted(() => {
                   <NSelect
                     v-model:value="flowPreference.processSortOrder"
                     :options="sortOrderOptions"
-                    class="w-100px ml-8px"
+                    class="ml-8px w-100px"
                   />
                 </NFormItem>
               </NGi>
@@ -1320,9 +1365,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSavePreference" :loading="saving">
-                保存
-              </NButton>
+              <NButton type="primary" :loading="saving" @click="handleSavePreference">保存</NButton>
             </div>
           </NCard>
         </NTabPane>
@@ -1341,12 +1384,10 @@ onMounted(() => {
                 </NButton>
               </div>
             </template>
-            <NAlert type="info" class="mb-16px">
-              快捷意见可在流程审批时快速选择使用，支持增删改和排序。
-            </NAlert>
+            <NAlert type="info" class="mb-16px">快捷意见可在流程审批时快速选择使用，支持增删改和排序。</NAlert>
 
             <!-- 添加新意见 -->
-            <div v-if="isAddingComment" class="mb-16px p-16px border border-radius-8px bg-gray-50">
+            <div v-if="isAddingComment" class="border-radius-8px mb-16px border bg-gray-50 p-16px">
               <NInput
                 v-model:value="newCommentContent"
                 type="textarea"
@@ -1355,17 +1396,13 @@ onMounted(() => {
                 class="mb-12px"
               />
               <NSpace>
-                <NButton size="small" type="primary" @click="confirmAddComment">
-                  确定
-                </NButton>
-                <NButton size="small" @click="cancelAddComment">
-                  取消
-                </NButton>
+                <NButton size="small" type="primary" @click="confirmAddComment">确定</NButton>
+                <NButton size="small" @click="cancelAddComment">取消</NButton>
               </NSpace>
             </div>
 
             <!-- 编辑意见 -->
-            <div v-if="editingComment" class="mb-16px p-16px border border-radius-8px bg-gray-50">
+            <div v-if="editingComment" class="border-radius-8px mb-16px border bg-gray-50 p-16px">
               <NInput
                 v-model:value="editingComment.content"
                 type="textarea"
@@ -1374,25 +1411,25 @@ onMounted(() => {
                 class="mb-12px"
               />
               <NSpace>
-                <NButton size="small" type="primary" @click="confirmEditComment">
-                  确定
-                </NButton>
-                <NButton size="small" @click="cancelEditComment">
-                  取消
-                </NButton>
+                <NButton size="small" type="primary" @click="confirmEditComment">确定</NButton>
+                <NButton size="small" @click="cancelEditComment">取消</NButton>
               </NSpace>
             </div>
 
             <!-- 意见列表 -->
             <div v-if="quickComments.length > 0">
-              <NDataTable :bordered="false" :single-line="false" size="small" :columns="commentColumns" :data="quickComments" />
+              <NDataTable
+                :bordered="false"
+                :single-line="false"
+                size="small"
+                :columns="commentColumns"
+                :data="quickComments"
+              />
             </div>
             <NEmpty v-else description="暂无快捷意见" />
 
             <div v-if="quickComments.length > 0" class="mt-16px">
-              <NButton type="primary" @click="handleSaveQuickComments" :loading="saving">
-                保存
-              </NButton>
+              <NButton type="primary" :loading="saving" @click="handleSaveQuickComments">保存</NButton>
             </div>
           </NCard>
         </NTabPane>
@@ -1521,9 +1558,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSaveNotifyConfig" :loading="saving">
-                保存
-              </NButton>
+              <NButton type="primary" :loading="saving" @click="handleSaveNotifyConfig">保存</NButton>
             </div>
           </NCard>
         </NTabPane>
@@ -1534,9 +1569,7 @@ onMounted(() => {
             <template #header>
               <span class="text-14px font-500">加签/减签配置</span>
             </template>
-            <NAlert type="info" class="mb-16px">
-              配置流程加签和减签的偏好设置，包括权限、通知方式和限制条件。
-            </NAlert>
+            <NAlert type="info" class="mb-16px">配置流程加签和减签的偏好设置，包括权限、通知方式和限制条件。</NAlert>
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem label="允许加签">
@@ -1579,9 +1612,7 @@ onMounted(() => {
               </NGi>
             </NGrid>
             <div class="mt-16px">
-              <NButton type="primary" @click="handleSaveSignPreference" :loading="saving">
-                保存
-              </NButton>
+              <NButton type="primary" :loading="saving" @click="handleSaveSignPreference">保存</NButton>
             </div>
           </NCard>
         </NTabPane>
@@ -1592,9 +1623,7 @@ onMounted(() => {
             <template #header>
               <span class="text-14px font-500">时间计划</span>
             </template>
-            <NAlert type="info" class="mb-16px">
-              配置定时执行的任务计划，按指定时间自动触发流程、任务或通知。
-            </NAlert>
+            <NAlert type="info" class="mb-16px">配置定时执行的任务计划，按指定时间自动触发流程、任务或通知。</NAlert>
             <div v-for="(item, index) in oaPlanningList" :key="index" class="planning-item">
               <div class="planning-row">
                 <NSelect
@@ -1610,7 +1639,7 @@ onMounted(() => {
                   :options="weekOptions"
                   placeholder="选择星期"
                   clearable
-                  class="w-130px ml-8px"
+                  class="ml-8px w-130px"
                 />
                 <!-- 每月选项 -->
                 <NSelect
@@ -1619,12 +1648,12 @@ onMounted(() => {
                   :options="dayOptions"
                   placeholder="选择日期"
                   clearable
-                  class="w-130px ml-8px"
+                  class="ml-8px w-130px"
                 />
                 <!-- 季度/每年选项 -->
                 <span v-if="item.dateType === 4 || item.dateType === 5" class="ml-8px">
                   第
-                  <NInputNumber v-model:value="item.date" :min="1" :max="31" class="w-80px mx-4px" />
+                  <NInputNumber v-model:value="item.date" :min="1" :max="31" class="mx-4px w-80px" />
                   天执行
                 </span>
                 <!-- 时间选择 -->
@@ -1634,7 +1663,7 @@ onMounted(() => {
                     v-model:formatted-value="item.time"
                     value-format="HH:mm"
                     format="HH:mm"
-                    class="w-120px ml-8px"
+                    class="ml-8px w-120px"
                     clearable
                   />
                 </span>
@@ -1647,7 +1676,7 @@ onMounted(() => {
                   :options="planningTypeOptions"
                   placeholder="选择启动类型"
                   clearable
-                  class="w-160px ml-8px"
+                  class="ml-8px w-160px"
                 />
               </div>
 
@@ -1657,7 +1686,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.processName"
                   placeholder="选择启动自由流程"
                   readonly
-                  class="w-270px ml-8px"
+                  class="ml-8px w-270px"
                   @click="changeAppliaction(index, 'oaplanning')"
                 />
                 <NButton size="small" class="ml-4px" @click="changeAppliaction(index, 'oaplanning')">
@@ -1673,7 +1702,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.processName"
                   placeholder="选择启动流程"
                   readonly
-                  class="w-270px ml-8px"
+                  class="ml-8px w-270px"
                   @click="changeFlowModel(index, 'oaplanning')"
                 />
                 <NButton size="small" class="ml-4px" @click="changeFlowModel(index, 'oaplanning')">
@@ -1686,7 +1715,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.sponsorName"
                   placeholder="请选择主办人"
                   readonly
-                  class="w-160px ml-8px"
+                  class="ml-8px w-160px"
                   @click="setSponsor('sponsor', index, 'oaplanning')"
                 />
                 <span class="ml-8px">默认经办人:</span>
@@ -1694,7 +1723,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.participantName"
                   placeholder="请选择经办人"
                   readonly
-                  class="w-200px ml-8px"
+                  class="ml-8px w-200px"
                   @click="setParticipants('participants', index, 'oaplanning')"
                 />
               </div>
@@ -1702,48 +1731,88 @@ onMounted(() => {
               <!-- 任务 - 【对齐旧tr: setTsakUser/setCopeUser/setExecutorUser】 -->
               <div v-if="item.planningType === 3" class="planning-row-wrap mt-8px">
                 <span>任务标题:</span>
-                <NInput v-model:value="item.planningValue.title" placeholder="请填写标题" class="w-160px ml-8px" />
+                <NInput v-model:value="item.planningValue.title" placeholder="请填写标题" class="ml-8px w-160px" />
                 <span class="ml-8px">任务内容:</span>
-                <NInput v-model:value="item.planningValue.comment" placeholder="请填写内容" class="w-160px ml-8px" />
+                <NInput v-model:value="item.planningValue.comment" placeholder="请填写内容" class="ml-8px w-160px" />
                 <span class="ml-8px">任务成员:</span>
-                <NInput v-model:value="item.planningValue.memberName" placeholder="请选择成员" readonly class="w-160px ml-8px" @click="setTsakUser('member', index, 'oaplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.memberName"
+                  placeholder="请选择成员"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setTsakUser('member', index, 'oaplanning')"
+                />
                 <span class="ml-8px">抄送人:</span>
-                <NInput v-model:value="item.planningValue.sendToName" placeholder="请选择抄送人" readonly class="w-160px ml-8px" @click="setCopeUser('sendTo', index, 'oaplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.sendToName"
+                  placeholder="请选择抄送人"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setCopeUser('sendTo', index, 'oaplanning')"
+                />
                 <span class="ml-8px">责任人:</span>
-                <NInput v-model:value="item.planningValue.executorName" placeholder="请选择责任人" readonly class="w-160px ml-8px" @click="setExecutorUser('executor', index, 'oaplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.executorName"
+                  placeholder="请选择责任人"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setExecutorUser('executor', index, 'oaplanning')"
+                />
               </div>
 
               <!-- 通知 - 【对齐旧tr: setUserIdName】 -->
               <div v-if="item.planningType === 4" class="planning-row mt-8px">
                 <span>通知人员:</span>
-                <NInput v-model:value="item.planningValue.userIdName" placeholder="请选择人员" readonly class="w-160px ml-8px" @click="setUserIdName('userIdName', index, 'oaplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.userIdName"
+                  placeholder="请选择人员"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setUserIdName('userIdName', index, 'oaplanning')"
+                />
                 <NInput
                   v-model:value="item.planningValue.content"
                   type="textarea"
                   placeholder="自定义通知内容"
                   :rows="2"
-                  class="w-300px ml-8px"
+                  class="ml-8px w-300px"
                 />
               </div>
 
               <!-- 复制单元格/复制sheet页 -->
               <div v-if="item.planningType === 5 || item.planningType === 7" class="planning-row mt-8px">
-                <NInput v-model:value="item.planningValue.criteria1" placeholder="文件ID+Sheet表+单元格" class="w-220px ml-8px" />
+                <NInput
+                  v-model:value="item.planningValue.criteria1"
+                  placeholder="文件ID+Sheet表+单元格"
+                  class="ml-8px w-220px"
+                />
                 <span class="mx-8px">存储到</span>
-                <NInput v-model:value="item.planningValue.criteria2" placeholder="文件ID+Sheet表+单元格" class="w-220px" />
+                <NInput
+                  v-model:value="item.planningValue.criteria2"
+                  placeholder="文件ID+Sheet表+单元格"
+                  class="w-220px"
+                />
               </div>
 
               <!-- 复制指定区域 -->
               <div v-if="item.planningType === 6" class="planning-row mt-8px">
-                <NInput v-model:value="item.planningValue.criteria1" placeholder="文件ID+Sheet表+单元格:单元格" class="w-220px ml-8px" />
+                <NInput
+                  v-model:value="item.planningValue.criteria1"
+                  placeholder="文件ID+Sheet表+单元格:单元格"
+                  class="ml-8px w-220px"
+                />
                 <span class="mx-8px">存储到</span>
-                <NInput v-model:value="item.planningValue.criteria2" placeholder="文件ID+Sheet表+单元格:单元格" class="w-220px" />
+                <NInput
+                  v-model:value="item.planningValue.criteria2"
+                  placeholder="文件ID+Sheet表+单元格:单元格"
+                  class="w-220px"
+                />
                 <NSelect
                   v-model:value="item.planningValue.addMode"
                   :options="addModeOptions"
                   placeholder="选择存储方式"
                   clearable
-                  class="w-150px ml-8px"
+                  class="ml-8px w-150px"
                 />
               </div>
 
@@ -1757,14 +1826,14 @@ onMounted(() => {
                   v-if="oaPlanningList.length > 1"
                   size="small"
                   type="error"
-                  @click="deleteOaPlanning(index, item.id)"
                   class="ml-8px"
+                  @click="deleteOaPlanning(index, item.id)"
                 >
                   <template #icon>
                     <span class="i-ant-design-minus-outlined" />
                   </template>
                 </NButton>
-                <NButton type="primary" size="small" @click="saveOaPlanning(index)" :loading="saving" class="ml-8px">
+                <NButton type="primary" size="small" :loading="saving" class="ml-8px" @click="saveOaPlanning(index)">
                   提交
                 </NButton>
               </div>
@@ -1785,50 +1854,50 @@ onMounted(() => {
               <div class="planning-row">
                 <span>查询频次</span>
                 每
-                <NInputNumber v-model:value="item.fileTime" :min="1" :max="9999" class="w-80px mx-8px" />
+                <NInputNumber v-model:value="item.fileTime" :min="1" :max="9999" class="mx-8px w-80px" />
                 分，查询一次;
                 <span>间隔时间:</span>
-                <NInputNumber v-model:value="item.intervalTime" :min="1" :max="9999" class="w-80px mx-8px" />
+                <NInputNumber v-model:value="item.intervalTime" :min="1" :max="9999" class="mx-8px w-80px" />
                 分钟
               </div>
 
               <div class="planning-row mt-8px">
                 <span>当</span>
-                <NInput v-model="item.fileId" placeholder="输入文件ID" class="w-200px ml-8px" />
-                <span class="text-red-500 mx-4px">*</span>
+                <NInput v-model="item.fileId" placeholder="输入文件ID" class="ml-8px w-200px" />
+                <span class="mx-4px text-red-500">*</span>
                 <span>sheet表:</span>
                 <NSelect
                   v-model:value="item.fileSheet"
                   :options="item.sheetList || []"
                   placeholder="选择sheet表"
-                  class="w-150px ml-8px"
+                  class="ml-8px w-150px"
                 />
-                <NInput v-model="item.cell" placeholder="单元格" class="w-120px ml-8px" />
-                <NSelect v-model:value="item.compareType" :options="compareTypeOptions" class="w-120px ml-8px" />
+                <NInput v-model="item.cell" placeholder="单元格" class="ml-8px w-120px" />
+                <NSelect v-model:value="item.compareType" :options="compareTypeOptions" class="ml-8px w-120px" />
                 <NSelect
                   v-model:value="item.compareValueType"
                   :options="compareValueTypeOptions"
-                  class="w-120px ml-8px"
+                  class="ml-8px w-120px"
                 />
                 <NInput
                   v-if="item.compareValueType === 1"
                   v-model="item.compareValue"
                   placeholder="固定值"
-                  class="w-120px ml-8px"
+                  class="ml-8px w-120px"
                 />
               </div>
 
               <div v-if="item.compareValueType === 2" class="planning-row mt-8px">
-                <NInput v-model="item.fileIds" placeholder="输入文件ID" class="w-200px ml-32px" />
-                <span class="text-red-500 mx-4px">*</span>
+                <NInput v-model="item.fileIds" placeholder="输入文件ID" class="ml-32px w-200px" />
+                <span class="mx-4px text-red-500">*</span>
                 <span>sheet表:</span>
                 <NSelect
                   v-model:value="item.fileSheets"
                   :options="item.sheetLists || []"
                   placeholder="选择sheet表"
-                  class="w-120px ml-8px"
+                  class="ml-8px w-120px"
                 />
-                <NInput v-model="item.cells" placeholder="单元格" class="w-120px ml-8px" />
+                <NInput v-model="item.cells" placeholder="单元格" class="ml-8px w-120px" />
               </div>
 
               <div class="planning-row mt-8px">
@@ -1838,7 +1907,7 @@ onMounted(() => {
                   :options="planningTypeOptions"
                   placeholder="请选择"
                   clearable
-                  class="w-150px ml-8px"
+                  class="ml-8px w-150px"
                 />
               </div>
 
@@ -1848,7 +1917,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.processName"
                   placeholder="选择启动流程"
                   readonly
-                  class="w-270px ml-8px"
+                  class="ml-8px w-270px"
                   @click="changeFlowModel(index, 'fileplanning')"
                 />
                 <NButton size="small" class="ml-4px" @click="changeFlowModel(index, 'fileplanning')">
@@ -1861,7 +1930,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.sponsorName"
                   placeholder="请选择主办人"
                   readonly
-                  class="w-160px ml-8px"
+                  class="ml-8px w-160px"
                   @click="setSponsor('fileplanningSponsor', index, 'fileplanning')"
                 />
                 <span class="ml-8px">默认经办人:</span>
@@ -1869,7 +1938,7 @@ onMounted(() => {
                   v-model:value="item.planningValue.participantName"
                   placeholder="请选择经办人"
                   readonly
-                  class="w-200px ml-8px"
+                  class="ml-8px w-200px"
                   @click="setParticipants('fileplanningParticipants', index, 'fileplanning')"
                 />
               </div>
@@ -1877,47 +1946,83 @@ onMounted(() => {
               <!-- 任务 - 【对齐旧tr: setTsakUser/setCopeUser/setExecutorUser】 -->
               <div v-if="item.planningType === 3" class="planning-row-wrap mt-8px">
                 <span>任务标题:</span>
-                <NInput v-model:value="item.planningValue.title" placeholder="请填写标题" class="w-160px ml-8px" />
+                <NInput v-model:value="item.planningValue.title" placeholder="请填写标题" class="ml-8px w-160px" />
                 <span class="ml-8px">任务内容:</span>
-                <NInput v-model:value="item.planningValue.comment" placeholder="请填写内容" class="w-160px ml-8px" />
+                <NInput v-model:value="item.planningValue.comment" placeholder="请填写内容" class="ml-8px w-160px" />
                 <span class="ml-8px">任务成员:</span>
-                <NInput v-model:value="item.planningValue.memberName" placeholder="请选择成员" readonly class="w-160px ml-8px" @click="setTsakUser('fileMember', index, 'fileplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.memberName"
+                  placeholder="请选择成员"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setTsakUser('fileMember', index, 'fileplanning')"
+                />
                 <span class="ml-8px">抄送人:</span>
-                <NInput v-model:value="item.planningValue.sendToName" placeholder="请选择抄送人" readonly class="w-160px ml-8px" @click="setCopeUser('fileSendTo', index, 'fileplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.sendToName"
+                  placeholder="请选择抄送人"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setCopeUser('fileSendTo', index, 'fileplanning')"
+                />
                 <span class="ml-8px">责任人:</span>
-                <NInput v-model:value="item.planningValue.executorName" placeholder="请选择责任人" readonly class="w-160px ml-8px" @click="setExecutorUser('fileExecutor', index, 'fileplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.executorName"
+                  placeholder="请选择责任人"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setExecutorUser('fileExecutor', index, 'fileplanning')"
+                />
               </div>
 
               <!-- 通知 - 【对齐旧tr: setUserIdName】 -->
               <div v-if="item.planningType === 4" class="planning-row mt-8px">
                 <span>通知人员:</span>
-                <NInput v-model:value="item.planningValue.userIdName" placeholder="请选择人员" readonly class="w-160px ml-8px" @click="setUserIdName('fileUserIdName', index, 'fileplanning')" />
+                <NInput
+                  v-model:value="item.planningValue.userIdName"
+                  placeholder="请选择人员"
+                  readonly
+                  class="ml-8px w-160px"
+                  @click="setUserIdName('fileUserIdName', index, 'fileplanning')"
+                />
                 <NInput
                   v-model:value="item.planningValue.content"
                   type="textarea"
                   placeholder="自定义通知内容"
                   :rows="2"
-                  class="w-300px ml-8px"
+                  class="ml-8px w-300px"
                 />
               </div>
 
               <!-- 复制指定区域 -->
               <div v-if="item.planningType === 6" class="planning-row mt-8px">
-                <NInput v-model.value="item.planningValue.criteria1" placeholder="文件ID+Sheet表+单元格:单元格" class="w-220px ml-8px" />
+                <NInput
+                  v-model.value="item.planningValue.criteria1"
+                  placeholder="文件ID+Sheet表+单元格:单元格"
+                  class="ml-8px w-220px"
+                />
                 <span class="mx-8px">存储到</span>
-                <NInput v-model.value="item.planningValue.criteria2" placeholder="文件ID+Sheet表+单元格:单元格" class="w-220px" />
+                <NInput
+                  v-model.value="item.planningValue.criteria2"
+                  placeholder="文件ID+Sheet表+单元格:单元格"
+                  class="w-220px"
+                />
                 <NSelect
                   v-model:value="item.planningValue.addMode"
                   :options="addModeOptions"
                   placeholder="选择存储方式"
                   clearable
-                  class="w-150px ml-8px"
+                  class="ml-8px w-150px"
                 />
               </div>
 
               <!-- 复制单元格/复制sheet页 -->
               <div v-if="item.planningType === 5 || item.planningType === 7" class="planning-row mt-8px">
-                <NInput v-model="item.planningValue.criteria1" placeholder="文件ID+Sheet表+单元格" class="w-220px ml-8px" />
+                <NInput
+                  v-model="item.planningValue.criteria1"
+                  placeholder="文件ID+Sheet表+单元格"
+                  class="ml-8px w-220px"
+                />
                 <span class="mx-8px">存储到</span>
                 <NInput v-model="item.planningValue.criteria2" placeholder="文件ID+Sheet表+单元格" class="w-220px" />
               </div>
@@ -1932,14 +2037,14 @@ onMounted(() => {
                   v-if="filePlanningList.length > 1"
                   size="small"
                   type="error"
-                  @click="deleteFilePlanning(index, item.id)"
                   class="ml-8px"
+                  @click="deleteFilePlanning(index, item.id)"
                 >
                   <template #icon>
                     <span class="i-ant-design-minus-outlined" />
                   </template>
                 </NButton>
-                <NButton type="primary" size="small" @click="saveFilePlanning(index)" :loading="saving" class="ml-8px">
+                <NButton type="primary" size="small" :loading="saving" class="ml-8px" @click="saveFilePlanning(index)">
                   提交
                 </NButton>
               </div>
@@ -1953,24 +2058,22 @@ onMounted(() => {
             <template #header>
               <span class="text-14px font-500">用户存储计划</span>
             </template>
-            <NAlert type="info" class="mb-16px">
-              发生一次人员新建时，存储一次。可配置字段映射到Excel文件的列。
-            </NAlert>
+            <NAlert type="info" class="mb-16px">发生一次人员新建时，存储一次。可配置字段映射到Excel文件的列。</NAlert>
             <div v-for="(item, index) in userPlanningList" :key="index" class="planning-item">
               <div class="planning-row">
-                <span class="text-gray-500 mr-8px">说明：发生一次人员新建时，存储一次</span>
+                <span class="mr-8px text-gray-500">说明：发生一次人员新建时，存储一次</span>
               </div>
               <div class="planning-row mt-8px">
                 <template v-for="zd in item.zdList" :key="zd.zd">
                   <span class="mr-8px">{{ zd.name }}:</span>
-                  <NInput v-model="zd.col" placeholder="存储列" class="w-100px mr-8px" />
+                  <NInput v-model="zd.col" placeholder="存储列" class="mr-8px w-100px" />
                 </template>
               </div>
               <div class="planning-row mt-8px">
                 <span>存储到</span>
-                <NInput v-model="item.fileId" placeholder="文件ID+sheet" class="w-200px ml-8px" />
+                <NInput v-model="item.fileId" placeholder="文件ID+sheet" class="ml-8px w-200px" />
                 <span class="ml-8px">开始行</span>
-                <NInputNumber v-model:value="item.startRow" placeholder="行号" :min="1" class="w-120px ml-8px" />
+                <NInputNumber v-model:value="item.startRow" placeholder="行号" :min="1" class="ml-8px w-120px" />
               </div>
               <div class="planning-actions mt-16px">
                 <NButton size="small" type="primary" @click="addUserPlanning">
@@ -1982,14 +2085,14 @@ onMounted(() => {
                   v-if="userPlanningList.length > 1"
                   size="small"
                   type="error"
-                  @click="deleteUserPlanning(index, item.id)"
                   class="ml-8px"
+                  @click="deleteUserPlanning(index, item.id)"
                 >
                   <template #icon>
                     <span class="i-ant-design-minus-outlined" />
                   </template>
                 </NButton>
-                <NButton type="primary" size="small" @click="saveUserPlanning(index)" :loading="saving" class="ml-8px">
+                <NButton type="primary" size="small" :loading="saving" class="ml-8px" @click="saveUserPlanning(index)">
                   提交
                 </NButton>
               </div>
@@ -2003,9 +2106,9 @@ onMounted(() => {
   <!-- 【对齐旧tr flowSetting.vue: 用户选择器组件】 -->
   <UserSelector ref="userSelectorModel" :limit="userLimitNum" @ok="userSelectorFun" />
   <!-- 【对齐旧tr flowSetting.vue: 流程选择器组件】 -->
-  <flowModal ref="flowModalRef" @ok="setFlowModal" />
+  <FlowModal ref="flowModalRef" @ok="setFlowModal" />
   <!-- 【对齐旧tr flowSetting.vue: 应用选择器组件】 -->
-  <appAlicationSelector ref="appAlicationSelectorRef" @ok="setAppcation" />
+  <AppAlicationSelector ref="appAlicationSelectorRef" @ok="setAppcation" />
 </template>
 
 <style scoped>

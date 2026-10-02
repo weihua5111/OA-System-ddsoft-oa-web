@@ -11,20 +11,46 @@
  * - 表格协同设置
  * - 其他设置（客服名片、logo、标题、icon）
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NButton, NSpace, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NColorPicker, NText, NUpload, NImage, NImageGroup, NModal, NTag, NIcon, NCollapse, NCollapseItem, NAlert, NSpin, NAvatar, NTooltip, NDivider, NFormItemGi, NInputGroup, NInputGroupLabel } from 'naive-ui';
-import type { UploadFileInfo, SelectOption } from 'naive-ui';
-
-
+import { onMounted, reactive, ref } from 'vue';
 import {
-  TrashOutline,
-  AddOutline,
-  RemoveOutline,
-  CloudUploadOutline,
-  EyeOutline
-} from '@vicons/ionicons5';;;
+  NAlert,
+  NAvatar,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NColorPicker,
+  NDivider,
+  NForm,
+  NFormItem,
+  NFormItemGi,
+  NGi,
+  NGrid,
+  NIcon,
+  NImage,
+  NImageGroup,
+  NInput,
+  NInputGroup,
+  NInputGroupLabel,
+  NInputNumber,
+  NModal,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NText,
+  NTooltip,
+  NUpload
+} from 'naive-ui';
+import type { SelectOption, UploadFileInfo } from 'naive-ui';
+import { AddOutline, CloudUploadOutline, EyeOutline, RemoveOutline, TrashOutline } from '@vicons/ionicons5';
 import setSystemApi from '@/service/api/system/setSystem';
-import { fetchSaveAppLogo, fetchGetAppLogo } from '@/service/api/system/personal-setting';
+import { fetchGetAppLogo, fetchSaveAppLogo } from '@/service/api/system/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'SystemSetting' });
@@ -70,21 +96,25 @@ const smsConfig = reactive({
 });
 
 // 引导页配置列表
-const bootPageList = ref<Array<{
-  id?: string | number;
-  configId?: string;
-  bootSwitch: boolean;
-  useTerminal: string; // 0-pc, 1-手机
-  strategy: string; // 0-每人一次, 1-每人二次
-  skip: string; // 0-能, 1-不能
-  useMemberList: Array<{ userId: string | number; userName: string; photo?: string; name?: string }>;
-}>>([{
-  bootSwitch: false,
-  useTerminal: '0',
-  strategy: '0',
-  skip: '0',
-  useMemberList: []
-}]);
+const bootPageList = ref<
+  Array<{
+    id?: string | number;
+    configId?: string;
+    bootSwitch: boolean;
+    useTerminal: string; // 0-pc, 1-手机
+    strategy: string; // 0-每人一次, 1-每人二次
+    skip: string; // 0-能, 1-不能
+    useMemberList: Array<{ userId: string | number; userName: string; photo?: string; name?: string }>;
+  }>
+>([
+  {
+    bootSwitch: false,
+    useTerminal: '0',
+    strategy: '0',
+    skip: '0',
+    useMemberList: []
+  }
+]);
 
 // 在线预览配置
 const onlinePreview = reactive({
@@ -114,16 +144,37 @@ const previewImageList = ref<string[]>([]);
 
 // 预定义颜色
 const predefineColors = [
-  '#ffffff', '#f5f5f5', '#eeeeee', '#e8e8e8',
-  '#dddddd', '#cccccc', '#bbbbbb', '#999999',
-  '#666666', '#333333', '#000000', '#1e90ff',
-  '#ff4500', '#ffd700', '#90ee90', '#ff69b4',
-  '#ff4500', '#ff8c00', '#ffd700', '#90ee90',
-  '#00ced1', '#1e90ff', '#c71585', 'rgba(255, 69, 0, 0.68)',
+  '#ffffff',
+  '#f5f5f5',
+  '#eeeeee',
+  '#e8e8e8',
+  '#dddddd',
+  '#cccccc',
+  '#bbbbbb',
+  '#999999',
+  '#666666',
+  '#333333',
+  '#000000',
+  '#1e90ff',
+  '#ff4500',
+  '#ffd700',
+  '#90ee90',
+  '#ff69b4',
+  '#ff4500',
+  '#ff8c00',
+  '#ffd700',
+  '#90ee90',
+  '#00ced1',
+  '#1e90ff',
+  '#c71585',
+  'rgba(255, 69, 0, 0.68)',
   'rgb(255, 120, 0)',
   // hsv/hsl formats not supported by naive-ui
-  '#e5c100', 'rgba(120, 180, 100, 0.5)',
-  '#008b8b', 'rgba(80, 130, 220, 0.73)', '#c7158577'
+  '#e5c100',
+  'rgba(120, 180, 100, 0.5)',
+  '#008b8b',
+  'rgba(80, 130, 220, 0.73)',
+  '#c7158577'
 ];
 
 // 用户选择器
@@ -177,7 +228,7 @@ function openImagePreview(src: string) {
 function getImageUrl(path: string) {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  return '/api' + path;
+  return `/api${path}`;
 }
 
 // 文件上传前置校验
@@ -201,7 +252,7 @@ function handleCardUpload(options: { file: UploadFileInfo; fileList: UploadFileI
     const response = options.file.response as any;
     const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
     if (url) {
-      otherConfig.cardImage = url.startsWith('/api') ? url : '/api' + url;
+      otherConfig.cardImage = url.startsWith('/api') ? url : `/api${url}`;
       window.$message?.success('上传成功');
     }
   } else if (options.file.status === 'error') {
@@ -221,7 +272,7 @@ function handleAppLogoUpload(options: { file: UploadFileInfo; fileList: UploadFi
     const response = options.file.response as any;
     const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
     if (url) {
-      otherConfig.appLogo = url.startsWith('/api') ? url : '/api' + url;
+      otherConfig.appLogo = url.startsWith('/api') ? url : `/api${url}`;
       window.$message?.success('上传成功');
     }
   } else if (options.file.status === 'error') {
@@ -241,7 +292,7 @@ function handleIconUpload(options: { file: UploadFileInfo; fileList: UploadFileI
     const response = options.file.response as any;
     const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
     if (url) {
-      otherConfig.browserIcon = url.startsWith('/api') ? url : '/api' + url;
+      otherConfig.browserIcon = url.startsWith('/api') ? url : `/api${url}`;
       window.$message?.success('上传成功');
     }
   } else if (options.file.status === 'error') {
@@ -261,7 +312,7 @@ function handleContentBgUpload(options: { file: UploadFileInfo; fileList: Upload
     const response = options.file.response as any;
     const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
     if (url) {
-      globalStyle.contentBgImage = url.startsWith('/api') ? url : '/api' + url;
+      globalStyle.contentBgImage = url.startsWith('/api') ? url : `/api${url}`;
       window.$message?.success('上传成功');
     }
   } else if (options.file.status === 'error') {
@@ -281,7 +332,7 @@ function handleIndexBgUpload(options: { file: UploadFileInfo; fileList: UploadFi
     const response = options.file.response as any;
     const url = response?.data?.relativeUrl || response?.data?.url || response?.url;
     if (url) {
-      globalStyle.indexBgImage = url.startsWith('/api') ? url : '/api' + url;
+      globalStyle.indexBgImage = url.startsWith('/api') ? url : `/api${url}`;
       window.$message?.success('上传成功');
     }
   } else if (options.file.status === 'error') {
@@ -301,7 +352,6 @@ async function onSaveGlobalWidth() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'global_style',
       systemWidth: globalStyle.systemWidth,
       systemWidthValue: globalStyle.systemWidthValue,
       indexBackground: globalStyle.indexBgType,
@@ -321,10 +371,10 @@ async function onSaveContentStyle() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'content_style',
       contentWith: globalStyle.contentWith,
       contentWithBackground: globalStyle.contentBgType,
-      contentWithBackgroundValue: globalStyle.contentBgType === '0' ? JSON.stringify(globalStyle.contentBgColor) : globalStyle.contentBgImage,
+      contentWithBackgroundValue:
+        globalStyle.contentBgType === '0' ? JSON.stringify(globalStyle.contentBgColor) : globalStyle.contentBgImage,
       fontBold: globalStyle.fontBold
     });
     window.$message?.success('保存成功');
@@ -341,7 +391,6 @@ async function onSaveFontBold() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'font_style',
       isBold: globalStyle.fontBold
     });
     window.$message?.success('保存成功');
@@ -358,7 +407,6 @@ async function onSaveLabelMode() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'label_mode',
       labelMode: globalStyle.labelMode
     });
     window.$message?.success('保存成功');
@@ -375,10 +423,8 @@ async function onIMWebSocketChange(checked: boolean) {
   imWebsocketEnabled.value = checked;
   try {
     await setSystemApi.updateInfo({
-      id: 'im_websocket',
       imWebsocketEnabled: checked ? '1' : '0'
     });
-    window.localStorage.setItem('IM_WEBSOCKET_ENABLED', checked ? '1' : '0');
     window.$message?.success(checked ? '已开启IM功能' : '已关闭IM功能');
   } catch (error) {
     console.error('保存失败', error);
@@ -391,7 +437,6 @@ async function onSaveMessagePush() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'message_push',
       messagPushType: messagePush.pushType,
       messagPushKey: messagePush.pushKey,
       messagPushSecret: messagePush.pushSecret
@@ -430,7 +475,6 @@ async function onSaveSms() {
       userName: u.userName || u.name || ''
     }));
     await setSystemApi.updateInfo({
-      id: 'sms_config',
       smsSwitch: smsConfig.smsSwitch ? '1' : '0',
       smsPlatform: smsConfig.smsPlatform,
       smsAccount: smsConfig.smsAccount,
@@ -538,17 +582,11 @@ async function onSaveOnlinePreview() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'online_preview',
       previewIp: onlinePreview.previewIp,
       previewPost: onlinePreview.previewPort,
       previewSource: onlinePreview.previewSource
     });
-    // 保存到localStorage
-    window.localStorage.setItem('onlineSource', JSON.stringify({
-      previewIp: onlinePreview.previewIp,
-      previewPort: onlinePreview.previewPort,
-      previewSource: onlinePreview.previewSource
-    }));
+    // 20261002-改造：移除 localStorage 写入（onlineSource），配置仅存后端
     window.$message?.success('保存成功');
   } catch (error) {
     console.error('保存失败', error);
@@ -563,7 +601,6 @@ async function onSaveTableCollab() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'table_collab',
       websocketUrl: tableCollab.websocketUrl,
       autoSave: tableCollab.autoSaveTime
     });
@@ -581,7 +618,6 @@ async function onSaveCard() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'card_image',
       card: otherConfig.cardImage
     });
     window.$message?.success('保存成功');
@@ -612,13 +648,10 @@ async function onSaveBrowserTitle() {
   saving.value = true;
   try {
     await setSystemApi.updateInfo({
-      id: 'browser_title',
       systemTitle: otherConfig.browserTitle,
       systemTitleIcon: otherConfig.browserIcon
     });
-    // 保存到localStorage
-    window.localStorage.setItem('title', otherConfig.browserTitle);
-    window.localStorage.setItem('faviconico', otherConfig.browserIcon);
+    // 20261002-改造：移除 localStorage 写入（title/faviconico），浏览器标题与图标由后端配置统一应用
     window.$message?.success('保存成功');
   } catch (error) {
     console.error('保存失败', error);
@@ -658,7 +691,7 @@ async function loadAllData() {
     // 获取AppLogo
     fetchGetAppLogo().then(res => {
       if (res?.data) {
-        otherConfig.appLogo = res.data.startsWith('/api') ? res.data : '/api' + res.data;
+        otherConfig.appLogo = res.data.startsWith('/api') ? res.data : `/api${res.data}`;
       }
     });
 
@@ -666,7 +699,6 @@ async function loadAllData() {
     const res = await setSystemApi.findData();
     const data = res?.data;
     if (data) {
-
       // 全局样式 - 系统宽度
       // 对齐j前端：systemWidth使用文字值 '横向全屏'/'标准居中'
       if (data.systemWidth === '横向全屏' || data.systemWidth === '标准居中') {
@@ -767,7 +799,7 @@ async function loadAllData() {
 
       // 其他配置
       if (data.card) {
-        otherConfig.cardImage = data.card.startsWith('/api') ? data.card : '/api' + data.card;
+        otherConfig.cardImage = data.card.startsWith('/api') ? data.card : `/api${data.card}`;
       }
       // browserTitle 对应j前端 systemTitle
       if (data.systemTitle) otherConfig.browserTitle = data.systemTitle;
@@ -775,7 +807,7 @@ async function loadAllData() {
       if (data.systemTitleIcon) {
         otherConfig.browserIcon = data.systemTitleIcon.startsWith('/api')
           ? data.systemTitleIcon
-          : '/api' + data.systemTitleIcon;
+          : `/api${data.systemTitleIcon}`;
       }
     }
   } catch (error) {
@@ -794,8 +826,10 @@ onMounted(() => {
 <template>
   <NCard title="系统设置" :bordered="false" class="system-card">
     <NSpin :show="loading">
-      <NCollapse default-expanded-names="['style', 'im', 'push', 'sms', 'guide', 'preview', 'collab', 'other']" accordion>
-
+      <NCollapse
+        default-expanded-names="['style', 'im', 'push', 'sms', 'guide', 'preview', 'collab', 'other']"
+        accordion
+      >
         <!-- 全局样式设置 -->
         <NCollapseItem title="全局样式设置" name="style">
           <div class="section-content">
@@ -820,7 +854,15 @@ onMounted(() => {
                     :formatter="(value: number) => `${value}px`"
                     style="width: 100px; margin-left: 8px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveGlobalWidth" style="margin-left: 16px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    size="small"
+                    :loading="saving"
+                    style="margin-left: 16px"
+                    @click="onSaveGlobalWidth"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -854,8 +896,8 @@ onMounted(() => {
                     :data="{ direName: 'bg' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleIndexBgUpload"
                     accept="image/jpeg,image/png"
+                    @change="handleIndexBgUpload"
                   >
                     <NSpace v-if="globalStyle.indexBgImage">
                       <NImage :src="getImageUrl(globalStyle.indexBgImage)" width="60" height="30" object-fit="cover" />
@@ -867,7 +909,9 @@ onMounted(() => {
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传图片
                     </NButton>
                   </NUpload>
@@ -917,11 +961,16 @@ onMounted(() => {
                     :data="{ direName: 'bg' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleContentBgUpload"
                     accept="image/jpeg,image/png"
+                    @change="handleContentBgUpload"
                   >
                     <NSpace v-if="globalStyle.contentBgImage">
-                      <NImage :src="getImageUrl(globalStyle.contentBgImage)" width="60" height="30" object-fit="cover" />
+                      <NImage
+                        :src="getImageUrl(globalStyle.contentBgImage)"
+                        width="60"
+                        height="30"
+                        object-fit="cover"
+                      />
                       <NButton text @click="openImagePreview(getImageUrl(globalStyle.contentBgImage))">
                         <NIcon aria-hidden="true"><EyeOutline /></NIcon>
                       </NButton>
@@ -930,7 +979,9 @@ onMounted(() => {
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传图片
                     </NButton>
                   </NUpload>
@@ -946,7 +997,15 @@ onMounted(() => {
                     ]"
                     style="width: 100px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveFontBold" style="margin-left: 16px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    size="small"
+                    :loading="saving"
+                    style="margin-left: 16px"
+                    @click="onSaveFontBold"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
               <NGi>
@@ -959,7 +1018,15 @@ onMounted(() => {
                     ]"
                     style="width: 100px"
                   />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveLabelMode" style="margin-left: 16px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    size="small"
+                    :loading="saving"
+                    style="margin-left: 16px"
+                    @click="onSaveLabelMode"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -974,9 +1041,7 @@ onMounted(() => {
         <NCollapseItem title="IM消息通知设置" name="im">
           <div class="section-content">
             <NAlert :type="imWebsocketEnabled ? 'success' : 'warning'" :show-icon="true" style="margin-bottom: 16px">
-              <template #header>
-                IM WebSocket {{ imWebsocketEnabled ? '已启用' : '已关闭' }}
-              </template>
+              <template #header>IM WebSocket {{ imWebsocketEnabled ? '已启用' : '已关闭' }}</template>
               <NSwitch
                 v-model:value="imWebsocketEnabled"
                 checked-value="1"
@@ -987,12 +1052,10 @@ onMounted(() => {
                 <template #unchecked>关闭</template>
               </NSwitch>
             </NAlert>
-            <p v-if="!imWebsocketEnabled" style="color: #d03050; font-size: 13px; margin-top: 8px;">
+            <p v-if="!imWebsocketEnabled" style="color: #d03050; font-size: 13px; margin-top: 8px">
               IM WebSocket已关闭，IM聊天功能将不可用。系统消息推送不受影响。
             </p>
-            <p style="color: #999; font-size: 12px; margin-top: 12px">
-              关闭后，IM聊天功能将不可用
-            </p>
+            <p style="color: #999; font-size: 12px; margin-top: 12px">关闭后，IM聊天功能将不可用</p>
           </div>
         </NCollapseItem>
 
@@ -1002,11 +1065,7 @@ onMounted(() => {
             <NGrid :cols="3" :x-gap="24" :y-gap="16">
               <NGi>
                 <NFormItem label="消息推送类型">
-                  <NSelect
-                    v-model:value="messagePush.pushType"
-                    :options="pushTypeOptions"
-                    style="width: 150px"
-                  />
+                  <NSelect v-model:value="messagePush.pushType" :options="pushTypeOptions" style="width: 150px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1037,11 +1096,7 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="短信平台">
-                  <NSelect
-                    v-model:value="smsConfig.smsPlatform"
-                    :options="smsPlatformOptions"
-                    style="width: 150px"
-                  />
+                  <NSelect v-model:value="smsConfig.smsPlatform" :options="smsPlatformOptions" style="width: 150px" />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1051,7 +1106,13 @@ onMounted(() => {
               </NGi>
               <NGi>
                 <NFormItem label="短信密码">
-                  <NInput v-model:value="smsConfig.smsPassword" placeholder="请输入密码" style="width: 200px" type="password" show-password-on="click" />
+                  <NInput
+                    v-model:value="smsConfig.smsPassword"
+                    placeholder="请输入密码"
+                    style="width: 200px"
+                    type="password"
+                    show-password-on="click"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
@@ -1065,7 +1126,9 @@ onMounted(() => {
                     <template v-for="(user, idx) in smsConfig.smsMemberList" :key="String(user.userId)">
                       <NTooltip>
                         <NAvatar v-if="user.photo" :src="getImageUrl(user.photo)" :size="38" round />
-                        <NAvatar v-else :size="38" round>{{ (user.userName || user.name || '').substring(0, 1) }}</NAvatar>
+                        <NAvatar v-else :size="38" round>
+                          {{ (user.userName || user.name || '').substring(0, 1) }}
+                        </NAvatar>
                         {{ user.userName || user.name }}
                       </NTooltip>
                       <NButton text type="error" @click="deleteSmsUser(idx)">
@@ -1073,7 +1136,9 @@ onMounted(() => {
                       </NButton>
                     </template>
                     <NButton type="primary" size="small" @click="openSmsUserSelector">
-                      <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                      </template>
                       添加用户
                     </NButton>
                   </NSpace>
@@ -1098,29 +1163,17 @@ onMounted(() => {
                 </NGi>
                 <NGi>
                   <NFormItem label="生效终端">
-                    <NSelect
-                      v-model:value="item.useTerminal"
-                      :options="terminalOptions"
-                      style="width: 100px"
-                    />
+                    <NSelect v-model:value="item.useTerminal" :options="terminalOptions" style="width: 100px" />
                   </NFormItem>
                 </NGi>
                 <NGi>
                   <NFormItem label="策略">
-                    <NSelect
-                      v-model:value="item.strategy"
-                      :options="strategyOptions"
-                      style="width: 120px"
-                    />
+                    <NSelect v-model:value="item.strategy" :options="strategyOptions" style="width: 120px" />
                   </NFormItem>
                 </NGi>
                 <NGi>
                   <NFormItem label="能否跳过">
-                    <NSelect
-                      v-model:value="item.skip"
-                      :options="skipOptions"
-                      style="width: 100px"
-                    />
+                    <NSelect v-model:value="item.skip" :options="skipOptions" style="width: 100px" />
                   </NFormItem>
                 </NGi>
                 <NGi :span="2">
@@ -1129,7 +1182,9 @@ onMounted(() => {
                       <template v-for="(user, idx) in item.useMemberList" :key="String(user.userId)">
                         <NTooltip>
                           <NAvatar v-if="user.photo" :src="getImageUrl(user.photo)" :size="38" round />
-                          <NAvatar v-else :size="38" round>{{ (user.userName || user.name || '').substring(0, 1) }}</NAvatar>
+                          <NAvatar v-else :size="38" round>
+                            {{ (user.userName || user.name || '').substring(0, 1) }}
+                          </NAvatar>
                           {{ user.userName || user.name }}
                         </NTooltip>
                         <NButton text type="error" @click="deleteBootUser(index, idx)">
@@ -1137,7 +1192,9 @@ onMounted(() => {
                         </NButton>
                       </template>
                       <NButton type="primary" size="small" @click="openBootUserSelector(index)">
-                        <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                        <template #icon>
+                          <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                        </template>
                         添加用户
                       </NButton>
                     </NSpace>
@@ -1147,11 +1204,15 @@ onMounted(() => {
               <NSpace style="margin-top: 8px">
                 <NButton size="small" type="primary" :loading="saving" @click="onSaveBootPage(index)">保存</NButton>
                 <NButton v-if="bootPageList.length > 1" size="small" type="error" @click="deleteBootPage(index)">
-                  <template #icon><NIcon aria-hidden="true"><RemoveOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><RemoveOutline /></NIcon>
+                  </template>
                   删除
                 </NButton>
                 <NButton v-if="index === bootPageList.length - 1" size="small" type="default" @click="addBootPage">
-                  <template #icon><NIcon aria-hidden="true"><AddOutline /></NIcon></template>
+                  <template #icon>
+                    <NIcon aria-hidden="true"><AddOutline /></NIcon>
+                  </template>
                   添加
                 </NButton>
               </NSpace>
@@ -1176,7 +1237,11 @@ onMounted(() => {
               </NGi>
               <NGi :span="2">
                 <NFormItem label="文件来源地址" show-feedback>
-                  <NInput v-model:value="onlinePreview.previewSource" placeholder="请输入文件来源地址" style="width: 100%" />
+                  <NInput
+                    v-model:value="onlinePreview.previewSource"
+                    placeholder="请输入文件来源地址"
+                    style="width: 100%"
+                  />
                 </NFormItem>
               </NGi>
             </NGrid>
@@ -1192,17 +1257,16 @@ onMounted(() => {
             <NGrid :cols="2" :x-gap="24" :y-gap="16">
               <NGi :span="2">
                 <NFormItem label="表格协同地址" show-feedback>
-                  <NInput v-model:value="tableCollab.websocketUrl" placeholder="请输入WebSocket地址" style="width: 100%" />
+                  <NInput
+                    v-model:value="tableCollab.websocketUrl"
+                    placeholder="请输入WebSocket地址"
+                    style="width: 100%"
+                  />
                 </NFormItem>
               </NGi>
               <NGi>
                 <NFormItem label="自动保存时间">
-                  <NInputNumber
-                    v-model:value="tableCollab.autoSaveTime"
-                    :min="1"
-                    :max="300"
-                    style="width: 100px"
-                  />
+                  <NInputNumber v-model:value="tableCollab.autoSaveTime" :min="1" :max="300" style="width: 100px" />
                   <span style="margin-left: 8px; color: #999">秒</span>
                 </NFormItem>
               </NGi>
@@ -1226,8 +1290,8 @@ onMounted(() => {
                     :data="{ direName: 'card' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleCardUpload"
                     accept="image/jpeg,image/png"
+                    @change="handleCardUpload"
                   >
                     <NSpace v-if="otherConfig.cardImage">
                       <NImage :src="getImageUrl(otherConfig.cardImage)" width="60" height="60" object-fit="cover" />
@@ -1239,11 +1303,15 @@ onMounted(() => {
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传名片
                     </NButton>
                   </NUpload>
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveCard" style="margin-left: 16px">保存</NButton>
+                  <NButton type="primary" size="small" :loading="saving" style="margin-left: 16px" @click="onSaveCard">
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
 
@@ -1256,8 +1324,8 @@ onMounted(() => {
                     :data="{ direName: 'logo' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleAppLogoUpload"
                     accept="image/jpeg,image/png"
+                    @change="handleAppLogoUpload"
                   >
                     <NSpace v-if="otherConfig.appLogo">
                       <NImage :src="getImageUrl(otherConfig.appLogo)" width="60" height="60" object-fit="cover" />
@@ -1269,19 +1337,41 @@ onMounted(() => {
                       </NButton>
                     </NSpace>
                     <NButton v-else type="primary" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传Logo
                     </NButton>
                   </NUpload>
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveAppLogo" style="margin-left: 16px">保存</NButton>
+                  <NButton
+                    type="primary"
+                    size="small"
+                    :loading="saving"
+                    style="margin-left: 16px"
+                    @click="onSaveAppLogo"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
 
               <!-- 浏览器标题 -->
               <NGi>
                 <NFormItem label="浏览器标题">
-                  <NInput v-model:value="otherConfig.browserTitle" placeholder="请输入浏览器标题" style="width: 200px" />
-                  <NButton type="primary" size="small" :loading="saving" @click="onSaveBrowserTitle" style="margin-left: 8px">保存</NButton>
+                  <NInput
+                    v-model:value="otherConfig.browserTitle"
+                    placeholder="请输入浏览器标题"
+                    style="width: 200px"
+                  />
+                  <NButton
+                    type="primary"
+                    size="small"
+                    :loading="saving"
+                    style="margin-left: 8px"
+                    @click="onSaveBrowserTitle"
+                  >
+                    保存
+                  </NButton>
                 </NFormItem>
               </NGi>
 
@@ -1294,8 +1384,8 @@ onMounted(() => {
                     :data="{ direName: 'icon' }"
                     :show-file-list="false"
                     :before-upload="beforeUpload"
-                    @change="handleIconUpload"
                     accept="image/jpeg,image/png,image/x-icon"
+                    @change="handleIconUpload"
                   >
                     <NSpace v-if="otherConfig.browserIcon">
                       <NImage :src="getImageUrl(otherConfig.browserIcon)" width="32" height="32" object-fit="cover" />
@@ -1304,7 +1394,9 @@ onMounted(() => {
                       </NButton>
                     </NSpace>
                     <NButton v-else type="default" size="small">
-                      <template #icon><NIcon aria-hidden="true"><CloudUploadOutline /></NIcon></template>
+                      <template #icon>
+                        <NIcon aria-hidden="true"><CloudUploadOutline /></NIcon>
+                      </template>
                       上传Icon
                     </NButton>
                   </NUpload>
@@ -1313,23 +1405,18 @@ onMounted(() => {
             </NGrid>
           </div>
         </NCollapseItem>
-
       </NCollapse>
     </NSpin>
 
     <!-- 图片预览弹窗 -->
-    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px; width: 90vw;">
+    <NModal v-model:show="previewVisible" preset="card" title="图片预览" style="max-width: 800px; width: 90vw">
       <NImageGroup>
         <NImage :src="previewImage" width="100%" />
       </NImageGroup>
     </NModal>
 
     <!-- 用户选择器 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="handleUserSelected"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="handleUserSelected" />
   </NCard>
 </template>
 

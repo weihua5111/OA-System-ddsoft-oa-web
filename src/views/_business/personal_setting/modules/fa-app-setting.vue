@@ -1,6 +1,385 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { NButton, NIcon, NInputNumber, NSelect, NSpace, NSpin, NTreeSelect } from 'naive-ui';
+import type { SelectOption, TreeSelectOption } from 'naive-ui';
+import {
+  fetchGetFaAppCarouselList,
+  fetchGetFaAppColumnList,
+  fetchGetFaAppFolderTree,
+  fetchGetFaAppGroupTreeData,
+  fetchGetFaAppMenuTypeList,
+  getFaAppSetting,
+  saveFaAppSetting
+} from '@/service/api/system/personal-setting';
+
+// 【对齐旧tr FaAppSetting.vue: 组件定义】
+defineOptions({
+  name: 'FaAppSetting'
+});
+
+// ============ 类型定义 ============
+
+// 【对齐旧tr FaAppSetting.vue: SettingItem类型】
+interface SettingItem {
+  id: string | number;
+  effectPage: string[];
+  value: string | string[];
+  sort: number;
+  _focused: boolean;
+  displayStyle?: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: AppCategoryItem类型】
+interface AppCategoryItem extends SettingItem {
+  displayStyle: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: FormData类型】
+interface FormData {
+  carouselList: SettingItem[];
+  notificationList: SettingItem[];
+  informationList: SettingItem[];
+  appCategoryList: AppCategoryItem[];
+  folderList: SettingItem[];
+  contextMenuList: SettingItem[];
+}
+
+// 【对齐旧tr FaAppSetting.vue: CarouselOption类型】
+interface CarouselOption {
+  value: string;
+  label: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: ColumnItem类型 - 栏目列表使用 {id, name} 格式】
+interface ColumnItem {
+  id: string | number;
+  name: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: MenuItem类型 - 菜单列表使用 {id, name} 格式】
+interface MenuItem {
+  id: string | number;
+  name: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: PageOption类型】
+interface PageOption {
+  label: string;
+  value: string;
+}
+
+// 【对齐旧tr FaAppSetting.vue: DisplayStyleOption类型】
+interface DisplayStyleOption {
+  label: string;
+  value: string;
+}
+
+// ============ 状态定义 ============
+
+// 【对齐旧tr FaAppSetting.vue: 加载状态】
+const loading = ref(false);
+// 【对齐旧tr FaAppSetting.vue: 保存状态】
+const saving = ref(false);
+// 【对齐旧tr FaAppSetting.vue: ID计数器，用于生成唯一临时ID】
+const idCounter = ref(0);
+
+// 【对齐旧tr FaAppSetting.vue: 页面选项】
+const pageOptions: PageOption[] = [
+  { value: 'home', label: '首页' },
+  { value: 'sidebar', label: '边栏' },
+  { value: 'contact', label: '联系' },
+  { value: 'affairs', label: '办事' },
+  { value: 'service', label: '服务' },
+  { value: 'mine', label: '我的' },
+  { value: 'article', label: '文章详情' }
+];
+
+// 【对齐旧tr FaAppSetting.vue: 显示样式选项】
+const displayStyleOptions: DisplayStyleOption[] = [
+  { value: 'grid', label: '宫格模式' },
+  { value: 'list', label: '列表模式' },
+  { value: 'card', label: '卡片模式' }
+];
+
+// 【对齐旧tr FaAppSetting.vue: 轮播图列表】
+const carouselOptions = ref<CarouselOption[]>([]);
+// 【对齐旧tr FaAppSetting.vue: 栏目列表（使用 {id, name} 格式）】
+const columnList = ref<ColumnItem[]>([]);
+// 【对齐旧tr FaAppSetting.vue: 应用分类树数据】
+const appCategoryTreeData = ref<TreeSelectOption[]>([]);
+// 【对齐旧tr FaAppSetting.vue: 文件夹树数据】
+const folderTreeData = ref<TreeSelectOption[]>([]);
+// 【对齐旧tr FaAppSetting.vue: 菜单选项（使用 SelectOption 格式）】
+const menuOptions = ref<SelectOption[]>([]);
+
+// 【对齐旧tr FaAppSetting.vue: 表单数据】
+const formData = reactive<FormData>({
+  carouselList: [],
+  notificationList: [],
+  informationList: [],
+  appCategoryList: [],
+  folderList: [],
+  contextMenuList: []
+});
+
+// ============ 方法定义 ============
+
+// 【对齐旧tr FaAppSetting.vue: getPopupContainer - 获取下拉框挂载容器】
+function getPopupContainer() {
+  return document.body;
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadAllData - 加载所有数据】
+async function loadAllData() {
+  loading.value = true;
+  try {
+    await Promise.all([
+      loadData(),
+      loadCarouselList(),
+      loadColumnList(),
+      loadAppCategoryList(),
+      loadFolderTree(),
+      loadMenuList()
+    ]);
+  } catch (error) {
+    console.error('加载数据失败:', error);
+    window.$message?.error('加载数据失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadCarouselList - 加载轮播图列表】
+async function loadCarouselList() {
+  try {
+    const res = await fetchGetFaAppCarouselList({ status: 1 });
+    if (Array.isArray(res.data)) {
+      carouselOptions.value = res.data.map((item: any) => ({
+        value: String(item.id),
+        label: item.name
+      }));
+    }
+  } catch (error) {
+    console.error('加载轮播图列表失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadData - 加载配置数据】
+async function loadData() {
+  try {
+    const res = await getFaAppSetting();
+    if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
+      // 【对齐旧tr FaAppSetting.vue: addFocusedProp - 给每个item添加_focused属性用于控制z-index】
+      // 【对齐旧tr FaAppSetting.vue: 将字符串转换为数组（支持多选）】
+      const addFocusedProp = (list: any[], isSingleValue = false) => {
+        return (list || []).map((item: any) => ({
+          ...item,
+          effectPage: item.effectPage ? item.effectPage.split(',') : [],
+          value: isSingleValue ? item.value : item.value ? item.value.split(',') : [],
+          _focused: false
+        }));
+      };
+
+      // 【对齐旧tr FaAppSetting.vue: Object.assign - 赋值表单数据】
+      Object.assign(formData, {
+        carouselList: addFocusedProp(res.data.carouselList, true),
+        notificationList: addFocusedProp(res.data.notificationList),
+        informationList: addFocusedProp(res.data.informationList),
+        appCategoryList: addFocusedProp(res.data.appCategoryList),
+        folderList: addFocusedProp(res.data.folderList),
+        contextMenuList: addFocusedProp(res.data.contextMenuList, true)
+      });
+    }
+  } catch (error) {
+    console.error('加载fa-app设置失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadColumnList - 加载栏目列表】
+async function loadColumnList() {
+  try {
+    const res = await fetchGetFaAppColumnList();
+    if (Array.isArray(res.data)) {
+      // 【对齐旧tr FaAppSetting.vue: 直接使用 {id, name} 格式，不做转换】
+      columnList.value = res.data.map((item: ColumnItem) => ({
+        id: item.id,
+        name: item.name
+      }));
+    }
+  } catch (error) {
+    console.error('加载栏目列表失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadAppCategoryList - 加载应用分类列表】
+async function loadAppCategoryList() {
+  try {
+    const res = await fetchGetFaAppGroupTreeData({ typeStatus: 1 });
+    if (Array.isArray(res.data)) {
+      // 【对齐旧tr FaAppSetting.vue: 转换为树形选择器需要的数据格式】
+      appCategoryTreeData.value = convertAppCategoryToTreeData(res.data);
+    }
+  } catch (error) {
+    console.error('加载应用分类失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: convertAppCategoryToTreeData - 转换应用分类为树形数据格式】
+function convertAppCategoryToTreeData(data: any[]): TreeSelectOption[] {
+  if (!data || !Array.isArray(data)) return [];
+  return data.map((item: any) => {
+    const node: TreeSelectOption = {
+      title: item.title || item.name,
+      key: String(item.key || item.id),
+      selectable: true
+    };
+    if (item.children && item.children.length > 0) {
+      node.children = convertAppCategoryToTreeData(item.children);
+    }
+    return node;
+  });
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadFolderTree - 加载文件夹树】
+async function loadFolderTree() {
+  try {
+    const res = await fetchGetFaAppFolderTree();
+    console.log('文件夹树原始数据:', res);
+    if (Array.isArray(res.data)) {
+      folderTreeData.value = convertToTreeData(res.data);
+      console.log('转换后的文件夹树数据:', folderTreeData.value);
+    }
+  } catch (error) {
+    console.error('加载文件夹树失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: convertToTreeData - 转换文件夹树数据格式】
+function convertToTreeData(data: any[]): TreeSelectOption[] {
+  if (!data || !Array.isArray(data)) return [];
+  return data.map((item: any) => {
+    const node: TreeSelectOption = {
+      title: item.name || item.title || item.label,
+      key: String(item.id || item.key || item.value),
+      selectable: true
+    };
+    if (item.children && item.children.length > 0) {
+      node.children = convertToTreeData(item.children);
+    }
+    return node;
+  });
+}
+
+// 【对齐旧tr FaAppSetting.vue: loadMenuList - 加载菜单列表】
+async function loadMenuList() {
+  try {
+    const res = await fetchGetFaAppMenuTypeList();
+    if (Array.isArray(res.data)) {
+      // 【对齐旧tr: 使用 menuOptions 存储菜单选项】
+      menuOptions.value = res.data.map((item: MenuItem) => ({
+        label: item.name,
+        value: String(item.id)
+      }));
+    }
+  } catch (error) {
+    console.error('加载菜单列表失败:', error);
+  }
+}
+
+// 【对齐旧tr FaAppSetting.vue: filterOption - 下拉框搜索过滤】
+function filterOption(input: string, option: any) {
+  return option.componentOptions.children[0].text.toLowerCase().includes(input.toLowerCase());
+}
+
+// 【对齐旧tr FaAppSetting.vue: filterTreeNode - 树形选择器搜索过滤】
+function filterTreeNode(inputValue: string, treeNode: any) {
+  return treeNode.data.props.title.toLowerCase().includes(inputValue.toLowerCase());
+}
+
+// 【对齐旧tr FaAppSetting.vue: addItem - 添加配置项】
+function addItem(listName: keyof FormData, index: number) {
+  console.log('点击添加按钮:', listName, 'index:', index);
+
+  idCounter.value++;
+  const newItem: any = {
+    id: `temp_${idCounter.value}_${Date.now()}`,
+    effectPage: [],
+    value: listName === 'carouselList' ? '' : [],
+    sort: formData[listName].length + 1,
+    _focused: false
+  };
+
+  // 【对齐旧tr FaAppSetting.vue: 应用分类增加默认显示样式】
+  if (listName === 'appCategoryList') {
+    newItem.displayStyle = 'grid';
+  }
+
+  if (index === -1) {
+    formData[listName].push(newItem);
+  } else {
+    formData[listName].splice(index + 1, 0, newItem);
+  }
+
+  console.log('添加完成:', listName, '新长度:', formData[listName].length);
+}
+
+// 【对齐旧tr FaAppSetting.vue: removeItem - 删除配置项】
+function removeItem(listName: keyof FormData, index: number) {
+  console.log('点击删除按钮:', listName, 'index:', index);
+  formData[listName].splice(index, 1);
+  console.log('删除后:', listName, '新长度:', formData[listName].length);
+  window.$message?.success('删除成功');
+}
+
+// 【对齐旧tr FaAppSetting.vue: handleSave - 保存配置】
+async function handleSave() {
+  saving.value = true;
+  try {
+    // 【对齐旧tr FaAppSetting.vue: convertToString - 将数组转换为逗号分隔的字符串】
+    const convertToString = (list: SettingItem[], isSingleValue = false) => {
+      return list.map((item: any) => ({
+        ...item,
+        effectPage: Array.isArray(item.effectPage) ? item.effectPage.join(',') : item.effectPage,
+        value: isSingleValue ? item.value : Array.isArray(item.value) ? item.value.join(',') : item.value,
+        _focused: undefined
+      }));
+    };
+
+    const saveData = {
+      carouselList: convertToString(formData.carouselList, true),
+      notificationList: convertToString(formData.notificationList),
+      informationList: convertToString(formData.informationList),
+      appCategoryList: convertToString(formData.appCategoryList),
+      folderList: convertToString(formData.folderList),
+      contextMenuList: convertToString(formData.contextMenuList, true)
+    };
+
+    const res = await saveFaAppSetting(saveData);
+    if (res.data && String(res.data.code) === '200') {
+      window.$message?.success('保存成功');
+      await loadData();
+    } else {
+      window.$message?.error(res.data?.msg || res.message || '保存失败');
+    }
+  } catch (error) {
+    console.error('保存fa-app设置失败:', error);
+    window.$message?.error('保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+
+// ============ 生命周期 ============
+
+// 【对齐旧tr FaAppSetting.vue: mounted - 挂载时加载所有数据】
+onMounted(() => {
+  loadAllData();
+});
+</script>
+
 <template>
   <div class="fa-app-setting">
-    <n-spin :show="loading">
+    <NSpin :show="loading">
       <!-- 20260221-陈伟华-选择轮播 -->
       <div class="setting-section">
         <div class="section-label">选择轮播：</div>
@@ -11,8 +390,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -22,7 +401,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-select
+              <NSelect
                 v-model:value="item.value"
                 placeholder="请选择轮播图"
                 :options="carouselOptions"
@@ -31,31 +410,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('carouselList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('carouselList', index)"
                 />
-                <n-icon
-                  v-if="formData.carouselList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.carouselList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('carouselList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.carouselList.length === 0" class="empty-tip" @click="addItem('carouselList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.carouselList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('carouselList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加轮播配置</span>
           </div>
         </div>
@@ -71,8 +455,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -82,7 +466,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-select
+              <NSelect
                 v-model:value="item.value"
                 multiple
                 placeholder="请选择栏目（可多选）"
@@ -92,31 +476,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('notificationList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('notificationList', index)"
                 />
-                <n-icon
-                  v-if="formData.notificationList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.notificationList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('notificationList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.notificationList.length === 0" class="empty-tip" @click="addItem('notificationList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.notificationList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('notificationList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加通知栏目配置</span>
           </div>
         </div>
@@ -132,8 +521,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -143,7 +532,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-select
+              <NSelect
                 v-model:value="item.value"
                 multiple
                 placeholder="请选择栏目（可多选）"
@@ -153,31 +542,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('informationList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('informationList', index)"
                 />
-                <n-icon
-                  v-if="formData.informationList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.informationList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('informationList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.informationList.length === 0" class="empty-tip" @click="addItem('informationList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.informationList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('informationList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加信息栏目配置</span>
           </div>
         </div>
@@ -193,8 +587,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -204,7 +598,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-tree-select
+              <NTreeSelect
                 v-model:value="item.value"
                 multiple
                 :options="appCategoryTreeData"
@@ -216,7 +610,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-select
+              <NSelect
                 v-model:value="item.displayStyle"
                 placeholder="显示样式"
                 :options="displayStyleOptions"
@@ -224,31 +618,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('appCategoryList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('appCategoryList', index)"
                 />
-                <n-icon
-                  v-if="formData.appCategoryList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.appCategoryList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('appCategoryList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.appCategoryList.length === 0" class="empty-tip" @click="addItem('appCategoryList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.appCategoryList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('appCategoryList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加应用分类配置</span>
           </div>
         </div>
@@ -264,8 +663,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -275,7 +674,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-tree-select
+              <NTreeSelect
                 v-model:value="item.value"
                 multiple
                 :options="folderTreeData"
@@ -287,31 +686,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('folderList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('folderList', index)"
                 />
-                <n-icon
-                  v-if="formData.folderList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.folderList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('folderList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.folderList.length === 0" class="empty-tip" @click="addItem('folderList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.folderList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('folderList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加文件夹配置</span>
           </div>
         </div>
@@ -327,8 +731,8 @@
             class="setting-item"
             :style="{ zIndex: item._focused ? 100 : 1 }"
           >
-            <n-space :size="12">
-              <n-select
+            <NSpace :size="12">
+              <NSelect
                 v-model:value="item.effectPage"
                 multiple
                 placeholder="选择生效页面（可多选）"
@@ -338,7 +742,7 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-select
+              <NSelect
                 v-model:value="item.value"
                 placeholder="请选择菜单"
                 :options="menuOptions"
@@ -347,31 +751,36 @@
                 @focus="item._focused = true"
                 @blur="item._focused = false"
               />
-              <n-input-number
-                v-model:value="item.sort"
-                placeholder="排序"
-                :min="0"
-                style="width: 80px"
-              />
-              <n-space :size="8">
-                <n-icon
+              <NInputNumber v-model:value="item.sort" placeholder="排序" :min="0" style="width: 80px" />
+              <NSpace :size="8">
+                <NIcon
                   :component="PlusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer"
-                  @click="addItem('contextMenuList', index)" aria-hidden="true"
+                  aria-hidden="true"
+                  @click="addItem('contextMenuList', index)"
                 />
-                <n-icon
-                  v-if="formData.contextMenuList.length > 1" aria-hidden="true"
+                <NIcon
+                  v-if="formData.contextMenuList.length > 1"
+                  aria-hidden="true"
                   :component="MinusCircleFilled"
                   class="icon-btn"
                   style="cursor: pointer; color: red"
                   @click="removeItem('contextMenuList', index)"
                 />
-              </n-space>
-            </n-space>
+              </NSpace>
+            </NSpace>
           </div>
-          <div v-if="formData.contextMenuList.length === 0" class="empty-tip" @click="addItem('contextMenuList', -1)" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
-            <n-icon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
+          <div
+            v-if="formData.contextMenuList.length === 0"
+            class="empty-tip"
+            role="button"
+            tabindex="0"
+            @click="addItem('contextMenuList', -1)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
+            <NIcon :component="PlusCircleFilled" class="icon-btn" aria-hidden="true" />
             <span style="margin-left: 8px; color: #999">点击添加右键菜单配置</span>
           </div>
         </div>
@@ -379,398 +788,11 @@
 
       <!-- 20260221-陈伟华-保存按钮 -->
       <div class="save-section">
-        <n-button type="primary" size="large" :loading="saving" @click="handleSave">
-          保存
-        </n-button>
+        <NButton type="primary" size="large" :loading="saving" @click="handleSave">保存</NButton>
       </div>
-    </n-spin>
+    </NSpin>
   </div>
 </template>
-
-<script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { NSpin, NSpace, NSelect, NTreeSelect, NInputNumber, NIcon, NButton } from 'naive-ui';
-import type { SelectOption, TreeSelectOption } from 'naive-ui';
-
-
-;;
-
-import {
-  getFaAppSetting,
-  saveFaAppSetting,
-  fetchGetFaAppCarouselList,
-  fetchGetFaAppColumnList,
-  fetchGetFaAppGroupTreeData,
-  fetchGetFaAppFolderTree,
-  fetchGetFaAppMenuTypeList
-} from '@/service/api/system/personal-setting'
-
-// 【对齐旧tr FaAppSetting.vue: 组件定义】
-defineOptions({
-  name: 'FaAppSetting'
-})
-
-// ============ 类型定义 ============
-
-// 【对齐旧tr FaAppSetting.vue: SettingItem类型】
-interface SettingItem {
-  id: string | number
-  effectPage: string[]
-  value: string | string[]
-  sort: number
-  _focused: boolean
-  displayStyle?: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: AppCategoryItem类型】
-interface AppCategoryItem extends SettingItem {
-  displayStyle: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: FormData类型】
-interface FormData {
-  carouselList: SettingItem[]
-  notificationList: SettingItem[]
-  informationList: SettingItem[]
-  appCategoryList: AppCategoryItem[]
-  folderList: SettingItem[]
-  contextMenuList: SettingItem[]
-}
-
-// 【对齐旧tr FaAppSetting.vue: CarouselOption类型】
-interface CarouselOption {
-  value: string
-  label: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: ColumnItem类型 - 栏目列表使用 {id, name} 格式】
-interface ColumnItem {
-  id: string | number
-  name: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: MenuItem类型 - 菜单列表使用 {id, name} 格式】
-interface MenuItem {
-  id: string | number
-  name: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: PageOption类型】
-interface PageOption {
-  label: string
-  value: string
-}
-
-// 【对齐旧tr FaAppSetting.vue: DisplayStyleOption类型】
-interface DisplayStyleOption {
-  label: string
-  value: string
-}
-
-// ============ 状态定义 ============
-
-// 【对齐旧tr FaAppSetting.vue: 加载状态】
-const loading = ref(false)
-// 【对齐旧tr FaAppSetting.vue: 保存状态】
-const saving = ref(false)
-// 【对齐旧tr FaAppSetting.vue: ID计数器，用于生成唯一临时ID】
-const idCounter = ref(0)
-
-// 【对齐旧tr FaAppSetting.vue: 页面选项】
-const pageOptions: PageOption[] = [
-  { value: 'home', label: '首页' },
-  { value: 'sidebar', label: '边栏' },
-  { value: 'contact', label: '联系' },
-  { value: 'affairs', label: '办事' },
-  { value: 'service', label: '服务' },
-  { value: 'mine', label: '我的' },
-  { value: 'article', label: '文章详情' }
-]
-
-// 【对齐旧tr FaAppSetting.vue: 显示样式选项】
-const displayStyleOptions: DisplayStyleOption[] = [
-  { value: 'grid', label: '宫格模式' },
-  { value: 'list', label: '列表模式' },
-  { value: 'card', label: '卡片模式' }
-]
-
-// 【对齐旧tr FaAppSetting.vue: 轮播图列表】
-const carouselOptions = ref<CarouselOption[]>([])
-// 【对齐旧tr FaAppSetting.vue: 栏目列表（使用 {id, name} 格式）】
-const columnList = ref<ColumnItem[]>([])
-// 【对齐旧tr FaAppSetting.vue: 应用分类树数据】
-const appCategoryTreeData = ref<TreeSelectOption[]>([])
-// 【对齐旧tr FaAppSetting.vue: 文件夹树数据】
-const folderTreeData = ref<TreeSelectOption[]>([])
-// 【对齐旧tr FaAppSetting.vue: 菜单选项（使用 SelectOption 格式）】
-const menuOptions = ref<SelectOption[]>([])
-
-// 【对齐旧tr FaAppSetting.vue: 表单数据】
-const formData = reactive<FormData>({
-  carouselList: [],
-  notificationList: [],
-  informationList: [],
-  appCategoryList: [],
-  folderList: [],
-  contextMenuList: []
-})
-
-// ============ 方法定义 ============
-
-// 【对齐旧tr FaAppSetting.vue: getPopupContainer - 获取下拉框挂载容器】
-function getPopupContainer() {
-  return document.body
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadAllData - 加载所有数据】
-async function loadAllData() {
-  loading.value = true
-  try {
-    await Promise.all([
-      loadData(),
-      loadCarouselList(),
-      loadColumnList(),
-      loadAppCategoryList(),
-      loadFolderTree(),
-      loadMenuList()
-    ])
-  } catch (error) {
-    console.error('加载数据失败:', error)
-    window.$message?.error('加载数据失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadCarouselList - 加载轮播图列表】
-async function loadCarouselList() {
-  try {
-    const res = await fetchGetFaAppCarouselList({ status: 1 })
-    if (res.code === '0' && res.data) {
-      carouselOptions.value = res.data.map((item: any) => ({
-        value: String(item.id),
-        label: item.name
-      }))
-    }
-  } catch (error) {
-    console.error('加载轮播图列表失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadData - 加载配置数据】
-async function loadData() {
-  try {
-    const res = await getFaAppSetting()
-    if (res.success && res.data) {
-      // 【对齐旧tr FaAppSetting.vue: addFocusedProp - 给每个item添加_focused属性用于控制z-index】
-      // 【对齐旧tr FaAppSetting.vue: 将字符串转换为数组（支持多选）】
-      const addFocusedProp = (list: any[], isSingleValue = false) => {
-        return (list || []).map((item: any) => ({
-          ...item,
-          effectPage: item.effectPage ? item.effectPage.split(',') : [],
-          value: isSingleValue ? item.value : (item.value ? item.value.split(',') : []),
-          _focused: false
-        }))
-      }
-
-      // 【对齐旧tr FaAppSetting.vue: Object.assign - 赋值表单数据】
-      Object.assign(formData, {
-        carouselList: addFocusedProp(res.data.carouselList, true),
-        notificationList: addFocusedProp(res.data.notificationList),
-        informationList: addFocusedProp(res.data.informationList),
-        appCategoryList: addFocusedProp(res.data.appCategoryList),
-        folderList: addFocusedProp(res.data.folderList),
-        contextMenuList: addFocusedProp(res.data.contextMenuList, true)
-      })
-    }
-  } catch (error) {
-    console.error('加载fa-app设置失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadColumnList - 加载栏目列表】
-async function loadColumnList() {
-  try {
-    const res = await fetchGetFaAppColumnList()
-    if (res.code === '0' && res.data) {
-      // 【对齐旧tr FaAppSetting.vue: 直接使用 {id, name} 格式，不做转换】
-      columnList.value = res.data.map((item: ColumnItem) => ({
-        id: item.id,
-        name: item.name
-      }))
-    }
-  } catch (error) {
-    console.error('加载栏目列表失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadAppCategoryList - 加载应用分类列表】
-async function loadAppCategoryList() {
-  try {
-    const res = await fetchGetFaAppGroupTreeData({ typeStatus: 1 })
-    if (res.code === '0' && res.data) {
-      // 【对齐旧tr FaAppSetting.vue: 转换为树形选择器需要的数据格式】
-      appCategoryTreeData.value = convertAppCategoryToTreeData(res.data)
-    }
-  } catch (error) {
-    console.error('加载应用分类失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: convertAppCategoryToTreeData - 转换应用分类为树形数据格式】
-function convertAppCategoryToTreeData(data: any[]): TreeSelectOption[] {
-  if (!data || !Array.isArray(data)) return []
-  return data.map((item: any) => {
-    const node: TreeSelectOption = {
-      title: item.title || item.name,
-      key: String(item.key || item.id),
-      selectable: true
-    }
-    if (item.children && item.children.length > 0) {
-      node.children = convertAppCategoryToTreeData(item.children)
-    }
-    return node
-  })
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadFolderTree - 加载文件夹树】
-async function loadFolderTree() {
-  try {
-    const res = await fetchGetFaAppFolderTree()
-    console.log('文件夹树原始数据:', res)
-    if (res.code === '0' && res.data) {
-      folderTreeData.value = convertToTreeData(res.data)
-      console.log('转换后的文件夹树数据:', folderTreeData.value)
-    }
-  } catch (error) {
-    console.error('加载文件夹树失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: convertToTreeData - 转换文件夹树数据格式】
-function convertToTreeData(data: any[]): TreeSelectOption[] {
-  if (!data || !Array.isArray(data)) return []
-  return data.map((item: any) => {
-    const node: TreeSelectOption = {
-      title: item.name || item.title || item.label,
-      key: String(item.id || item.key || item.value),
-      selectable: true
-    }
-    if (item.children && item.children.length > 0) {
-      node.children = convertToTreeData(item.children)
-    }
-    return node
-  })
-}
-
-// 【对齐旧tr FaAppSetting.vue: loadMenuList - 加载菜单列表】
-async function loadMenuList() {
-  try {
-    const res = await fetchGetFaAppMenuTypeList()
-    if (res.code === '0' && res.data) {
-      // 【对齐旧tr: 使用 menuOptions 存储菜单选项】
-      menuOptions.value = res.data.map((item: MenuItem) => ({
-        label: item.name,
-        value: String(item.id)
-      }))
-    }
-  } catch (error) {
-    console.error('加载菜单列表失败:', error)
-  }
-}
-
-// 【对齐旧tr FaAppSetting.vue: filterOption - 下拉框搜索过滤】
-function filterOption(input: string, option: any) {
-  return (
-    option.componentOptions.children[0].text.toLowerCase().indexOf(input.toLowerCase()) >= 0
-  )
-}
-
-// 【对齐旧tr FaAppSetting.vue: filterTreeNode - 树形选择器搜索过滤】
-function filterTreeNode(inputValue: string, treeNode: any) {
-  return treeNode.data.props.title.toLowerCase().indexOf(inputValue.toLowerCase()) >= 0
-}
-
-// 【对齐旧tr FaAppSetting.vue: addItem - 添加配置项】
-function addItem(listName: keyof FormData, index: number) {
-  console.log('点击添加按钮:', listName, 'index:', index)
-
-  idCounter.value++
-  const newItem: any = {
-    id: `temp_${idCounter.value}_${Date.now()}`,
-    effectPage: [],
-    value: listName === 'carouselList' ? '' : [],
-    sort: formData[listName].length + 1,
-    _focused: false
-  }
-
-  // 【对齐旧tr FaAppSetting.vue: 应用分类增加默认显示样式】
-  if (listName === 'appCategoryList') {
-    newItem.displayStyle = 'grid'
-  }
-
-  if (index === -1) {
-    formData[listName].push(newItem)
-  } else {
-    formData[listName].splice(index + 1, 0, newItem)
-  }
-
-  console.log('添加完成:', listName, '新长度:', formData[listName].length)
-}
-
-// 【对齐旧tr FaAppSetting.vue: removeItem - 删除配置项】
-function removeItem(listName: keyof FormData, index: number) {
-  console.log('点击删除按钮:', listName, 'index:', index)
-  formData[listName].splice(index, 1)
-  console.log('删除后:', listName, '新长度:', formData[listName].length)
-  window.$message?.success('删除成功')
-}
-
-// 【对齐旧tr FaAppSetting.vue: handleSave - 保存配置】
-async function handleSave() {
-  saving.value = true
-  try {
-    // 【对齐旧tr FaAppSetting.vue: convertToString - 将数组转换为逗号分隔的字符串】
-    const convertToString = (list: SettingItem[], isSingleValue = false) => {
-      return list.map((item: any) => ({
-        ...item,
-        effectPage: Array.isArray(item.effectPage) ? item.effectPage.join(',') : item.effectPage,
-        value: isSingleValue ? item.value : (Array.isArray(item.value) ? item.value.join(',') : item.value),
-        _focused: undefined
-      }))
-    }
-
-    const saveData = {
-      carouselList: convertToString(formData.carouselList, true),
-      notificationList: convertToString(formData.notificationList),
-      informationList: convertToString(formData.informationList),
-      appCategoryList: convertToString(formData.appCategoryList),
-      folderList: convertToString(formData.folderList),
-      contextMenuList: convertToString(formData.contextMenuList, true)
-    }
-
-    const res = await saveFaAppSetting(saveData)
-    if (res.success) {
-      window.$message?.success('保存成功')
-      await loadData()
-    } else {
-      window.$message?.error(res.message || '保存失败')
-    }
-  } catch (error) {
-    console.error('保存fa-app设置失败:', error)
-    window.$message?.error('保存失败')
-  } finally {
-    saving.value = false
-  }
-}
-
-// ============ 生命周期 ============
-
-// 【对齐旧tr FaAppSetting.vue: mounted - 挂载时加载所有数据】
-onMounted(() => {
-  loadAllData()
-})
-</script>
 
 <style scoped lang="scss">
 .fa-app-setting {
@@ -854,7 +876,13 @@ onMounted(() => {
     border-radius: 4px;
     border: 1px dashed #d9d9d9;
     cursor: pointer;
-    transition: transform 0.3s, opacity 0.3s, background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    transition:
+      transform 0.3s,
+      opacity 0.3s,
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
 
     &:hover {
       border-color: #1890ff;

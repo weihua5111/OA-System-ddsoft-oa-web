@@ -6,12 +6,8 @@
  * 内部实现改为异步调用后端 API，调用方无需改动。
  */
 import { computed, ref } from 'vue';
-import {
-  cloneConfig,
-  createEmptyFloatWidgetConfig,
-  type FloatWidgetConfig
-} from './float-widget-types';
-import { fetchUserConfig, saveUserConfig, ConfigType } from '@/service/api/system/user-config';
+import { ConfigType, fetchUserConfig, saveUserConfig } from '@/service/api/system/user-config';
+import { type FloatWidgetConfig, cloneConfig, createEmptyFloatWidgetConfig } from './float-widget-types';
 
 /** 全局响应式存储 */
 const configList = ref<FloatWidgetConfig[]>([]);
@@ -152,5 +148,22 @@ export async function clearAllConfigs(): Promise<void> {
 /** 还原 demo */
 export async function resetToDemo(): Promise<void> {
   configList.value = createDemoConfigs();
+  await persistToServer();
+}
+
+/**
+ * 更新运行时元数据（用户拖动位置）并持久化到后端。
+ * 20261002-改造：拖动位置不再写入 localStorage，随配置 JSON 一并存后端。
+ */
+export async function updateRuntimeMeta(
+  cfgId: string,
+  meta: { customPosition?: FloatWidgetConfig['customPosition'] }
+): Promise<void> {
+  const cfg = configList.value.find(c => c.id === cfgId);
+  if (!cfg) return;
+  if (meta.customPosition) {
+    cfg.customPosition = meta.customPosition;
+  }
+  cfg.updatedAt = Date.now();
   await persistToServer();
 }

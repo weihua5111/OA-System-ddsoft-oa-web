@@ -7,12 +7,9 @@
  * - 移动端使用限制（角色、用户、部门）
  * - 不设置为全员可使用
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NButton, NSelect, NSpin, NAvatar, NIcon } from 'naive-ui';
-
-import {
-  AddOutline
-} from '@vicons/ionicons5';;;
+import { onMounted, reactive, ref } from 'vue';
+import { NAvatar, NButton, NCard, NIcon, NSelect, NSpin } from 'naive-ui';
+import { AddOutline } from '@vicons/ionicons5';
 import { request } from '@/service/request';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 import DeptSelectorModal from '@/components/DeptSelectorModal.vue';
@@ -106,24 +103,21 @@ async function loadRoleOptions() {
 /**
  * 获取初始配置
  */
-// 【对齐旧tr EqLicense.vue: init方法】
+// 20261002-改造：改用专用 KV 接口 /system/device-license/get（真实落库，避免 /admin/config/findData 空实现假成功）
 async function loadConfig() {
   loading.value = true;
   try {
-    // 旧tr使用 findData -> /admin/config/findData
     const res = await request<{
       pcUserRole?: string;
       zmUserRole?: string;
       iphoneUserRole?: string;
     }>({
-      url: '/admin/config/findData',
-      method: 'post',
-      data: {}
+      url: '/system/device-license/get',
+      method: 'get'
     });
     if (res.code === 200 || res.code === 0) {
-      const data = res.data?.[0];
+      const data = res.data;
       if (data) {
-        // 【对齐旧tr EqLicense.vue: 直接赋值而不是Object.assign】
         if (data.pcUserRole) {
           pcUserRole.userList = JSON.parse(data.pcUserRole).userList || [];
           pcUserRole.deptList = JSON.parse(data.pcUserRole).deptList || [];
@@ -166,10 +160,10 @@ function changeUser(data: UserItem[], type: 'pc' | 'zm' | 'phone') {
  */
 // 【对齐旧tr EqLicense.vue: selectusr方法】
 function selectUser(users: UserItem[]) {
-  let list: UserItem[] = new Array();
+  let list: UserItem[] = [];
   if (users.length) {
     // 【对齐旧tr EqLicense.vue: 直接使用 item.id, item.name, item.photo】
-    list = users.map((item) => {
+    list = users.map(item => {
       return { id: item.id, name: item.name, photo: item.photo };
     });
   }
@@ -226,10 +220,10 @@ function changeDept(data: DeptItem[], type: 'pc' | 'zm' | 'phone') {
  */
 // 【对齐旧tr EqLicense.vue: selectDept方法】
 function selectDept(depts: DeptItem[]) {
-  let list: DeptItem[] = new Array();
+  let list: DeptItem[] = [];
   if (depts.length) {
     // 【对齐旧tr EqLicense.vue: 直接使用 item.key, item.title】
-    list = depts.map((item) => {
+    list = depts.map(item => {
       return { key: item.key, title: item.title };
     });
   }
@@ -293,9 +287,10 @@ async function onSubmit(type: 'pc' | 'zm' | 'phone') {
         break;
     }
 
-    // 【对齐旧tr EqLicense.vue: updateInfo -> /config/updateInfo】
+    // 20261002-改造：改用专用 KV 接口 /system/device-license/save（真实落库，
+    // 原 /config/updateInfo 固定 id=1 更新 sys_configuration，会静默丢弃 pc_user_role 等字段造成假成功）
     const res = await request({
-      url: '/config/updateInfo',
+      url: '/system/device-license/save',
       method: 'post',
       data: params
     });
@@ -362,22 +357,20 @@ onMounted(async () => {
             <div class="license-label">生效用户：</div>
             <div class="license-content">
               <div class="user-list">
-                <div
-                  v-for="(user, idx) in pcUserRole.userList"
-                  :key="user.id"
-                  class="user-item"
-                >
-                  <NAvatar
-                    :src="user.photo ? '/api' + user.photo : undefined"
-                    :size="38"
-                    round
-                    @error="onAvatarError"
-                  >
+                <div v-for="(user, idx) in pcUserRole.userList" :key="user.id" class="user-item">
+                  <NAvatar :src="user.photo ? '/api' + user.photo : undefined" :size="38" round @error="onAvatarError">
                     {{ (user.name || user.userName || 'U').charAt(0) }}
                   </NAvatar>
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
-                <div class="user-list-add" @click="changeUser(pcUserRole.userList, 'pc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="user-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeUser(pcUserRole.userList, 'pc')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -389,18 +382,18 @@ onMounted(async () => {
             <div class="license-label">生效部门：</div>
             <div class="license-content">
               <div class="dept-list">
-                <div
-                  v-for="(dept, idx) in pcUserRole.deptList"
-                  :key="idx"
-                  class="dept-item"
-                >
+                <div v-for="(dept, idx) in pcUserRole.deptList" :key="idx" class="dept-item">
                   {{ dept.title }}
-                  <span
-                    v-if="idx + 1 < pcUserRole.deptList.length"
-                    style="margin-right: 4px"
-                  >，</span>
+                  <span v-if="idx + 1 < pcUserRole.deptList.length" style="margin-right: 4px">，</span>
                 </div>
-                <div class="dept-list-add" @click="changeDept(pcUserRole.deptList, 'pc')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="dept-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeDept(pcUserRole.deptList, 'pc')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -441,22 +434,20 @@ onMounted(async () => {
             <div class="license-label">生效用户：</div>
             <div class="license-content">
               <div class="user-list">
-                <div
-                  v-for="(user, idx) in zmUserRole.userList"
-                  :key="user.id"
-                  class="user-item"
-                >
-                  <NAvatar
-                    :src="user.photo ? '/api' + user.photo : undefined"
-                    :size="38"
-                    round
-                    @error="onAvatarError"
-                  >
+                <div v-for="(user, idx) in zmUserRole.userList" :key="user.id" class="user-item">
+                  <NAvatar :src="user.photo ? '/api' + user.photo : undefined" :size="38" round @error="onAvatarError">
                     {{ (user.name || user.userName || 'U').charAt(0) }}
                   </NAvatar>
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
-                <div class="user-list-add" @click="changeUser(zmUserRole.userList, 'zm')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="user-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeUser(zmUserRole.userList, 'zm')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -468,18 +459,18 @@ onMounted(async () => {
             <div class="license-label">生效部门：</div>
             <div class="license-content">
               <div class="dept-list">
-                <div
-                  v-for="(dept, idx) in zmUserRole.deptList"
-                  :key="idx"
-                  class="dept-item"
-                >
+                <div v-for="(dept, idx) in zmUserRole.deptList" :key="idx" class="dept-item">
                   {{ dept.title }}
-                  <span
-                    v-if="idx + 1 < zmUserRole.deptList.length"
-                    style="margin-right: 4px"
-                  >，</span>
+                  <span v-if="idx + 1 < zmUserRole.deptList.length" style="margin-right: 4px">，</span>
                 </div>
-                <div class="dept-list-add" @click="changeDept(zmUserRole.deptList, 'zm')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="dept-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeDept(zmUserRole.deptList, 'zm')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -520,22 +511,20 @@ onMounted(async () => {
             <div class="license-label">生效用户：</div>
             <div class="license-content">
               <div class="user-list">
-                <div
-                  v-for="(user, idx) in iphoneUserRole.userList"
-                  :key="user.id"
-                  class="user-item"
-                >
-                  <NAvatar
-                    :src="user.photo ? '/api' + user.photo : undefined"
-                    :size="38"
-                    round
-                    @error="onAvatarError"
-                  >
+                <div v-for="(user, idx) in iphoneUserRole.userList" :key="user.id" class="user-item">
+                  <NAvatar :src="user.photo ? '/api' + user.photo : undefined" :size="38" round @error="onAvatarError">
                     {{ (user.name || user.userName || 'U').charAt(0) }}
                   </NAvatar>
                   <span class="user-name">{{ user.name ? user.name : user.userName }}</span>
                 </div>
-                <div class="user-list-add" @click="changeUser(iphoneUserRole.userList, 'phone')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="user-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeUser(iphoneUserRole.userList, 'phone')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -547,18 +536,18 @@ onMounted(async () => {
             <div class="license-label">生效部门：</div>
             <div class="license-content">
               <div class="dept-list">
-                <div
-                  v-for="(dept, idx) in iphoneUserRole.deptList"
-                  :key="idx"
-                  class="dept-item"
-                >
+                <div v-for="(dept, idx) in iphoneUserRole.deptList" :key="idx" class="dept-item">
                   {{ dept.title }}
-                  <span
-                    v-if="idx + 1 < iphoneUserRole.deptList.length"
-                    style="margin-right: 4px"
-                  >，</span>
+                  <span v-if="idx + 1 < iphoneUserRole.deptList.length" style="margin-right: 4px">，</span>
                 </div>
-                <div class="dept-list-add" @click="changeDept(iphoneUserRole.deptList, 'phone')" role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+                <div
+                  class="dept-list-add"
+                  role="button"
+                  tabindex="0"
+                  @click="changeDept(iphoneUserRole.deptList, 'phone')"
+                  @keydown.enter.prevent="$event.currentTarget?.click()"
+                  @keydown.space.prevent="$event.currentTarget?.click()"
+                >
                   <NIcon aria-hidden="true"><AddOutline /></NIcon>
                 </div>
               </div>
@@ -569,18 +558,10 @@ onMounted(async () => {
     </NCard>
 
     <!-- 用户选择器弹窗 -->
-    <UserSelector
-      ref="userSelectorRef"
-      :limit="0"
-      @confirm="selectUser"
-    />
+    <UserSelector ref="userSelectorRef" :limit="0" @confirm="selectUser" />
 
     <!-- 部门选择器弹窗 -->
-    <DeptSelectorModal
-      ref="deptSelectorRef"
-      v-model:show="deptSelectorVisible"
-      @confirm="selectDept"
-    />
+    <DeptSelectorModal ref="deptSelectorRef" v-model:show="deptSelectorVisible" @confirm="selectDept" />
   </NSpin>
 </template>
 

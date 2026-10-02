@@ -66,6 +66,9 @@ import {
 import type { GridBandFill, GridBandLine } from '../../core/layoutGrid/bands';
 import { cullVisibleNodes, viewportWorldRect } from '../../core/culling';
 import { filterContainerQueryNodes } from '../../core/containerQueries';
+// 20261002-chenweihua：补上遗漏的 import。此前 buildPreviewDataRoots() 直接调用 buildDataRoots 却没引入，
+// 预览态下该 computed 抛 ReferenceError，画布显示源整条链失效（预览空白、内容与编辑不一致）。
+import { buildDataRoots } from '../../core/data/buildContext';
 import { expandRepeatsForPreview } from '../../core/data/expandRepeat';
 import { quantizeBoxForDom, quantizeResizeForDom, unionRects } from '../../core/geometry';
 import { applyAspectLockAfterResize } from '../../core/aspectLock';

@@ -119,24 +119,6 @@
         <p class="loading-title">正在加载应用</p>
       </div>
     </div>
-    <script>
-      // 内联同步脚本：在浏览器首次绘制前，将“刷新页面文字”与浏览器标题读入并应用到 Loading 屏，
-      // 保证刷新/首屏只显示用户配置的文字（默认值兜底），不再显示并切换默认品牌名。
-      (function () {
-        var STORAGE_KEY = 'site_settings_v1';
-        var DEFAULTS = { title: 'DDSoft OA办公系统', loadingText: '正在加载应用' };
-        var s = {};
-        try { s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
-        var loadingTitle = document.querySelector('.loading-title');
-        if (loadingTitle && !loadingTitle.__siteSet) {
-          loadingTitle.textContent = s.loadingText || DEFAULTS.loadingText;
-          loadingTitle.__siteSet = true;
-        }
-        if (s.title && document.title.indexOf('%VITE') === -1) {
-          document.title = s.title;
-        }
-      })();
-    </script>
     <!-- 环形进度动画额外 keyframe（防止 HTML 内 style 不够用时补充） -->
     <style>
       @keyframes loading-ring-dash {

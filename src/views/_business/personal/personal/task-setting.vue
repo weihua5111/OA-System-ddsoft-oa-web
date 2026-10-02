@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NButton, NSpace, NGrid, NGi, NInput, NInputNumber, NSelect, NSwitch, NCheckboxGroup, NCheckbox, NRadioGroup, NRadio, NCollapse, NCollapseItem, NAlert, NTag, NIcon } from 'naive-ui';
-
+import { onMounted, ref } from 'vue';
 import {
-  fetchGetTaskNoticeOption,
-  fetchSaveTaskNoticeOption,
+  NAlert,
+  NButton,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NCollapse,
+  NCollapseItem,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NIcon,
+  NInput,
+  NInputNumber,
+  NRadio,
+  NRadioGroup,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag
+} from 'naive-ui';
+import {
   fetchGetTaskAuth,
-  fetchSaveTaskAuth
+  fetchGetTaskNoticeOption,
+  fetchSaveTaskAuth,
+  fetchSaveTaskNoticeOption
 } from '@/service/api/system/personal-setting';
-import type { TaskNoticeItem, TaskAuth, TaskUserRule } from '@/types/api/personal-setting';
+import type { TaskAuth, TaskNoticeItem, TaskUserRule } from '@/types/api/personal-setting';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
 defineOptions({ name: 'TaskSetting' });
@@ -35,8 +55,12 @@ interface UserRuleItem extends TaskUserRule {
   dataName: string;
 }
 
-const ckList = ref<UserRuleItem[]>([{ userType: '1', userId: '', dataType: '1', dataId: 'all', userName: '', dataName: '' }]);
-const jkList = ref<UserRuleItem[]>([{ userType: '2', userId: '', dataType: '1', dataId: 'all', userName: '', dataName: '' }]);
+const ckList = ref<UserRuleItem[]>([
+  { userType: '1', userId: '', dataType: '1', dataId: 'all', userName: '', dataName: '' }
+]);
+const jkList = ref<UserRuleItem[]>([
+  { userType: '2', userId: '', dataType: '1', dataId: 'all', userName: '', dataName: '' }
+]);
 
 const userSelectorRef = ref<InstanceType<typeof UserSelector>>();
 const searchUserType = ref('');
@@ -83,19 +107,21 @@ function openUserSelector(userType: string, index: number) {
         }))
       : [];
   } else if (userType.startsWith('designeeCheck')) {
-    existingUsers = ckList.value[index]?.dataId && ckList.value[index].dataId !== 'all'
-      ? ckList.value[index].dataId.split(',').map((id, i) => ({
-          id,
-          name: ckList.value[index].dataName.split('、')[i] || ''
-        }))
-      : [];
+    existingUsers =
+      ckList.value[index]?.dataId && ckList.value[index].dataId !== 'all'
+        ? ckList.value[index].dataId.split(',').map((id, i) => ({
+            id,
+            name: ckList.value[index].dataName.split('、')[i] || ''
+          }))
+        : [];
   } else if (userType.startsWith('dataMonitoring')) {
-    existingUsers = jkList.value[index]?.dataId && jkList.value[index].dataId !== 'all'
-      ? jkList.value[index].dataId.split(',').map((id, i) => ({
-          id,
-          name: jkList.value[index].dataName.split('、')[i] || ''
-        }))
-      : [];
+    existingUsers =
+      jkList.value[index]?.dataId && jkList.value[index].dataId !== 'all'
+        ? jkList.value[index].dataId.split(',').map((id, i) => ({
+            id,
+            name: jkList.value[index].dataName.split('、')[i] || ''
+          }))
+        : [];
   }
 
   userSelectorRef.value?.show(existingUsers);
@@ -149,10 +175,7 @@ function handleJkDataTypeChange(value: string, index: number) {
 async function loadData() {
   loading.value = true;
   try {
-    const [noticeRes, authRes] = await Promise.allSettled([
-      fetchGetTaskNoticeOption(),
-      fetchGetTaskAuth()
-    ]);
+    const [noticeRes, authRes] = await Promise.allSettled([fetchGetTaskNoticeOption(), fetchGetTaskAuth()]);
 
     if (noticeRes.status === 'fulfilled' && noticeRes.value.data) {
       const notices = noticeRes.value.data;
@@ -208,8 +231,11 @@ async function onSave() {
       }
     ];
 
-    await fetchSaveTaskNoticeOption(noticeList);
-    await fetchSaveTaskAuth({ ckList: ckList.value, jkList: jkList.value });
+    const noticeSave = await fetchSaveTaskNoticeOption(noticeList);
+    const authSave = await fetchSaveTaskAuth({ ckList: ckList.value, jkList: jkList.value });
+    if (noticeSave.data?.code !== 200 || authSave.data?.code !== 200) {
+      throw new Error('任务设置保存失败');
+    }
 
     window.$message?.success('保存成功');
     await loadData();
@@ -230,23 +256,16 @@ onMounted(() => {
     <NCollapse default-expanded-names="['notice', 'auth']" accordion>
       <!-- 任务超时提醒 -->
       <NCollapseItem title="任务超时提醒" name="notice">
-        <NAlert type="info" :show-icon="true" class="mb-16px">
-          配置任务超时前后的提醒人员、提醒方式和提醒时间
-        </NAlert>
+        <NAlert type="info" :show-icon="true" class="mb-16px">配置任务超时前后的提醒人员、提醒方式和提醒时间</NAlert>
 
-        <NForm :label-placement="'left'" label-width="120">
+        <NForm label-placement="left" label-width="120">
           <div class="notice-section">
             <h4 class="section-sub-title">超时前提醒</h4>
             <NGrid :cols="3" :x-gap="16">
               <NGi>
                 <NFormItem label="超时前">
                   <NSpace align="center">
-                    <NInputNumber
-                      v-model:value="beforeForm.minutes"
-                      :min="1"
-                      placeholder="分钟"
-                      style="width: 100px"
-                    />
+                    <NInputNumber v-model:value="beforeForm.minutes" :min="1" placeholder="分钟" style="width: 100px" />
                     <span>分钟</span>
                   </NSpace>
                 </NFormItem>
@@ -255,7 +274,12 @@ onMounted(() => {
                 <NFormItem label="提醒对象">
                   <NCheckboxGroup v-model:value="beforeForm.memberType">
                     <NSpace>
-                      <NCheckbox v-for="opt in memberTypeOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
+                      <NCheckbox
+                        v-for="opt in memberTypeOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                        :label="opt.label"
+                      />
                     </NSpace>
                   </NCheckboxGroup>
                 </NFormItem>
@@ -264,7 +288,12 @@ onMounted(() => {
                 <NFormItem label="通知方式">
                   <NCheckboxGroup v-model:value="beforeForm.noticeType">
                     <NSpace>
-                      <NCheckbox v-for="opt in noticeTypeOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
+                      <NCheckbox
+                        v-for="opt in noticeTypeOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                        :label="opt.label"
+                      />
                     </NSpace>
                   </NCheckboxGroup>
                 </NFormItem>
@@ -278,12 +307,7 @@ onMounted(() => {
               <NGi>
                 <NFormItem label="超时后">
                   <NSpace align="center">
-                    <NInputNumber
-                      v-model:value="afterForm.minutes"
-                      :min="1"
-                      placeholder="分钟"
-                      style="width: 100px"
-                    />
+                    <NInputNumber v-model:value="afterForm.minutes" :min="1" placeholder="分钟" style="width: 100px" />
                     <span>分钟</span>
                   </NSpace>
                 </NFormItem>
@@ -292,7 +316,12 @@ onMounted(() => {
                 <NFormItem label="提醒对象">
                   <NCheckboxGroup v-model:value="afterForm.memberType">
                     <NSpace>
-                      <NCheckbox v-for="opt in memberTypeOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
+                      <NCheckbox
+                        v-for="opt in memberTypeOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                        :label="opt.label"
+                      />
                     </NSpace>
                   </NCheckboxGroup>
                 </NFormItem>
@@ -301,7 +330,12 @@ onMounted(() => {
                 <NFormItem label="通知方式">
                   <NCheckboxGroup v-model:value="afterForm.noticeType">
                     <NSpace>
-                      <NCheckbox v-for="opt in noticeTypeOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
+                      <NCheckbox
+                        v-for="opt in noticeTypeOptions"
+                        :key="opt.value"
+                        :value="opt.value"
+                        :label="opt.label"
+                      />
                     </NSpace>
                   </NCheckboxGroup>
                 </NFormItem>
@@ -349,10 +383,12 @@ onMounted(() => {
                     placeholder="请选择"
                     readonly
                     style="cursor: pointer"
-                    @click="openUserSelector(
-                      item.dataType === '2' ? 'designeeCheck#' + index : 'designeeCheck#' + index,
-                      index
-                    )"
+                    @click="
+                      openUserSelector(
+                        item.dataType === '2' ? 'designeeCheck#' + index : 'designeeCheck#' + index,
+                        index
+                      )
+                    "
                   />
                   <NTag v-else type="info">全部任务</NTag>
                 </NFormItem>
@@ -360,7 +396,9 @@ onMounted(() => {
               <NGi>
                 <NSpace>
                   <NButton size="small" type="primary" ghost @click="addCkItem">+</NButton>
-                  <NButton v-if="ckList.length > 1" size="small" type="error" ghost @click="removeCkItem(index)">-</NButton>
+                  <NButton v-if="ckList.length > 1" size="small" type="error" ghost @click="removeCkItem(index)">
+                    -
+                  </NButton>
                 </NSpace>
               </NGi>
             </NGrid>
@@ -399,10 +437,12 @@ onMounted(() => {
                     placeholder="请选择"
                     readonly
                     style="cursor: pointer"
-                    @click="openUserSelector(
-                      item.dataType === '2' ? 'dataMonitoring#' + index : 'dataMonitoring#' + index,
-                      index
-                    )"
+                    @click="
+                      openUserSelector(
+                        item.dataType === '2' ? 'dataMonitoring#' + index : 'dataMonitoring#' + index,
+                        index
+                      )
+                    "
                   />
                   <NTag v-else type="info">全部任务</NTag>
                 </NFormItem>
@@ -410,7 +450,9 @@ onMounted(() => {
               <NGi>
                 <NSpace>
                   <NButton size="small" type="primary" ghost @click="addJkItem">+</NButton>
-                  <NButton v-if="jkList.length > 1" size="small" type="error" ghost @click="removeJkItem(index)">-</NButton>
+                  <NButton v-if="jkList.length > 1" size="small" type="error" ghost @click="removeJkItem(index)">
+                    -
+                  </NButton>
                 </NSpace>
               </NGi>
             </NGrid>

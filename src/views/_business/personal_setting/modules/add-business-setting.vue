@@ -3,21 +3,45 @@
  * 业务入口配置组件 - 100%对照j前端实现
  * j前端: D:\20250122\oa\旧tr\src\views\personal\generalSettingComponent\addBusiness.vue
  */
-import { shallowRef, shallowReactive, ref, computed, onMounted } from 'vue';
-import { NCard, NGrid, NGi, NForm, NFormItem, NInput, NInputNumber, NSwitch, NButton, NSpin, NSelect, NSpace, NColorPicker, NModal, NDataTable, NImage, NUpload, NPopconfirm, NEmpty, NDivider, useMessage, NScrollbar, NTreeSelect, NTag, NAlert } from 'naive-ui';
-import type { DataTableColumns, UploadFileInfo, TreeSelectOption } from 'naive-ui';
-
-
+import { computed, onMounted, ref, shallowReactive, shallowRef } from 'vue';
 import { h } from 'vue';
-import { $t } from '@/locales';
+import {
+  NAlert,
+  NButton,
+  NCard,
+  NColorPicker,
+  NDataTable,
+  NDivider,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NImage,
+  NInput,
+  NInputNumber,
+  NModal,
+  NPopconfirm,
+  NScrollbar,
+  NSelect,
+  NSpace,
+  NSpin,
+  NSwitch,
+  NTag,
+  NTreeSelect,
+  NUpload,
+  useMessage
+} from 'naive-ui';
+import type { DataTableColumns, TreeSelectOption, UploadFileInfo } from 'naive-ui';
 import { request } from '@/service/request';
 import {
+  fetchDeleteBusinessEntrance,
   fetchGetBusinessEntranceList,
-  fetchSaveBusinessEntrance,
-  fetchDeleteBusinessEntrance
+  fetchSaveBusinessEntrance
 } from '@/service/api/system/personal-setting';
-import FlowSelector from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
 import type { FlowDefinition } from '@/service/api/workflow/types';
+import FlowSelector from '@/views/_business/workflow/workflow/components/FlowSelector.vue';
+import { $t } from '@/locales';
 
 const PlusIcon = () => h('span', { class: 'i-ant-design-plus-outlined' });
 
@@ -34,12 +58,22 @@ const columnList = shallowRef<any[]>([]);
 const groupSelect = shallowRef<TreeSelectOption[]>([]);
 const modalVisible = ref(false);
 const editingItem = shallowReactive<any>(createEmptyItem());
-const isEdit = computed(() => !!editingItem.id);
+const isEdit = computed(() => Boolean(editingItem.id));
 const flowSelectorVisible = ref(false);
 
 const predefineColors = [
-  '#ffffff', '#f5222d', '#fa8c16', '#fadb14', '#52c41a', '#1890ff',
-  '#722ed1', '#eb2f96', '#000000', '#260000', '#003700', '#002800'
+  '#ffffff',
+  '#f5222d',
+  '#fa8c16',
+  '#fadb14',
+  '#52c41a',
+  '#1890ff',
+  '#722ed1',
+  '#eb2f96',
+  '#000000',
+  '#260000',
+  '#003700',
+  '#002800'
 ];
 
 function createEmptyItem() {
@@ -81,42 +115,67 @@ const columns: DataTableColumns<any> = [
     title: '标题颜色',
     key: 'color',
     width: 100,
-    render: (row) => row.color
-      ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          h('div', { style: { width: '20px', height: '20px', backgroundColor: row.color, borderRadius: '4px', border: '1px solid #ddd' } }),
-          h('span', {}, row.color)
-        ])
-      : '-'
+    render: row =>
+      row.color
+        ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+            h('div', {
+              style: {
+                width: '20px',
+                height: '20px',
+                backgroundColor: row.color,
+                borderRadius: '4px',
+                border: '1px solid #ddd'
+              }
+            }),
+            h('span', {}, row.color)
+          ])
+        : '-'
   },
   {
     title: '图片',
     key: 'imgList',
     width: 100,
-    render: (row) => {
+    render: row => {
       if (row.fileList && row.fileList.length > 0) {
         return h(NImage, { src: row.fileList[0].url, width: 40, height: 40, previewDisabled: true });
       }
       return '-';
     }
   },
-  { title: '样式', key: 'style', width: 80, render: (row) => styleOptions.find(o => o.value === row.style)?.label || '-' },
+  {
+    title: '样式',
+    key: 'style',
+    width: 80,
+    render: row => styleOptions.find(o => o.value === row.style)?.label || '-'
+  },
   { title: '排序', key: 'sort', width: 60 },
   {
     title: '操作',
     key: 'actions',
     width: 180,
     fixed: 'right',
-    render: (row, index) => h(NSpace, { size: 'small' }, () => [
-      h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
-      row.id ? h(NButton, { size: 'small', type: 'info', onClick: () => copyBusinessUrl(row) }, { default: () => '复制URL' }) : null,
-      h(NPopconfirm, {
-        onPositiveClick: () => handleDelete(row, index)
-      }, {
-        trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
-        positiveText: '确认',
-        negativeText: '取消'
-      })
-    ])
+    render: (row, index) =>
+      h(NSpace, { size: 'small' }, () => [
+        h(NButton, { size: 'small', type: 'primary', onClick: () => handleEdit(row) }, { default: () => '编辑' }),
+        row.id
+          ? h(
+              NButton,
+              { size: 'small', type: 'info', onClick: () => copyBusinessUrl(row) },
+              { default: () => '复制URL' }
+            )
+          : null,
+        h(
+          NPopconfirm,
+          {
+            onPositiveClick: () => handleDelete(row, index)
+          },
+          {
+            trigger: () => h(NButton, { size: 'small', type: 'error' }, { default: () => '删除' }),
+            positiveText: '确认',
+            negativeText: '取消'
+          }
+        )
+      ])
   }
 ];
 
@@ -128,8 +187,9 @@ async function loadGroupSelect() {
       method: 'get',
       params: { typeStatus: 1 }
     });
-    if (res.data?.code === 0 && res.data?.data) {
-      groupSelect.value = transformTreeData(res.data.data);
+    // 剥壳后 res.data 即为应用分类树数组
+    if (Array.isArray(res.data)) {
+      groupSelect.value = transformTreeData(res.data);
     }
   } catch (error) {
     console.error('加载应用分类失败', error);
@@ -151,8 +211,9 @@ async function loadColumnList() {
       url: '/system/column/list',
       method: 'get'
     });
-    if (res.data?.code === 0) {
-      columnList.value = res.data.data;
+    // 剥壳后 res.data 即为栏目列表数组
+    if (Array.isArray(res.data)) {
+      columnList.value = res.data;
     }
   } catch (error) {
     console.error('加载栏目列表失败', error);
@@ -163,8 +224,9 @@ async function loadData() {
   loading.value = true;
   try {
     const res = await fetchGetBusinessEntranceList();
-    if (res.data?.code === 0 && res.data?.data) {
-      businessList.value = res.data.data.map((item: any) => {
+    // 剥壳后 res.data 即为业务入口数组
+    if (Array.isArray(res.data)) {
+      businessList.value = res.data.map((item: any) => {
         let flowList = [];
         try {
           flowList = item.flowList ? JSON.parse(item.flowList) : [];
@@ -172,12 +234,14 @@ async function loadData() {
           flowList = [];
         }
 
-        let columnListData = item.columnList ? JSON.parse(item.columnList) : [
-          { title: '标题', show: true, dataIndex: 'name' },
-          { title: '部门', show: true, dataIndex: 'deptName' },
-          { title: '业务分类', show: true, dataIndex: 'catename' },
-          { title: '描述', show: true, dataIndex: 'description' }
-        ];
+        const columnListData = item.columnList
+          ? JSON.parse(item.columnList)
+          : [
+              { title: '标题', show: true, dataIndex: 'name' },
+              { title: '部门', show: true, dataIndex: 'deptName' },
+              { title: '业务分类', show: true, dataIndex: 'catename' },
+              { title: '描述', show: true, dataIndex: 'description' }
+            ];
 
         // 【对齐旧tr addBusiness.vue: getBusiness informationColumn解析】
         let informationColumn: any[] = [];
@@ -308,7 +372,7 @@ async function handleSave(row: any) {
 
     const res = await fetchSaveBusinessEntrance(params);
 
-    if (res.data?.code === 0) {
+    if (res.data && String(res.data.code) === '200') {
       message.success('保存成功');
       loadData();
     } else {
@@ -323,7 +387,7 @@ async function handleSave(row: any) {
 
 function copyBusinessUrl(row: any) {
   // 【对齐旧tr addBusiness.vue: copyBusinessUrl】
-  const link = window.location.host + '/flow/process/customStart?id=' + row.id;
+  const link = `${window.location.host}/flow/process/customStart?id=${row.id}`;
   const oInput = document.createElement('input');
   oInput.value = link;
   document.body.appendChild(oInput);
@@ -372,7 +436,7 @@ async function handleModalSave() {
 
     const res = await fetchSaveBusinessEntrance(params);
 
-    if (res.data?.code === 0) {
+    if (res.data && String(res.data.code) === '200') {
       message.success('保存成功');
       loadData();
       modalVisible.value = false;
@@ -396,24 +460,26 @@ function handleImageUpload(options: { file: UploadFileInfo }) {
       method: 'post',
       data: formData,
       headers: { 'Content-Type': 'multipart/form-data' }
-    }).then((res: any) => {
-      if (res.data) {
-        const url = res.data.url || res.data.filePath || res.data;
-        if (!editingItem.fileList) {
-          editingItem.fileList = [];
+    })
+      .then((res: any) => {
+        if (res.data) {
+          const url = res.data.url || res.data.filePath || res.data;
+          if (!editingItem.fileList) {
+            editingItem.fileList = [];
+          }
+          editingItem.fileList.push({
+            uid: Date.now(),
+            name: file.name,
+            url,
+            status: 'done'
+          });
+          editingItem.imgList = editingItem.fileList.map((f: any) => f.url).join(',');
+          message.success('上传成功');
         }
-        editingItem.fileList.push({
-          uid: Date.now(),
-          name: file.name,
-          url: url,
-          status: 'done'
-        });
-        editingItem.imgList = editingItem.fileList.map((f: any) => f.url).join(',');
-        message.success('上传成功');
-      }
-    }).catch(() => {
-      message.error('上传失败');
-    });
+      })
+      .catch(() => {
+        message.error('上传失败');
+      });
   }
   return false;
 }
@@ -444,10 +510,12 @@ function handleFlowConfirm(flow: FlowDefinition | FlowDefinition[]) {
     }));
   } else if (!Array.isArray(flow) && flow) {
     editingItem.flowName = (flow as FlowDefinition).name;
-    editingItem.flowList = [{
-      id: (flow as FlowDefinition).id,
-      name: (flow as FlowDefinition).name
-    }];
+    editingItem.flowList = [
+      {
+        id: (flow as FlowDefinition).id,
+        name: (flow as FlowDefinition).name
+      }
+    ];
   }
   flowSelectorVisible.value = false;
 }
@@ -461,7 +529,7 @@ const informationColumnValue = computed({
     if (!editingItem.informationColumn) return [];
     return editingItem.informationColumn.map((c: any) => c.id || c.key);
   },
-  set: (val) => {
+  set: val => {
     editingItem.informationColumn = (val as any[]).map(id => ({
       id,
       name: columnList.value.find(c => c.id === id)?.name || ''
@@ -489,13 +557,7 @@ onMounted(() => {
         </div>
       </template>
 
-      <NDataTable
-        :columns="columns"
-        :data="businessList"
-        :bordered="true"
-        :loading="loading"
-        size="small"
-      />
+      <NDataTable :columns="columns" :data="businessList" :bordered="true" :loading="loading" size="small" />
 
       <NEmpty v-if="businessList.length === 0" :description="$t('common.noData')" class="mt-16px" />
     </NCard>
@@ -545,12 +607,7 @@ onMounted(() => {
             </NGi>
             <NGi :span="2">
               <NFormItem label="选择业务" required>
-                <NInput
-                  v-model:value="editingItem.flowName"
-                  placeholder="选择业务"
-                  readonly
-                  @click="openFlowSelector"
-                >
+                <NInput v-model:value="editingItem.flowName" placeholder="选择业务" readonly @click="openFlowSelector">
                   <template #suffix>
                     <NButton text size="small" @click.stop="openFlowSelector">
                       <span class="i-ant-design-select-outlined" />

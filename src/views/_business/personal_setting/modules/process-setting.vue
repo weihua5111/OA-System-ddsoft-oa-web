@@ -8,9 +8,22 @@
  * - WPS协同配置
  * - 文件服务器配置
  */
-import { ref, reactive, onMounted } from 'vue';
-import { NCard, NForm, NFormItem, NGrid, NGi, NInputNumber, NSelect, NInput, NButton, NSwitch, NSpace, NText, NDivider } from 'naive-ui';
-
+import { onMounted, reactive, ref } from 'vue';
+import {
+  NButton,
+  NCard,
+  NDivider,
+  NForm,
+  NFormItem,
+  NGi,
+  NGrid,
+  NInput,
+  NInputNumber,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NText
+} from 'naive-ui';
 import setSystemApi from '@/service/api/system/setSystem';
 
 defineOptions({ name: 'ProcessSetting' });
@@ -85,7 +98,6 @@ async function loadAllData() {
     const res = await setSystemApi.findData();
     const data = res?.data;
     if (data) {
-
       // 宽度设置
       if (data.indexWith !== undefined && data.indexWith !== null) {
         widthSettings.indexWith = Number(data.indexWith);
@@ -191,34 +203,18 @@ function removeHttpPrefix(value: string | number | null | undefined): string {
 }
 
 /**
- * 保存附件插件配置到localStorage
- */
-function saveFlowAttachmentToLocalStorage() {
-  const flowAttachment: Record<string, any> = {};
-  flowAttachment.plugInWith = readPlugIn.plugInWith;
-  flowAttachment.plugInWithUrl = readPlugIn.plugInWithUrl;
-  flowAttachment.plugInWithPost = readPlugIn.plugInWithPost;
-  flowAttachment.plugInWithFileUrl = readPlugIn.plugInWithFileUrl;
-  flowAttachment.perview = editPlugIn.perview;
-  flowAttachment.perviewUrl = editPlugIn.perviewUrl;
-  flowAttachment.perviewPost = editPlugIn.perviewPost;
-  flowAttachment.perviewFileUrl = editPlugIn.perviewFileUrl;
-  localStorage.setItem('flowAttachment', JSON.stringify(flowAttachment));
-}
-
-/**
  * 保存宽度设置
  */
-async function onSaveWidth(field: 'indexWith' | 'headWith' | 'flowWith' | 'formWith' | 'publicFileWith' | 'relatedDataWith' | 'opinionWith') {
+async function onSaveWidth(
+  field: 'indexWith' | 'headWith' | 'flowWith' | 'formWith' | 'publicFileWith' | 'relatedDataWith' | 'opinionWith'
+) {
   saving.value = true;
   try {
-    const params: Record<string, any> = {
-      id: '1'
-    };
+    const params: Record<string, any> = {};
     params[field] = widthSettings[field] == null ? 0 : widthSettings[field];
 
+    // 20261002-改造：移除 saveFlowAttachmentToLocalStorage（只写不读），附件插件配置随 updateInfo 一并保存到后端
     await setSystemApi.updateInfo(params);
-    saveFlowAttachmentToLocalStorage();
     window.$message?.success('保存成功');
   } catch (error) {
     console.error('保存失败', error);
@@ -235,15 +231,14 @@ async function onSaveReadPlugIn() {
   saving.value = true;
   try {
     const params = {
-      id: '1',
       plugInWith: readPlugIn.plugInWith == null ? 1 : readPlugIn.plugInWith,
       plugInWithUrl: removeHttpPrefix(readPlugIn.plugInWithUrl),
       plugInWithPost: readPlugIn.plugInWithPost == null ? '' : readPlugIn.plugInWithPost,
       plugInWithFileUrl: removeHttpPrefix(readPlugIn.plugInWithFileUrl)
     };
 
+    // 20261002-改造：移除 saveFlowAttachmentToLocalStorage（只写不读）
     await setSystemApi.updateInfo(params);
-    saveFlowAttachmentToLocalStorage();
     window.$message?.success('保存成功');
   } catch (error) {
     console.error('保存失败', error);
@@ -260,15 +255,14 @@ async function onSaveEditPlugIn() {
   saving.value = true;
   try {
     const params = {
-      id: '1',
       perview: editPlugIn.perview == null ? 1 : editPlugIn.perview,
       perviewUrl: removeHttpPrefix(editPlugIn.perviewUrl),
       perviewPost: editPlugIn.perviewPost == null ? '' : editPlugIn.perviewPost,
       perviewFileUrl: removeHttpPrefix(editPlugIn.perviewFileUrl)
     };
 
+    // 20261002-改造：移除 saveFlowAttachmentToLocalStorage（只写不读）
     await setSystemApi.updateInfo(params);
-    saveFlowAttachmentToLocalStorage();
     window.$message?.success('保存成功');
   } catch (error) {
     console.error('保存失败', error);
@@ -285,7 +279,6 @@ async function onSaveWpsConfig() {
   saving.value = true;
   try {
     const params = {
-      id: '1',
       appid: wpsConfig.appid == null ? '' : wpsConfig.appid,
       appkey: wpsConfig.appkey == null ? '' : wpsConfig.appkey,
       downloadHost: wpsConfig.downloadHost == null ? '' : wpsConfig.downloadHost,
@@ -310,7 +303,6 @@ async function onSaveFileServer() {
   saving.value = true;
   try {
     const params = {
-      id: '1',
       fileServerFlag: fileServer.fileServerFlag ? '1' : '0',
       fileServerIp: fileServer.fileServerIp == null ? '' : fileServer.fileServerIp,
       fileServerPort: fileServer.fileServerPort == null ? '' : fileServer.fileServerPort,
@@ -339,9 +331,23 @@ onMounted(() => {
 <template>
   <NCard title="流程详情界面设置" :bordered="false" class="process-card">
     <NForm
-      :label-col="{ xs: { span: 24 }, sm: { span: 6 }, md: { span: 5 }, lg: { span: 4 }, xl: { span: 3 }, xxl: { span: 2 } }"
-      :wrapper-col="{ xs: { span: 24 }, sm: { span: 16 }, md: { span: 16 }, lg: { span: 12 }, xl: { span: 12 }, xxl: { span: 18 } }"
-      labelPlacement="left"
+      :label-col="{
+        xs: { span: 24 },
+        sm: { span: 6 },
+        md: { span: 5 },
+        lg: { span: 4 },
+        xl: { span: 3 },
+        xxl: { span: 2 }
+      }"
+      :wrapper-col="{
+        xs: { span: 24 },
+        sm: { span: 16 },
+        md: { span: 16 },
+        lg: { span: 12 },
+        xl: { span: 12 },
+        xxl: { span: 18 }
+      }"
+      label-placement="left"
     >
       <!-- 流程整体宽度 -->
       <NFormItem label="流程整体宽度">
@@ -454,20 +460,24 @@ onMounted(() => {
       <NFormItem label="附件阅读插件">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center">
-            <NSelect
-              v-model:value="readPlugIn.plugInWith"
-              :options="plugInOptions"
-              style="width: 120px"
-            />
+            <NSelect v-model:value="readPlugIn.plugInWith" :options="plugInOptions" style="width: 120px" />
             <NButton type="primary" size="small" :loading="saving" @click="onSaveReadPlugIn">保存</NButton>
           </NSpace>
-          <NSpace v-if="readPlugIn.plugInWith === 1 || readPlugIn.plugInWith === 2" align="center" style="margin-top: 12px">
+          <NSpace
+            v-if="readPlugIn.plugInWith === 1 || readPlugIn.plugInWith === 2"
+            align="center"
+            style="margin-top: 12px"
+          >
             <NText>配置地址：</NText>
             <NInput v-model:value="readPlugIn.plugInWithUrl" placeholder="请输入配置地址" style="width: 130px" />
             <NText>端口号：</NText>
             <NInput v-model:value="readPlugIn.plugInWithPost" placeholder="请输入端口号" style="width: 80px" />
             <NText>文件来源地址：</NText>
-            <NInput v-model:value="readPlugIn.plugInWithFileUrl" placeholder="请输入文件来源地址" style="width: 200px" />
+            <NInput
+              v-model:value="readPlugIn.plugInWithFileUrl"
+              placeholder="请输入文件来源地址"
+              style="width: 200px"
+            />
           </NSpace>
         </NSpace>
       </NFormItem>
@@ -476,11 +486,7 @@ onMounted(() => {
       <NFormItem label="附件编辑插件">
         <NSpace align="center" vertical style="width: 100%">
           <NSpace align="center">
-            <NSelect
-              v-model:value="editPlugIn.perview"
-              :options="plugInOptions"
-              style="width: 120px"
-            />
+            <NSelect v-model:value="editPlugIn.perview" :options="plugInOptions" style="width: 120px" />
             <NButton type="primary" size="small" :loading="saving" @click="onSaveEditPlugIn">保存</NButton>
           </NSpace>
           <NSpace v-if="editPlugIn.perview === 1 || editPlugIn.perview === 2" align="center" style="margin-top: 12px">

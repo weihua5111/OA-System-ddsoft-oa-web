@@ -6,7 +6,7 @@
  * - 注入到 base-layout，渲染当前路径下"生效"的所有悬浮配置
  * - 每条配置渲染成一个圆形主按钮 + 一个展开菜单（自定义来源 N 项 / 菜单来源 N 项）
  * - 支持"可移动"：拖动主按钮调整位置，使用 CSS transform（性能好，不会回流）
- * - 支持"可隐藏"：按钮旁放一个"×"图标，隐藏状态存 sessionStorage（刷新后恢复显示）
+ * - 支持"可隐藏"：按钮旁放一个"×"图标，隐藏状态仅本会话生效（刷新后恢复显示）
  * - 位置按 FloatWidgetPosition 决定（left-center / right-center / bottom-center），拖动后可自定
  * - 内容来源：
  *     - 菜单来源：调用 menu-admin 解析（前端预研先用 demo mock，见 mockMenuLookup）
@@ -16,7 +16,7 @@
  *       改用原生 div fixed 定位 + 手绘展开面板，交互更可控、无类型告警。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useFloatWidgetConfigList } from './float-widget-storage';
+import { updateRuntimeMeta, useFloatWidgetConfigList } from './float-widget-storage';
 import type {
   FloatWidgetConfig,
   FloatWidgetCustomSource,
@@ -104,32 +104,19 @@ onBeforeUnmount(() => {
 function ensureRuntimeState(cfg: FloatWidgetConfig) {
   if (runtimeStateMap[cfg.id]) return;
 
-  // 读取持久化的位置
-  const posKey = `fw-pos-${cfg.id}`;
-  const hiddenKey = `fw-hidden-${cfg.id}`;
+  // 位置：优先取后端配置中用户拖动后的自定义位置，否则使用默认位置
   let pos = getDefaultPosition(cfg.position);
-  try {
-    const saved = localStorage.getItem(posKey);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      pos = {
-        top: parsed.top,
-        left: parsed.left,
-        right: parsed.right,
-        bottom: parsed.bottom
-      };
-    }
-  } catch {
-    /* ignore */
+  if (cfg.customPosition && cfg.customPosition.top) {
+    pos = {
+      top: cfg.customPosition.top,
+      left: cfg.customPosition.left,
+      right: cfg.customPosition.right ?? 'auto',
+      bottom: cfg.customPosition.bottom ?? 'auto'
+    };
   }
 
-  // 隐藏状态（仅 sessionStorage，刷新即恢复）
-  let hidden = false;
-  try {
-    hidden = sessionStorage.getItem(hiddenKey) === '1';
-  } catch {
-    /* ignore */
-  }
+  // 隐藏状态：浏览器会话内临时隐藏（刷新即恢复显示），不持久化
+  const hidden = false;
 
   let items: FloatWidgetItem[] = [];
   if (cfg.dataSource.type === 'custom') {
@@ -162,7 +149,7 @@ const activeConfigs = computed(() =>
 
 /* ============================================================
  * 拖动逻辑
- * ============================================================*/
+ * ============================================================ */
 interface DragInfo {
   cfgId: string;
   startX: number;
@@ -183,7 +170,7 @@ let suppressNextClick = false;
 function getNumberPx(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const m = /^(-?\d+(?:\.\d+)?)px$/i.exec(value);
-  return m ? parseFloat(m[1]) : fallback;
+  return m ? Number.parseFloat(m[1]) : fallback;
 }
 
 function onDragStart(cfg: FloatWidgetConfig, e: PointerEvent) {
@@ -234,14 +221,8 @@ function onDragEnd(e: PointerEvent) {
   btn.releasePointerCapture?.(e.pointerId);
   const state = runtimeStateMap[info.cfgId];
   if (state) {
-    try {
-      localStorage.setItem(
-        `fw-pos-${info.cfgId}`,
-        JSON.stringify(state.position)
-      );
-    } catch {
-      /* ignore */
-    }
+    // 20261002-改造：拖动位置持久化到后端（随配置 JSON），不再写入 localStorage
+    updateRuntimeMeta(info.cfgId, { customPosition: { ...state.position } });
     const el = document.getElementById(`fw-float-btn-${info.cfgId}`);
     if (el) el.style.transition = '';
   }
@@ -254,20 +235,16 @@ function onDragEnd(e: PointerEvent) {
 
 /* ============================================================
  * 隐藏逻辑
- * ============================================================*/
+ * ============================================================ */
 function hideConfig(cfg: FloatWidgetConfig) {
+  // 20261002-改造：隐藏状态仅本会话生效（刷新即恢复显示），不再写入 sessionStorage
   const state = runtimeStateMap[cfg.id];
   if (state) state.hidden = true;
-  try {
-    sessionStorage.setItem(`fw-hidden-${cfg.id}`, '1');
-  } catch {
-    /* ignore */
-  }
 }
 
 /* ============================================================
  * 展开/收起 + 跳转
- * ============================================================*/
+ * ============================================================ */
 const showMenuMap = reactive<Record<string, boolean>>({});
 
 /** 点击主按钮切换展开；拖动过则吞掉误触发的一次 click */
@@ -316,12 +293,12 @@ function panelSide(state: RuntimeState): string {
         <div
           class="fw-main-btn"
           :class="{ 'fw-main-btn--active': showMenuMap[cfg.id] }"
+          :title="`${cfg.name}（${cfg.movable ? '可拖动' : '固定'}）`"
           @pointerdown="(e: PointerEvent) => onDragStart(cfg, e)"
           @pointermove="onDragMove"
           @pointerup="onDragEnd"
           @pointercancel="onDragEnd"
           @click="toggleMenu(cfg.id)"
-          :title="`${cfg.name}（${cfg.movable ? '可拖动' : '固定'}）`"
         >
           <span class="fw-icon-text">{{ cfg.name.charAt(0) || 'F' }}</span>
         </div>
@@ -331,8 +308,12 @@ function panelSide(state: RuntimeState): string {
           v-if="cfg.hideable"
           class="fw-hide-btn"
           title="隐藏"
+          role="button"
+          tabindex="0"
           @click="hideConfig(cfg)"
-         role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+          @keydown.enter.prevent="$event.currentTarget?.click()"
+          @keydown.space.prevent="$event.currentTarget?.click()"
+        >
           ×
         </div>
 
@@ -346,9 +327,13 @@ function panelSide(state: RuntimeState): string {
             v-for="item in runtimeStateMap[cfg.id]?.items"
             :key="item.id"
             class="fw-menu-item"
-            @click="clickItem(item)"
             :title="item.text"
-           role="button" tabindex="0" @keydown.enter.prevent="$event.currentTarget?.click()" @keydown.space.prevent="$event.currentTarget?.click()">
+            role="button"
+            tabindex="0"
+            @click="clickItem(item)"
+            @keydown.enter.prevent="$event.currentTarget?.click()"
+            @keydown.space.prevent="$event.currentTarget?.click()"
+          >
             <img v-if="item.icon" :src="item.icon" class="fw-menu-icon-img" alt="" />
             <span v-else class="fw-menu-icon-text">{{ item.text.charAt(0) }}</span>
             <span class="fw-menu-text">{{ item.text }}</span>
@@ -369,7 +354,11 @@ function panelSide(state: RuntimeState): string {
 .float-widget-btn {
   position: fixed;
   pointer-events: auto;
-  transition: top 0.2s ease, left 0.2s ease, bottom 0.2s ease, right 0.2s ease;
+  transition:
+    top 0.2s ease,
+    left 0.2s ease,
+    bottom 0.2s ease,
+    right 0.2s ease;
 }
 .fw-main-btn {
   width: 48px;
@@ -384,7 +373,9 @@ function panelSide(state: RuntimeState): string {
   pointer-events: auto;
   background: #0e42d2;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 .fw-main-btn:active {
   cursor: grabbing;

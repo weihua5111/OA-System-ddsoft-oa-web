@@ -5816,6 +5816,12 @@ textarea.studio-input,
   margin-bottom: 8px;
 }
 
+/* 20261002-chenweihua：chip 组均分铺满整行（用户要求全站 chip 行铺满，不留半截空档）。 */
+.studio-btn-row .studio-chip {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* 辅助网格与间距同一行；间距仅在网格开启时出现。20260923-chenweihua */
 .studio-prop--grid-toggle {
   display: flex;
@@ -6478,7 +6484,7 @@ textarea.studio-input,
   flex: 1 1 auto;
   min-width: 0;
   height: 28px;
-  accent-color: var(--st-accent);
+  /*accent-color: var(--st-accent);*/
 }
 
 /* 色行：色号/吸管/色板单行；透明度见 --alpha。20260923-chenweihua */
@@ -6565,6 +6571,7 @@ textarea.studio-input,
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
+  padding: 0;
   overflow: hidden;
   /* 半透明时透过棋盘格看出 alpha。20260923-chenweihua */
   background-color: #fff;
@@ -6587,6 +6594,11 @@ textarea.studio-input,
   box-shadow: 0 0 0 2px var(--st-accent-weak);
 }
 
+/* 面板展开时给个常驻高亮，表明色块是它的开关。20261002-chenweihua */
+.studio-color-trigger.is-open {
+  box-shadow: 0 0 0 2px var(--st-accent);
+}
+
 /* 色块叠在棋盘格上，半透明才能看出 alpha。20260923-chenweihua */
 .studio-color-trigger__fill {
   position: absolute;
@@ -6594,15 +6606,126 @@ textarea.studio-input,
   pointer-events: none;
 }
 
-.studio-color-trigger input {
+/* ============================================================
+   自研取色面板（SV 方块 + 色相条 + 透明条）。20261002-chenweihua
+   ============================================================ */
+
+.studio-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--st-bg-3);
+  border: 1px solid var(--st-border);
+  border-radius: var(--studio-radius-sm);
+}
+
+/* SV 方块：底色为当前色相，上方叠白→透明（饱和度）与黑→透明（明度）两层 */
+.studio-picker__area {
+  position: relative;
+  width: 100%;
+  height: 132px;
+  overflow: hidden;
+  border-radius: var(--studio-radius-sm);
+  cursor: crosshair;
+  /* 拖拽取色时不要触发面板滚动 */
+  touch-action: none;
+}
+
+.studio-picker__area-white,
+.studio-picker__area-black {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+
+.studio-picker__area-white {
+  background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+}
+
+.studio-picker__area-black {
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
+}
+
+/* 色相条与透明条共用轨道尺寸（指针居中靠 cursor 的 translate 实现） */
+.studio-picker__hue,
+.studio-picker__alpha {
+  position: relative;
   width: 100%;
-  height: 100%;
-  padding: 0;
-  border: none;
-  opacity: 0;
+  height: 12px;
+  border-radius: var(--studio-radius-sm);
   cursor: pointer;
+  touch-action: none;
+}
+
+.studio-picker__hue {
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00 100%
+  );
+}
+
+/* 透明条：棋盘格打底，再叠一层「透明 → 当前色」的渐变，直观看出 alpha 变化 */
+.studio-picker__alpha {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #d0d0d0 25%, transparent 25%), linear-gradient(-45deg, #d0d0d0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d0d0d0 75%), linear-gradient(-45deg, transparent 75%, #d0d0d0 75%);
+  background-position:
+    0 0,
+    0 5px,
+    5px -5px,
+    -5px 0;
+  background-size: 10px 10px;
+}
+
+.studio-picker__alpha-grad {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* 圆形指针：白圈 + 外描边，深浅底色上都能看清 */
+.studio-picker__cursor {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* R/G/B/A 逐通道输入：四等分小框，面板内即可精确改色。20261002-chenweihua */
+.studio-picker__channels {
+  display: flex;
+  gap: 4px;
+}
+
+.studio-picker__channel {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--st-text-2);
+}
+
+.studio-picker__channel .studio-input {
+  text-align: center;
+  padding: 0 2px;
 }
 
 /* WCAG 对比度徽标（P1-T27-05）；20260922-chenweihua */
@@ -6761,8 +6884,10 @@ textarea.studio-input,
   overflow-y: hidden;
 }
 
+/* 20261002-chenweihua：chip 均分铺满整行（用户要求全站 chip 行铺满）。 */
 .studio-chip-row .studio-chip {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   white-space: nowrap;
 }
 

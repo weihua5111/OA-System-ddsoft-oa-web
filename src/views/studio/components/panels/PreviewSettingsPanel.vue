@@ -1,6 +1,11 @@
 <script setup lang="ts">
 /**
- * 页级预览设置：内容范围 + 布局（全屏/居中/指定高宽，宽高支持 px/%）。
+ * 页级预览设置：画框布局（全屏/居中/指定高宽，宽高支持 px/%）。
+ *
+ * 预览视口已固定按画布 100% 显示（zoom=1，见 preview/index.vue 的 applyPreviewViewport）——
+ * 这里只管「画框多大、怎么摆」，不再有任何缩放或内容范围的开关。
+ * contentMode 的 UI 已于 20261002 摘除，字段仍由 previewSettings 解析（老 page.preview 带着它）；
+ * 摘 UI 留字段的完整理由见下方「这里原本有『内容』一档」那段注释。20261002-chenweihua
  *
  * 直接读写 document store；落库进 page.preview（PageContent）。
  * 变量勿命名 document：会与浏览器全局 document 撞名，导致 setXxx is not a function。
@@ -10,13 +15,7 @@
  */
 
 import { computed } from 'vue';
-import type {
-  PagePreviewSettings,
-  PreviewContentMode,
-  PreviewLayoutMode,
-  PreviewLength,
-  PreviewLengthUnit
-} from '../../types/schema';
+import type { PagePreviewSettings, PreviewLayoutMode, PreviewLength, PreviewLengthUnit } from '../../types/schema';
 import { isFixedSizeLayout, resolvePagePreview } from '../../core/previewSettings';
 import { useDocumentStore } from '../../stores';
 import PanelTitleHint from '../commons/PanelTitleHint.vue';
@@ -31,23 +30,16 @@ const current = computed<PagePreviewSettings>(() => {
   return resolvePagePreview(docStore.currentPage?.preview);
 });
 
-/** 内容模式：短标签 + 行为说明，便于自由配置。20260923-chenweihua */
-const CONTENT_OPTIONS: {
-  value: PreviewContentMode;
-  label: string;
-  hint: string;
-}[] = [
-  {
-    value: 'canvas',
-    label: '仅预览画布',
-    hint: '整块画板等比 fit 进当前屏幕，各端都看到完整画板（推荐多屏一致）'
-  },
-  {
-    value: 'page',
-    label: '预览页面',
-    hint: '沿用编辑时 page.view（绝对缩放），分辨率不同可见范围会不同'
-  }
-];
+/**
+ * 这里原本有「内容」一档（仅预览画布 / 预览页面），20261002 已摘除 UI。
+ *
+ * 摘的理由：预览视口改成固定 100% 后它不再影响缩放；而它唯一剩下的输出
+ * `data-content` 在 studio.css 里没有任何规则消费。留着只会让人以为「选了没生效」是 bug。
+ *
+ * 为什么不连带删字段：老 page.preview 数据里都带着 contentMode，删字段要连带做数据迁移；
+ * 且预览视口将来若重新引入「整页 / 单画布」的差别，这个字段正好接得上。
+ * 所以取「摘 UI、留数据」这一档：UI 不骗人，老数据不炸。20261002-chenweihua
+ */
 
 /** UI 只暴露三档；指定高宽合并宽高输入。20260923-chenweihua */
 const LAYOUT_OPTIONS: { value: PreviewLayoutMode; label: string }[] = [
@@ -74,10 +66,6 @@ function patch(partial: Partial<PagePreviewSettings>) {
     return;
   }
   store.setPagePreview(next);
-}
-
-function setContentMode(mode: PreviewContentMode) {
-  patch({ contentMode: mode });
 }
 
 function setLayout(layout: PreviewLayoutMode) {
@@ -107,30 +95,8 @@ function onLengthUnit(key: 'width' | 'height', event: Event) {
   <section class="studio-group studio-preview-settings">
     <h4 class="studio-group__title">
       预览设置
-      <PanelTitleHint text="本页永久预览链生效；改完后打开预览即可验证。" />
+      <PanelTitleHint text="本页永久预览链生效；预览固定按画布 100% 显示（zoom=1），这里只调画框排版。" />
     </h4>
-
-    <div class="studio-prop studio-prop--stack">
-      <span class="studio-prop__label">
-        内容
-        <PanelTitleHint text="「仅预览画布」整块画板 fit 进屏幕；「预览页面」沿用编辑时 page.view（绝对缩放）。" />
-      </span>
-      <div class="studio-prop__body">
-        <div class="studio-seg studio-seg--nowrap">
-          <button
-            v-for="item in CONTENT_OPTIONS"
-            :key="item.value"
-            type="button"
-            class="studio-chip"
-            :class="{ 'is-active': current.contentMode === item.value }"
-            :title="item.hint"
-            @click="setContentMode(item.value)"
-          >
-            {{ item.label }}
-          </button>
-        </div>
-      </div>
-    </div>
 
     <div class="studio-prop studio-prop--stack">
       <span class="studio-prop__label">布局</span>

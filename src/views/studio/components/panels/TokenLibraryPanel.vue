@@ -9,9 +9,8 @@ import { resolveToken } from '../../core/token/resolve';
 import { aliasCandidates, collectEditorModes } from '../../core/token/mutate';
 import { isBuiltinTokenId } from '../../core/token/builtin';
 import { useDocumentStore } from '../../stores';
+import ColorPicker from '../commons/ColorPicker.vue';
 import type { Token, TokenCollection, TokenType } from '../../types/token';
-
-defineOptions({ name: 'StudioTokenLibraryPanel' });
 
 const props = withDefaults(
   defineProps<{
@@ -20,6 +19,8 @@ const props = withDefaults(
   }>(),
   { keyword: '' }
 );
+
+defineOptions({ name: 'StudioTokenLibraryPanel' });
 
 const document = useDocumentStore();
 
@@ -69,13 +70,20 @@ function isBrokenAlias(collection: TokenCollection, token: Token): boolean {
   return resolveToken(document.tokenCollections(), token.id, document.tokenMode) === null;
 }
 
+/**
+ * 颜色变量的当前字面量。
+ * 20261002-chenweihua：兼容 8 位 hex（#rrggbbaa）—— 换成统一取色器后颜色可以带透明度，
+ * 旧正则只认 6 位，会把半透明色判成非法并回落黑色，调整透明度后立刻丢失。
+ */
+const COLOR_LITERAL_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+
 function colorValue(collection: TokenCollection, token: Token): string {
   const raw = rawValue(collection, token);
-  if (raw?.kind === 'literal' && typeof raw.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.value)) {
+  if (raw?.kind === 'literal' && typeof raw.value === 'string' && COLOR_LITERAL_RE.test(raw.value)) {
     return raw.value;
   }
   const resolved = resolveToken(document.tokenCollections(), token.id, document.tokenMode);
-  return typeof resolved === 'string' && /^#[0-9a-fA-F]{6}$/.test(resolved) ? resolved : '#000000';
+  return typeof resolved === 'string' && COLOR_LITERAL_RE.test(resolved) ? resolved : '#000000';
 }
 
 function numberValue(collection: TokenCollection, token: Token): number {
@@ -99,8 +107,9 @@ function boolValue(collection: TokenCollection, token: Token): boolean {
   return resolved === true;
 }
 
-function onColor(collectionId: string, tokenId: string, event: Event) {
-  document.updateTokenLiteral(collectionId, tokenId, document.tokenMode, (event.target as HTMLInputElement).value);
+/** 统一取色器回传已归一化的色值（#rrggbb / #rrggbbaa），直接写进当前模式字面量。20261002-chenweihua */
+function onColorValue(collectionId: string, tokenId: string, value: string) {
+  document.updateTokenLiteral(collectionId, tokenId, document.tokenMode, value);
 }
 
 function onNumber(collectionId: string, tokenId: string, event: Event) {
@@ -242,74 +251,77 @@ function currentAliasId(collection: TokenCollection, token: Token): string {
         </button>
       </div>
 
-      <div
-        v-for="token in collection.tokens"
-        :key="token.id"
-        class="studio-lib__row"
-        :class="{ 'is-broken': isBrokenAlias(collection, token) }"
-      >
-        <input
-          class="studio-input studio-token-lib__name-input"
-          type="text"
-          :value="token.name"
-          :title="token.name"
-          @change="onRenameToken(collection.id, token.id, $event)"
-        />
-        <span
-          v-if="token.type === 'color'"
-          class="studio-lib__swatch"
-          :style="{ background: colorValue(collection, token) }"
-        />
-        <select
-          class="studio-select studio-token-lib__alias"
-          :value="currentAliasId(collection, token)"
-          title="别名（跨集合同类型）"
-          @change="onAliasChange(collection.id, token, $event)"
-        >
-          <option value="">字面量</option>
-          <option v-for="opt in aliasOptions(token)" :key="opt.id" :value="opt.id">→ {{ opt.name }}</option>
-        </select>
-        <template v-if="!isAlias(collection, token)">
+      <!--
+        每个变量占一项：取值控件一行，颜色变量再挂一个取色器。
+        这里刻意不用 <template v-for>：Vue 3 编译器要求 key 落在 <template> 上，
+        而 lint 的 vue/no-v-for-template-key（Vue 2 遗留规则）要求恰好相反，
+        两者无法同时满足；收成单根元素后 key 给真实元素，两边都干净。20261002-chenweihua
+      -->
+      <div v-for="token in collection.tokens" :key="token.id" class="studio-token-lib__item">
+        <div class="studio-lib__row" :class="{ 'is-broken': isBrokenAlias(collection, token) }">
           <input
-            v-if="token.type === 'color'"
-            class="studio-lib__color"
-            type="color"
-            :value="colorValue(collection, token)"
-            @change="onColor(collection.id, token.id, $event)"
-          />
-          <input
-            v-else-if="token.type === 'number' || token.type === 'radius' || token.type === 'spacing'"
-            class="studio-input studio-input--num studio-lib__num"
-            type="number"
-            :value="numberValue(collection, token)"
-            @change="onNumber(collection.id, token.id, $event)"
-          />
-          <input
-            v-else-if="token.type === 'string'"
-            class="studio-input studio-token-lib__str"
+            class="studio-input studio-token-lib__name-input"
             type="text"
-            :value="stringValue(collection, token)"
-            @change="onString(collection.id, token.id, $event)"
+            :value="token.name"
+            :title="token.name"
+            @change="onRenameToken(collection.id, token.id, $event)"
           />
-          <input
-            v-else-if="token.type === 'boolean'"
-            type="checkbox"
-            :checked="boolValue(collection, token)"
-            @change="onBool(collection.id, token.id, $event)"
+          <span
+            v-if="token.type === 'color'"
+            class="studio-lib__swatch"
+            :style="{ background: colorValue(collection, token) }"
           />
-        </template>
-        <span v-else class="studio-lib__tag" :class="{ 'is-error': isBrokenAlias(collection, token) }">
-          {{ isBrokenAlias(collection, token) ? '失效' : '别名' }}
-        </span>
-        <button
-          v-if="canRemoveToken(collection, token.id)"
-          type="button"
-          class="studio-chip studio-token-lib__icon-btn"
-          title="删除变量"
-          @click="onRemoveToken(collection.id, token.id)"
-        >
-          ×
-        </button>
+          <select
+            class="studio-select studio-token-lib__alias"
+            :value="currentAliasId(collection, token)"
+            title="别名（跨集合同类型）"
+            @change="onAliasChange(collection.id, token, $event)"
+          >
+            <option value="">字面量</option>
+            <option v-for="opt in aliasOptions(token)" :key="opt.id" :value="opt.id">→ {{ opt.name }}</option>
+          </select>
+          <template v-if="!isAlias(collection, token)">
+            <input
+              v-if="token.type === 'number' || token.type === 'radius' || token.type === 'spacing'"
+              class="studio-input studio-input--num studio-lib__num"
+              type="number"
+              :value="numberValue(collection, token)"
+              @change="onNumber(collection.id, token.id, $event)"
+            />
+            <input
+              v-else-if="token.type === 'string'"
+              class="studio-input studio-token-lib__str"
+              type="text"
+              :value="stringValue(collection, token)"
+              @change="onString(collection.id, token.id, $event)"
+            />
+            <input
+              v-else-if="token.type === 'boolean'"
+              type="checkbox"
+              :checked="boolValue(collection, token)"
+              @change="onBool(collection.id, token.id, $event)"
+            />
+          </template>
+          <span v-else class="studio-lib__tag" :class="{ 'is-error': isBrokenAlias(collection, token) }">
+            {{ isBrokenAlias(collection, token) ? '失效' : '别名' }}
+          </span>
+          <button
+            v-if="canRemoveToken(collection, token.id)"
+            type="button"
+            class="studio-chip studio-token-lib__icon-btn"
+            title="删除变量"
+            @click="onRemoveToken(collection.id, token.id)"
+          >
+            ×
+          </button>
+        </div>
+        <!-- 颜色变量：改用全站统一的取色器（支持透明度与色值输入），不再走浏览器原生取色弹窗。20261002-chenweihua -->
+        <ColorPicker
+          v-if="token.type === 'color' && !isAlias(collection, token)"
+          label="颜色"
+          :model-value="colorValue(collection, token)"
+          @update:model-value="onColorValue(collection.id, token.id, $event)"
+        />
       </div>
     </section>
   </div>
@@ -348,6 +360,12 @@ function currentAliasId(collection: TokenCollection, token: Token): string {
 .studio-token-lib__type {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* 变量项：取值行 + 可选取色器，纵向堆叠。20261002-chenweihua */
+.studio-token-lib__item {
+  display: flex;
+  flex-direction: column;
 }
 
 .studio-lib__row {
@@ -398,8 +416,8 @@ function currentAliasId(collection: TokenCollection, token: Token): string {
   color: #f24822;
 }
 
-.studio-lib__swatch,
-.studio-lib__color {
+/* 20261002-chenweihua：颜色改用统一取色器，原先的原生取色框已移除。 */
+.studio-lib__swatch {
   flex: none;
   width: 28px;
   height: 22px;
