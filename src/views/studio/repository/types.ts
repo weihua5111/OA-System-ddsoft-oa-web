@@ -231,8 +231,10 @@ export interface StudioPreviewBundle {
 /**
  * Studio 仓储接口
  *
- * 20260916-chenweihua: 抽接口便于单测与本地/远端切换。
- * 20260920-chenweihua: 默认走 HTTP（`httpStudioRepository`）；本地实现仍可显式导入。
+ * 20260916-chenweihua: 抽接口便于单测。
+ * 20260920-chenweihua: 默认走 HTTP（`httpStudioRepository`）。
+ * 20261002-chenweihua: 本地实现已整体移除，接口只留 HTTP 一种落地；
+ * 保留接口本身是为了让调用方依赖抽象、单测可注入替身。
  *
  * 当前覆盖项目 / 页面 / 画布 / 文件夹链路。
  */

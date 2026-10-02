@@ -66,19 +66,32 @@ export function normalizeCanvas(raw: unknown): StudioCanvasRecord {
   };
 }
 
-/** 归一化文件夹记录（文档 17 C9） */
+/**
+ * 归一化文件夹记录（文档 17 C9）。
+ *
+ * 缺名不补默认值：后端 insert 时已写 DEFAULT_NAME（"文件夹"），
+ * 前端再补一份就成了第二个真相源 —— 后端改名后界面会继续显示旧默认值。
+ * 20261002-chenweihua
+ */
 export function normalizeFolder(raw: unknown): StudioFolderRecord {
   const source = raw as StudioFolderRecord;
   return {
     ...source,
     id: String(source.id),
     projectId: String(source.projectId),
-    folderName: source.folderName ?? '文件夹',
+    folderName: String(source.folderName ?? ''),
     sortOrder: toNumber(source.sortOrder)
   };
 }
 
-/** 批量归一化（非数组退化为空） */
+/**
+ * 批量归一化（非数组退化为空）。
+ *
+ * 过滤 null/undefined 元素：后端列表里出现空洞时，若交给 normalizeOne，
+ * `{ ...null }` 会造出一条 id 为 "undefined" 的幽灵记录。20261002-chenweihua
+ */
 export function normalizeList<T>(raw: unknown, normalizeOne: (item: unknown) => T): T[] {
-  return Array.isArray(raw) ? raw.map(item => normalizeOne(item)) : [];
+  return Array.isArray(raw)
+    ? raw.filter(item => item !== null && item !== undefined).map(item => normalizeOne(item))
+    : [];
 }

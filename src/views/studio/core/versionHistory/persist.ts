@@ -19,7 +19,6 @@
 
 import { cloneValue } from '../historySnapshot';
 import { nextId } from '../id';
-import { isLocalDraftMode } from '../localDraftMode';
 import { STUDIO_LS_PREFIX } from '../../route';
 import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';
 import type { StudioVersionMeta } from '../../repository/remote/studioVersionHttp';
@@ -312,14 +311,12 @@ function backendMetaToEntry(meta: StudioVersionMeta): VersionEntry {
  * 版本列表统一入口（文档 35 §4.3 + 20261001 跨设备全量增强，后台主存储）：
  * - 后台通时：后台全量列表为主（含其他设备创建的版本），本地已同步条目按 backendId
  *   对齐取本地（快照完整可恢复/对比），无 backendId 的本地草稿合入；
- * - 后台不可达：静默回退本地最近 5 条（离线兜底，恢复/对比能力不退）；
- * - 草稿模式（isLocalDraftMode）：仅本地，不请求后台。
- * 返回新→旧。20261001-chenweihua
+ * - 后台不可达：静默回退本地最近 5 条（离线兜底，恢复/对比能力不退）。
+ * 返回新→旧。20261001-chenweihua / 20261002 去掉草稿模式分支
  */
 export async function listMergedVersionEntries(projectId: string): Promise<VersionEntry[]> {
   if (!projectId) return [];
   const localEntries = listVersions(projectId);
-  if (isLocalDraftMode()) return localEntries;
   let metas: StudioVersionMeta[];
   try {
     metas = await studioVersionHttp.listStudioVersions(projectId);

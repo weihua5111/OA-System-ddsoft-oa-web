@@ -1,23 +1,22 @@
 /**
  * Studio 数据层对外入口
  *
- * 业务代码只从 `@/views/studio/repository` 引入，不要直接引用 `remote/` / `local/` 实现文件。
+ * 业务代码只从 `@/views/studio/repository` 引入，不要直接引用 `remote/` 实现文件。
  *
  * 20260920-chenweihua:
  * 默认 **HTTP**（文档 32 协作上线：没有服务器就没有房间）。
- * 20260923-chenweihua（P1-T27-08）：
- * `studioRepository` 为按模式转发的代理——进入本地草稿后读写落到 localStorage。
+ * 20261002-chenweihua:
+ * 移除按模式转发的 Proxy 与本地实现 —— 后端不可达时前端不再改写 localStorage，
+ * 而是让请求失败并把错误抛给调用方（编辑器提示、列表页报错）。
+ * 原因见 PROGRESS「本地草稿模式下线」：本地库会为查不到的 id 造一个空壳项目，
+ * 草稿上推时又把它当新项目写到服务器，凭空多出一条重名项目。
  */
 
-import { getStudioStorageMode } from '../core/localDraftMode';
-import type { StudioRepository } from './types';
-import { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
-import { localStudioRepository } from './local/localStudioRepository';
+import { studioRepository } from './remote/httpStudioRepository';
 
 export * from './types';
-export { studioRepository as httpStudioRepository } from './remote/httpStudioRepository';
-export { clearLocalDraftDb, localStudioRepository, readLocalDraftDb } from './local/localStudioRepository';
-export type { LocalDb } from './local/localStudioRepository';
+/** 数据层唯一实现：HTTP */
+export { studioRepository };
 export { studioComponentHttp, studioTokenHttp } from './remote/studioLibraryHttp';
 export { studioAssetHttp, studioCommentHttp } from './remote/studioCollabHttp';
 export type {
@@ -33,20 +32,3 @@ export type {
   StudioVariableRecord,
   StudioVariableUpsertPayload
 } from './remote/studioEventHttp';
-
-/** 当前生效仓储（测试可直接取） */
-export function getStudioRepository(): StudioRepository {
-  return getStudioStorageMode() === 'local' ? localStudioRepository : httpStudioRepository;
-}
-
-/**
- * 对外默认仓储：方法转发到 getStudioRepository()。
- * 进入本地草稿后无需改各调用方 import。
- */
-export const studioRepository: StudioRepository = new Proxy({} as StudioRepository, {
-  get(_target, prop, _receiver) {
-    const repo = getStudioRepository();
-    const value = Reflect.get(repo, prop, repo);
-    return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(repo) : value;
-  }
-});

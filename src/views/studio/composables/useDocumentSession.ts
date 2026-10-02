@@ -3,7 +3,7 @@
  * 文档会话：编辑器页的「载入 → 自动保存」编排。
  * 记录 ↔ 文档模型的字段转换在 ./documentMapper.ts（纯函数，可独立单测）。
  *
- * 依赖：../repository、../stores、../core/message|saveDraft、./documentMapper、./useAutoSave
+ * 依赖：../repository、../stores、../core/message、./documentMapper、./useAutoSave
  * 被依赖：editor/index.vue
  * 约束：
  *   1. 保存只针对「被改过的页」。store 的 version 自增只能说明「有改动」，
@@ -12,10 +12,12 @@
  *   2. 载入前必须 reset()：既清掉上一个文档的残留，也让「加载失败」时界面
  *      不会渲染出上一份文档的数据。
  *   3. 20260918-chenweihua（T21-03）：保存失败不得占用 loadError（否则会卸掉画布）；
- *      写 localStorage 草稿；底栏展示 保存中/已保存/失败可重试。
+ *      底栏展示 保存中/已保存/失败可重试。
  *   4. 20260918-chenweihua（T21-04）：单页拉取失败跳过；坏 content 自愈并 notice。
- *   5. 20260923-chenweihua（P1-T27-08）：HTTP 可重试失败时 enterLocalDraftMode 再载；
- *      本地模式横幅由外壳订 studioStorageMode，不塞进可关闭 notice。
+ *   5. 20261002-chenweihua：下线本地草稿模式（P1-T27-08 的降级分支）与其余本地兜底。
+ *      后端不可达时不落任何本地数据，加载失败如实写 errorText，
+ *      保存失败由底栏「保存失败 · 点击重试」承接 —— 内存里的改动不落盘，避免
+ *      本地副本随后被当成新项目上推。
  *   6. 20260923-chenweihua（P2-T35-02）：保存成功 BroadcastChannel 广播 revision；
  *      对端较新且本机无脏 → peerSaveNotice；内容仍走服务端，不经频道。
  *   7. 20260924-chenweihua（D19.14）：打开只拉当前页详情，其余页壳懒水合；骨架屏替代纯文案。
@@ -26,25 +28,17 @@ import type { Ref } from 'vue';
 import { DEFAULT_CANVAS_HEIGHT, DEFAULT_CANVAS_WIDTH } from '../core/constants';
 import { contentHash } from '../core/contentHash';
 import { isStudioRevisionConflict, toMessage } from '../core/message';
-import { clearSaveDraft, readSaveDraft, writeSaveDraft } from '../core/saveDraft';
-import {
-  enterLocalDraftMode,
-  isLocalDraftMode,
-  isRetriableBackendError,
-  studioStorageMode
-} from '../core/localDraftMode';
 import { studioRepository } from '../repository';
 import type { StudioPageRecord } from '../repository/types';
 import { useDocumentStore } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import type { StudioPage } from '../types';
 import { pushVersion, shouldAutoVersion } from '../core/versionHistory/persist';
-import { listViewSessions, readViewSession, removeViewSession, setViewportPersistHook } from '../core/viewSession';
 import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useViewportStore } from '../stores/viewport';
 import { createEventPersistSession } from '../core/event/persistBridge';
 import type { TabDocSavedMessage } from '../core/tabSync/protocol';
-import { createHealStats, parsePageContent, serializePage, serializePageAsync, toDocument } from './documentMapper';
+import { createHealStats, serializePageAsync, toDocument } from './documentMapper';
 import { useAutoSave } from './useAutoSave';
 import type { UseAutoSaveReturn } from './useAutoSave';
 import { useCollabSync } from './useCollabSync';
@@ -58,7 +52,7 @@ export interface UseDocumentSessionReturn {
   pageHydrating: Ref<boolean>;
   /** 仅「加载失败」——会挡住画布；保存/改名失败勿写入 */
   errorText: Ref<string>;
-  /** 非阻断提示（自愈 / 草稿恢复） */
+  /** 非阻断提示（数据自愈 / 事件迁出） */
   noticeText: Ref<string>;
   /** 其他标签页已保存提示（P2-T35-02）；空 = 无 */
   peerSaveNotice: Ref<string>;
@@ -87,8 +81,6 @@ export interface UseDocumentSessionReturn {
   dismissPeerSaveNotice: () => void;
   /** 本机是否有未落库页/库改动（对端刷新 / PWA 更新前校验） */
   hasLocalDirty: () => boolean;
-  /** 是否处于本地草稿模式（P1-T27-08） */
-  localDraftMode: Ref<boolean>;
 }
 
 /**
@@ -157,17 +149,12 @@ function formatHealNotice(corruptPages: number, droppedNodes: number, skippedFet
 }
 
 /**
- * 首屏非阻断提示的拼装：自愈 / 草稿恢复 / 事件迁出，可同时出现。
+ * 首屏非阻断提示的拼装：自愈 / 事件迁出，可同时出现。
  * 20260929-chenweihua（从 load 抽出，纯函数，便于控制 load 的圈复杂度）
+ * 20261002-chenweihua：去掉「已恢复本地草稿」一项 —— 本地草稿已整体下线。
  */
-function formatLoadNotices(healNotice: string, restoredDraft: boolean, migratedEvents: boolean): string {
-  return [
-    healNotice,
-    restoredDraft ? '已恢复本地未保存草稿，将在下次保存时写回' : '',
-    migratedEvents ? '已将内嵌事件/变量迁出到独立表' : ''
-  ]
-    .filter(Boolean)
-    .join('。');
+function formatLoadNotices(healNotice: string, migratedEvents: boolean): string {
+  return [healNotice, migratedEvents ? '已将内嵌事件/变量迁出到独立表' : ''].filter(Boolean).join('。');
 }
 
 export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionReturn {
@@ -184,7 +171,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   const dirtyPageIds = new Set<string>();
   /**
    * 已成功落库的页 content 指纹（pageId → contentHash）。P2：内容无净变化就不发 PUT。
-   * 只在 HTTP 路径读写 —— 本地草稿那份内容服务端并没有，拿它短路会漏写。
+   * 只在真实落库成功后才写入 —— 拿未落库的内容短路会漏写。
    * 20260929-chenweihua
    */
   const savedContentHash = new Map<string, string>();
@@ -210,87 +197,34 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   /** 水合触发的 markStruct 不进 dirty。20260924-chenweihua */
   let suppressDirtyFromHydrate = false;
 
-  /**
-   * HTTP 事件/变量独立表会话。
-   * 本地草稿模式不 hydrate/flush，仍嵌 content。20260923-chenweihua
-   */
+  /** HTTP 事件/变量独立表会话（空表惰性迁出 content 内嵌）。20260923-chenweihua */
   const eventPersist = createEventPersistSession();
 
-  /** 将失败时的脏页写入 localStorage 草稿 */
-  function persistDraftFallback(reason: unknown): void {
-    const doc = documentStore.doc;
-    if (!doc) return;
-    const pages: Record<string, { content: string; pageName: string; revision: number }> = {};
-    dirtyPageIds.forEach(pageId => {
-      const page = doc.pages.find(item => item.id === pageId);
-      const revision = documentStore.pageRevisions[pageId];
-      if (!page || revision === undefined) return;
-      try {
-        pages[pageId] = {
-          content: serializePage(page),
-          pageName: page.name,
-          revision
-        };
-      } catch {
-        // 单页序列化失败（超限等）跳过该页，尽量保住其余
-      }
-    });
-    if (Object.keys(pages).length === 0) return;
-    const wrote = writeSaveDraft({ projectId: doc.id, savedAt: Date.now(), pages });
-    const base = isStudioRevisionConflict(reason)
+  /**
+   * 保存失败的提示文案。
+   * 不写本地草稿：连不上后台就不落任何数据，改动只保留在内存里（20261002）。
+   * 旧实现会把脏页序列化进 localStorage 并在下次载入合并回内存，
+   * 那等于让本地副本反过来决定后台内容 —— 与「以后台为准」相悖。
+   */
+  function describeSaveFailure(reason: unknown): string {
+    return isStudioRevisionConflict(reason)
       ? toMessage(reason, '内容已被其他会话修改，请刷新后重试')
       : toMessage(reason, '保存失败，改动仍保留在内存中');
-    saveErrorText.value = wrote ? `${base}；已写入本地草稿` : base;
   }
 
   /**
    * 载入后整合视口（文档 35 §7：后台通时视口数据源是后台，禁 localStorage）。
    *
-   * 草稿模式：localStorage 是唯一数据源，覆盖所有页（刷新还原主路径）；
-   * 在线模式：不读 localStorage。文档 page.view 即最近一次随文档保存的后台视口；
-   * 残留的本地草稿（上次离线遗留、本会话未及上推）整体补推后台并清除，
-   * 再对当前页拉一次 view_session（协作跳过整页 PUT 时它比文档里旧 view 新）。
+   * 文档 page.view 即最近一次随文档保存的后台视口；再对当前页拉一次 view_session
+   * （协作跳过整页 PUT 时它比文档里旧 view 新）。
    * 当前页只拉一次：视口是瞬态，非当前页切到时由文档 view 兜底，避免每页一次请求。
-   * 20260922-chenweihua / 20261001 后台优先
+   * 20260922-chenweihua / 20261001 后台优先 / 20261002 去掉本地草稿补推
    */
   function applyViewSessionCache(): void {
     const doc = documentStore.doc;
     if (!doc) return;
-    if (!isLocalDraftMode()) {
-      pushResidualViewSessionDrafts(doc.id);
-      restoreCurrentViewFromBackend(doc.id);
-      useViewportStore().hydrateFromDocument();
-      return;
-    }
-    let touched = false;
-    for (const page of doc.pages) {
-      const cached = readViewSession(doc.id, page.id);
-      if (cached) {
-        const cur = page.view;
-        // 与文档里的视口完全一致就不动它，省掉一次无谓的 markStruct
-        if (cur.x !== cached.x || cur.y !== cached.y || cur.zoom !== cached.zoom) {
-          page.view = { x: cached.x, y: cached.y, zoom: cached.zoom };
-          touched = true;
-        }
-      }
-    }
-    if (touched) documentStore.markStruct();
-    // 无论是否 markStruct，都把当前页视口抄进 live（load 后 CanvasDom 才挂载）
+    restoreCurrentViewFromBackend(doc.id);
     useViewportStore().hydrateFromDocument();
-  }
-
-  /**
-   * 在线加载时残留视口草稿的补推（覆盖 viewport store 的 watch 未及触发的场景：
-   * 上次会话离线遗留草稿、或本会话 store 实例化前已恢复在线）。
-   * 逐页上推后台，成功清掉草稿；失败保留，下次再推，值不丢。
-   */
-  function pushResidualViewSessionDrafts(projectId: string): void {
-    for (const { pageId, view } of listViewSessions(projectId)) {
-      studioViewSessionHttp
-        .saveViewSession(projectId, pageId, view)
-        .then(() => removeViewSession(projectId, pageId))
-        .catch(() => undefined);
-    }
   }
 
   /**
@@ -315,45 +249,12 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       .catch(() => undefined);
   }
 
-  /** 载入后若有草稿，合并进内存并标脏，待下次保存回主存 */
-  function applyDraftIfAny(projectIdValue: string): boolean {
-    const draft = readSaveDraft(projectIdValue);
-    const doc = documentStore.doc;
-    if (!draft || !doc) return false;
-    let applied = 0;
-    for (const [pageId, snap] of Object.entries(draft.pages)) {
-      const page = doc.pages.find(item => item.id === pageId);
-      if (page) {
-        const parsed = parsePageContent(snap.content);
-        page.components = parsed.content.nodes;
-        page.comments = parsed.content.comments;
-        page.view = parsed.content.view;
-        page.background = parsed.content.background;
-        page.guides = parsed.content.guides ?? [];
-        if (parsed.content.events) page.events = parsed.content.events;
-        else delete page.events;
-        if (parsed.content.variables) page.variables = parsed.content.variables;
-        else delete page.variables;
-        if (parsed.content.preview) page.preview = parsed.content.preview;
-        else delete page.preview;
-        if (snap.pageName?.trim()) page.name = snap.pageName.trim();
-        dirtyPageIds.add(pageId);
-        applied += 1;
-      }
-    }
-    if (applied === 0) return false;
-    documentStore.markStruct();
-    return true;
-  }
-
-  async function load(options?: { allowLocalFallback?: boolean }): Promise<void> {
+  async function load(): Promise<void> {
     const id = projectId.value;
     if (!id) {
       errorText.value = '地址里缺少项目 id，无法加载项目';
       return;
     }
-
-    const allowLocalFallback = options?.allowLocalFallback !== false;
 
     // 先清场再取数：加载失败时绝不能残留上一份文档的数据
     documentStore.reset();
@@ -425,9 +326,9 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         projectRevision: project.revision
       });
 
-      // HTTP：事件/变量走独立表；空表则惰性迁出 content 内嵌。本地模式跳过。20260923-chenweihua
+      // 事件/变量走独立表；空表则惰性迁出 content 内嵌。20260923-chenweihua
       let migratedEvents = false;
-      if (!isLocalDraftMode() && documentStore.doc) {
+      if (documentStore.doc) {
         try {
           migratedEvents = await eventPersist.hydrateDocument(documentStore.doc);
           if (migratedEvents) documentStore.markStruct();
@@ -438,24 +339,18 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       }
 
       const healNotice = formatHealNotice(heal.corruptPages, heal.droppedNodes, skippedFetches);
-      const restoredDraft = applyDraftIfAny(id);
-      // 草稿合并后再整合视口：草稿模式叠本地缓存，在线模式补推残留草稿并从后台还原。
+      // 视口整合：后台 view_session 为准，本地不保留副本。
       // 20260922-chenweihua / 20261001 后台优先
       applyViewSessionCache();
-      noticeText.value = formatLoadNotices(healNotice, restoredDraft, migratedEvents);
+      noticeText.value = formatLoadNotices(healNotice, migratedEvents);
 
       // 首屏已出：后台空闲水合其余页壳。20260924-chenweihua
       if (pendingHydrateIds.length > 0) {
         backgroundHydratePages(pendingHydrateIds).catch(() => undefined);
       }
     } catch (error) {
-      // 可重试故障 → 切本地仓储再载一次（P1-T27-08）
-      if (allowLocalFallback && !isLocalDraftMode() && isRetriableBackendError(error)) {
-        enterLocalDraftMode();
-        loading.value = false;
-        await load({ allowLocalFallback: false });
-        return;
-      }
+      // 加载失败如实报错：不再降级本地仓储（20261002）。后端不可达 / 项目不存在
+      // 都会走到这里，画布区显示错误与「重试」，不会留下一份可继续编辑的假文档。
       errorText.value = toMessage(error, '加载项目失败');
     } finally {
       loading.value = false;
@@ -559,7 +454,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
    */
   /**
    * 逐页刷事件/变量独立表，成功一页从待刷名单里去掉一页。
-   * 失败就留在名单里等下一轮（autosave 的 onError 会提示并写草稿），不会连累其余页。
+   * 失败就留在名单里等下一轮（autosave 的 onError 会在底栏提示），不会连累其余页。
    * 用递归而不是 for-await：项目 ESLint 禁 no-await-in-loop，与 savePagesLimited 同一处理。20260929-chenweihua
    */
   async function flushSidePages(docId: string, ids: string[], index = 0): Promise<void> {
@@ -583,13 +478,8 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
   async function flushSideStoresWhileCollab(): Promise<void> {
     const doc = documentStore.doc;
     if (!doc) return;
-    if (isLocalDraftMode()) {
-      // 本地草稿模式的表只在本机，不刷独立表；标记销掉避免下次再走一遍
-      pendingSideFlush.clear();
-    } else {
-      // 先快照再刷：刷的过程中新标脏的页留在集合里，交给下一轮
-      await flushSidePages(doc.id, [...pendingSideFlush]);
-    }
+    // 先快照再刷：刷的过程中新标脏的页留在集合里，交给下一轮
+    await flushSidePages(doc.id, [...pendingSideFlush]);
     await persistLibrary();
   }
 
@@ -638,17 +528,14 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     const saved = await savePagesLimited(pending, async page => {
       const revision = revisions[page.id]!;
       // 先写独立表再写页 content：表成功后 content 可省略事件，避免半成功双写不一致。20260923-chenweihua
-      if (!isLocalDraftMode()) {
-        await eventPersist.flushPage(doc.id, page);
-      }
-      const omitRuntimeEvents = !isLocalDraftMode() && eventPersist.shouldOmitPageRuntime(page.id);
+      await eventPersist.flushPage(doc.id, page);
+      const omitRuntimeEvents = eventPersist.shouldOmitPageRuntime(page.id);
       const content = await serializePageAsync(page, { omitRuntimeEvents });
       // P2 短路：序列化后的 content 与上次成功落库的一致，服务端已持有同一份内容，
       // 这次 PUT 只会白涨一次 revision。指纹比对放在序列化之后而非之前 ——
       // 要省的是 MB 级上行与整页覆盖写，本地这次 stringify 无论如何都要做。
-      // 本地草稿模式不参与：那份内容只在本机，服务端没有，短路等于漏写。20260929-chenweihua
       const fingerprint = contentHash(content);
-      if (!isLocalDraftMode() && savedContentHash.get(page.id) === fingerprint) {
+      if (savedContentHash.get(page.id) === fingerprint) {
         // revision 未变，无需回写 store（值本就是它），只需清脏并计入本次广播
         dirtyPageIds.delete(page.id);
         lastSavedPageRevs[page.id] = revision;
@@ -659,7 +546,7 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
         revision,
         content
       });
-      if (!isLocalDraftMode()) savedContentHash.set(page.id, fingerprint);
+      savedContentHash.set(page.id, fingerprint);
       documentStore.setPageRevision(page.id, nextRevision);
       dirtyPageIds.delete(page.id);
       lastSavedPageRevs[page.id] = nextRevision;
@@ -676,12 +563,10 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     if (!current) return;
     try {
       // 全局变量独立表；失败则整次 library 保存失败以便重试。20260923-chenweihua
-      if (!isLocalDraftMode()) {
-        const nextVars = await eventPersist.flushGlobals(current.id, current.variables);
-        if (nextVars !== current.variables) {
-          if (nextVars?.length) current.variables = nextVars;
-          else delete current.variables;
-        }
+      const nextVars = await eventPersist.flushGlobals(current.id, current.variables);
+      if (nextVars !== current.variables) {
+        if (nextVars?.length) current.variables = nextVars;
+        else delete current.variables;
       }
       const next = await studioRepository.updateProject({
         id: current.id,
@@ -749,8 +634,6 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     save: saveDirtyPages,
     onSaved: revision => {
       saveErrorText.value = '';
-      const id = projectId.value;
-      if (id) clearSaveDraft(id);
       // 仅真实落库才广播；pageRevisions 只含本次写出的页。20260923-chenweihua
       if (revision !== undefined) {
         broadcastDocSaved({
@@ -766,20 +649,21 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
       }
     },
     onError: error => {
-      // 两次都失败：脏标记仍在；写草稿兜底；绝不写 loadError（否则卸画布）
-      persistDraftFallback(error);
+      // 两次都失败：脏标记仍在，如实报错即可；不落本地草稿、绝不写 loadError（否则卸画布）
+      saveErrorText.value = describeSaveFailure(error);
     }
   });
 
   // 平移/缩放松手后立刻 flush：不等防抖，刷新前尽量落库。协作中跳过 PUT。20260922-chenweihua
-  setViewportPersistHook(() => {
+  const viewportStore = useViewportStore();
+  viewportStore.setPersistHook(() => {
     const page = documentStore.currentPage;
     if (!page) return;
     dirtyPageIds.add(page.id);
     if (collabConnected.value) return;
     autosave.flush().catch(() => undefined);
   });
-  onScopeDispose(() => setViewportPersistHook(null));
+  onScopeDispose(() => viewportStore.setPersistHook(null));
 
   function dismissPeerSaveNotice(): void {
     peerSaveNotice.value = '';
@@ -868,7 +752,13 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     { immediate: true }
   );
 
-  const docName = computed(() => documentStore.doc?.name || '未命名项目');
+  /**
+   * 项目名以服务端返回为准（文档 35 §7 后台优先）。
+   * 未载入时给空串而不是「未命名项目」这类假名 —— 后者会被误读成真实项目名，
+   * 而壳层此刻正显示错误条，两者同时出现会让人以为「项目在、只是空」。
+   * 20261002-chenweihua
+   */
+  const docName = computed(() => documentStore.doc?.name ?? '');
 
   const pageLabel = computed(() => {
     const doc = documentStore.doc;
@@ -934,7 +824,6 @@ export function useDocumentSession(projectId: Ref<string>): UseDocumentSessionRe
     renameProject,
     retrySave,
     saveNow,
-    reload: load,
-    localDraftMode: computed(() => studioStorageMode.value === 'local')
+    reload: load
   };
 }

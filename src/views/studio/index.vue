@@ -18,18 +18,10 @@
  *      现场无法区分「没有项目」与「接口挂了」—— 这两种情况的处置完全不同。
  */
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
-import {
-  LOCAL_DRAFT_BANNER,
-  enterLocalDraftMode,
-  isLocalDraftMode,
-  isRetriableBackendError,
-  studioStorageMode
-} from './core/localDraftMode';
-import { localDraftSyncState, startLocalDraftAutoSync } from './core/localDraftSync';
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
@@ -78,26 +70,12 @@ const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE))
 const isEmpty = computed(() => !loading.value && !errorText.value && records.value.length === 0);
 /** 是否处于筛选态，用于区分「一个项目都没有」与「筛选后为空」两种空列表文案 */
 const filtered = computed(() => Boolean(keyword.value.trim() || starredOnly.value));
-/** 本地草稿模式横幅（P1-T27-08） */
-const localDraftMode = computed(() => studioStorageMode.value === 'local');
-/** 本地草稿上推进度（同步中 / 成功 / 失败）；idle 不占位 20260929-chenweihua */
-const syncStatus = computed(() => localDraftSyncState.value.status);
-const syncText = computed(() => localDraftSyncState.value.text);
-/**
- * 同步状态行配色：进行中沿用草稿横幅的琥珀底（此时确实还在本地），
- * 成功必须换成绿色 —— 用琥珀底报「已切回在线模式」会被当成又一次警告。
- * 20260929-chenweihua
- */
-const syncClass = computed(() => {
-  if (syncStatus.value === 'success') return 'studio-home__sync-ok';
-  return syncStatus.value === 'error' ? 'studio-home__error' : 'studio-home__local-draft';
-});
 
 // ============================================================
 // 数据
 // ============================================================
 
-async function load(options?: { allowLocalFallback?: boolean }) {
+async function load() {
   loading.value = true;
   errorText.value = '';
   try {
@@ -126,15 +104,11 @@ async function load(options?: { allowLocalFallback?: boolean }) {
     // 删掉本页最后一条后页码可能越界，回退一页重查，避免停在空白页
     if (records.value.length === 0 && pageNum.value > 1) {
       pageNum.value -= 1;
-      await load({ allowLocalFallback: false });
+      await load();
     }
   } catch (error) {
-    if (options?.allowLocalFallback !== false && !isLocalDraftMode() && isRetriableBackendError(error)) {
-      enterLocalDraftMode();
-      loading.value = false;
-      await load({ allowLocalFallback: false });
-      return;
-    }
+    // 失败如实报错，不再降级本地仓储（20261002）：后端挂掉时列表区显示错误，
+    // 与「确实没有项目」区分开 —— 这两种情况的处置完全不同。
     records.value = [];
     total.value = 0;
     pageCountByProject.value = {};
@@ -194,18 +168,7 @@ async function submitCreate() {
     // 直接进入编辑器：新建之后必然要继续编辑，让用户再点一次卡片是多余的一步
     router.push(studioEditorPath(newId));
   } catch (error) {
-    if (!isLocalDraftMode() && isRetriableBackendError(error)) {
-      enterLocalDraftMode();
-      try {
-        const newId = await studioRepository.createProject({ projectName: name, projectType: 'design' });
-        creating.value = false;
-        router.push(studioEditorPath(newId));
-        return;
-      } catch (localError) {
-        errorText.value = toMessage(localError, '新建项目失败');
-        return;
-      }
-    }
+    // 后端不可达时如实报错，不落本地（20261002）—— 否则会凭空多出一条重名项目
     errorText.value = toMessage(error, '新建项目失败');
   } finally {
     submitting.value = false;
@@ -264,20 +227,7 @@ function goNextPage() {
 // 生命周期
 // ============================================================
 
-/**
- * 本地草稿上推（20260929-chenweihua）：
- * 后端恢复后自动把本地库整体推到服务器，推完切回在线模式，这里重新拉一次列表
- * —— 服务器上那份是全新项目（新 id），不重拉就还是本地旧数据，用户会以为没同步成功。
- */
-watch(
-  () => localDraftSyncState.value.status,
-  status => {
-    if (status === 'success') load();
-  }
-);
-
 onMounted(() => {
-  startLocalDraftAutoSync();
   load();
   // 20260930-性能优化：首页空闲时预热编辑器 chunk，点击项目进入编辑器时免首屏加载。
   // 仅 import 编辑器入口（拉取其静态依赖），不触发其内部 defineAsyncComponent 的浮层/白板引擎，
@@ -335,17 +285,6 @@ onBeforeUnmount(() => {
       </button>
       <button class="studio-text-btn" type="button" @click="cancelCreate">取消</button>
     </form>
-
-    <p v-if="localDraftMode" class="studio-home__local-draft" role="status">
-      <span class="i-lucide-hard-drive" />
-      {{ LOCAL_DRAFT_BANNER }}
-    </p>
-
-    <!-- 本地草稿上推进度：同步中 / 成功 / 失败都在这里回话（20260929-chenweihua） -->
-    <p v-if="syncStatus !== 'idle'" :class="syncClass" role="status">
-      <span :class="syncStatus === 'syncing' ? 'studio-spin i-lucide-loader-circle' : 'i-lucide-refresh-cw'" />
-      {{ syncText }}
-    </p>
 
     <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
     <PreferenceConflictBanner />

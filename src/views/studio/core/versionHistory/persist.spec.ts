@@ -6,7 +6,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioPage } from '../../types';
 import type { StudioVersionMeta } from '../../repository/remote/studioVersionHttp';
-import { enterLocalDraftMode, resetLocalDraftModeForTest } from '../localDraftMode';
 import { studioVersionHttp } from '../../repository/remote/studioVersionHttp';
 import {
   AUTO_VERSION_GAP_MS,
@@ -384,18 +383,6 @@ describe('versionHistory/persist', () => {
       pushVersion('prj', [page('p1', 1)], '本地');
       const merged = await listMergedVersionEntries('prj');
       expect(merged.map(item => item.label)).toEqual(['本地']);
-    });
-
-    it('草稿模式不请求后台，纯本地列表', async () => {
-      enterLocalDraftMode();
-      try {
-        pushVersion('prj', [page('p1', 1)], '草稿版');
-        const merged = await listMergedVersionEntries('prj');
-        expect(vi.mocked(studioVersionHttp.listStudioVersions)).not.toHaveBeenCalled();
-        expect(merged.map(item => item.label)).toEqual(['草稿版']);
-      } finally {
-        resetLocalDraftModeForTest();
-      }
     });
 
     it('空项目 ID 直接返回空列表，不请求', async () => {

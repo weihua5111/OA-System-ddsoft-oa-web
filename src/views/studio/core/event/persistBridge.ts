@@ -1,8 +1,8 @@
 /**
  * 事件/变量独立表 ↔ 内存模型桥接（文档 34 E10 / T20）
  *
- * 意图：HTTP 模式下读写 studio_event / studio_variable；老 content 内嵌首次打开惰性迁出。
- * 本地草稿模式不走本模块（仍嵌在 page content / libraryJson）。
+ * 意图：读写 studio_event / studio_variable；老 content 内嵌首次打开惰性迁出。
+ * 空表才回落到 content 内嵌，属一次性迁移而非降级。
  *
  * 20260923-chenweihua
  */
@@ -491,7 +491,7 @@ export function createEventPersistSession() {
     const currentPage = doc.pages.find(p => p.id === doc.currentPageId);
     if (currentPage) {
       const pageMigrated = await hydratePage(currentPage, projectId);
-      migrated = migrated || pageMigrated;
+      migrated ||= pageMigrated;
     }
 
     return migrated;

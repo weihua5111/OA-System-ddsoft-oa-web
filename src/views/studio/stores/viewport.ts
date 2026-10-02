@@ -26,18 +26,18 @@ import { defineStore } from 'pinia';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../core/constants';
 import { fitRect, zoomAt } from '../core/coords';
 import type { ContainerSize } from '../core/coords';
-import { isLocalDraftMode } from '../core/localDraftMode';
 import { percentToZoom, zoomToPercent } from '../core/zoomPercent';
 import type { Rect } from '../types/geometry';
 import type { ViewState } from '../types/schema';
-import { listViewSessions, notifyViewportPersisted, removeViewSession, writeViewSession } from '../core/viewSession';
 import { studioViewSessionHttp } from '../repository/remote/studioViewSessionHttp';
 import { useDocumentStore } from './document';
 
 /** 页面尚未加载时给一个安全值，避免画布算出 NaN 变换 */
 const DEFAULT_VIEW: ViewState = { x: 0, y: 0, zoom: 1 };
 
-/** 视口写后台的防抖时长（毫秒；文档 35 §6.1：平移/缩放停止后 500ms 写入） */
+/**
+ * 视口写后台的防抖时长（毫秒；文档 35 §6.1：平移/缩放停止后 500ms 写入）
+ */
 const VIEW_SESSION_SYNC_DEBOUNCE_MS = 500;
 /**
  * 防抖窗口内各页最新的待写视口（按 pageId 分槽）。
@@ -51,9 +51,8 @@ let remoteTimer: ReturnType<typeof setTimeout> | null = null;
  *
  * 防抖 500ms：同一窗口内同页的连续变更合并，只发各页最新值；
  * 跨页变更各走各的槽位，一次窗口到期把各页最新值一并发出。
- * 成功即清该页草稿（后台已最新，草稿是冗余副本）；
- * 失败落 localStorage 草稿兜底 —— 后台瞬时不可达时本机值不能丢，
- * 恢复在线后由 watch(isLocalDraftMode) 或加载流程整体上推。
+ * 写失败不落本地副本：视口已同步写进 page.view 并标脏，由文档 autosave
+ * 随文档一起落库，这是唯一的持久化通路。20261002-chenweihua
  */
 function scheduleViewSessionBackendSave(projectId: string, pageId: string, view: ViewState): void {
   if (!projectId || !pageId) return;
@@ -65,27 +64,9 @@ function scheduleViewSessionBackendSave(projectId: string, pageId: string, view:
     pendingRemote = new Map();
     if (jobs.size === 0) return;
     for (const [jobPageId, job] of jobs) {
-      studioViewSessionHttp
-        .saveViewSession(job.projectId, jobPageId, job.view)
-        .then(() => removeViewSession(job.projectId, jobPageId))
-        .catch(() => writeViewSession(job.projectId, jobPageId, job.view));
+      studioViewSessionHttp.saveViewSession(job.projectId, jobPageId, job.view).catch(() => undefined);
     }
   }, VIEW_SESSION_SYNC_DEBOUNCE_MS);
-}
-
-/**
- * 视口统一写入口（文档 35 §7：后台通时读写全部走后台，禁 localStorage；
- * 本地草稿模式才落 localStorage，恢复后台后上推并切回后台源）。
- *
- * 草稿模式不防抖：localStorage 写入是本地内存级操作，无节流价值，直接落盘；
- * 在线模式走 500ms 防抖合并写后台（失败会落草稿兜底，不丢值）。
- */
-function persistViewSession(projectId: string, pageId: string, view: ViewState): void {
-  if (isLocalDraftMode()) {
-    writeViewSession(projectId, pageId, view);
-    return;
-  }
-  scheduleViewSessionBackendSave(projectId, pageId, view);
 }
 
 /** 模块级 flag：单测里 createPinia 会反复跑 setup，pagehide 只需绑定一次 */
@@ -94,10 +75,10 @@ let pageHideBound = false;
 /**
  * 页面卸载兜底：把防抖窗口内尚未发出的待发视口 keepalive 补发后台。
  *
- * 后台通时视口不落 localStorage，500ms 防抖窗口内关页面会让最后一批丢在内存里；
- * keepalive fetch 保证页面销毁后仍发出。草稿模式不打这里 —— 草稿直接落盘，
- * 无待发载荷。网络不可达时静默：视口已同步写入 page.view 并 markStruct，
- * 文档侧 autosave 的 pagehide flush 会把 view 随文档落库，是另一路保险。
+ * 视口不落 localStorage，500ms 防抖窗口内关页面会让最后一批丢在内存里；
+ * keepalive fetch 保证页面销毁后仍发出。网络不可达时静默：视口已同步写入
+ * page.view 并 markStruct，文档侧 autosave 的 pagehide flush 会把 view
+ * 随文档落库，是另一路保险。
  * 2026-10-01 chenweihua
  */
 function bindViewportPageHideFlush(): void {
@@ -186,16 +167,28 @@ export const useViewportStore = defineStore('studio-viewport', () => {
   );
 
   /**
+   * 松手后立刻 flush 文档的钩子（由 useDocumentSession 注册）。
+   *
+   * 放在 store 内部而不是模块级：单测每个用例都新建 pinia，
+   * 模块级变量会跨用例残留，注册方与清理方对不上。
+   */
+  let persistHook: (() => void) | null = null;
+
+  function setPersistHook(hook: (() => void) | null): void {
+    persistHook = hook;
+  }
+
+  /**
    * 视口写入 page.view 后立刻 markStruct：标脏给自动保存。
-   * 持久化按模式分流：后台通防抖写后台（禁 localStorage），
-   * 草稿模式落 localStorage 草稿。20260922-chenweihua / 20260930 增加后台同步
-   * / 20261001 后台优先策略
+   * 持久化固定走后台（文档 35 §7：后台通时禁 localStorage），500ms 防抖合并，
+   * 写失败不改本机值也不留本地副本。20260922-chenweihua /
+   * 20260930 增加后台同步 / 20261002 去掉本地草稿分支
    */
   function persistView(pageId: string, value: ViewState) {
     const projectId = document.doc?.id ?? '';
-    persistViewSession(projectId, pageId, value);
+    scheduleViewSessionBackendSave(projectId, pageId, value);
     document.markStruct();
-    notifyViewportPersisted();
+    persistHook?.();
   }
 
   /** 本帧已经叠过、还没画上去的视图。拖动中的 gesture 优先，避免缩放把平移盖掉。 */
@@ -263,9 +256,9 @@ export const useViewportStore = defineStore('studio-viewport', () => {
       if (doPersist) {
         persistView(page.id, live.value);
       } else {
-        // persist:false（导图跟进）不改文档版本，但视口仍要持久化：
-        // 后台通走后台防抖，草稿模式落本地草稿。20261001-chenweihua
-        persistViewSession(document.doc?.id ?? '', page.id, live.value);
+        // persist:false（导图跟进）不改文档版本、不标脏，但视口仍要写后台：
+        // 500ms 防抖合并，写失败落草稿待下次载入补推。20261001-chenweihua
+        scheduleViewSessionBackendSave(document.doc?.id ?? '', page.id, live.value);
       }
     });
   }
@@ -394,26 +387,9 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     });
   }
 
-  /**
-   * 后台恢复（草稿模式 → 在线）：把本项目全部视口草稿整体上推后台并清除。
-   *
-   * 草稿模式期间平移缩放只落 localStorage（本地草稿），后台恢复后这些本机视口
-   * 必须同步到后台才跨设备可见；清掉草稿避免下次再推（重复推无害，但保持数据干净）。
-   * 上推失败保留草稿 —— 下次恢复在线或加载流程还会再推，值不丢。
-   * 2026-10-01 chenweihua
-   */
-  watch(isLocalDraftMode, isLocal => {
-    if (isLocal) return;
-    const projectId = document.doc?.id;
-    if (!projectId) return;
-    // 解构出的 view 与外层「画布视图」computed 重名，改名避免遮蔽后者
-    for (const { pageId, view: sessionView } of listViewSessions(projectId)) {
-      studioViewSessionHttp
-        .saveViewSession(projectId, pageId, sessionView)
-        .then(() => removeViewSession(projectId, pageId))
-        .catch(() => undefined);
-    }
-  });
+  // 20261002-chenweihua：原先此处有一条 watch，把草稿期间的视口整体上推后台。
+  // 本地草稿模式下线后该窗口不复存在；视口也不再留本地副本，
+  // 持久化只走「写 view_session + 随文档 autosave 落 page.view」两条后台通路。
 
   bindViewportPageHideFlush();
 
@@ -435,6 +411,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     commitPreview,
     isPreviewing,
     hydrateFromDocument,
+    setPersistHook,
     centerOn,
     ensureWorldRectVisible,
     fitToCanvas,

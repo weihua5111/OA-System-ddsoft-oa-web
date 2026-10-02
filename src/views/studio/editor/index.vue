@@ -75,7 +75,7 @@ import {
 } from '../stores';
 import type { ComponentGeometry } from '../stores';
 import type { ComponentType, NodeBox } from '../types/schema';
-import { STUDIO_HOME_PATH, studioEditorPath, studioPreviewPath } from '../route';
+import { STUDIO_HOME_PATH, studioPreviewPath } from '../route';
 import { collabRole } from '../core/collab/bus';
 import { collabConnected } from '../composables/useOnlineCollab';
 import { isReadOnlyShareRole, resolveShareAccess } from '../core/share/access';
@@ -83,13 +83,6 @@ import { refreshShareRecords } from '../core/share/roster';
 import type { StudioToolId } from '../stores/tool';
 import { useVectorEditStore } from '../stores/vectorEdit';
 import { useCropsEditStore } from '../stores/cropsEdit';
-import { LOCAL_DRAFT_BANNER } from '../core/localDraftMode';
-import {
-  lastSyncedProjectId,
-  localDraftSyncState,
-  registerLocalDraftFlushHook,
-  startLocalDraftAutoSync
-} from '../core/localDraftSync';
 import { pickScreenColor } from '../core/eyedropper';
 import { useDocumentSession } from '../composables/useDocumentSession';
 import { useStudioPwaUpdate } from '../composables/useStudioPwaUpdate';
@@ -307,8 +300,7 @@ const {
   renameProject,
   retrySave,
   saveNow: flushToServer,
-  reload,
-  localDraftMode
+  reload
 } = useDocumentSession(projectId);
 const { saving, lastSavedAt } = autosave;
 
@@ -366,12 +358,8 @@ async function onApplyPwaUpdate() {
   if (!activated) dismissPwaUpdate();
 }
 
-/** 本地草稿无服务端分享（P1-T27-08） */
+/** 打开分享面板。编辑态一律走服务端，无「离线不可分享」这一档（20261002 本地草稿模式下线） */
 function onShare() {
-  if (localDraftMode.value) {
-    noticeText.value = '本地草稿模式不支持分享，请恢复在线后使用';
-    return;
-  }
   shareOpen.value = true;
 }
 
@@ -1472,38 +1460,6 @@ useShortcuts({
 });
 
 // ============================================================
-// 本地草稿上推（20260929-chenweihua）
-// ============================================================
-
-/** 上推进度：进行中 / 失败。成功态不在此渲染 —— 届时本组件已被换到在线项目地址 */
-const syncStatus = computed(() => localDraftSyncState.value.status);
-const syncText = computed(() => localDraftSyncState.value.text);
-const syncVisible = computed(() => syncStatus.value === 'syncing' || syncStatus.value === 'error');
-
-/**
- * 迁移完成后离开当前地址。
- *
- * 内存里这份文档仍然带着本地 id 与本地 revision，服务器上并不存在这些 id；
- * 若留在原地，下一次自动保存就会拿本地 id 去写服务器，必然报错。
- * 服务端那侧是全新项目（新 id），因此必须换到新地址让会话层重新拉一次。
- */
-watch(
-  () => localDraftSyncState.value.status,
-  status => {
-    if (status !== 'success') return;
-    const localId = projectId.value;
-    if (!localId) return;
-    const serverId = lastSyncedProjectId(localId);
-    if (serverId && serverId !== localId) {
-      router.replace(studioEditorPath(serverId)).catch(() => undefined);
-      return;
-    }
-    // 迁移里没有这个项目（本地库里查无此 id）：回首页，别让用户对着无法保存的画布继续画
-    router.push(STUDIO_HOME_PATH).catch(() => undefined);
-  }
-);
-
-// ============================================================
 // 生命周期
 // ============================================================
 
@@ -1525,10 +1481,6 @@ onMounted(() => {
   themeMedia = window.matchMedia(THEME_MEDIA_QUERY);
   prefs.setSystemDark(themeMedia.matches);
   themeMedia.addEventListener('change', handleSystemThemeChange);
-  // 本地草稿上推：自动探测 + 把内存改动落进本地库。
-  // 不注册 flush 钩子的话，迁移读到的只是上一次防抖落库的旧快照，用户最后一段编辑会丢。
-  startLocalDraftAutoSync();
-  registerLocalDraftFlushHook(() => autosave.flush());
   // 数值输入变化闪现反馈（面板UI精致化 T8）：span 包裹数值变化即短暂高亮，
   // 让「数字被改过」有可感知的过渡，而非无声跳变。
   window.addEventListener('input', onNumInputFlash, true);
@@ -1538,8 +1490,6 @@ onBeforeUnmount(() => {
   themeMedia?.removeEventListener('change', handleSystemThemeChange);
   themeMedia = null;
   window.removeEventListener('input', onNumInputFlash, true);
-  // 钩子持有本组件的闭包，卸载后必须摘掉，否则迁移会去调已销毁会话的 flush
-  registerLocalDraftFlushHook(null);
   // 离开编辑器前把手头的改动落库。flush 是异步的，这里只负责发起：
   // 请求一旦发出就会完成，组件卸载不影响已发出的 PUT。
   // flush() 内部已吞掉异常（失败文案由 useDocumentSession 写到 errorText），
@@ -1566,7 +1516,7 @@ function backToHome() {
 async function saveNow() {
   const ok = await flushToServer();
   if (ok) {
-    window.$message?.success(localDraftMode.value ? '已保存到本地草稿' : '已保存到服务器');
+    window.$message?.success('已保存到服务器');
     return;
   }
   window.$message?.error(saveErrorText.value || '保存失败，改动仍保留在内存中');
@@ -1575,7 +1525,7 @@ async function saveNow() {
 /**
  * 打开当前页永久预览链（新标签；可配菜单）。
  *
- * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端（本地草稿模式拉 localStorage）的
+ * 20260930-chenweihua：预览页是全新上下文，只会重新拉服务端的
  * **已落库**内容，内存里的预览快照跨标签不共享 —— 不等落库就打开，看到的是上一次落库的版本。
  * 但仍要保住弹窗手势：window.open 必须同步发起，await 之后再开会被拦截，
  * 所以先同步开一个空白窗占位，落库完成后再把地址写进去；没存成（服务器未确认）就关掉占位窗，
@@ -1708,24 +1658,8 @@ function toggleBrowserFullscreen() {
               <span class="studio-spin i-lucide-loader-circle" />
               正在加载页面内容…
             </p>
-            <p v-if="localDraftMode" class="studio-canvas__notice is-local-draft" role="status">
-              <span class="i-lucide-hard-drive" />
-              {{ LOCAL_DRAFT_BANNER }}
-            </p>
             <!-- 偏好同步冲突：本机未同步值与后台不同，交用户选择（20260930-chenweihua 文档 35 §8.1） -->
             <PreferenceConflictBanner />
-            <!-- 本地草稿上推：同步中 / 失败（成功后直接换到在线项目地址，不在此停留）20260929-chenweihua -->
-            <p
-              v-if="syncVisible"
-              class="studio-canvas__notice"
-              :class="{ 'is-sync-error': syncStatus === 'error' }"
-              role="status"
-            >
-              <span
-                :class="syncStatus === 'syncing' ? 'studio-spin i-lucide-loader-circle' : 'i-lucide-triangle-alert'"
-              />
-              {{ syncText }}
-            </p>
             <p v-if="noticeText" class="studio-canvas__notice" role="status">
               <span class="i-lucide-info" />
               {{ noticeText }}
@@ -1794,7 +1728,7 @@ function toggleBrowserFullscreen() {
         <span v-if="hoverLabel" class="studio-statusbar__slot studio-statusbar__hover" :title="hoverLabel">
           {{ hoverLabel }}
         </span>
-        <span v-if="saving" class="studio-statusbar__slot">{{ localDraftMode ? '本地保存中…' : '保存中…' }}</span>
+        <span v-if="saving" class="studio-statusbar__slot">保存中…</span>
         <button
           v-else-if="saveErrorText"
           type="button"
@@ -1804,9 +1738,7 @@ function toggleBrowserFullscreen() {
         >
           保存失败 · 点击重试
         </button>
-        <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">
-          {{ localDraftMode ? '本地已保存' : '已保存' }}
-        </span>
+        <span v-else-if="lastSavedAt > 0" class="studio-statusbar__slot studio-statusbar__saved">已保存</span>
         <span class="studio-statusbar__spacer" />
         <HelpMenu />
         <TokenModeSwitch />

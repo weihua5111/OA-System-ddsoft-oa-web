@@ -33,7 +33,6 @@ import {
 } from '../stores';
 import type { CanvasRevisionMap, PageRevisionMap } from '../stores';
 import { createEventPersistSession } from '../core/event/persistBridge';
-import { isLocalDraftMode } from '../core/localDraftMode';
 import { useContextMenu } from './useContextMenu';
 import { createHealStats, toDocument } from './documentMapper';
 
@@ -83,10 +82,10 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
 
   /**
    * 预览也必须拉独立表：编辑器 omit 后 content 无 events，不 hydrate 则交互空跑。
-   * 失败降级 content 内嵌；本地草稿跳过。20260923-chenweihua
+   * 失败降级 content 内嵌。20260923-chenweihua
    */
   async function hydrateRuntimeEvents(): Promise<void> {
-    if (isLocalDraftMode() || !documentStore.doc) return;
+    if (!documentStore.doc) return;
     try {
       const eventPersist = createEventPersistSession();
       const migrated = await eventPersist.hydrateDocument(documentStore.doc);

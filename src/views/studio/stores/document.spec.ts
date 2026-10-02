@@ -15,7 +15,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { defaultAutoLayout } from '../types/layout';
-import { enterLocalDraftMode, exitLocalDraftMode, resetLocalDraftModeForTest } from '../core/localDraftMode';
 import { studioPreferenceHttp } from '../repository/remote/studioPreferenceHttp';
 import { createPage, resetTokenModeForTest, useDocumentStore } from './document';
 import { useHistoryStore } from './history';
@@ -80,7 +79,6 @@ function makeDocument(pages: StudioPage[] = [], currentPageId = ''): StudioDocum
 describe('stores/document', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    resetLocalDraftModeForTest();
     resetTokenModeForTest();
     localStorage.clear();
     vi.clearAllMocks();
@@ -1065,13 +1063,13 @@ describe('stores/document', () => {
       return new Promise(resolve => setTimeout(resolve, 520));
     }
 
-    it('后台通切换模式：只防抖写后台，不落 localStorage', async () => {
+    it('后台通切换模式：只防抖写后台，不落本地副本', async () => {
       const store = useDocumentStore();
       store.load({ document: makeDocument([createPage('p1')], 'p1') });
 
       store.setTokenMode('dark');
       expect(store.tokenMode).toBe('dark');
-      // 后台通时禁 localStorage：同步角度不可见任何本地副本
+      // 本地不留任何副本：同步角度读不到东西，也就不可能反过来覆盖后台
       expect(localStorage.getItem(lsKey)).toBeNull();
       expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
 
@@ -1080,26 +1078,7 @@ describe('stores/document', () => {
       expect(localStorage.getItem(lsKey)).toBeNull();
     });
 
-    it('草稿模式切换：落 localStorage 草稿；恢复在线后上推并清除', async () => {
-      const store = useDocumentStore();
-      store.load({ document: makeDocument([createPage('p1')], 'p1') });
-      store.setTokenMode('light');
-
-      enterLocalDraftMode();
-      store.setTokenMode('dark');
-      expect(store.tokenMode).toBe('dark');
-      expect(localStorage.getItem(lsKey)).toBe('dark');
-
-      exitLocalDraftMode();
-      // 上推是防抖 500ms，等真实周期落定
-      await waitFlush();
-      expect(studioPreferenceHttp.batchSaveUserPreferences).toHaveBeenCalledWith({ [preferKey]: 'dark' });
-      // 上推走防抖：watch 已清草稿，后台才是数据源
-      expect(localStorage.getItem(lsKey)).toBeNull();
-      expect(store.tokenMode).toBe('dark');
-    });
-
-    it('后台写失败：落草稿兜底，本机值不丢', async () => {
+    it('后台写失败：本机值保留在内存，但不落本地副本', async () => {
       const store = useDocumentStore();
       store.load({ document: makeDocument([createPage('p1')], 'p1') });
 
@@ -1107,14 +1086,16 @@ describe('stores/document', () => {
       store.setTokenMode('dark');
 
       await waitFlush();
-      expect(localStorage.getItem(lsKey)).toBe('dark');
+      expect(store.tokenMode).toBe('dark');
+      expect(localStorage.getItem(lsKey)).toBeNull();
     });
 
-    it('后台偏好恢复：值以后台为准；残留草稿与后台不同则上推覆盖', async () => {
+    it('后台偏好恢复：值一律以后台为准，历史本地副本不得反向覆盖', async () => {
       vi.mocked(studioPreferenceHttp.listUserPreferences).mockResolvedValueOnce({
         [preferKey]: 'dark'
       } as Record<string, unknown>);
-      localStorage.setItem(lsKey, 'dark');
+      // 模拟旧版本遗留在本机的副本：它无权决定这次渲染成什么
+      localStorage.setItem(lsKey, 'light');
 
       const store = useDocumentStore();
       store.load({ document: makeDocument([createPage('p1')], 'p1') });
@@ -1123,8 +1104,6 @@ describe('stores/document', () => {
       await Promise.resolve();
 
       expect(store.tokenMode).toBe('dark');
-      // 草稿与后台一致：只清草稿，不再重复上推
-      expect(localStorage.getItem(lsKey)).toBeNull();
       expect(studioPreferenceHttp.batchSaveUserPreferences).not.toHaveBeenCalled();
     });
   });

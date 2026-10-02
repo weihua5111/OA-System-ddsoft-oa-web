@@ -91,6 +91,24 @@ async function invoke(result: FlatResult<unknown>): Promise<void> {
   }
 }
 
+/**
+ * 单条记录读取的「不存在」判定。
+ *
+ * 后端用 `R.ok(null)` 表达查不到 —— `selectById` 带 `del_flag = 0` 条件，
+ * 逻辑删除的项目也走这条路。绝不能把空值交给 normalize*：`{ ...null }` 会得到
+ * 一条字段全空的记录，把「不存在」伪装成「存在但为空」。20261002 的线上事故就是
+ * 这么来的（结构菜单显示「未命名项目 / 画布 / 页面 1」，其实是本地造的空壳被推上库）。
+ * 这里统一抛错，由调用方如实呈现：编辑器写 errorText，列表页写 errorText。
+ */
+function requireRecord<T>(raw: unknown, label: string): T {
+  // 用可选链而不是 `== null`：本仓 eqeqeq / no-eq-null 禁止宽松比较
+  const id = (raw as { id?: unknown } | null | undefined)?.id;
+  if (id === null || id === undefined || id === '') {
+    throw new Error(`${label}不存在或已被删除`);
+  }
+  return raw as T;
+}
+
 // ===================== 项目 =====================
 
 async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPageResult> {
@@ -107,6 +125,12 @@ async function listProjects(query: StudioProjectQuery): Promise<StudioProjectPag
   };
 }
 
+/**
+ * 取项目。
+ *
+ * 后端 `getInfo` 对查不到 / 已逻辑删除的项目返回 `R.ok(null)`，这里必须拦下 ——
+ * 见 requireRecord 的说明。20261002-chenweihua
+ */
 async function getProject(id: string): Promise<StudioProjectRecord> {
   const pathId = asPathId(id, '项目');
   const raw = await unwrap<unknown>(
@@ -115,7 +139,7 @@ async function getProject(id: string): Promise<StudioProjectRecord> {
       method: 'get'
     })
   );
-  return normalizeProject(raw);
+  return normalizeProject(requireRecord(raw, '项目'));
 }
 
 async function createProject(data: StudioProjectCreate): Promise<string> {
@@ -238,7 +262,7 @@ async function getPage(id: string): Promise<StudioPageRecord> {
       method: 'get'
     })
   );
-  return normalizePage(raw);
+  return normalizePage(requireRecord(raw, '页面'));
 }
 
 async function createPage(data: StudioPageCreate): Promise<string> {
@@ -354,7 +378,7 @@ async function getCanvas(id: string): Promise<StudioCanvasRecord> {
       method: 'get'
     })
   );
-  return normalizeCanvas(raw);
+  return normalizeCanvas(requireRecord(raw, '画布'));
 }
 
 async function createCanvas(data: StudioCanvasCreate): Promise<string> {
@@ -454,7 +478,7 @@ async function getFolder(id: string): Promise<StudioFolderRecord> {
       method: 'get'
     })
   );
-  return normalizeFolder(raw);
+  return normalizeFolder(requireRecord(raw, '文件夹'));
 }
 
 async function createFolder(data: StudioFolderCreate): Promise<string> {

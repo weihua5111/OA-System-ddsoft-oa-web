@@ -110,13 +110,14 @@ describe('normalizeCanvas / Folder 契约', () => {
     expect(row.revision).toBe(2);
   });
 
-  it('文件夹缺名兜底', () => {
+  it('文件夹名以服务端为准：缺失即空串，前端不补默认名', () => {
     const row = normalizeFolder({
       id: 1,
       projectId: 2,
       sortOrder: '0'
     });
-    expect(row.folderName).toBe('文件夹');
+    // 后端 insert 已写 DEFAULT_NAME，前端再补一份会成为第二个真相源
+    expect(row.folderName).toBe('');
     expect(row.sortOrder).toBe(0);
   });
 });
@@ -124,5 +125,10 @@ describe('normalizeCanvas / Folder 契约', () => {
 describe('normalizeList', () => {
   it('非数组 → []', () => {
     expect(normalizeList(null, normalizeProject)).toEqual([]);
+  });
+
+  it('过滤空洞元素，不产出 id 为 undefined 的幽灵记录', () => {
+    const rows = normalizeList([{ id: '1' }, null, undefined, { id: '2' }], normalizeProject);
+    expect(rows.map(row => row.id)).toEqual(['1', '2']);
   });
 });
