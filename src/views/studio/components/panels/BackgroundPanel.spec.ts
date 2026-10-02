@@ -121,6 +121,37 @@ describe('BackgroundPanel 网格线颜色', () => {
     expect(resetButton(wrapper)?.attributes('disabled')).toBeUndefined();
   });
 
+  it('通过取色器选色后写入偏好（需求入口：设置颜色就用设置的值）', async () => {
+    const prefs = usePrefsStore();
+    prefs.updatePrefs({ showGrid: true, gridColor: '' });
+    const wrapper = mount(BackgroundPanel);
+    await nextTick();
+
+    // 模拟用户在取色器里选色：ColorPicker 以 update:modelValue 上报
+    gridPicker(wrapper)?.vm.$emit('update:modelValue', '#00ff00');
+    await nextTick();
+
+    expect(prefs.prefs.gridColor).toBe('#00ff00');
+    // 写入后即刻回显新色（不再回落到令牌默认），且「恢复默认」随之可点
+    expect(gridPicker(wrapper)?.props('modelValue')).toBe('#00ff00');
+    expect(resetButton(wrapper)?.attributes('disabled')).toBeUndefined();
+  });
+
+  it('关闭辅助网格再开启后，自定义色仍在（不被开关重置）', async () => {
+    const prefs = usePrefsStore();
+    prefs.updatePrefs({ showGrid: true, gridColor: '#ff0000' });
+    const wrapper = mount(BackgroundPanel);
+    await nextTick();
+
+    prefs.updatePrefs({ showGrid: false });
+    await nextTick();
+    expect(gridPicker(wrapper)).toBeUndefined();
+
+    prefs.updatePrefs({ showGrid: true });
+    await nextTick();
+    expect(gridPicker(wrapper)?.props('modelValue')).toBe('#ff0000');
+  });
+
   it('「恢复默认」把自定义色清回未设置', async () => {
     const prefs = usePrefsStore();
     prefs.updatePrefs({ showGrid: true, gridColor: '#ff0000' });
