@@ -41,6 +41,7 @@ export interface UseZoomControlReturn {
   onKeydown: (event: KeyboardEvent) => void;
   onWheel: (event: WheelEvent) => void;
   onDblClick: () => void;
+  resetView: () => void;
   toggleMenu: () => void;
   runItem: (item: ZoomPreset | undefined) => void;
   onPanelKeydown: (event: KeyboardEvent) => void;
@@ -157,6 +158,18 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     editing.value = false;
   }
 
+  /**
+   * 恢复视图：100% + 画布居中（底栏「恢复」按钮）。
+   * 输入框可能停在编辑态，先把草稿与编辑态一并归位再交给 store；
+   * store 侧走 rAF 落盘，草稿若等 watch 回填会有一帧旧值闪动。
+   * 20261002-chenweihua
+   */
+  function resetView() {
+    editing.value = false;
+    draft.value = '100';
+    viewport.zoomReset();
+  }
+
   function toggleMenu() {
     menuOpen.value = !menuOpen.value;
   }
@@ -219,6 +232,7 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     onKeydown,
     onWheel,
     onDblClick,
+    resetView,
     toggleMenu,
     runItem,
     onPanelKeydown,

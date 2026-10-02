@@ -301,8 +301,25 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     apply(zoomAt(current, { x: size.value.width / 2, y: size.value.height / 2 }, next));
   }
 
+  /**
+   * 视图复位：比例回到 100%，并让画布重新落在视口正中（底栏「恢复」按钮）。
+   *
+   * 不复用 zoomTo(1, 视口中心)：那条只是换个锚点把比例拉回 100%，
+   * 画布已被平移到视口外时它照样停在原地 —— 复位要的是「一键把画布找回来」，
+   * 所以位置按画布尺寸重算，与当前平移量无关。
+   * 尺寸没就绪（画布未挂载 / 文档未加载）时退化为只复位比例，
+   * 避免除零算出 NaN 变换把画布甩到无穷远。
+   * 20261002-chenweihua
+   */
   function zoomReset() {
-    zoomTo(1, size.value.width / 2, size.value.height / 2);
+    const canvas = document.currentCanvas;
+    const width = canvas?.width ?? document.doc?.width ?? 0;
+    const height = canvas?.height ?? document.doc?.height ?? 0;
+    if (size.value.width <= 0 || size.value.height <= 0 || width <= 0 || height <= 0) {
+      zoomTo(1, size.value.width / 2, size.value.height / 2);
+      return;
+    }
+    apply({ zoom: 1, x: size.value.width / 2 - width / 2, y: size.value.height / 2 - height / 2 });
   }
 
   /**
@@ -389,9 +406,10 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     if (isLocal) return;
     const projectId = document.doc?.id;
     if (!projectId) return;
-    for (const { pageId, view } of listViewSessions(projectId)) {
+    // 解构出的 view 与外层「画布视图」computed 重名，改名避免遮蔽后者
+    for (const { pageId, view: sessionView } of listViewSessions(projectId)) {
       studioViewSessionHttp
-        .saveViewSession(projectId, pageId, view)
+        .saveViewSession(projectId, pageId, sessionView)
         .then(() => removeViewSession(projectId, pageId))
         .catch(() => undefined);
     }

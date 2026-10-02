@@ -41,6 +41,7 @@ const {
   onKeydown,
   onWheel,
   onDblClick,
+  resetView,
   toggleMenu,
   runItem,
   onPanelKeydown,
@@ -87,6 +88,21 @@ const chevronClass = computed(() => (props.variant === 'topbar' ? 'i-lucide-chev
       @click.stop="toggleMenu"
     >
       <span :class="[chevronClass, { 'is-open': menuOpen }]" />
+    </button>
+
+    <!--
+      恢复视图：只挂底栏。底栏空间宽裕，且是「找不回画布」时离手最近的位置；
+      顶栏同壳偏紧凑，再塞一个按钮会让输入框与菜单箭头挤成一团。
+    -->
+    <button
+      v-if="variant === 'statusbar'"
+      type="button"
+      class="studio-zoom-control__reset-btn"
+      title="恢复视图（100% · 居中）"
+      aria-label="恢复视图"
+      @click.stop="resetView"
+    >
+      <span class="i-lucide-maximize" aria-hidden="true" />
     </button>
 
     <Teleport to="body">

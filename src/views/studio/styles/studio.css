@@ -4162,6 +4162,32 @@ textarea.studio-input,
   transform: rotate(180deg);
 }
 
+/* 恢复视图：画布被拖到视口外时的「一键找回」。样式与底栏其它图标按钮同调 */
+.studio-zoom-control__reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+.studio-zoom-control__reset-btn:hover {
+  background: var(--st-bg-hover);
+  opacity: 1;
+}
+
+.studio-zoom-control__reset-btn:active {
+  background: var(--st-bg-active, var(--st-bg-hover));
+}
+
 /* 顶栏：略紧凑，无「缩放」文案 */
 .studio-zoom-control--topbar {
   padding: 0;
