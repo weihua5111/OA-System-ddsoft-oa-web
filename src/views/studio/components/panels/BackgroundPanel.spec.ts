@@ -2,9 +2,11 @@
  * 20261002-chenweihua
  * 背景面板「网格与吸附 → 网格线颜色」用例。
  *
- * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、
- * 「默认色」按钮要把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
- * 取色器自身的取值/回显行为归 commons/ColorPicker 负责，这里不重复覆盖。
+ * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、未设置时给主题默认色、
+ * 已设置时给自定义值、「默认色」按钮把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
+ *
+ * 断言统一走 ColorPicker 的 **props 接口**（label / modelValue），不查它内部的 DOM ——
+ * 取色器本身在持续改造，绑死内部结构会让面板用例跟着无辜变红。
  */
 
 import { mount } from '@vue/test-utils';
@@ -12,6 +14,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrefsStore } from '../../stores/prefs';
+import ColorPicker from '../commons/ColorPicker.vue';
 import BackgroundPanel from './BackgroundPanel.vue';
 
 /** store 启动会拉后台偏好、变更会防抖写后台；这里统一 mock，单测不碰真实网络 */
@@ -25,9 +28,20 @@ vi.mock('../../repository/remote/studioPreferenceHttp', () => ({
   studioPreferenceHttp: prefHttp
 }));
 
-/** 面板里所有属性行标签，用来断言某个设置项是否存在（比整段 text 精确） */
-function labels(wrapper: VueWrapper): string[] {
-  return wrapper.findAll('.studio-prop__label').map(node => node.text());
+/**
+ * 面板里的网格线取色器；辅助网格关闭时返回 undefined。
+ *
+ * 注意：画板背景类型选「网格」时也有一个同名 label 的取色器。本组用例的文档背景是 none，
+ * 那一项不渲染，所以按 label 查到的必定是辅助网格这一项 —— 若日后要在此文件里铺网格背景，
+ * 记得换个定位方式。
+ */
+function gridPicker(wrapper: VueWrapper) {
+  return wrapper.findAllComponents(ColorPicker).find(picker => picker.props('label') === '网格线');
+}
+
+/** 「默认色」按钮 */
+function resetButton(wrapper: VueWrapper) {
+  return wrapper.findAll('button').find(button => button.text().includes('默认色'));
 }
 
 describe('BackgroundPanel 网格线颜色', () => {
@@ -40,20 +54,27 @@ describe('BackgroundPanel 网格线颜色', () => {
     usePrefsStore().updatePrefs({ showGrid: false });
     const wrapper = mount(BackgroundPanel);
 
-    expect(labels(wrapper)).not.toContain('网格线');
+    expect(gridPicker(wrapper)).toBeUndefined();
   });
 
-  it('开启辅助网格后出现网格线取色项；未设置时「默认色」为选中态且不可点', () => {
+  it('开启辅助网格后出现网格线取色项；未设置时给主题默认色且「默认色」不可点', () => {
     usePrefsStore().updatePrefs({ showGrid: true, gridColor: '' });
     const wrapper = mount(BackgroundPanel);
+    const picker = gridPicker(wrapper);
 
-    expect(labels(wrapper)).toContain('网格线');
-    const reset = wrapper.findAll('button').find(button => button.text().includes('默认色'));
-    expect(reset).toBeDefined();
-    expect(reset?.attributes('disabled')).toBeDefined();
-    // 未设置时展示主题默认色，不能是空值（否则色块是空白，看着像坏了）
-    const shown = wrapper.find('.studio-input--color-fmt').element as HTMLInputElement;
-    expect(shown.value).not.toBe('');
+    expect(picker).toBeDefined();
+    // 未设置时不能把空串丢给取色器（色块会空白，看着像坏了）；
+    // jsdom 读不到 CSS 令牌，落到兜底默认色
+    expect(picker?.props('modelValue')).toBe('#e8e8e8');
+    expect(resetButton(wrapper)?.attributes('disabled')).toBeDefined();
+  });
+
+  it('已设置自定义色时取色器展示该值，且「默认色」可点', () => {
+    usePrefsStore().updatePrefs({ showGrid: true, gridColor: '#ff0000' });
+    const wrapper = mount(BackgroundPanel);
+
+    expect(gridPicker(wrapper)?.props('modelValue')).toBe('#ff0000');
+    expect(resetButton(wrapper)?.attributes('disabled')).toBeUndefined();
   });
 
   it('「默认色」把自定义色清回未设置', async () => {
@@ -61,8 +82,7 @@ describe('BackgroundPanel 网格线颜色', () => {
     prefs.updatePrefs({ showGrid: true, gridColor: '#ff0000' });
     const wrapper = mount(BackgroundPanel);
 
-    const reset = wrapper.findAll('button').find(button => button.text().includes('默认色'));
-    await reset?.trigger('click');
+    await resetButton(wrapper)?.trigger('click');
 
     expect(prefs.prefs.gridColor).toBe('');
   });
