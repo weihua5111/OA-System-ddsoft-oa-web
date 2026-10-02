@@ -2,13 +2,14 @@
  * 20261002-chenweihua
  * 背景面板「网格与吸附 → 网格线颜色」用例。
  *
- * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、未设置时给主题默认色、
+ * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、未设置时展示主题令牌默认色、
  * 已设置时给自定义值、「默认色」按钮把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
  *
  * 断言统一走 ColorPicker 的 **props 接口**（label / modelValue），不查它内部的 DOM ——
  * 取色器本身在持续改造，绑死内部结构会让面板用例跟着无辜变红。
  */
 
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -44,10 +45,21 @@ function resetButton(wrapper: VueWrapper) {
   return wrapper.findAll('button').find(button => button.text().includes('默认色'));
 }
 
+/**
+ * 故意取一个与兜底常量（#e8e8e8）不同的令牌值：断言命中它才证明确实读了主题令牌，
+ * 而不是碰巧落到了写死的默认色上。
+ */
+const TOKEN_GRID_COLOR = '#abcdef';
+
 describe('BackgroundPanel 网格线颜色', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     localStorage.clear();
+    // jsdom 不做样式计算，--st-grid 读出来是空串，面板会落回兜底常量。
+    // 这里把该令牌替身成可辨识的值，把「未设置时的默认色来自主题令牌」钉成被测试保护的行为。
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      getPropertyValue: (name: string) => (name === '--st-grid' ? TOKEN_GRID_COLOR : '')
+    } as unknown as CSSStyleDeclaration);
   });
 
   it('辅助网格关闭时不出现网格线取色项', () => {
@@ -57,15 +69,19 @@ describe('BackgroundPanel 网格线颜色', () => {
     expect(gridPicker(wrapper)).toBeUndefined();
   });
 
-  it('开启辅助网格后出现网格线取色项；未设置时给主题默认色且「默认色」不可点', () => {
+  it('开启辅助网格后出现网格线取色项；未设置时展示主题令牌色且「默认色」不可点', async () => {
     usePrefsStore().updatePrefs({ showGrid: true, gridColor: '' });
     const wrapper = mount(BackgroundPanel);
+    // 令牌在 onMounted 里才读得到（模板 ref 那时才绑上），而首帧渲染早于 onMounted，
+    // 所以首帧拿到的是兜底常量，要等一次 nextTick 才能看到令牌生效后的重渲染。
+    // 真实浏览器里 paint 晚于微任务清空，这次中间态不会闪给用户看。
+    await nextTick();
     const picker = gridPicker(wrapper);
 
     expect(picker).toBeDefined();
-    // 未设置时不能把空串丢给取色器（色块会空白，看着像坏了）；
-    // jsdom 读不到 CSS 令牌，落到兜底默认色
-    expect(picker?.props('modelValue')).toBe('#e8e8e8');
+    // 未设置时不能把空串丢给取色器（色块会空白，看着像坏了），也不能写死一个默认色常量：
+    // 默认色随浅/深主题不同，只能取自令牌 —— 这样面板上看到的色就是画布上的色。
+    expect(picker?.props('modelValue')).toBe(TOKEN_GRID_COLOR);
     expect(resetButton(wrapper)?.attributes('disabled')).toBeDefined();
   });
 
