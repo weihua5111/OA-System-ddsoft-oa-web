@@ -57,6 +57,10 @@
   --st-bg-active: #e5e5e5;
   --st-border: #e5e5e5;
   --st-border-strong: #d9d9d9;
+  /* 控件非选中态的底色与描边：浅色下要「白底 + 淡灰边框」，不再沿用 --st-bg-canvas 的灰底。
+     单抽令牌是为了让深色主题能保留「深底 + 无边框」原貌，不受浅色调整影响。20261002-chenweihua */
+  --st-control-bg: #ffffff;
+  --st-control-border: #e5e5e5;
   --st-text: #1e1e1e;
   --st-text-2: #757575;
   --st-text-3: #b3b3b3;
@@ -162,6 +166,9 @@
   --st-bg-active: #333333;
   --st-border: #2c2c2c;
   --st-border-strong: #383838;
+  /* 深色主题控件保持原样：沿用画布深底、描边透明。20261002-chenweihua */
+  --st-control-bg: #121212;
+  --st-control-border: transparent;
   --st-text: #ffffff;
   --st-text-2: #b3b3b3;
   --st-text-3: #757575;
@@ -5807,8 +5814,8 @@ textarea.studio-input,
   font-size: var(--st-font-size-xs);
   font-weight: 500;
   color: var(--st-text);
-  background-color: var(--st-bg-canvas);
-  border: 1px solid transparent;
+  background-color: var(--st-control-bg);
+  border: 1px solid var(--st-control-border);
   border-radius: var(--studio-radius-sm);
   cursor: pointer;
   white-space: nowrap;
@@ -5852,13 +5859,13 @@ textarea.studio-input,
 .studio-chip:disabled:hover {
   color: var(--st-text-3);
   cursor: not-allowed;
-  background-color: var(--st-bg-canvas);
-  border-color: transparent;
+  background-color: var(--st-control-bg);
+  border-color: var(--st-control-border);
   opacity: 0.65;
 }
 
 /**
- * 分段控件（作用域等互斥选项）：灰底轨道 + 蓝底白字选中段。
+ * 分段控件（作用域等互斥选项）：白底轨道 + 蓝底白字选中段（深色主题轨道仍为深底）。
  * 20260923-chenweihua
  */
 .studio-seg {
@@ -5867,7 +5874,10 @@ textarea.studio-input,
   gap: 2px;
   margin-bottom: 8px;
   padding: 2px;
-  background: var(--st-bg-canvas);
+  background: var(--st-control-bg);
+  /* 浅色下用内描边勾出白底轨道边界；深色令牌为 transparent 时与改前视觉一致。
+     用 box-shadow 而非真边框，避免给轨道增宽导致内部按钮位移。20261002-chenweihua */
+  box-shadow: inset 0 0 0 1px var(--st-control-border);
   border-radius: var(--studio-radius-md);
   box-sizing: border-box;
 }
@@ -6235,8 +6245,8 @@ textarea.studio-input,
   font-family: inherit;
   font-size: var(--st-font-size-xs);
   color: var(--st-text);
-  background-color: var(--st-bg-canvas);
-  border: 1px solid transparent;
+  background-color: var(--st-control-bg);
+  border: 1px solid var(--st-control-border);
   border-radius: var(--studio-radius-sm);
   outline: none;
   transition:
@@ -6416,9 +6426,9 @@ textarea.studio-input,
     background-color: var(--st-accent-weak);
   }
   100% {
-    border-color: transparent;
+    border-color: var(--st-control-border);
     box-shadow: 0 0 0 0 var(--st-accent-weak);
-    background-color: var(--st-bg-canvas);
+    background-color: var(--st-control-bg);
   }
 }
 
