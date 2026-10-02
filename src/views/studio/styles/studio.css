@@ -4206,11 +4206,26 @@ textarea.studio-input,
   font-size: var(--st-font-size-sm);
 }
 
+/* 恢复按钮占壳的右端并承接外框圆角，箭头退回中间不再收边 */
 .studio-zoom-control--topbar .studio-zoom-control__menu-btn {
   width: 22px;
   height: 26px;
   border-left: 1px solid var(--st-border);
+  border-radius: 0;
+}
+
+.studio-zoom-control--topbar .studio-zoom-control__reset-btn {
+  width: 26px;
+  height: 26px;
+  margin-left: 0;
+  border-left: 1px solid var(--st-border);
   border-radius: 0 var(--studio-radius-md) var(--studio-radius-md) 0;
+  opacity: 0.75;
+}
+
+.studio-zoom-control--topbar .studio-zoom-control__reset-btn:hover {
+  background: var(--st-bg-hover);
+  opacity: 1;
 }
 
 .studio-status-pop {

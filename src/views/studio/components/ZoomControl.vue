@@ -40,7 +40,6 @@ const {
   onBlur,
   onKeydown,
   onWheel,
-  onDblClick,
   resetView,
   toggleMenu,
   runItem,
@@ -59,7 +58,7 @@ const chevronClass = computed(() => (props.variant === 'topbar' ? 'i-lucide-chev
     <label
       class="studio-zoom-control__field"
       :class="{ 'studio-statusbar__slot': variant === 'statusbar' }"
-      title="输入百分比；↑↓ / 滚轮增减；双击 100%"
+      title="输入百分比；↑↓ / 滚轮增减；双击恢复视图"
     >
       <span v-if="variant === 'statusbar'" class="i-lucide-zoom-in" aria-hidden="true" />
       <input
@@ -72,7 +71,7 @@ const chevronClass = computed(() => (props.variant === 'topbar' ? 'i-lucide-chev
         @blur="onBlur"
         @keydown="onKeydown"
         @wheel.prevent="onWheel"
-        @dblclick.stop="onDblClick"
+        @dblclick.stop="resetView"
       />
       <span class="studio-zoom-control__suffix">%</span>
     </label>
@@ -91,11 +90,10 @@ const chevronClass = computed(() => (props.variant === 'topbar' ? 'i-lucide-chev
     </button>
 
     <!--
-      恢复视图：只挂底栏。底栏空间宽裕，且是「找不回画布」时离手最近的位置；
-      顶栏同壳偏紧凑，再塞一个按钮会让输入框与菜单箭头挤成一团。
+      恢复视图：顶栏与底栏同壳同形。画布被拖到视口外时，两个位置的视线
+      都可能落在这里，缺一边会让同一个控件在两处行为不一致。
     -->
     <button
-      v-if="variant === 'statusbar'"
       type="button"
       class="studio-zoom-control__reset-btn"
       title="恢复视图（100% · 居中）"

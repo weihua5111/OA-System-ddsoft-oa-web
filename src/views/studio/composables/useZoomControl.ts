@@ -40,7 +40,6 @@ export interface UseZoomControlReturn {
   onBlur: () => void;
   onKeydown: (event: KeyboardEvent) => void;
   onWheel: (event: WheelEvent) => void;
-  onDblClick: () => void;
   resetView: () => void;
   toggleMenu: () => void;
   runItem: (item: ZoomPreset | undefined) => void;
@@ -152,16 +151,13 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     nudge(event.deltaY < 0 ? step : -step);
   }
 
-  function onDblClick() {
-    draft.value = '100';
-    viewport.setZoomPercent(100);
-    editing.value = false;
-  }
-
   /**
-   * 恢复视图：100% + 画布居中（底栏「恢复」按钮）。
+   * 恢复视图：100% + 画布居中（底栏/顶栏「恢复」按钮、双击输入框）。
    * 输入框可能停在编辑态，先把草稿与编辑态一并归位再交给 store；
    * store 侧走 rAF 落盘，草稿若等 watch 回填会有一帧旧值闪动。
+   *
+   * 双击也走这里：早先它只调 setZoomPercent(100)，画布被平移到视口外时
+   * 「回到 100%」之后画布仍在视口外，等于没回到可见状态。
    * 20261002-chenweihua
    */
   function resetView() {
@@ -231,7 +227,6 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     onBlur,
     onKeydown,
     onWheel,
-    onDblClick,
     resetView,
     toggleMenu,
     runItem,
