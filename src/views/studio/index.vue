@@ -16,16 +16,22 @@
  *      否则每敲一个字符就是一次请求。
  *   3. 失败必须显示出来。后端表未建 / 未登录 / 网络异常时若只留一张空白页，
  *      现场无法区分「没有项目」与「接口挂了」—— 这两种情况的处置完全不同。
+ *   4. 收藏 / 删除是一秒钟的事，成败都用提示条回话（顶部横幅在列表滚下去时看不见）。
+ *      20261002-chenweihua
  */
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { toMessage } from './core/message';
+import { notify } from './core/toast';
+import { coverArtFor } from './core/coverArt';
 import { studioRepository } from './repository';
 import type { StudioProjectRecord } from './repository';
 import { STUDIO_TITLE, studioEditorPath } from './route';
+import ConfirmDialog from './components/ConfirmDialog.vue';
 import PreferenceConflictBanner from './components/PreferenceConflictBanner.vue';
+import ToastHost from './components/ToastHost.vue';
 import { usePrefsStore } from './stores';
 import './styles/studio.css';
 
@@ -61,8 +67,10 @@ const creating = ref(false);
 const newName = ref('');
 const submitting = ref(false);
 
-/** 待确认删除的项目 id。二次确认做在卡片内，避免依赖全局弹窗组件 */
-const pendingDeleteId = ref('');
+/** 待确认删除的项目；为空表示确认框没开 */
+const deleteTarget = ref<StudioProjectRecord | null>(null);
+/** 删除请求进行中：确认框按钮转「处理中」，避免连点发出多次删除 */
+const deleting = ref(false);
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -121,7 +129,7 @@ async function load() {
 /** 条件变化一律回到第一页：停在第 3 页换筛选条件，结果大概率是空的 */
 function reloadFromFirstPage() {
   pageNum.value = 1;
-  pendingDeleteId.value = '';
+  deleteTarget.value = null;
   load();
 }
 
@@ -185,29 +193,50 @@ async function toggleStar(record: StudioProjectRecord) {
   record.starred = next;
   try {
     await studioRepository.toggleProjectStar(record.id, next);
+    notify(next === '1' ? '已收藏' : '已取消收藏');
     // 只看收藏时取消收藏，这条就不该继续留在列表里
     if (starredOnly.value) reloadFromFirstPage();
   } catch (error) {
     record.starred = next === '1' ? '0' : '1';
-    errorText.value = toMessage(error, '更新收藏状态失败');
+    notify(toMessage(error, '更新收藏状态失败'), 'error');
   }
 }
 
-async function confirmDelete(record: StudioProjectRecord) {
-  if (pendingDeleteId.value !== record.id) {
-    // 第一次点击只是把按钮换成确认态，避免误删
-    pendingDeleteId.value = record.id;
-    return;
-  }
-  pendingDeleteId.value = '';
+/**
+ * 打开删除确认框。
+ *
+ * 20261002-chenweihua: 原先确认做在卡片按钮里（第一次点击把图标换成勾），
+ * 但那个状态只体现在图标和 tooltip 上，点的人看到的还是「点了没反应」，
+ * 于是把二次确认改成明确的弹窗。（这一条是用户 20261002 反馈的原话：
+ * 「项目删除不了，同时（要）弹出确认框」）
+ */
+function openDeleteConfirm(record: StudioProjectRecord) {
   errorText.value = '';
+  deleteTarget.value = record;
+}
+
+function closeDeleteConfirm() {
+  deleteTarget.value = null;
+}
+
+/** 确认框里的「删除」：删成功后重新拉列表，失败如实提示并保留这条记录 */
+async function confirmDelete() {
+  const target = deleteTarget.value;
+  if (!target || deleting.value) return;
+  deleting.value = true;
   try {
-    await studioRepository.deleteProjects([record.id]);
+    await studioRepository.deleteProjects([target.id]);
+    // 先关确认框再提示：提示条与遮罩不在同一层，留着遮罩会把它压住
+    deleteTarget.value = null;
+    notify(`已删除「${target.projectName}」`);
     // 删完重新拉列表而不是本地 splice：后端会顺带清理页面快照与版本，
     // 本地移除只能改「总数-1」，拿不到其余变化，容易和下次刷新对不上
-    load();
+    await load();
   } catch (error) {
-    errorText.value = toMessage(error, '删除项目失败');
+    deleteTarget.value = null;
+    notify(toMessage(error, '删除项目失败'), 'error');
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -304,8 +333,11 @@ onBeforeUnmount(() => {
       <ul v-else class="studio-home__grid">
         <li v-for="record in records" :key="record.id" class="studio-card">
           <button class="studio-card__cover" type="button" @click="openProject(record)">
-            <img v-if="record.coverUrl" :src="record.coverUrl" :alt="record.projectName" />
-            <span v-else class="studio-card__cover-empty i-lucide-layout-template" />
+            <!--
+              coverUrl 有值就用真封面（真实缩略图要等「保存时把首页渲染成图」那条链路，本轮还没有）；
+              没有就按项目 id 取一张固定占位图，避免一排卡片全是空的
+            -->
+            <img :src="record.coverUrl || coverArtFor(record.id)" :alt="record.projectName" />
           </button>
 
           <div class="studio-card__meta">
@@ -330,12 +362,11 @@ onBeforeUnmount(() => {
 
             <button
               class="studio-icon-btn"
-              :class="{ 'is-danger': pendingDeleteId === record.id }"
               type="button"
-              :title="pendingDeleteId === record.id ? '再点一次确认删除' : '删除'"
-              @click="confirmDelete(record)"
+              :title="`删除「${record.projectName}」`"
+              @click="openDeleteConfirm(record)"
             >
-              <span :class="pendingDeleteId === record.id ? 'i-lucide-check' : 'i-lucide-trash-2'" />
+              <span class="i-lucide-trash-2" />
             </button>
           </div>
         </li>
@@ -352,5 +383,19 @@ onBeforeUnmount(() => {
         </button>
       </span>
     </footer>
+
+    <!-- 删除确认：改成弹窗，不再用卡片内「再点一次」的隐式确认 -->
+    <ConfirmDialog
+      :open="deleteTarget !== null"
+      title="删除项目"
+      :message="`将删除「${deleteTarget?.projectName ?? ''}」及其全部画布、页面与版本，删除后无法在界面恢复。`"
+      confirm-text="删除"
+      danger
+      :pending="deleting"
+      @confirm="confirmDelete"
+      @cancel="closeDeleteConfirm"
+    />
+
+    <ToastHost />
   </div>
 </template>
