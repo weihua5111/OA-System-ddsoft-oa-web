@@ -2640,11 +2640,16 @@ function onCardActionText(index: number, event: Event) {
       <div v-if="progressStatus === 'normal'" class="studio-prop">
         <span class="studio-prop__label">进度色</span>
         <div class="studio-prop__body">
+          <!--
+            进度色存的是 CSS 色串，没有独立的透明度字段：
+            一旦传 :opacity="1" 又没人接 update:opacity，滑块就会弹回 100、等于不可用。
+            不传 opacity，组件会把 alpha 写进色串（#rrggbbaa / rgba），与其他面板口径一致。
+            20261002-chenweihua
+          -->
           <ColorPicker
             v-if="!progressColorMixed"
             label=""
             :model-value="progressColor"
-            :opacity="1"
             @update:model-value="onProgressColor"
           />
           <span v-else class="studio-panel__hint">混合</span>
@@ -3813,10 +3818,13 @@ function onCardActionText(index: number, event: Event) {
             <div class="studio-prop">
               <span class="studio-prop__label">列表背景</span>
               <div class="studio-prop__body">
+                <!--
+                  选项外观四色同为 CSS 色串，不传 opacity：alpha 交由色串承载，
+                  透明滑块才真正可调（原先写死 :opacity="1" 且无人监听，滑块拖了无效）。20261002-chenweihua
+                -->
                 <ColorPicker
                   label=""
                   :model-value="selectAppearance.listBg"
-                  :opacity="1"
                   @update:model-value="setSelectAppearance('listBg', $event)"
                 />
               </div>
@@ -3827,7 +3835,6 @@ function onCardActionText(index: number, event: Event) {
                 <ColorPicker
                   label=""
                   :model-value="selectAppearance.hoverBg"
-                  :opacity="1"
                   @update:model-value="setSelectAppearance('hoverBg', $event)"
                 />
               </div>
@@ -3838,7 +3845,6 @@ function onCardActionText(index: number, event: Event) {
                 <ColorPicker
                   label=""
                   :model-value="selectAppearance.color"
-                  :opacity="1"
                   @update:model-value="setSelectAppearance('color', $event)"
                 />
               </div>
@@ -3849,7 +3855,6 @@ function onCardActionText(index: number, event: Event) {
                 <ColorPicker
                   label=""
                   :model-value="selectAppearance.activeColor"
-                  :opacity="1"
                   @update:model-value="setSelectAppearance('activeColor', $event)"
                 />
               </div>
