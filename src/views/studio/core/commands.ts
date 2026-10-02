@@ -88,7 +88,13 @@ export const COMMANDS: CommandDef[] = [
   { id: 'toggle-ruler', title: '显示/隐藏标尺', group: 'view', shortcutId: 'toggle-ruler' },
   { id: 'toggle-guides', title: '显示/隐藏参考线', group: 'view', shortcutId: 'toggle-guides' },
   // 像素网格：与 shortcuts.toggle-grid / Ctrl+' 同源。20260923-chenweihua
-  { id: 'toggle-grid', title: '显示/隐藏像素网格', group: 'view', shortcutId: 'toggle-grid', keywords: ['grid', '像素网格'] },
+  {
+    id: 'toggle-grid',
+    title: '显示/隐藏像素网格',
+    group: 'view',
+    shortcutId: 'toggle-grid',
+    keywords: ['grid', '像素网格']
+  },
   {
     id: 'toggle-layout-grids',
     title: '显示/隐藏布局网格',
@@ -114,7 +120,7 @@ export const COMMANDS: CommandDef[] = [
   { id: 'toggle-snap-grid', title: '开关网格吸附', group: 'view' },
   { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
   { id: 'zoom-out', title: '缩小', group: 'view' },
-  { id: 'zoom-reset', title: '重置缩放 100%', group: 'view' },
+  { id: 'zoom-reset', title: '恢复视图 100%', group: 'view', keywords: ['zoom', 'reset', '重置'] },
   {
     id: 'toggle-focus',
     title: '专注模式（隐藏 UI）',

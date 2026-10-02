@@ -128,8 +128,8 @@ function buildEmptyItems(): ContextMenuItem[] {
     },
     {
       id: 'zoom-reset',
-      label: '重置缩放 100%',
-      icon: 'i-lucide-scan-search',
+      label: '恢复视图 100%',
+      icon: 'i-lucide-maximize',
       dividerBefore: true
     }
   ];
