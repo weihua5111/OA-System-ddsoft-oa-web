@@ -10,7 +10,7 @@
  */
 
 import { nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,19 +46,24 @@ function resetButton(wrapper: VueWrapper) {
 }
 
 /**
- * 故意取一个与兜底常量（#e8e8e8）不同的令牌值：断言命中它才证明确实读了主题令牌，
- * 而不是碰巧落到了写死的默认色上。
+ * 令牌替身值。故意与兜底常量（#e8e8e8）不同：断言命中它才证明确实读了主题令牌，
+ * 而不是碰巧落到了写死的默认色上。深浅两个值用来验证「换主题会重读令牌」。
  */
 const TOKEN_GRID_COLOR = '#abcdef';
+const DARK_GRID_COLOR = '#123456';
+
+/** 当前替身返回的令牌值；用例可改写它模拟切换主题 */
+let gridToken = TOKEN_GRID_COLOR;
 
 describe('BackgroundPanel 网格线颜色', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     localStorage.clear();
+    gridToken = TOKEN_GRID_COLOR;
     // jsdom 不做样式计算，--st-grid 读出来是空串，面板会落回兜底常量。
     // 这里把该令牌替身成可辨识的值，把「未设置时的默认色来自主题令牌」钉成被测试保护的行为。
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      getPropertyValue: (name: string) => (name === '--st-grid' ? TOKEN_GRID_COLOR : '')
+      getPropertyValue: (name: string) => (name === '--st-grid' ? gridToken : '')
     } as unknown as CSSStyleDeclaration);
   });
 
@@ -83,6 +88,24 @@ describe('BackgroundPanel 网格线颜色', () => {
     // 默认色随浅/深主题不同，只能取自令牌 —— 这样面板上看到的色就是画布上的色。
     expect(picker?.props('modelValue')).toBe(TOKEN_GRID_COLOR);
     expect(resetButton(wrapper)?.attributes('disabled')).toBeDefined();
+  });
+
+  it('切换主题后重读令牌，默认色跟着变（不缓存首次读到的值）', async () => {
+    const prefs = usePrefsStore();
+    prefs.updatePrefs({ showGrid: true, gridColor: '' });
+    prefs.setTheme('light');
+    const wrapper = mount(BackgroundPanel);
+    await nextTick();
+    expect(gridPicker(wrapper)?.props('modelValue')).toBe(TOKEN_GRID_COLOR);
+
+    // 换主题时令牌值跟着变（浅 #e8e8e8 / 深 #3a3a3a）。面板若把首次读到的值缓存住，
+    // 深色下会一直显示浅色的默认色 —— 用户看到的色与画布上实际画的线就不是一个色了。
+    gridToken = DARK_GRID_COLOR;
+    prefs.setTheme('dark');
+    // 面板的 watch 里还要再走一次 nextTick 才读令牌，用 flushPromises 一轮清掉整条微任务链
+    await flushPromises();
+
+    expect(gridPicker(wrapper)?.props('modelValue')).toBe(DARK_GRID_COLOR);
   });
 
   it('已设置自定义色时取色器展示该值，且「默认色」可点', () => {
