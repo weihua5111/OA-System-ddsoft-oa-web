@@ -2840,7 +2840,13 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- 覆盖层 / 吸附层：预览不挂，避免辅助线与合成发虚。20260923-chenweihua -->
-    <OverlayCanvas v-if="!readonly" ref="overlayRef" :painter="paintOverlay" :theme="prefs.resolvedTheme" />
+    <OverlayCanvas
+      v-if="!readonly"
+      ref="overlayRef"
+      :painter="paintOverlay"
+      :theme="prefs.resolvedTheme"
+      :grid-color="prefs.prefs.gridColor"
+    />
     <canvas v-if="!readonly" ref="snapEl" class="studio-snap" />
     <VectorOverlay v-if="!readonly" :to-world="eventWorld" />
     <CropOverlay v-if="!readonly" :to-world="eventWorld" />

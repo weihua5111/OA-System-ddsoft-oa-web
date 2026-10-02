@@ -26,7 +26,7 @@ import type { ResolvedTheme, ThemeMode } from '../route';
 import { LS_PREFS, LS_RECENT_COLORS, LS_RECENT_COMMANDS, LS_THEME } from '../route';
 import { GRID_DEFAULT_SIZE, PANEL_WIDTH_DEFAULT } from '../core/constants';
 import { defaultLeftFloat, readFloatPoint, readPanelWidth } from '../core/panelLayout';
-import { RECENT_COLOR_LIMIT } from '../core/paint';
+import { RECENT_COLOR_LIMIT, parseColor } from '../core/paint';
 import type { QualitySettings } from '../core/quality/types';
 import { DEFAULT_QUALITY_SETTINGS, normalizeQualitySettings } from '../core/quality/types';
 import type { StudioUnit } from '../core/unit';
@@ -47,6 +47,12 @@ export interface StudioPrefs {
   workspaceGridVisible: boolean;
   /** 网格间距（世界坐标 px） */
   gridSize: number;
+  /**
+   * 辅助网格线自定义色。**空串表示未设置**，画布用主题令牌 --st-grid 的默认色；
+   * 非空则原样作为网格线色（可带 alpha，如 #rrggbbaa）。
+   * 刻意不写死一个默认色值：默认色随浅/深主题不同，落到这里就失去了跟随主题的能力。20261002-chenweihua
+   */
+  gridColor: string;
   /** 是否吸附参考线 */
   snapToGuide: boolean;
   /** 是否吸附网格。与参考线同时开启时参考线优先，见 core/snap.ts */
@@ -111,6 +117,7 @@ export const DEFAULT_PREFS: StudioPrefs = {
   showGrid: false,
   workspaceGridVisible: false,
   gridSize: GRID_DEFAULT_SIZE,
+  gridColor: '',
   snapToGuide: true,
   snapToGrid: false,
   snapToLayoutGrid: true,
@@ -236,12 +243,25 @@ function sanitizePrefs(source: Partial<Record<keyof StudioPrefs, unknown>>): Stu
   };
 }
 
+/**
+ * 校验辅助网格线自定义色。
+ *
+ * 空串是合法值，语义为「未设置，跟随主题默认」。非空则必须是 Canvas 认得的颜色：
+ * 非法串直接塞进 strokeStyle 会被静默忽略，网格线会落回上一次的画笔颜色 ——
+ * 那种「颜色不对」很难从界面反查，宁可从源头回落成未设置。20261002-chenweihua
+ */
+function sanitizeGridColor(value: unknown): string {
+  if (typeof value !== 'string') return DEFAULT_PREFS.gridColor;
+  if (value === '') return '';
+  return parseColor(value) ? value : DEFAULT_PREFS.gridColor;
+}
+
 /** 网格与吸附字段：布尔开关直接校验类型；网格间距要求正数（0/负数会让吸附除零） */
 function sanitizeGridPrefs(
   source: Partial<Record<keyof StudioPrefs, unknown>>
 ): Pick<
   StudioPrefs,
-  'showGrid' | 'workspaceGridVisible' | 'gridSize' | 'snapToGuide' | 'snapToGrid' | 'snapToLayoutGrid'
+  'showGrid' | 'workspaceGridVisible' | 'gridSize' | 'gridColor' | 'snapToGuide' | 'snapToGrid' | 'snapToLayoutGrid'
 > {
   return {
     showGrid: typeof source.showGrid === 'boolean' ? source.showGrid : DEFAULT_PREFS.showGrid,
@@ -250,6 +270,7 @@ function sanitizeGridPrefs(
         ? source.workspaceGridVisible
         : DEFAULT_PREFS.workspaceGridVisible,
     gridSize: typeof source.gridSize === 'number' && source.gridSize > 0 ? source.gridSize : DEFAULT_PREFS.gridSize,
+    gridColor: sanitizeGridColor(source.gridColor),
     snapToGuide: typeof source.snapToGuide === 'boolean' ? source.snapToGuide : DEFAULT_PREFS.snapToGuide,
     snapToGrid: typeof source.snapToGrid === 'boolean' ? source.snapToGrid : DEFAULT_PREFS.snapToGrid,
     snapToLayoutGrid:

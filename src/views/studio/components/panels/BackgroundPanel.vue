@@ -17,7 +17,7 @@
  *      每次切换都重置成默认值会让用户反复重配。
  */
 
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { CanvasBackground, GradientStop } from '../../types/paint';
 import type { WorkspaceBackgroundScope } from '../../types/schema';
 import { useDocumentStore, usePrefsStore } from '../../stores';
@@ -277,10 +277,45 @@ function toggleSnapToGrid() {
 function toggleSnapToLayoutGrid() {
   prefs.updatePrefs({ snapToLayoutGrid: !prefs.prefs.snapToLayoutGrid });
 }
+
+/**
+ * 辅助网格线颜色。
+ *
+ * 取色器展示的是**当前实际生效的颜色**：未设置自定义值时读主题令牌 --st-grid 的真实取值，
+ * 用户看到什么色、画布上就是什么色；一旦动过取色器才写入自定义值。
+ * 不在这里抄一份默认色常量：默认色随浅/深主题不同，抄一份就会与画布上的实际颜色漂移。
+ * 令牌要在主题类名落到 DOM 之后才读得到，故与 OverlayCanvas 同款用 nextTick 补一次。20261002-chenweihua
+ */
+const rootEl = ref<HTMLElement | null>(null);
+const defaultGridColor = ref('#e8e8e8');
+
+function readDefaultGridColor() {
+  const el = rootEl.value;
+  if (!el) return;
+  const value = getComputedStyle(el).getPropertyValue('--st-grid').trim();
+  if (value) defaultGridColor.value = value;
+}
+
+const gridColorShown = computed(() => prefs.prefs.gridColor || defaultGridColor.value);
+
+function onGridColor(color: string) {
+  prefs.updatePrefs({ gridColor: color });
+}
+
+/** 清掉自定义色：空串即「未设置」，网格线回到跟随主题默认 */
+function clearGridColor() {
+  prefs.updatePrefs({ gridColor: '' });
+}
+
+onMounted(readDefaultGridColor);
+watch(
+  () => prefs.resolvedTheme,
+  () => nextTick(readDefaultGridColor)
+);
 </script>
 
 <template>
-  <div class="studio-bg-panel">
+  <div ref="rootEl" class="studio-bg-panel">
     <h4 class="studio-group__title">
       画板背景作用域
       <PanelTitleHint
@@ -515,6 +550,23 @@ function toggleSnapToLayoutGrid() {
         />
       </template>
     </div>
+    <!-- 网格线颜色：开启辅助网格后才有意义；未设置时展示主题默认色，动过取色器才写入偏好。20261002-chenweihua -->
+    <template v-if="prefs.prefs.showGrid">
+      <ColorPicker label="网格线" :model-value="gridColorShown" @update:model-value="onGridColor" />
+      <div class="studio-btn-row">
+        <button
+          type="button"
+          class="studio-chip"
+          :class="{ 'is-active': !prefs.prefs.gridColor }"
+          title="不设自定义色，跟随主题默认网格线色"
+          :disabled="!prefs.prefs.gridColor"
+          @click="clearGridColor"
+        >
+          <span class="i-lucide-rotate-ccw" />
+          <span>默认色</span>
+        </button>
+      </div>
+    </template>
     <div class="studio-seg">
       <button
         type="button"

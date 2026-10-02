@@ -95,6 +95,22 @@ describe('stores/prefs', () => {
       localStorage.setItem(LS_PREFS, JSON.stringify({ gridSize: -8 }));
       expect(readPrefs().gridSize).toBe(DEFAULT_PREFS.gridSize);
     });
+
+    it('网格线自定义色：空串是「未设置」，非法值同样回落未设置', () => {
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridColor: '#12345678' }));
+      expect(readPrefs().gridColor).toBe('#12345678');
+
+      // 空串合法：表示跟随主题默认色，不能被当成损坏数据
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridColor: '' }));
+      expect(readPrefs().gridColor).toBe('');
+
+      // 非法色若照收，Canvas 会静默忽略 strokeStyle 赋值，网格线变成上一个画笔色
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridColor: '深灰' }));
+      expect(readPrefs().gridColor).toBe(DEFAULT_PREFS.gridColor);
+
+      localStorage.setItem(LS_PREFS, JSON.stringify({ gridColor: 42 }));
+      expect(readPrefs().gridColor).toBe(DEFAULT_PREFS.gridColor);
+    });
   });
 
   describe('readThemeMode', () => {
