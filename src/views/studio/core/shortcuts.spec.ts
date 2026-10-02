@@ -29,7 +29,7 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(e, group)).toBe(false);
   });
 
-  it('Ctrl+; / Ctrl+Alt+; / Ctrl+Shift+; / Ctrl+\' 互不误命中', () => {
+  it("Ctrl+; / Ctrl+Alt+; / Ctrl+Shift+; / Ctrl+' 互不误命中", () => {
     const guides = shortcutById('toggle-guides')!;
     const lock = shortcutById('lock-guides')!;
     const clear = shortcutById('guide-clear-all')!;
@@ -83,6 +83,20 @@ describe('core/shortcuts', () => {
     const focus = shortcutById('toggle-focus')!;
     const e = fakeEvent({ code: 'Backslash', ctrlKey: true });
     expect(matchShortcut(e, focus)).toBe(true);
+  });
+
+  it('Ctrl+0 命中恢复视图，不误命中工具字母与 Ctrl+数字面板键', () => {
+    const reset = shortcutById('zoom-reset')!;
+    const palette = shortcutById('command-palette')!;
+    const perf = shortcutById('toggle-perf')!;
+    const grids = shortcutById('toggle-layout-grids')!;
+    const e = fakeEvent({ code: 'Digit0', ctrlKey: true });
+    expect(matchShortcut(e, reset)).toBe(true);
+    expect(matchShortcut(e, palette)).toBe(false);
+    expect(matchShortcut(e, perf)).toBe(false);
+    expect(matchShortcut(e, grids)).toBe(false);
+    // 单独按 0 不触发（工具字母走的 bare 口径）
+    expect(matchShortcut(fakeEvent({ code: 'Digit0' }), reset)).toBe(false);
   });
 
   it('至少覆盖核心分组', () => {

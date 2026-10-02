@@ -1348,6 +1348,8 @@ useShortcuts({
     'toggle-layout-grids': onShortcut,
     'command-palette': onShortcut,
     'shortcut-sheet': onShortcut,
+    // 与底栏/顶栏按钮、双击输入框同一语义（100% + 居中），命令 id 与快捷键 id 同名。20261002-chenweihua
+    'zoom-reset': onShortcut,
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
     'toggle-focus': onShortcut,

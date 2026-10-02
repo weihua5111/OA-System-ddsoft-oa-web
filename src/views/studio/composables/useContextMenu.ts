@@ -130,6 +130,7 @@ function buildEmptyItems(): ContextMenuItem[] {
       id: 'zoom-reset',
       label: '恢复视图 100%',
       icon: 'i-lucide-maximize',
+      chord: chordOf('zoom-reset'),
       dividerBefore: true
     }
   ];

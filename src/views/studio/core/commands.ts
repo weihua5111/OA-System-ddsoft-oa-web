@@ -120,7 +120,13 @@ export const COMMANDS: CommandDef[] = [
   { id: 'toggle-snap-grid', title: '开关网格吸附', group: 'view' },
   { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
   { id: 'zoom-out', title: '缩小', group: 'view' },
-  { id: 'zoom-reset', title: '恢复视图 100%', group: 'view', keywords: ['zoom', 'reset', '重置'] },
+  {
+    id: 'zoom-reset',
+    title: '恢复视图 100%',
+    group: 'view',
+    shortcutId: 'zoom-reset',
+    keywords: ['zoom', 'reset', '重置']
+  },
   {
     id: 'toggle-focus',
     title: '专注模式（隐藏 UI）',

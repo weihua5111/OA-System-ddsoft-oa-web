@@ -281,6 +281,18 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+K'
   },
   {
+    // 与底栏/顶栏「恢复视图」按钮、双击缩放输入框同一动作：100% + 画布居中。
+    // 沿用 Figma / 站内 BPMN 设计器的口径取 Ctrl+0；浏览器默认用它做「页面缩放复位」，
+    // 由 handler 的 preventDefault 拦掉。20261002-chenweihua
+    id: 'zoom-reset',
+    label: '恢复视图 100%',
+    group: 'view',
+    codes: ['Digit0'],
+    ctrlOrMeta: true,
+    when: 'global',
+    chord: 'Ctrl+0'
+  },
+  {
     id: 'shortcut-sheet',
     label: '快捷键总览',
     group: 'help',
