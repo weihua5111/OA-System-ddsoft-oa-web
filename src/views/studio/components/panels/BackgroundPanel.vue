@@ -390,7 +390,11 @@ watch(
           </select>
         </div>
       </div>
-      <ColorPicker label="网格线" :model-value="current.color" @update:model-value="patchGrid({ color: $event })" />
+      <!--
+        画板背景的网格线色暂不开放：它的标签与「网格与吸附」里的辅助网格线取色器同名，容易误改。
+        控件先整段注释保留，勿删；将来要恢复直接解注释即可（渲染侧仍会读 current.color）。
+      -->
+      <!-- <ColorPicker label="网格线" :model-value="current.color" @update:model-value="patchGrid({ color: $event })" /> -->
       <ColorPicker label="底色" :model-value="current.bg" @update:model-value="patchGrid({ bg: $event })" />
     </template>
 
