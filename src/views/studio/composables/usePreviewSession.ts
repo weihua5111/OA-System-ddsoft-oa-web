@@ -211,7 +211,8 @@ export function usePreviewSession(projectId: Ref<string>, pageId?: Ref<string>):
     }
   );
 
-  const docName = computed(() => documentStore.doc?.name || '未命名项目');
+  /** 项目名以服务端返回为准。未载入时给空串，不伪造「未命名项目」这类假名 */
+  const docName = computed(() => documentStore.doc?.name ?? '');
   const pageLabel = computed(() => {
     const doc = documentStore.doc;
     if (!doc) return '—';
