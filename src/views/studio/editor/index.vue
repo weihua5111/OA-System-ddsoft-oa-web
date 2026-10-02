@@ -116,6 +116,7 @@ import {
 import { extractAttributes } from '../core/styleClipboard';
 import { guidesToAlignCandidates } from '../core/guides';
 import { quantizeBoxForDom } from '../core/geometry';
+import { canvasSizeOf, selectionBounds } from '../core/zoomFit';
 import { arrowDirection, nudgeDelta, resolveNudgeSnap } from '../core/nudge';
 import {
   getLastTransform,
@@ -394,8 +395,9 @@ function handleSystemThemeChange(event: MediaQueryListEvent) {
 // ============================================================
 
 /**
- * 三个缩放动作都转发给 viewport store（快捷键）。
+ * 缩放动作都转发给 viewport store（快捷键）。
  * 顶栏/底栏 UI 走 ZoomControl → 同一 viewport（文档 16 附录 C SB-03）。
+ * 适应类动作的取数走 core/zoomFit，与底栏下拉菜单同一份实现，避免两边算法漂移。
  */
 function zoomIn() {
   viewport.zoomStep(1);
@@ -408,6 +410,31 @@ function zoomOut() {
 function zoomReset() {
   viewport.zoomReset();
 }
+
+/** 适应画布：整块画布适配进视口（Shift+1） */
+function zoomFitCanvas() {
+  viewport.fitToCanvas(canvasSizeOf(document));
+}
+
+/** 缩放到选区：把选中节点的包围盒适配进视口（Shift+2）；空选区不动视口 */
+function zoomFitSelection() {
+  const bounds = selectionBounds(document.orderedComponents, selection.selectedIds);
+  if (!bounds) return;
+  viewport.fitToRect(bounds);
+}
+
+/**
+ * 缩放类动作：id → 执行体。
+ * 抽表是因为 runViewCommand 的 switch 分支数早已超复杂度上限，
+ * 而这几个动作都是无参转发，放表里既醒目也少几个分支。
+ */
+const ZOOM_ACTIONS: Record<string, () => void> = {
+  'zoom-in': zoomIn,
+  'zoom-out': zoomOut,
+  'zoom-reset': zoomReset,
+  'zoom-fit-canvas': zoomFitCanvas,
+  'zoom-fit-selection': zoomFitSelection
+};
 
 // ============================================================
 // 选中对象的操作（锁定 / 隐藏 / 层级）
@@ -949,6 +976,12 @@ function runEditCommand(id: string): boolean {
 }
 
 function runViewCommand(id: string): boolean {
+  // 缩放类动作先查表（见 ZOOM_ACTIONS），命中即返回，不走下面的 switch。
+  const zoomAction = ZOOM_ACTIONS[id];
+  if (zoomAction) {
+    zoomAction();
+    return true;
+  }
   switch (id) {
     case 'toggle-ruler':
       prefs.updatePrefs({ rulerVisible: !prefs.prefs.rulerVisible });
@@ -970,15 +1003,6 @@ function runViewCommand(id: string): boolean {
       return true;
     case 'toggle-snap-grid':
       prefs.updatePrefs({ snapToGrid: !prefs.prefs.snapToGrid });
-      return true;
-    case 'zoom-in':
-      zoomIn();
-      return true;
-    case 'zoom-out':
-      zoomOut();
-      return true;
-    case 'zoom-reset':
-      zoomReset();
       return true;
     case 'command-palette':
       ui.setCommandPaletteOpen(true);
@@ -1350,6 +1374,8 @@ useShortcuts({
     'shortcut-sheet': onShortcut,
     // 与底栏/顶栏按钮、双击输入框同一语义（100% + 居中），命令 id 与快捷键 id 同名。20261002-chenweihua
     'zoom-reset': onShortcut,
+    'zoom-fit-canvas': onShortcut,
+    'zoom-fit-selection': onShortcut,
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
     'toggle-focus': onShortcut,

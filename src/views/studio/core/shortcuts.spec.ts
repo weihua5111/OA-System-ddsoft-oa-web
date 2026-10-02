@@ -99,6 +99,24 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(fakeEvent({ code: 'Digit0' }), reset)).toBe(false);
   });
 
+  it('Shift+1 / Shift+2 分别命中适应画布与缩放到选区', () => {
+    const fitCanvas = shortcutById('zoom-fit-canvas')!;
+    const fitSelection = shortcutById('zoom-fit-selection')!;
+    const perf = shortcutById('toggle-perf')!;
+    const one = fakeEvent({ code: 'Digit1', shiftKey: true });
+    const two = fakeEvent({ code: 'Digit2', shiftKey: true });
+    expect(matchShortcut(one, fitCanvas)).toBe(true);
+    expect(matchShortcut(one, fitSelection)).toBe(false);
+    expect(matchShortcut(two, fitSelection)).toBe(true);
+    expect(matchShortcut(two, fitCanvas)).toBe(false);
+    // 与相邻的 Shift+3 性能面板互不串键
+    expect(matchShortcut(fakeEvent({ code: 'Digit3', shiftKey: true }), perf)).toBe(true);
+    expect(matchShortcut(one, perf)).toBe(false);
+    // 裸按数字键不是快捷键（属于工具字母的 bare 口径之外的空白区）
+    expect(matchShortcut(fakeEvent({ code: 'Digit1' }), fitCanvas)).toBe(false);
+    expect(matchShortcut(fakeEvent({ code: 'Digit2' }), fitSelection)).toBe(false);
+  });
+
   it('至少覆盖核心分组', () => {
     const groups = new Set(SHORTCUTS.map(s => s.group));
     expect(groups.has('edit')).toBe(true);

@@ -2,18 +2,18 @@
  * 20260918-chenweihua
  * 缩放交互：输入 / 滚轮 / 预设菜单（文档 16 附录 C SB-03：顶栏与底栏同壳）。
  *
- * 依赖：stores/viewport|document|selection、core/zoom*、useFloatingMenu、core/arrange
+ * 依赖：stores/viewport|document|selection、core/zoom*、core/zoomFit、useFloatingMenu
  * 被依赖：components/ZoomControl.vue
  */
 
 import { computed, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { unionRect } from '../core/arrange';
 import { ZOOM_PERCENT_WHEEL_STEP, ZOOM_PERCENT_WHEEL_STEP_FAST } from '../core/constants';
 import { clampZoomPercent, parseZoomPercentInput } from '../core/zoomPercent';
 import { ZOOM_MENU_ITEMS } from '../core/zoomPresets';
 import type { ZoomPreset } from '../core/zoomPresets';
+import { canvasSizeOf, selectionBounds } from '../core/zoomFit';
 import { useDocumentStore, usePrefsStore, useSelectionStore, useViewportStore } from '../stores';
 import { useFloatingMenu, useMenuRoaming } from './useFloatingMenu';
 
@@ -170,22 +170,8 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     menuOpen.value = !menuOpen.value;
   }
 
-  function canvasSize() {
-    const canvas = documentStore.currentCanvas;
-    return {
-      width: canvas?.width ?? documentStore.doc?.width ?? 0,
-      height: canvas?.height ?? documentStore.doc?.height ?? 0
-    };
-  }
-
   function fitSelection() {
-    const ids = new Set(selection.selectedIds);
-    if (ids.size === 0) return;
-    const boxes = documentStore.orderedComponents
-      .filter(node => ids.has(node.id))
-      .map(node => ({ left: node.left, top: node.top, width: node.width, height: node.height }));
-    if (boxes.length === 0) return;
-    const bounds = unionRect(boxes);
+    const bounds = selectionBounds(documentStore.orderedComponents, selection.selectedIds);
     if (!bounds) return;
     viewport.fitToRect(bounds);
   }
@@ -197,7 +183,7 @@ export function useZoomControl(options: UseZoomControlOptions): UseZoomControlRe
     } else if (item.action === 'zoom-out') {
       viewport.zoomStep(-1);
     } else if (item.action === 'fit-canvas') {
-      viewport.fitToCanvas(canvasSize());
+      viewport.fitToCanvas(canvasSizeOf(documentStore));
     } else if (item.action === 'fit-selection') {
       fitSelection();
     } else if (item.percent !== null && item.percent !== undefined) {

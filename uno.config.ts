@@ -612,6 +612,9 @@ export default defineConfig<Theme>({
     // 「恢复视图」图标：同时挂在底栏按钮的模板 class 与右键菜单的字符串 icon 上，
     // 字符串那侧扫不稳，按本区惯例一并登记防摇树。
     'i-lucide-maximize',
+    // 「适应画布 / 缩放到选区」只出现在右键菜单的字符串 icon 里，同上。
+    'i-lucide-expand',
+    'i-lucide-scan',
     'i-lucide-lock-open',
     // 布尔运算：lucide 新版 squares-* 系列四联图标
     'i-lucide-squares-unite',

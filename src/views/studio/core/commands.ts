@@ -128,6 +128,20 @@ export const COMMANDS: CommandDef[] = [
     keywords: ['zoom', 'reset', '重置']
   },
   {
+    id: 'zoom-fit-canvas',
+    title: '适应画布',
+    group: 'view',
+    shortcutId: 'zoom-fit-canvas',
+    keywords: ['zoom', 'fit', 'canvas', '适应', '画布']
+  },
+  {
+    id: 'zoom-fit-selection',
+    title: '缩放到选区',
+    group: 'view',
+    shortcutId: 'zoom-fit-selection',
+    keywords: ['zoom', 'fit', 'selection', '适应', '选中', '选区']
+  },
+  {
     id: 'toggle-focus',
     title: '专注模式（隐藏 UI）',
     group: 'view',

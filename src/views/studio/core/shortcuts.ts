@@ -293,6 +293,29 @@ export const SHORTCUTS: ShortcutDef[] = [
     chord: 'Ctrl+0'
   },
   {
+    // 适应画布。文档 04 §8.1 原写 Ctrl+1，但 Ctrl+1 是浏览器「切到第 1 个标签页」的
+    // 保留键，页面未必收得到 keydown，不值得赌；改用 Figma 同款的 Shift+1，
+    // 也与下一条「缩放到选区 Shift+2」凑成一对。20261002-chenweihua
+    id: 'zoom-fit-canvas',
+    label: '适应画布',
+    group: 'view',
+    codes: ['Digit1'],
+    shift: true,
+    when: 'global',
+    chord: 'Shift+1'
+  },
+  {
+    // 缩放到选区：文档 04 §8.1 / §10.3 原定键位即为 Shift+2。空选区时不动视口。
+    // 20261002-chenweihua
+    id: 'zoom-fit-selection',
+    label: '缩放到选区',
+    group: 'view',
+    codes: ['Digit2'],
+    shift: true,
+    when: 'global',
+    chord: 'Shift+2'
+  },
+  {
     id: 'shortcut-sheet',
     label: '快捷键总览',
     group: 'help',

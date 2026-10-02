@@ -85,6 +85,7 @@ export function buildContextMenuItems(kind: ContextMenuKind, guideId: string | n
 function buildEmptyItems(): ContextMenuItem[] {
   const clip = useClipboardStore();
   const prefs = usePrefsStore();
+  const selection = useSelectionStore();
   const empty = !clip.hasContent;
   return [
     { id: 'paste', label: '粘贴', icon: 'i-lucide-clipboard-paste', chord: chordOf('paste'), disabled: empty },
@@ -127,11 +128,24 @@ function buildEmptyItems(): ContextMenuItem[] {
       icon: 'i-lucide-grid-3x3'
     },
     {
+      id: 'zoom-fit-canvas',
+      label: '适应画布',
+      icon: 'i-lucide-expand',
+      chord: chordOf('zoom-fit-canvas'),
+      dividerBefore: true
+    },
+    {
+      id: 'zoom-fit-selection',
+      label: '缩放到选区',
+      icon: 'i-lucide-scan',
+      chord: chordOf('zoom-fit-selection'),
+      disabled: selection.selectedIds.length === 0
+    },
+    {
       id: 'zoom-reset',
       label: '恢复视图 100%',
       icon: 'i-lucide-maximize',
-      chord: chordOf('zoom-reset'),
-      dividerBefore: true
+      chord: chordOf('zoom-reset')
     }
   ];
 }
