@@ -15,32 +15,32 @@ import { resolveContrastBackground } from '../../core/contrast';
 import { isShapePathType } from '../../core/shapePath';
 import {
   TEXT_OVERFLOW_OPTIONS,
+  type TextOverflowMode,
   resolveTextOverflow,
-  textOverflowForStore,
-  type TextOverflowMode
+  textOverflowForStore
 } from '../../core/text/overflow';
 import {
   LINE_HEIGHT_UNITS,
+  type LineHeightUnit,
   lineHeightFromDisplay,
-  lineHeightToDisplay,
-  type LineHeightUnit
+  lineHeightToDisplay
 } from '../../core/text/lineHeight';
 import { DEFAULT_TEXT_FONT, missingFontFamilyHint, missingFontWeightHint } from '../../core/text/fontStack';
 import {
   TEXT_SIZING_OPTIONS,
+  type TextSizingMode,
   resolveTextSizing,
-  textSizingForStore,
-  type TextSizingMode
+  textSizingForStore
 } from '../../core/text/sizing';
 import { useDocumentStore, useSelectionStore } from '../../stores';
 import type { ComponentStyle } from '../../types/paint';
 import type { ComponentType } from '../../types/schema';
 import type { TokenBinding } from '../../types/token';
-import TokenBindField from './TokenBindField.vue';
 import { STICKY_FONT_SIZES, snapStickyFontSize } from '../../core/whiteboard/attrs';
 import { readTextRuns, spanStyleInRange } from '../../core/text/runs';
 import { setTextCaretRange, textCaretRange } from '../../core/text/selection';
 import type { TextSpanStyle } from '../../types/textStyle';
+import TokenBindField from './TokenBindField.vue';
 
 defineOptions({ name: 'StudioTextPanel' });
 
@@ -127,9 +127,7 @@ const boundTextStyleId = computed(() => {
   return typeof id === 'string' ? id : '';
 });
 /** 便签/白板文本简化态混合回显。20260923-chenweihua */
-const boardTextual = computed(() =>
-  selected.value.filter(n => BOARD_SIMPLE.has(n.type) && isTextual(n.type, n.props))
-);
+const boardTextual = computed(() => selected.value.filter(n => BOARD_SIMPLE.has(n.type) && isTextual(n.type, n.props)));
 const stickySizeMixed = computed(() => {
   const list = boardTextual.value;
   if (list.length <= 1) return false;
@@ -155,7 +153,7 @@ const boardBoldMixed = computed(() => {
   if (list.length <= 1) return false;
   const a = (list[0]?.style?.fontWeight ?? 400) >= 600;
   for (let i = 1; i < list.length; i += 1) {
-    if (((list[i]?.style?.fontWeight ?? 400) >= 600) !== a) return true;
+    if ((list[i]?.style?.fontWeight ?? 400) >= 600 !== a) return true;
   }
   return false;
 });
@@ -168,8 +166,7 @@ const boardBoldMixed = computed(() => {
 const contrastAgainst = computed(() => {
   const text = (style.value.color ?? '#1e1e1e').toLowerCase();
   const fill = style.value.fill;
-  const fillColor =
-    fill?.type === 'solid' && fill.color && fill.color.toLowerCase() !== text ? fill.color : null;
+  const fillColor = fill?.type === 'solid' && fill.color && fill.color.toLowerCase() !== text ? fill.color : null;
   const parentId = first.value?.parentId;
   const parentFill = parentId ? document.componentById.get(parentId)?.style?.fill : undefined;
   const parentFillColor = parentFill?.type === 'solid' ? parentFill.color : null;
@@ -422,9 +419,13 @@ const showContent = computed(() => {
       </div>
     </div>
     <template v-if="whiteboardSimple">
+      <!--
+        便签/白板文本：字号档 + 对齐 + 加粗同处一行，且不显示左侧标签 —— 三组都是短词/图标按钮，
+        单行更省纵向空间也更像一组；空 label 仅作占位，保证控制列与下方「变量 / 颜色」对齐。
+      -->
       <div class="studio-prop">
-        <span class="studio-prop__label">字号</span>
-        <div class="studio-prop__body">
+        <span class="studio-prop__label" aria-hidden="true"></span>
+        <div class="studio-prop__body studio-btn-row">
           <button
             v-for="size in STICKY_FONT_SIZES"
             :key="size"
@@ -436,15 +437,11 @@ const showContent = computed(() => {
             {{ size === 12 ? '小' : size === 14 ? '中' : '大' }}
           </button>
           <span v-if="stickySizeMixed" class="studio-panel__hint">混合</span>
-        </div>
-      </div>
-      <div class="studio-prop">
-        <span class="studio-prop__label">对齐</span>
-        <div class="studio-prop__body studio-btn-row">
           <button
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-active': !boardAlignMixed && boardAlign === 'left' }"
+            title="左对齐"
             @click="patchStyle({ textAlign: 'left' })"
           >
             <span class="i-lucide-align-left" />
@@ -453,23 +450,22 @@ const showContent = computed(() => {
             type="button"
             class="studio-icon-btn"
             :class="{ 'is-active': !boardAlignMixed && boardAlign === 'center' }"
+            title="居中"
             @click="patchStyle({ textAlign: 'center' })"
           >
             <span class="i-lucide-align-center" />
           </button>
           <span v-if="boardAlignMixed" class="studio-panel__hint">混合</span>
+          <button
+            type="button"
+            class="studio-icon-btn"
+            :class="{ 'is-active': !boardBoldMixed && boardBold }"
+            title="加粗"
+            @click="toggleBold"
+          >
+            <span class="i-lucide-bold" />
+          </button>
         </div>
-      </div>
-      <div class="studio-btn-row">
-        <button
-          type="button"
-          class="studio-icon-btn"
-          :class="{ 'is-active': !boardBoldMixed && boardBold }"
-          title="加粗"
-          @click="toggleBold"
-        >
-          <span class="i-lucide-bold" />
-        </button>
       </div>
     </template>
     <div v-else class="studio-prop">
@@ -552,13 +548,7 @@ const showContent = computed(() => {
     <div v-if="spanRange && !whiteboardSimple" class="studio-prop">
       <span class="studio-prop__label">链接</span>
       <div class="studio-prop__body">
-        <input
-          class="studio-input"
-          type="url"
-          placeholder="https://"
-          :value="shownHref"
-          @change="onHref"
-        />
+        <input class="studio-input" type="url" placeholder="https://" :value="shownHref" @change="onHref" />
       </div>
     </div>
     <div v-if="!whiteboardSimple" class="studio-prop">

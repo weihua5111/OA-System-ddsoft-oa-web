@@ -21,6 +21,7 @@ import type { ComponentSchema, StudioDocument, StudioPage } from '../types';
 import { createPage, useDocumentStore } from '../stores/document';
 import { useSelectionStore } from '../stores/selection';
 import type { ComponentType } from '../types/schema';
+import { STICKY_FONT_SIZES } from '../core/whiteboard/attrs';
 import PanelRight from './PanelRight.vue';
 import ComponentInspector from './panels/ComponentInspector.vue';
 import SpecificPanel from './panels/SpecificPanel.vue';
@@ -208,6 +209,30 @@ describe('PanelRight 按能力注册表渲染', () => {
     await settle();
     expect(wrapper.findComponent(ConstraintPanel).exists()).toBe(true);
     expect(wrapper.findComponent(StylePanel).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  /**
+   * 便签文本的三组控件（字号档 / 对齐 / 加粗）必须同处一行，且不再显示「字号」「对齐」标签。
+   * 判据取「同一个 studio-btn-row 里同时有 3 个字号 chip 与 3 个图标按钮」：
+   * 拆回三行时，含 3 个 chip 的那行不再带 studio-btn-row，用例即失败。20261002-chenweihua
+   */
+  it('便签文本：字号档 / 对齐 / 加粗同一行且不带标签', async () => {
+    const wrapper = mountPanel(['sticky']);
+    useSelectionStore().set(['n0']);
+    await settle();
+    const panel = wrapper.findComponent(TextPanel);
+    expect(panel.find('.studio-text-panel').exists()).toBe(true);
+
+    const row = panel
+      .findAll('.studio-btn-row')
+      .find(item => item.findAll('.studio-chip').length === STICKY_FONT_SIZES.length);
+    expect(row).toBeTruthy();
+    expect(row!.findAll('.studio-icon-btn').length).toBe(3);
+
+    const labels = panel.findAll('.studio-prop__label').map(label => label.text());
+    expect(labels).not.toContain('字号');
+    expect(labels).not.toContain('对齐');
     wrapper.unmount();
   });
 
