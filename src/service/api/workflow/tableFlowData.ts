@@ -271,8 +271,8 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
     urgencyText: t.urgencyText,
     // 状态
     approvalStatus: t.dealStatus ?? 0,
-    approvalUserId: t.userId ?? '',
-    approvalUserName: userName,
+    // 20261002-修复：approvalUserId / approvalUserName 在本对象里被写了两次（另一处见上方「用户」分组），
+    //   esbuild 会报 Duplicate key 且后者静默覆盖前者。两处取值完全相同，故删除此处重复项。
     createTime: startTime,
     startdate: startTime,
     ccTime: t.ccTime ?? '',
@@ -299,7 +299,7 @@ function adaptTaskToApproval(t: any): FlowApprovalData {
      * 与 detail.vue / FormBody.vue 的"status 3/9/99 才是已结束"约定不一致。
      * 后端在 TaskVO 里同时返回了 isEnd（0/1），这里如实取。
      */
-    isEnd: typeof t.isEnd === 'number' ? t.isEnd : (isru === false ? 1 : 0),
+    isEnd: typeof t.isEnd === 'number' ? t.isEnd : isru === false ? 1 : 0
   } as FlowApprovalData;
 }
 
@@ -339,7 +339,7 @@ export function fetchTodoList(keyword?: string) {
     url: '/workflow/task/todo',
     method: 'get',
     params: buildTaskQuery({ keyword })
-  }).then(res => ((res.data?.list) || []).map(adaptTaskToApproval));
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
 /** 获取我已审批列表 */
@@ -348,7 +348,7 @@ export function fetchDoneList(keyword?: string) {
     url: '/workflow/task/done',
     method: 'get',
     params: buildTaskQuery({ keyword })
-  }).then(res => ((res.data?.list) || []).map(adaptTaskToApproval));
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
 /** 获取我的申请列表 */
@@ -357,16 +357,16 @@ export function fetchMyApplyList(keyword?: string) {
     url: '/workflow/task/my-apply',
     method: 'get',
     params: buildTaskQuery({ keyword })
-  }).then(res => ((res.data?.list) || []).map(adaptTaskToApproval));
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
-/** 获取抄送我的列表*/
+/** 获取抄送我的列表 */
 export function fetchCCList(keyword?: string) {
   return request<{ list: any[] }>({
     url: '/workflow/task/copy',
     method: 'get',
     params: buildTaskQuery({ keyword })
-  }).then(res => ((res.data?.list) || []).map(adaptTaskToApproval));
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
 /** 获取全部列表 */
@@ -375,7 +375,7 @@ export function fetchAllList(keyword?: string) {
     url: '/workflow/task/all',
     method: 'get',
     params: buildTaskQuery({ keyword })
-  }).then(res => ((res.data?.list) || []).map(adaptTaskToApproval));
+  }).then(res => (res.data?.list || []).map(adaptTaskToApproval));
 }
 
 /** 获取处理意见修改记录 */
@@ -396,7 +396,7 @@ export function fetchUrgeRecords(dataId: string) {
   });
 }
 
-/** 获取催办状态*/
+/** 获取催办状态 */
 export function fetchUrgeStatus(dataId: string) {
   return request<UrgeStatus>({
     url: '/tableFlowData/urgeStatus',
@@ -453,7 +453,7 @@ export function fetchUrgentAll(params: { instId: string; stepId?: string }) {
 /** 获取审批详情 */
 export function fetchApprovalDetail(taskId: string) {
   return request<FlowApprovalData>({
-    url: '/workflow/task/' + taskId,
+    url: `/workflow/task/${taskId}`,
     method: 'get'
   });
 }
@@ -472,7 +472,7 @@ export function fetchSaveApproval(params: {
     pass: 1,
     reject: 2,
     transfer: 3,
-    delegate: 4,
+    delegate: 4
   };
   return request({
     url: '/workflow/task/complete',
@@ -483,7 +483,7 @@ export function fetchSaveApproval(params: {
       approvalResult: resultMap[params.approvalResult ?? ''] ?? 0,
       nextStepId: params.nextStepId,
       targetUserId: params.targetUserId,
-      variables: params.variables,
+      variables: params.variables
     }
   });
 }
@@ -491,7 +491,7 @@ export function fetchSaveApproval(params: {
 /** 获取用户操作权限 */
 export function fetchUserOperationAuth(taskId: string) {
   return request<any>({
-    url: '/workflow/task/' + taskId,
+    url: `/workflow/task/${taskId}`,
     method: 'get'
   });
 }

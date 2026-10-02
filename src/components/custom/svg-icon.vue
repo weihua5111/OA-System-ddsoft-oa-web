@@ -2,6 +2,8 @@
 import { computed, useAttrs } from 'vue';
 import { Icon } from '@iconify/vue';
 
+const props = defineProps<Props>();
+
 defineOptions({ name: 'SvgIcon', inheritAttrs: false });
 
 /**
@@ -17,8 +19,6 @@ interface Props {
   localIcon?: string;
 }
 
-const props = defineProps<Props>();
-
 const attrs = useAttrs();
 
 /**
@@ -27,10 +27,13 @@ const attrs = useAttrs();
  * 背景：路由/菜单数据中存在多种非标准图标写法，@iconify/vue 的 stringToIcon
  * 对"不含冒号"的名称会按第一个 '-' 切分，产生畸形解析：
  *   - 'i-ant-design-appstore-outlined' → prefix='i'（无效），发出 i.json 的无效请求
- *   - 'i-ion:chatbubbles-outline'      → prefix='i-ion'（无效集合）
+ *   - 'i-ion:chatbubbles-outline'      → 冒号写法不是合法集合，前缀会被解析成无效名
  *   - 'i-ant-design/project-outlined'  → 含 '/' 直接解析失败
  * 这些畸形名既导致图标显示不出来，又浪费运行时网络请求。
  * 这里统一转换为 Iconify 标准格式 'collection:name'（多词集合按最长匹配识别）。
+ *
+ * 注：上面带冒号的那个示例，不要把冒号前的部分单独成词再写一遍——UnoCSS 会把注释
+ * 一起当源码扫描，那个词会被当成图标类名、触发 failed to load icon 告警。20261002-陈伟华
  */
 /** 可识别的图标集合前缀（多词集合在前，保证最长匹配） */
 const KNOWN_ICON_COLLECTIONS = [

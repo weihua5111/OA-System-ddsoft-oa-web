@@ -23,6 +23,10 @@ const fcUtilsAlias = {};
   fcUtilsAlias[`@form-create/utils/lib/${mod}`] = path.join(fcUtilsLib, `${mod}.js`);
 });
 
+// 20261002-陈伟华-Node 内置 stream（含 web / consumers 子路径）的浏览器端空实现，
+//   由下方 resolve.alias 以正则精确匹配挂载，完整理由见 build/shims/stream.js。
+const streamShim = path.resolve(__dirname, 'build/shims/stream.js');
+
 // 20260410-前端优化-构建压缩：gzip + brotli 双压缩，显著减少网络传输体积
 import viteCompression from 'vite-plugin-compression';
 
@@ -139,11 +143,28 @@ export default defineConfig(configEnv => {
   return {
     base: viteEnv.VITE_BASE_URL,
     resolve: {
-      alias: {
-        '~': fileURLToPath(new URL('./', import.meta.url)),
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-        ...fcUtilsAlias
-      }
+      // 20261002-陈伟华-这里刻意用数组形式（而不是对象），因为对象形式的字符串键 `stream`
+      //   会连带命中 `stream/web`、`stream/consumers`（@rollup/plugin-alias 的字符串匹配是
+      //   「相等 或 以 stream/ 开头」），拼出 build/shims/stream.js/web 这种路径，
+      //   会让依赖预构建直接报 "Cannot read file" 而整体失败。用正则才能精确到整串。
+      alias: [
+        { find: '~', replacement: fileURLToPath(new URL('./', import.meta.url)) },
+        { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+        // 20261002-陈伟华-Node 内置 stream 及其子路径的浏览器端空实现（完整理由见 build/shims/stream.js）。
+        //   来源：jszip 的 browser 字段把 "readable-stream" 映射到自己的
+        //   lib/readable-stream-browser.js，而那个文件只有一行 require("stream")，
+        //   指望打包器提供 shim（webpack4 有、Vite 没有）。Vite 于是把它变成
+        //   browser-external 桩，访问任意属性都打印一条 externalized 告警刷屏控制台。
+        //   浏览器端引用它的 jszip（探 Readable）、iconv-lite（探 Transform）、
+        //   xz-decompress（探 stream/web.TransformStream）全是能力探测，
+        //   拿不到值时走的分支本来就是浏览器正确答案，所以三个入口共用同一份空 shim。
+        //   注意：resolve.alias 在依赖预构建（esbuildDepPlugin）的解析链里排在
+        //   Node builtin 外部化之前，所以 dev 预构建与生产构建都会命中此处。
+        { find: /^stream$/, replacement: streamShim },
+        { find: /^stream\/web$/, replacement: streamShim },
+        { find: /^stream\/consumers$/, replacement: streamShim },
+        ...Object.entries(fcUtilsAlias).map(([find, replacement]) => ({ find, replacement }))
+      ]
     },
     css: {
       preprocessorOptions: {
