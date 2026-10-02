@@ -87,9 +87,10 @@ export function useCanvasActions(options: UseCanvasActionsOptions = {}): UseCanv
         height: doc.height
       });
       const canvasRecord = await repository.getCanvas(canvasId);
+      // 新画布的首个页面不带名：后端会按 DEFAULT_PAGE_NAME 兜底填，
+      // 名称只从下面回读的记录里取，前端不再自己造一个字面量落库。
       const pageId = await repository.createPage({
         projectId: doc.id,
-        pageName: '页面 1',
         canvasId,
         width: canvasRecord.width,
         height: canvasRecord.height

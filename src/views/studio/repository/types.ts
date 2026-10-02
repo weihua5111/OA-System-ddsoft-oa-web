@@ -149,7 +149,11 @@ export interface StudioProjectUpdate {
 /** 新建页面入参（`sortOrder` 由服务端/本地分配，不要传） */
 export interface StudioPageCreate {
   projectId: string;
-  pageName: string;
+  /**
+   * 页面名。留空则后端按 DEFAULT_PAGE_NAME 兜底 —— 默认文案的真相源只在后端，
+   * 前端只在「新建页面」这类需要编号的动作里给建议名（与 canvasName 同一口径）。
+   */
+  pageName?: string;
   /** 归属画布；本地仓储必填，缺省拒绝新建 */
   canvasId?: string;
   width?: number;

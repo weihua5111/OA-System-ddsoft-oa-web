@@ -116,6 +116,10 @@ describe('useCanvasActions', () => {
     expect(repository.createPage).toHaveBeenCalledWith(
       expect.objectContaining({ projectId: '100', canvasId: 'cv-new' })
     );
+    // 新画布的首个页面不带名：默认文案的唯一真相源在后端 DEFAULT_PAGE_NAME，
+    // 前端若再传一个字面量就成了第二份定义，后端改动前端不会跟。
+    const [pagePayload] = vi.mocked(repository.createPage).mock.calls[0];
+    expect(pagePayload).not.toHaveProperty('pageName');
     expect(document.doc?.currentCanvasId).toBe('cv-new');
     expect(document.doc?.currentPageId).toBe('pg-new');
     expect(document.pageRevisions['pg-new']).toBe(2);
