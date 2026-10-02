@@ -1376,6 +1376,8 @@ useShortcuts({
     'zoom-reset': onShortcut,
     'zoom-fit-canvas': onShortcut,
     'zoom-fit-selection': onShortcut,
+    'zoom-in': onShortcut,
+    'zoom-out': onShortcut,
     'toggle-left': onShortcut,
     'toggle-right': onShortcut,
     'toggle-focus': onShortcut,

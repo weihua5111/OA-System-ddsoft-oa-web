@@ -117,6 +117,31 @@ describe('core/shortcuts', () => {
     expect(matchShortcut(fakeEvent({ code: 'Digit2' }), fitSelection)).toBe(false);
   });
 
+  it('Ctrl+= / Ctrl+- 命中放大缩小，且 Shift 位数两种按法都认', () => {
+    const zoomIn = shortcutById('zoom-in')!;
+    const zoomOut = shortcutById('zoom-out')!;
+    const reset = shortcutById('zoom-reset')!;
+    // = 与 + 同一个物理键：不要求 Shift，两种按法都要命中
+    expect(matchShortcut(fakeEvent({ code: 'Equal', ctrlKey: true }), zoomIn)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'Equal', ctrlKey: true, shiftKey: true }), zoomIn)).toBe(true);
+    // 小键盘加减号没有 Shift 之说，同样要认
+    expect(matchShortcut(fakeEvent({ code: 'NumpadAdd', ctrlKey: true }), zoomIn)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'Minus', ctrlKey: true }), zoomOut)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'Minus', ctrlKey: true, shiftKey: true }), zoomOut)).toBe(true);
+    expect(matchShortcut(fakeEvent({ code: 'NumpadSubtract', ctrlKey: true }), zoomOut)).toBe(true);
+    // 不串到相邻的恢复视图；裸按 = / - 也不是快捷键
+    expect(matchShortcut(fakeEvent({ code: 'Equal', ctrlKey: true }), reset)).toBe(false);
+    expect(matchShortcut(fakeEvent({ code: 'Equal' }), zoomIn)).toBe(false);
+    expect(matchShortcut(fakeEvent({ code: 'Minus' }), zoomOut)).toBe(false);
+  });
+
+  it('anyShift 只放宽 Shift 位，Ctrl 与 Alt 仍严格', () => {
+    const zoomIn = shortcutById('zoom-in')!;
+    expect(matchShortcut(fakeEvent({ code: 'Equal' }), zoomIn)).toBe(false);
+    expect(matchShortcut(fakeEvent({ code: 'Equal', ctrlKey: true, altKey: true }), zoomIn)).toBe(false);
+    expect(matchShortcut(fakeEvent({ code: 'Equal', altKey: true }), zoomIn)).toBe(false);
+  });
+
   it('至少覆盖核心分组', () => {
     const groups = new Set(SHORTCUTS.map(s => s.group));
     expect(groups.has('edit')).toBe(true);

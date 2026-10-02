@@ -343,7 +343,7 @@ export const useViewportStore = defineStore('studio-viewport', () => {
     apply(fitRect({ left: 0, top: 0, width: canvas.width, height: canvas.height }, size.value));
   }
 
-  /** 把任意世界矩形适配进视口（适应选中） */
+  /** 把任意世界矩形适配进视口（缩放到选区） */
   function fitToRect(rect: Rect) {
     if (size.value.width <= 0 || size.value.height <= 0) return;
     if (rect.width <= 0 || rect.height <= 0) return;

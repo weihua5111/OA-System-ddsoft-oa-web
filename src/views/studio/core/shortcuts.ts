@@ -23,6 +23,13 @@ export interface ShortcutDef {
   /** Ctrl 或 Meta（Mac ⌘） */
   ctrlOrMeta?: boolean;
   shift?: boolean;
+  /**
+   * Shift 位不作要求（有也无所谓）。
+   * 专治「+ / _ / = 这类要借 Shift 才打得出的符号键」：US 键盘上 + 就是 Shift+=，
+   * 严格匹配会漏掉半数人的按法（改用 Shift 变体就成第二条记录，总览表也跟着变吵）。
+   * 与 shift 互斥使用。20261002-chenweihua
+   */
+  anyShift?: boolean;
   alt?: boolean;
   /** 要求无任何修饰（工具字母） */
   bare?: boolean;
@@ -279,6 +286,30 @@ export const SHORTCUTS: ShortcutDef[] = [
     ctrlOrMeta: true,
     when: 'global',
     chord: 'Ctrl+K'
+  },
+  {
+    // 放大 / 缩小：文档 04 §8.1 承诺的 Ctrl+= / Ctrl+-（含小键盘）。
+    // 用 anyShift 是因为 + 与 = 同键 —— US 键盘的加号必须借 Shift，
+    // 严格匹配会漏掉一半按法；不登记则落到浏览器「页面缩放」，把整个应用 UI 放大。
+    // 20261002-chenweihua
+    id: 'zoom-in',
+    label: '放大',
+    group: 'view',
+    codes: ['Equal', 'NumpadAdd'],
+    ctrlOrMeta: true,
+    anyShift: true,
+    when: 'global',
+    chord: 'Ctrl+='
+  },
+  {
+    id: 'zoom-out',
+    label: '缩小',
+    group: 'view',
+    codes: ['Minus', 'NumpadSubtract'],
+    ctrlOrMeta: true,
+    anyShift: true,
+    when: 'global',
+    chord: 'Ctrl+-'
   },
   {
     // 与底栏/顶栏「恢复视图」按钮、双击缩放输入框同一动作：100% + 画布居中。
@@ -591,6 +622,7 @@ function modKey(def: ShortcutDef): string {
   const parts: string[] = [];
   if (def.ctrlOrMeta) parts.push('ctrl');
   if (def.shift) parts.push('shift');
+  if (def.anyShift) parts.push('any-shift');
   if (def.alt) parts.push('alt');
   if (def.bare) parts.push('bare');
   return parts.join('+') || 'none';
@@ -598,7 +630,8 @@ function modKey(def: ShortcutDef): string {
 
 /**
  * 事件是否命中某条快捷键定义。
- * bare：要求四个修饰全无；否则逐项比对（未声明的修饰必须为 false）。
+ * bare：要求四个修饰全无；anyShift：Shift 位不参与比对；否则逐项比对
+ * （未声明的修饰必须为 false）。
  */
 export function matchShortcut(event: KeyboardEvent, def: ShortcutDef): boolean {
   if (!def.codes.includes(event.code)) return false;
@@ -607,7 +640,7 @@ export function matchShortcut(event: KeyboardEvent, def: ShortcutDef): boolean {
     return !ctrl && !event.shiftKey && !event.altKey;
   }
   if (Boolean(def.ctrlOrMeta) !== ctrl) return false;
-  if (Boolean(def.shift) !== event.shiftKey) return false;
+  if (!def.anyShift && Boolean(def.shift) !== event.shiftKey) return false;
   if (Boolean(def.alt) !== event.altKey) return false;
   return true;
 }

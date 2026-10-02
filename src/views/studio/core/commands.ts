@@ -118,8 +118,8 @@ export const COMMANDS: CommandDef[] = [
   },
   { id: 'toggle-snap-guide', title: '开关参考线吸附', group: 'view' },
   { id: 'toggle-snap-grid', title: '开关网格吸附', group: 'view' },
-  { id: 'zoom-in', title: '放大', group: 'view', keywords: ['zoom'] },
-  { id: 'zoom-out', title: '缩小', group: 'view' },
+  { id: 'zoom-in', title: '放大', group: 'view', shortcutId: 'zoom-in', keywords: ['zoom', '放大'] },
+  { id: 'zoom-out', title: '缩小', group: 'view', shortcutId: 'zoom-out', keywords: ['zoom', '缩小'] },
   {
     id: 'zoom-reset',
     title: '恢复视图 100%',
