@@ -56,9 +56,6 @@ const pageNum = ref(1);
 const loading = ref(false);
 /** 失败原因直接展示给用户，不吞进控制台 */
 const errorText = ref('');
-/** 当前列表页各项目的页面数（台账 1.1.4）；键为 projectId */
-const pageCountByProject = ref<Record<string, number>>({});
-
 const keyword = ref('');
 const starredOnly = ref(false);
 
@@ -97,18 +94,8 @@ async function load() {
     });
     records.value = result.rows;
     total.value = result.total;
-    // 页数并行拉：列表不带冗余字段，避免拖慢 listProjects；失败单项记 0 不挡列表
-    const countEntries = await Promise.all(
-      result.rows.map(async row => {
-        try {
-          const n = await studioRepository.countProjectPages(row.id);
-          return [row.id, n] as const;
-        } catch {
-          return [row.id, 0] as const;
-        }
-      })
-    );
-    pageCountByProject.value = Object.fromEntries(countEntries);
+    // 页数随列表一起回来（20261002-chenweihua）：原先这里对每行再发一次 pageCount，
+    // 一页 24 张卡就是 25 个请求；后端改成一次 GROUP BY 后这里一次都不用发
     // 删掉本页最后一条后页码可能越界，回退一页重查，避免停在空白页
     if (records.value.length === 0 && pageNum.value > 1) {
       pageNum.value -= 1;
@@ -119,7 +106,6 @@ async function load() {
     // 与「确实没有项目」区分开 —— 这两种情况的处置完全不同。
     records.value = [];
     total.value = 0;
-    pageCountByProject.value = {};
     errorText.value = toMessage(error, '加载项目列表失败');
   } finally {
     loading.value = false;
@@ -344,7 +330,7 @@ onBeforeUnmount(() => {
             <button class="studio-card__name" type="button" :title="record.projectName" @click="openProject(record)">
               {{ record.projectName }}
             </button>
-            <span class="studio-card__pages">{{ pageCountByProject[record.id] ?? 0 }} 页</span>
+            <span class="studio-card__pages">{{ record.pageCount }} 页</span>
           </div>
 
           <div class="studio-card__foot">

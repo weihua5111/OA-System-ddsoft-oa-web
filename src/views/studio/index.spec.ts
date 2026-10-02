@@ -19,7 +19,6 @@ import { resetToastsForTest, toasts } from './core/toast';
 // 否则工厂函数执行时外层 const 还没初始化（ReferenceError: Cannot access before initialization）。
 const repository = vi.hoisted(() => ({
   listProjects: vi.fn(),
-  countProjectPages: vi.fn(),
   createProject: vi.fn(),
   deleteProjects: vi.fn(),
   toggleProjectStar: vi.fn()
@@ -53,6 +52,7 @@ function projectRecord(overrides: Record<string, unknown> = {}) {
     starred: '0',
     status: '0',
     revision: '1',
+    pageCount: '7',
     createTime: '2026-09-17 09:52:53',
     updateTime: '2026-10-02 19:35:05',
     ...overrides
@@ -61,7 +61,6 @@ function projectRecord(overrides: Record<string, unknown> = {}) {
 
 async function mountHome(rows: Record<string, unknown>[] = [projectRecord()]) {
   repository.listProjects.mockResolvedValue({ rows, total: rows.length });
-  repository.countProjectPages.mockResolvedValue(1);
   const router = createRouter({
     history: createMemoryHistory(),
     // 给个占位路由即可：这里只关心首页自己的请求与提示，
@@ -141,6 +140,16 @@ describe('StudioHome', () => {
     await starButton(wrapper).trigger('click');
     await flushPromises();
     expect(toasts.value.at(-1)).toMatchObject({ kind: 'error', text: '网络异常' });
+    wrapper.unmount();
+  });
+
+  it('页数直接读列表返回的 pageCount', async () => {
+    // 20261002-chenweihua：原先对每行调 countProjectPages，一页 24 张卡就是 25 个请求。
+    // 现在后端一次 GROUP BY 随行带回页数，卡片直接读它。
+    // 「不会再发 N+1」由类型系统保证 —— countProjectPages 已从 StudioRepository 移除。
+    const wrapper = await mountHome();
+
+    expect(wrapper.get('.studio-card__pages').text()).toBe('7 页');
     wrapper.unmount();
   });
 

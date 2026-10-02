@@ -41,6 +41,8 @@ describe('normalizeProject 契约', () => {
       starred: '1',
       status: '0',
       revision: '12',
+      // 列表接口带回来的页数同样是字符串（write-numbers-as-strings）
+      pageCount: '3',
       createBy: 'u',
       createTime: '2026-09-23',
       updateBy: 'u',

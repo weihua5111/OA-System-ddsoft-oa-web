@@ -35,6 +35,8 @@ function makeProject(overrides: Partial<StudioProjectRecord> = {}): StudioProjec
     starred: '0',
     status: '0',
     revision: 3,
+    // 列表接口随行带回的页数（20261002-chenweihua）
+    pageCount: 0,
     createBy: '1',
     createTime: '2026-09-16T10:00:00Z',
     updateBy: '1',

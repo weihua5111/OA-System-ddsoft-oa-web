@@ -45,6 +45,11 @@ export interface StudioProjectRecord {
   createTime: string;
   updateBy: string;
   updateTime: string;
+  /**
+   * 该项目的页面数，列表接口随行带回来（20261002-chenweihua）。
+   * 单条读取的项目详情不带这个字段，归一化时给 0。
+   */
+  pageCount: number;
 }
 
 /** 页面记录（对应 `studio_page`） */
@@ -252,7 +257,6 @@ export interface StudioRepository {
   updateProject(data: StudioProjectUpdate): Promise<number>;
   deleteProjects(ids: string[]): Promise<void>;
   toggleProjectStar(id: string, starred: Flag): Promise<void>;
-  countProjectPages(projectId: string): Promise<number>;
 
   /**
    * 预览冷路径一次拉齐（含全页 content）。P2-T29-02。

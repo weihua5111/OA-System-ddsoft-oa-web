@@ -196,16 +196,6 @@ async function toggleProjectStar(id: string, starred: Flag): Promise<void> {
   );
 }
 
-async function countProjectPages(projectId: string): Promise<number> {
-  const count = await unwrap<unknown>(
-    request({
-      url: `${BASE}/project/${encodeURIComponent(projectId)}/pageCount`,
-      method: 'get'
-    })
-  );
-  return toNumber(count);
-}
-
 /**
  * 预览冷路径一次拉齐。304 时返回 null（调用方走 L1）。
  * 20260923-chenweihua（P2-T29-02）
@@ -522,7 +512,6 @@ export const studioRepository: StudioRepository = {
   updateProject,
   deleteProjects,
   toggleProjectStar,
-  countProjectPages,
   getPreviewBundle,
   listPages,
   getPage,
