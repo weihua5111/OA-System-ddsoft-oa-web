@@ -553,17 +553,16 @@ watch(
     <!-- 网格线颜色：开启辅助网格后才有意义；未设置时展示主题默认色，动过取色器才写入偏好。20261002-chenweihua -->
     <template v-if="prefs.prefs.showGrid">
       <ColorPicker label="网格线" :model-value="gridColorShown" @update:model-value="onGridColor" />
+      <!-- 与「非画布区域」底色的「恢复默认」同构：不带 icon/active 态，disabled 已表达「当前就是默认」 -->
       <div class="studio-btn-row">
         <button
           type="button"
           class="studio-chip"
-          :class="{ 'is-active': !prefs.prefs.gridColor }"
-          title="不设自定义色，跟随主题默认网格线色"
+          title="清除自定义网格线色，回落主题默认"
           :disabled="!prefs.prefs.gridColor"
           @click="clearGridColor"
         >
-          <span class="i-lucide-rotate-ccw" />
-          <span>默认色</span>
+          恢复默认
         </button>
       </div>
     </template>

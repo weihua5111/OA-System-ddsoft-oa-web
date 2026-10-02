@@ -3,7 +3,7 @@
  * 背景面板「网格与吸附 → 网格线颜色」用例。
  *
  * 只钉面板接线这条链路：辅助网格关着不该出现取色项、开着必须出现、未设置时展示主题令牌默认色、
- * 已设置时给自定义值、「默认色」按钮把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
+ * 已设置时给自定义值、「恢复默认」按钮把自定义色清回空串（空串 = 未设置 = 跟随主题默认色）。
  *
  * 断言统一走 ColorPicker 的 **props 接口**（label / modelValue），不查它内部的 DOM ——
  * 取色器本身在持续改造，绑死内部结构会让面板用例跟着无辜变红。
@@ -40,9 +40,14 @@ function gridPicker(wrapper: VueWrapper) {
   return wrapper.findAllComponents(ColorPicker).find(picker => picker.props('label') === '网格线');
 }
 
-/** 「默认色」按钮 */
+/**
+ * 「恢复默认」按钮。
+ *
+ * 面板里有**两个**同名按钮（「非画布区域」底色那处也有一个），所以不能按文本找 ——
+ * 那会命中 DOM 里更靠前的那个。按 title 里的「网格线」区分。
+ */
 function resetButton(wrapper: VueWrapper) {
-  return wrapper.findAll('button').find(button => button.text().includes('默认色'));
+  return wrapper.findAll('button').find(button => button.attributes('title')?.includes('网格线'));
 }
 
 /**
@@ -74,7 +79,7 @@ describe('BackgroundPanel 网格线颜色', () => {
     expect(gridPicker(wrapper)).toBeUndefined();
   });
 
-  it('开启辅助网格后出现网格线取色项；未设置时展示主题令牌色且「默认色」不可点', async () => {
+  it('开启辅助网格后出现网格线取色项；未设置时展示主题令牌色且「恢复默认」不可点', async () => {
     usePrefsStore().updatePrefs({ showGrid: true, gridColor: '' });
     const wrapper = mount(BackgroundPanel);
     // 令牌在 onMounted 里才读得到（模板 ref 那时才绑上），而首帧渲染早于 onMounted，
@@ -108,7 +113,7 @@ describe('BackgroundPanel 网格线颜色', () => {
     expect(gridPicker(wrapper)?.props('modelValue')).toBe(DARK_GRID_COLOR);
   });
 
-  it('已设置自定义色时取色器展示该值，且「默认色」可点', () => {
+  it('已设置自定义色时取色器展示该值，且「恢复默认」可点', () => {
     usePrefsStore().updatePrefs({ showGrid: true, gridColor: '#ff0000' });
     const wrapper = mount(BackgroundPanel);
 
@@ -116,7 +121,7 @@ describe('BackgroundPanel 网格线颜色', () => {
     expect(resetButton(wrapper)?.attributes('disabled')).toBeUndefined();
   });
 
-  it('「默认色」把自定义色清回未设置', async () => {
+  it('「恢复默认」把自定义色清回未设置', async () => {
     const prefs = usePrefsStore();
     prefs.updatePrefs({ showGrid: true, gridColor: '#ff0000' });
     const wrapper = mount(BackgroundPanel);
