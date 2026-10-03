@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMessage } from 'naive-ui';
-
 import { Crud as AvueCrud } from '@smallwei/avue';
 import '@smallwei/avue/lib/index.css';
 import '@/assets/styles/avue-isolated.scss';
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
 import { fetchAvueConfigDetail, fetchCreateAvueConfig, fetchUpdateAvueConfig } from '@/service/api/avue/config';
+// 20261003-chenweihua：绑定 / 字段来源解析 / 运行时数据 接口
+import {
+  type AvueBindingVO,
+  type AvueFieldVO,
+  fetchGetBinding,
+  fetchInstanceColumns,
+  fetchMetaFields,
+  fetchMetaSteps,
+  fetchSaveBinding
+} from '@/service/api/avue/binding';
+import { getFormDesignList } from '@/service/api/formDesign/formDesign';
+import { fetchGetModelList } from '@/service/api/flow';
 import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
@@ -43,6 +54,206 @@ onMounted(async () => {
   const id = route.params.id;
   if (id) {
     await loadConfigFromBackend(id as string);
+  }
+});
+
+// ===================== 数据绑定（A6：表格 ↔ 表单 / 流程步骤表单） =====================
+// 20261003-chenweihua：绑定决定"数据从哪来、新建走哪种行为"，来源字段可一键导入为列配置。
+// 绑定存 fe_avue_binding，列配置存 option，二者解耦、分别保存——不耦合、不自动触发对方落盘。
+
+const BIND_TYPES = [
+  { label: '不绑定（仅临时字段）', value: 'none' },
+  { label: '常规表单', value: 'form' },
+  { label: '流程步骤表单', value: 'flow_step' }
+];
+const ADD_BEHAVIORS = [
+  { label: '直接增删改查 (crud)', value: 'crud' },
+  { label: '自由流（提交给收件人 / 抄送人）', value: 'freeflow' },
+  { label: '发起流程 (process)', value: 'process' }
+];
+const ROW_SCOPES = [
+  { label: '仅本人', value: 'self' },
+  { label: '本部门', value: 'dept' },
+  { label: '全部', value: 'all' }
+];
+
+const binding = ref<AvueBindingVO>({
+  bindType: 'none',
+  addBehavior: 'crud',
+  rowScope: 'self',
+  instanceColumns: []
+});
+const formOptions = ref<{ label: string; value: string }[]>([]);
+const flowOptions = ref<{ label: string; value: string }[]>([]);
+const processOptions = ref<{ label: string; value: string }[]>([]);
+const stepOptions = ref<{ label: string; value: string }[]>([]);
+const instanceColumnOptions = ref<AvueFieldVO[]>([]);
+const bindingSaving = ref(false);
+const bindingLoaded = ref(false);
+
+/** 兼容不同返回结构（{data}|ApiResult|{records/rows/list}），避免结构不确定导致空列表 */
+function extractList(resp: any): any[] {
+  if (!resp) return [];
+  const body = resp.data ?? resp;
+  if (Array.isArray(body)) return body;
+  if (body && Array.isArray(body.data)) return body.data;
+  if (body && Array.isArray(body.records)) return body.records;
+  if (body && Array.isArray(body.rows)) return body.rows;
+  if (body && Array.isArray(body.list)) return body.list;
+  return [];
+}
+
+// 已发布表单下拉（form_design：form_id 即表单 key，form_name 为显示名）
+async function loadFormOptions() {
+  const resp: any = await getFormDesignList({ pageSize: 200 });
+  formOptions.value = extractList(resp).map((f: any) => ({
+    label: f.formName || f.form_name,
+    value: String(f.formId ?? f.form_id)
+  }));
+}
+
+// 流程模型下拉（fe_wf_model：id 用于步骤来源，modelKey 用于发起流程）
+async function loadFlowOptions() {
+  const resp: any = await fetchGetModelList({ pageSize: 200 });
+  const list = extractList(resp);
+  flowOptions.value = list.map((m: any) => ({ label: m.name || m.modelName, value: String(m.id) }));
+  processOptions.value = list.map((m: any) => ({
+    label: m.name || m.modelName,
+    value: String(m.modelKey ?? m.id)
+  }));
+}
+
+// 步骤下拉（definition_id = 流程 model id）
+async function loadStepOptions(flowId: string) {
+  stepOptions.value = [];
+  if (!flowId) return;
+  const { data, error } = await fetchMetaSteps(flowId);
+  if (!error && data) {
+    stepOptions.value = (data as any[]).map((s: any) => ({
+      label: s.stepName || s.name || s.stepKey,
+      value: String(s.stepKey)
+    }));
+  }
+}
+
+// 实例列候选（流程状态 / 当前处理人等，仅 process 行为用）
+async function loadInstanceColumns() {
+  const { data } = await fetchInstanceColumns();
+  if (data) instanceColumnOptions.value = data;
+}
+
+// 加载当前配置已有的绑定
+async function loadBinding() {
+  if (!configId.value) return;
+  const { data } = await fetchGetBinding(configId.value);
+  if (data) {
+    binding.value = {
+      bindType: data.bindType || 'none',
+      addBehavior: data.addBehavior || 'crud',
+      rowScope: data.rowScope || 'self',
+      instanceColumns: data.instanceColumns || [],
+      formId: data.formId,
+      formKey: data.formKey,
+      formVersion: data.formVersion,
+      flowId: data.flowId,
+      stepKey: data.stepKey,
+      procKey: data.procKey
+    };
+    if (binding.value.bindType === 'flow_step' && binding.value.flowId) {
+      await loadStepOptions(binding.value.flowId);
+    }
+  }
+}
+
+// 进入数据绑定页签时懒加载一次
+async function ensureBindingLoaded() {
+  if (bindingLoaded.value) return;
+  await Promise.all([loadFormOptions(), loadFlowOptions(), loadInstanceColumns()]);
+  await loadBinding();
+  bindingLoaded.value = true;
+}
+
+// 来源切换时清空依赖字段
+function onBindTypeChange() {
+  binding.value.formId = undefined;
+  binding.value.formKey = undefined;
+  binding.value.flowId = undefined;
+  binding.value.stepKey = undefined;
+  stepOptions.value = [];
+}
+
+// 流程切换 → 重新加载步骤
+async function onFlowChange() {
+  binding.value.stepKey = undefined;
+  await loadStepOptions(binding.value.flowId || '');
+}
+
+// 从来源导入字段为 avue 列（不落盘，提示用户点保存配置）
+async function importFieldsFromSource() {
+  const b = binding.value;
+  const params: Record<string, any> = {};
+  if (b.bindType === 'form') {
+    if (!b.formKey) {
+      message.warning('请先选择绑定的常规表单');
+      return;
+    }
+    params.formKey = b.formKey;
+  } else if (b.bindType === 'flow_step') {
+    if (!b.flowId || !b.stepKey) {
+      message.warning('请先选择流程与步骤');
+      return;
+    }
+    params.source = 'flow_step';
+    params.flowId = b.flowId;
+    params.stepKey = b.stepKey;
+  } else {
+    message.warning('请先选择绑定来源');
+    return;
+  }
+  const { data, error } = await fetchMetaFields(params);
+  if (error || !data || data.length === 0) {
+    message.warning(error?.message || '该来源没有可用字段');
+    return;
+  }
+  // 去重：已存在同 prop 的列不重复导入
+  const existProps = new Set(columns.value.map(c => c.prop));
+  let added = 0;
+  data.forEach(f => {
+    if (existProps.has(f.prop)) return;
+    const col = createDefaultColumn(columns.value.length + 1);
+    col.label = f.label;
+    col.prop = f.prop;
+    col.type = f.columnType || 'input';
+    col.required = Boolean(f.required);
+    columns.value.push(col);
+    added++;
+  });
+  message.success(`已导入 ${added} 个字段到列配置，请点击右上角「保存配置」生效`);
+}
+
+// 保存绑定（存 fe_avue_binding）
+async function saveBinding() {
+  if (!configId.value) {
+    message.warning('请先保存配置再绑定数据源');
+    return;
+  }
+  bindingSaving.value = true;
+  try {
+    const { error } = await fetchSaveBinding(configId.value, binding.value);
+    if (error) {
+      message.error(error.message || '绑定保存失败');
+      return;
+    }
+    message.success('绑定已保存');
+  } finally {
+    bindingSaving.value = false;
+  }
+}
+
+// 切到数据绑定页签时自动加载下拉与已有绑定
+watch(globalTab, tab => {
+  if (tab === '数据绑定') {
+    ensureBindingLoaded();
   }
 });
 
@@ -248,6 +459,49 @@ function moveColumn(idx: number, dir: -1 | 1) {
   selectedIndex.value = t;
 }
 
+// ===================== 列批量操作（A4：多选后批量删除/开搜索/设宽） =====================
+/**
+ * 20261003-chenweihua：A4 列批量操作。多选不破坏现有单选取编辑（selectedIndex），
+ * 勾选框只负责把列纳入批量集合；操作后清空集合，避免误操作。
+ */
+const selectedIdxs = ref<Set<number>>(new Set());
+const batchWidth = ref(160);
+
+function toggleColumnSelect(idx: number) {
+  const next = new Set(selectedIdxs.value);
+  if (next.has(idx)) next.delete(idx);
+  else next.add(idx);
+  selectedIdxs.value = next;
+}
+
+function clearColumnSelect() {
+  selectedIdxs.value = new Set();
+}
+
+function batchRemoveColumns() {
+  if (selectedIdxs.value.size === 0) return;
+  // 从大到小删，保证索引不因前面删除而错位
+  const idxs = [...selectedIdxs.value].sort((a, b) => b - a);
+  idxs.forEach(i => columns.value.splice(i, 1));
+  clearColumnSelect();
+  if (selectedIndex.value >= columns.value.length) selectedIndex.value = columns.value.length - 1;
+}
+
+function batchSetSearch(on: boolean) {
+  selectedIdxs.value.forEach(i => {
+    const col = columns.value[i];
+    if (col) col.search = on;
+  });
+}
+
+function batchSetWidth(w: number) {
+  if (!w || w <= 0) return;
+  selectedIdxs.value.forEach(i => {
+    const col = columns.value[i];
+    if (col) col.width = String(w);
+  });
+}
+
 // ===================== 生成 option =====================
 
 /**
@@ -285,6 +539,34 @@ function parseDicData(raw: string) {
       const [label, value] = l.split(',').map(s => s.trim());
       return { label: label || '', value: value ?? label };
     });
+}
+
+// ===================== 静态字典结构化编辑 =====================
+/**
+ * 20261003-chenweihua：字典文本与行编辑共用一份 dicData 字符串
+ * 不额外引入字段，避免 option 里出现配置器私有属性、也省掉导入导出时的双向转换。
+ */
+const dicRows = computed(() => parseDicData(columns.value[selectedIndex.value]?.dicData || '') || []);
+
+function writeDicRows(rows: { label: string; value: string }[]) {
+  const col = columns.value[selectedIndex.value];
+  if (col) {
+    col.dicData = rows.map(r => `${r.label},${r.value}`).join('\n');
+  }
+}
+
+function addDicRow() {
+  writeDicRows([...dicRows.value, { label: '', value: '' }]);
+}
+
+function updateDicRow(idx: number, key: 'label' | 'value', value: string) {
+  const rows = [...dicRows.value];
+  rows[idx] = { ...rows[idx], [key]: value };
+  writeDicRows(rows);
+}
+
+function removeDicRow(idx: number) {
+  writeDicRows(dicRows.value.filter((_, i) => i !== idx));
 }
 
 // eslint-disable-next-line complexity
@@ -508,6 +790,9 @@ const generatedOption = computed(() => {
     if (c.span !== 12) col.span = c.span;
     if (c.placeholder) col.placeholder = c.placeholder;
     if (c.maxlength) col.maxlength = c.maxlength;
+    if (c.minlength) col.minlength = c.minlength;
+    if (c.pattern) col.pattern = c.pattern;
+    if (c.group) col.group = c.group;
     // 格式化（代码转函数）
     const formatter = makeFn('row,column,cellValue,index', c.formatterCode);
     if (formatter) col.formatter = formatter;
@@ -791,7 +1076,7 @@ async function loadConfigFromBackend(id: string | number) {
 function applyOptionToConfig(opt: Record<string, any>) {
   // 回填全局配置（仅覆盖存在的字段）
   const g = globalConfig.value;
-  Object.keys(opt).forEach((key) => {
+  Object.keys(opt).forEach(key => {
     if (key === 'column') return;
     if (key in g) {
       (g as any)[key] = opt[key];
@@ -824,7 +1109,8 @@ const GLOBAL_TABS = [
   '回调方法',
   '导出打印',
   '按钮文案',
-  '全局字典'
+  '全局字典',
+  '数据绑定'
 ];
 const columnTab = ref('基础');
 // 列配置标签页 — 覆盖 Column 全部官方配置项
@@ -850,9 +1136,9 @@ const COLUMN_TABS = [
       <!-- 左侧：标题 + 配置名（始终靠左） -->
       <div class="cfg-header-left">
         <h3>Avue CRUD 可视化配置器{{ configId ? ' (编辑中 #' + configId + ')' : '' }}</h3>
-        <span class="cfg-meta" v-if="saveName">
+        <span v-if="saveName" class="cfg-meta">
           <strong>{{ saveName }}</strong>
-          <span v-if="saveDesc" style="margin-left:8px;color:#999">{{ saveDesc }}</span>
+          <span v-if="saveDesc" style="margin-left: 8px; color: #999">{{ saveDesc }}</span>
         </span>
       </div>
       <!-- 右侧：输入框 + 操作按钮（始终靠右，输入框与按钮之间有统一间距） -->
@@ -860,7 +1146,9 @@ const COLUMN_TABS = [
         <div class="cfg-header-inputs">
           <input v-model="saveName" type="text" placeholder="配置名称 *" class="cfg-input" />
           <input v-model="saveDesc" type="text" placeholder="配置描述" class="cfg-input" />
-          <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">{{ saving ? '保存中...' : (configId ? '保存配置' : '保存到后端') }}</button>
+          <button class="cfg-btn cfg-btn-primary" :disabled="saving" @click="saveConfig">
+            {{ saving ? '保存中...' : configId ? '保存配置' : '保存到后端' }}
+          </button>
         </div>
         <div class="cfg-header-actions">
           <button class="cfg-btn" @click="showImport = true">导入 JSON</button>
@@ -1463,6 +1751,88 @@ const COLUMN_TABS = [
                 ></textarea>
               </div>
             </template>
+
+            <!-- 数据绑定：表格 ↔ 表单 / 流程步骤表单 -->
+            <template v-else-if="globalTab === '数据绑定'">
+              <div class="cfg-row">
+                <label>数据来源</label>
+                <select v-model="binding.bindType" @change="onBindTypeChange">
+                  <option v-for="o in BIND_TYPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+
+              <template v-if="binding.bindType === 'form'">
+                <div class="cfg-row">
+                  <label>选择表单</label>
+                  <select v-model="binding.formKey">
+                    <option v-for="o in formOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+              </template>
+
+              <template v-if="binding.bindType === 'flow_step'">
+                <div class="cfg-row">
+                  <label>选择流程</label>
+                  <select v-model="binding.flowId" @change="onFlowChange">
+                    <option v-for="o in flowOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <div class="cfg-row">
+                  <label>选择步骤</label>
+                  <select v-model="binding.stepKey">
+                    <option v-for="o in stepOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+              </template>
+
+              <div class="cfg-row">
+                <button class="cfg-btn cfg-btn-primary" @click="importFieldsFromSource">从来源导入字段为列</button>
+              </div>
+
+              <hr class="cfg-divider" />
+
+              <div class="cfg-row">
+                <label>新建行为</label>
+                <select v-model="binding.addBehavior">
+                  <option v-for="o in ADD_BEHAVIORS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+
+              <template v-if="binding.addBehavior === 'process'">
+                <div class="cfg-row">
+                  <label>选择流程 (procKey)</label>
+                  <select v-model="binding.procKey">
+                    <option v-for="o in processOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <div class="cfg-row">
+                  <label>实例列（流程状态 / 处理人等）</label>
+                  <div class="checkbox-list">
+                    <label v-for="c in instanceColumnOptions" :key="c.prop" class="chk">
+                      <input v-model="binding.instanceColumns" type="checkbox" :value="c.prop" />
+                      {{ c.label }} ({{ c.prop }})
+                    </label>
+                  </div>
+                </div>
+              </template>
+
+              <div class="cfg-row">
+                <label>行权限范围</label>
+                <select v-model="binding.rowScope">
+                  <option v-for="o in ROW_SCOPES" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+
+              <hr class="cfg-divider" />
+              <div class="cfg-row">
+                <button class="cfg-btn cfg-btn-primary" :disabled="bindingSaving" @click="saveBinding">
+                  {{ bindingSaving ? '保存中...' : '保存绑定' }}
+                </button>
+              </div>
+              <p class="cfg-tip">
+                绑定决定数据来源与新建行为；来源字段通过「导入字段」加入列配置后，需点右上角「保存配置」落盘。
+              </p>
+            </template>
           </div>
         </div>
 
@@ -1471,14 +1841,29 @@ const COLUMN_TABS = [
             <span>列配置</span>
             <button class="cfg-btn cfg-btn-sm cfg-btn-primary" @click="addColumn">+ 添加列</button>
           </div>
+          <div v-if="selectedIdxs.size > 0" class="batch-bar">
+            <span class="batch-count">已选 {{ selectedIdxs.size }} 列</span>
+            <button class="cfg-btn cfg-btn-sm" @click="batchSetSearch(true)">批量开搜索</button>
+            <button class="cfg-btn cfg-btn-sm" @click="batchSetSearch(false)">批量关搜索</button>
+            <input v-model.number="batchWidth" class="batch-w" type="number" placeholder="宽" />
+            <button class="cfg-btn cfg-btn-sm" @click="batchSetWidth(batchWidth)">设宽</button>
+            <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click="batchRemoveColumns">批量删除</button>
+            <button class="cfg-btn cfg-btn-sm" @click="clearColumnSelect">取消</button>
+          </div>
           <div class="column-list">
             <div
               v-for="(col, idx) in columns"
               :key="idx"
               class="column-item"
-              :class="{ active: selectedIndex === idx }"
+              :class="{ active: selectedIndex === idx, 'col-selected': selectedIdxs.has(idx) }"
               @click="selectedIndex = idx"
             >
+              <input
+                class="col-check"
+                type="checkbox"
+                :checked="selectedIdxs.has(idx)"
+                @click.stop="toggleColumnSelect(idx)"
+              />
               <span class="col-idx">{{ idx + 1 }}</span>
               <span class="col-label">{{ col.label }}</span>
               <span class="col-type">{{ COLUMN_TYPES.find(t => t.value === col.type)?.label || col.type }}</span>
@@ -1581,6 +1966,18 @@ const COLUMN_TABS = [
               <div class="cfg-row">
                 <label>最大输入长度</label>
                 <input v-model.number="columns[selectedIndex].maxlength" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>最小输入长度</label>
+                <input v-model.number="columns[selectedIndex].minlength" type="number" />
+              </div>
+              <div class="cfg-row">
+                <label>正则校验 (pattern)</label>
+                <input v-model="columns[selectedIndex].pattern" type="text" placeholder="如 ^1[3-9]\\d{9}$" />
+              </div>
+              <div class="cfg-row">
+                <label>分组名</label>
+                <input v-model="columns[selectedIndex].group" type="text" placeholder="同名列在表单内归为一组" />
               </div>
               <div class="cfg-checks">
                 <label>
@@ -1723,6 +2120,28 @@ const COLUMN_TABS = [
                   rows="5"
                   placeholder="管理员,admin&#10;普通用户,user"
                 ></textarea>
+              </div>
+              <!-- 20261003-chenweihua：结构化编辑字典项，改的就是上面的 dicData 文本 -->
+              <div class="cfg-row">
+                <label>字典项（结构化编辑）</label>
+                <div class="dic-rows">
+                  <div v-for="(row, idx) in dicRows" :key="idx" class="dic-row">
+                    <input
+                      :value="row.label"
+                      type="text"
+                      placeholder="标签"
+                      @input="updateDicRow(idx, 'label', ($event.target as HTMLInputElement).value)"
+                    />
+                    <input
+                      :value="row.value"
+                      type="text"
+                      placeholder="值"
+                      @input="updateDicRow(idx, 'value', ($event.target as HTMLInputElement).value)"
+                    />
+                    <button class="cfg-btn cfg-btn-sm cfg-btn-danger" @click="removeDicRow(idx)">×</button>
+                  </div>
+                  <button class="cfg-btn cfg-btn-sm cfg-btn-primary" @click="addDicRow">+ 添加字典项</button>
+                </div>
               </div>
               <div class="cfg-row">
                 <label>字典请求方式</label>
@@ -2401,6 +2820,39 @@ const COLUMN_TABS = [
 .col-actions {
   display: flex;
   gap: 2px;
+}
+.col-check {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: center;
+}
+.column-item.col-selected {
+  background: #fdf6ec;
+  box-shadow: inset 2px 0 0 #e6a23c;
+}
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #f5f7fa;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+}
+.batch-count {
+  font-size: 12px;
+  color: #606266;
+  margin-right: 2px;
+}
+.batch-w {
+  width: 56px;
+  padding: 3px 6px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  font-size: 12px;
 }
 .empty-tip {
   color: #999;

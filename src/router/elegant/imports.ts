@@ -257,6 +257,7 @@ export const views: Record<LastLevelRouteKey, RouteComponent | (() => Promise<Ro
   "avue-config-preview": () => import("@/views/avue-config-preview/index.vue"),
   "avue-config": () => import("@/views/avue-config/index.vue"),
   "avue-demo": () => import("@/views/avue-demo/index.vue"),
+  avuetable_crud: () => import("@/views/avuetable/crud/index.vue"),
   "collab-task_collab_collab": () => import("@/views/collab-task/collab/collab/index.vue"),
   "collab-task_collab_files": () => import("@/views/collab-task/collab/files/index.vue"),
   "collab-task_collab_notify": () => import("@/views/collab-task/collab/notify/index.vue"),

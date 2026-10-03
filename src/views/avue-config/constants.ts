@@ -195,6 +195,11 @@ export function createDefaultColumn(idx: number) {
     span: 12,
     placeholder: '',
     maxlength: 0,
+    // 20261003-chenweihua：最小输入长度与正则校验，配合 required/rulesCode 覆盖常规校验场景
+    minlength: 0,
+    pattern: '',
+    // 20261003-chenweihua：列分组名，同名的列在表单内归为一组展示
+    group: '',
     // ===== 格式化 =====
     // formatter 函数体代码（如 "return row.name + '-' + row.id"）
     formatterCode: '',

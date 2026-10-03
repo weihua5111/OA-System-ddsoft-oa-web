@@ -181,6 +181,26 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'avuetable',
+    path: '/avuetable',
+    component: 'layout.base',
+    meta: {
+      title: 'avuetable',
+      i18nKey: 'route.avuetable'
+    },
+    children: [
+      {
+        name: 'avuetable_crud',
+        path: '/avuetable/crud',
+        component: 'view.avuetable_crud',
+        meta: {
+          title: 'avuetable_crud',
+          i18nKey: 'route.avuetable_crud'
+        }
+      }
+    ]
+  },
+  {
     name: 'backup',
     path: '/backup',
     component: 'layout.base$view.backup',
