@@ -20,6 +20,12 @@ import {
 import { getFormDesignList } from '@/service/api/formDesign/formDesign';
 import { fetchGetModelList } from '@/service/api/flow';
 import {
+  parseAvueOption,
+  runtimeColumnToEditor,
+  runtimeGlobalsToEditor,
+  stringifyAvueOption
+} from '@/utils/avueOption';
+import {
   ALIGN_OPTIONS,
   COLUMN_TYPES,
   CONTROLS_POSITION_OPTIONS,
@@ -36,6 +42,8 @@ import {
   UPLOAD_TYPES,
   createDefaultColumn
 } from './constants';
+// 20261003-chenweihua：option 可逆序列化——保存时编码函数、加载/导入时还原，
+// 保证运行时实例与配置时一致，且列回填与 doImport 共用同一逆向转换
 
 defineOptions({ name: 'AvueConfig' });
 
@@ -953,22 +961,16 @@ const showImport = ref(false);
 
 function doImport() {
   try {
-    const opt = JSON.parse(importText.value);
+    // 20261003-chenweihua：与后端加载共用可逆解析 + 统一逆向转换，
+    // 修复旧实现只转 data/dicData、漏转 bind/props/headers 等对象的缺口
+    const opt = parseAvueOption(importText.value);
     if (opt.column && Array.isArray(opt.column)) {
-      columns.value = opt.column.map((c: any) => {
-        // Avue 的 data 属性在内部用 uploadData 存储，避免与 dicData 混淆
-        const { data: uploadData, ...rest } = c;
-        return {
-          ...createDefaultColumn(0),
-          ...rest,
-          uploadData: uploadData ? JSON.stringify(uploadData) : '',
-          dicData: Array.isArray(c.dicData) ? c.dicData.map((d: any) => `${d.label},${d.value}`).join('\n') : ''
-        };
-      });
+      columns.value = opt.column.map((c: any) => ({
+        ...createDefaultColumn(0),
+        ...runtimeColumnToEditor(c)
+      }));
       const g = globalConfig.value;
-      Object.keys(opt).forEach(k => {
-        if (k !== 'column' && k in g) (g as any)[k] = opt[k];
-      });
+      runtimeGlobalsToEditor(opt, g);
       showImport.value = false;
       importText.value = '';
       selectedIndex.value = 0;
@@ -1007,7 +1009,9 @@ async function saveConfig() {
   }
   saving.value = true;
   try {
-    const optionJson = JSON.stringify(generatedOption.value);
+    // 20261003-chenweihua：用可逆序列化替代 JSON.stringify——
+    // 后者会静默丢弃 formatter/rowClassName/spanMethod 等函数，导致运行时实例与配置时不一致
+    const optionJson = stringifyAvueOption(generatedOption.value);
     if (configId.value) {
       // 修改
       const { error } = await fetchUpdateAvueConfig({
@@ -1065,26 +1069,32 @@ async function loadConfigFromBackend(id: string | number) {
   saveDesc.value = data.configDesc || '';
   // 解析 option JSON 并回填到配置器
   try {
-    const opt = JSON.parse(data.optionJson);
+    // 20261003-chenweihua：走可逆解析，把 {__fn__} 标记还原为函数后再回填
+    const opt = parseAvueOption(data.optionJson);
     applyOptionToConfig(opt);
   } catch {
     message.error('配置 JSON 解析失败');
   }
 }
 
-/** 将后端 option JSON 回填到配置器的 globalConfig 和 columns */
+/**
+ * 将后端 option JSON 回填到配置器的 globalConfig 和 columns
+ * 20261003-chenweihua：改用统一逆向转换——
+ * 旧实现仅按同名键覆盖、且把已解析的数组/对象原样塞回字符串字段（dicData 数组、
+ * data/bind/props 等对象），导致重开配置时编辑区显示 [object Object] 或崩溃；
+ * 现与 doImport 共用 runtimeColumnToEditor / runtimeGlobalsToEditor，行为一致。
+ */
 function applyOptionToConfig(opt: Record<string, any>) {
-  // 回填全局配置（仅覆盖存在的字段）
+  // 回填全局配置（复合键拆分、函数还原 Code、全局字典数组转 JSON）
   const g = globalConfig.value;
-  Object.keys(opt).forEach(key => {
-    if (key === 'column') return;
-    if (key in g) {
-      (g as any)[key] = opt[key];
-    }
-  });
-  // 回填列配置
+  runtimeGlobalsToEditor(opt, g);
+  // 回填列配置（运行时结构与编辑器字符串结构互转）
+  // 20261003-chenweihua：idx 传 0，与 doImport 保持一致，避免出现 '列undefined' 默认值
   if (Array.isArray(opt.column)) {
-    columns.value = opt.column.map((c: any) => ({ ...createDefaultColumn(), ...c }));
+    columns.value = opt.column.map((c: any) => ({
+      ...createDefaultColumn(0),
+      ...runtimeColumnToEditor(c)
+    }));
   }
 }
 

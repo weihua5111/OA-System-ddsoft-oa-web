@@ -2,12 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NSpace, NSpin, useMessage } from 'naive-ui';
-
 import { Crud as AvueCrud } from '@smallwei/avue';
 import '@smallwei/avue/lib/index.css';
 import '@/assets/styles/avue-isolated.scss';
 import { ensureElementPlusReady } from '@/plugins/deferredBootstrap';
 import { type AvueConfigRecord, fetchAvueConfigDetail } from '@/service/api/avue/config';
+// 20261003-chenweihua：预览页与配置器保持同一解析协议——
+// optionJson 中的函数以 {__fn__} 标记存储，需还原后预览效果才与配置时一致
+import { parseAvueOption } from '@/utils/avueOption';
 
 defineOptions({ name: 'AvueConfigPreview' });
 
@@ -26,7 +28,7 @@ const errorMsg = ref('');
 const option = computed(() => {
   if (!config.value?.optionJson) return { column: [] };
   try {
-    const parsed = JSON.parse(config.value.optionJson);
+    const parsed = parseAvueOption(config.value.optionJson);
     // 确保至少有 column 数组
     if (!parsed.column || !Array.isArray(parsed.column)) {
       parsed.column = [];
@@ -38,8 +40,8 @@ const option = computed(() => {
   }
 });
 
-  /** 后端返回的选项数据 */
-  const tableData = ref<Record<string, any>[]>([]);
+/** 后端返回的选项数据 */
+const tableData = ref<Record<string, any>[]>([]);
 
 // 分页
 const page = ref({ total: 0, currentPage: 1, pageSize: 10 });
@@ -109,7 +111,12 @@ onMounted(async () => {
             :data="tableData"
             :option="option"
             :page="page"
-            @on-load="(p: any) => { page.currentPage = p.currentPage; page.pageSize = p.pageSize; }"
+            @on-load="
+              (p: any) => {
+                page.currentPage = p.currentPage;
+                page.pageSize = p.pageSize;
+              }
+            "
           />
         </div>
 

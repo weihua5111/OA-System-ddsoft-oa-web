@@ -18,8 +18,12 @@ import {
   fetchGetBinding
 } from '@/service/api/avue/binding';
 import { exportToExcel } from '@/composables/useExport';
-import UserSelectorModal from '@/components/UserSelectorModal.vue';
+// 20261003-chenweihua：optionJson 由配置器以可逆序列化保存（函数编码为 {__fn__}），
+// 运行时必须走 parseAvueOption 还原 formatter/rowClassName/spanMethod 等函数，
+// 否则表格实例与配置时不一致
+import { parseAvueOption } from '@/utils/avueOption';
 import { type SummaryMap, toSummaryRow } from '@/views/avuetable/summary';
+import UserSelectorModal from '@/components/UserSelectorModal.vue';
 import {
   type AvueColumn,
   buildCascadeMap,
@@ -57,7 +61,8 @@ const summary = ref<SummaryMap | null>(null);
 const option = computed(() => {
   if (!config.value?.optionJson) return { column: [] };
   try {
-    const parsed = JSON.parse(config.value.optionJson);
+    // 可逆解析：还原配置器保存的函数型配置，旧格式（无函数标记）原样兼容
+    const parsed = parseAvueOption(config.value.optionJson);
     if (!parsed.column || !Array.isArray(parsed.column)) parsed.column = [];
     // G4：有汇总数据才开启合计行（option 与 ref 联动，避免空表也渲染合计行）
     parsed.showSummary = Boolean(summary.value);
@@ -87,8 +92,15 @@ const option = computed(() => {
 const addBehavior = computed(() => binding.value?.addBehavior || 'crud');
 
 // ===================== 数据加载 =====================
+
+// P1-7：请求序号——快速翻页/连续搜索时，后发的请求先返回会覆盖新状态；
+// 每次请求抢占序号，回包只认最新序号，过期响应直接丢弃（防止旧数据盖新数据）
+let dataSeq = 0;
+
 async function loadData() {
   if (!configId.value) return;
+  dataSeq += 1;
+  const seq = dataSeq;
   loading.value = true;
   try {
     const { data, error } = await fetchDataPage(configId.value, {
@@ -98,6 +110,7 @@ async function loadData() {
       sortOrder: sortOrder.value,
       ...searchParams.value
     });
+    if (seq !== dataSeq) return; // 已被更新的请求取代，丢弃过期响应
     if (error) {
       message.error(error.message || '数据加载失败');
       return;
@@ -106,7 +119,7 @@ async function loadData() {
     page.value.total = data?.total || 0;
     summary.value = data?.summary ?? null;
   } finally {
-    loading.value = false;
+    if (seq === dataSeq) loading.value = false;
   }
 }
 
@@ -120,7 +133,14 @@ function onLoad(p: any, sort?: any) {
   page.value.pageSize = p?.pageSize || 20;
   if (sort?.prop) {
     sortField.value = sort.prop;
-    sortOrder.value = sort.order === 'ascending' ? 'asc' : sort.order === 'descending' ? 'desc' : '';
+    // avue 排序状态 → 后端排序方向；无排序时清空
+    if (sort.order === 'ascending') {
+      sortOrder.value = 'asc';
+    } else if (sort.order === 'descending') {
+      sortOrder.value = 'desc';
+    } else {
+      sortOrder.value = '';
+    }
   }
   loadData();
 }
@@ -142,16 +162,19 @@ async function onFieldChange(form: Record<string, any>) {
   const crud = crudRef.value;
   if (!crud) return;
   // 各子列选项互不依赖，并行拉取；父字段无值 → 空选项，有值 → 后端按 filterFromRow 过滤
-  const settled = await Promise.all(
+  // P2-2：allSettled——单个子列请求失败（网络异常/后端报错）不阻塞其余子列更新
+  const settled = await Promise.allSettled(
     [...cascades.entries()].map(async ([childProp, parentProp]) => {
       const rowValue = buildRowValue(form || {}, parentProp);
       const { data, error } = await fetchDataRef(configId.value, childProp, { rowValue });
       return { childProp, options: error ? null : data || [] };
     })
   );
-  // 请求失败的子列保留原选项（options 为 null 时跳过不更新）
-  for (const { childProp, options } of settled.filter(item => item.options !== null)) {
-    crud.updateDic(childProp, options);
+  // 失败/被拒的子列保留原选项（不更新），成功的子列才刷新
+  for (const r of settled) {
+    if (r.status === 'fulfilled' && r.value.options !== null) {
+      crud.updateDic(r.value.childProp, r.value.options);
+    }
   }
 }
 
@@ -201,6 +224,13 @@ async function onImportFile(e: Event) {
   loadData();
 }
 
+// ===================== 自由流选人（收件人必填、抄送人可选） =====================
+const toShow = ref(false);
+const ccShow = ref(false);
+const targetUsers = ref<any[]>([]);
+const ccUsers = ref<any[]>([]);
+const pendingRow = ref<any>(null);
+
 // ===================== 增删改 =====================
 async function onRowSave(row: any, done: any, loadingFn: any) {
   try {
@@ -226,6 +256,8 @@ async function onRowSave(row: any, done: any, loadingFn: any) {
   }
 }
 
+// max-params：row-update 是 avue 组件固定回调契约 (row, index, done, loading)，参数不可再减
+// eslint-disable-next-line max-params
 async function onRowUpdate(row: any, _index: any, done: any, loadingFn: any) {
   try {
     const { error } = await fetchDataEdit(configId.value, row.id, row);
@@ -258,13 +290,7 @@ async function onRowDel(row: any, done: any) {
   }
 }
 
-// ===================== 自由流选人（收件人必填、抄送人可选） =====================
-const toShow = ref(false);
-const ccShow = ref(false);
-const targetUsers = ref<any[]>([]);
-const ccUsers = ref<any[]>([]);
-const pendingRow = ref<any>(null);
-
+// ===================== 自由流提交 =====================
 function onToClose(v: boolean) {
   if (v) return;
   toShow.value = false;
@@ -343,7 +369,7 @@ onMounted(async () => {
           <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
           <template v-if="addBehavior === 'crud'">
             <NButton size="small" @click="onImportClick">导入</NButton>
-            <input ref="fileInput" type="file" accept=".xlsx,.xls" style="display: none" @change="onImportFile" />
+            <input ref="fileInput" type="file" accept=".xlsx,.xls" class="avue-file-input" @change="onImportFile" />
           </template>
           <NButton size="small" @click="onExport">导出</NButton>
         </NSpace>
@@ -367,7 +393,7 @@ onMounted(async () => {
           />
         </div>
         <div v-else-if="errorMsg" class="avue-empty">
-          <p style="color: #d03050">{{ errorMsg }}</p>
+          <p class="avue-error-text">{{ errorMsg }}</p>
         </div>
         <div v-else class="avue-empty"><p>加载中...</p></div>
       </NSpin>
@@ -391,5 +417,11 @@ onMounted(async () => {
   text-align: center;
   padding: 60px 0;
   color: #999;
+}
+.avue-file-input {
+  display: none;
+}
+.avue-error-text {
+  color: #d03050;
 }
 </style>
