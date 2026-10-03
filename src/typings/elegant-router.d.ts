@@ -39,6 +39,8 @@ declare module "@elegant-router/types" {
     "avue-config-list": "/avue-config-list";
     "avue-config-preview": "/avue-config-preview";
     "avue-demo": "/avue-demo";
+    "avuetable": "/avuetable";
+    "avuetable_crud": "/avuetable/crud";
     "backup": "/backup";
     "basic-settings": "/basic-settings";
     "basic-settings-copy": "/basic-settings-copy";
@@ -460,6 +462,7 @@ declare module "@elegant-router/types" {
     | "avue-config-list"
     | "avue-config-preview"
     | "avue-demo"
+    | "avuetable"
     | "backup"
     | "basic-settings"
     | "basic-settings-copy"
@@ -795,6 +798,7 @@ declare module "@elegant-router/types" {
     | "avue-config-preview"
     | "avue-config"
     | "avue-demo"
+    | "avuetable_crud"
     | "collab-task_collab_collab"
     | "collab-task_collab_files"
     | "collab-task_collab_notify"

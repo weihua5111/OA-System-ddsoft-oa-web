@@ -185,6 +185,8 @@ const routeMap: RouteMap = {
   "avue-config-list": "/avue-config-list",
   "avue-config-preview": "/avue-config-preview",
   "avue-demo": "/avue-demo",
+  "avuetable": "/avuetable",
+  "avuetable_crud": "/avuetable/crud",
   "backup": "/backup",
   "basic-settings": "/basic-settings",
   "basic-settings-copy": "/basic-settings-copy",
