@@ -668,7 +668,7 @@ const currentPanelComponent = computed(() => {
   border-bottom-left-radius: 20px;
   cursor: pointer;
   z-index: 10;
-  color: #808080;
+  color:;
   /* 20260914-chenweihua-Apple 扁平化：折叠钮加微投影浮起，hover 统一浅灰填充 */
   box-shadow: var(--apple-shadow-card);
   transition:
@@ -679,7 +679,7 @@ const currentPanelComponent = computed(() => {
 
   &:hover {
     background: var(--apple-fill-hover);
-    color: #333;
+    color:;
   }
 }
 
@@ -743,14 +743,14 @@ const currentPanelComponent = computed(() => {
   :deep(.el-button--warning) {
     background-color: #fafafa;
     border-color: var(--apple-hairline);
-    color: #606266;
+    color:;
 
     &:hover,
     &:focus {
       /* 20260914-chenweihua-Apple 扁平化：灰边按钮 hover 提亮，保持扁平实心 */
       background-color: #f0f0f0;
       border-color: #c2c2c2;
-      color: #333;
+      color:;
     }
     justify-content: center;
   }
@@ -770,7 +770,7 @@ const currentPanelComponent = computed(() => {
   flex-shrink: 0;
   display: flex;
   user-select: none;
-  border: 1px solid #dcdfe6;
+  border: 1px solid;
   border-radius: 4px;
   overflow: hidden;
   background: #fff;
@@ -782,7 +782,7 @@ const currentPanelComponent = computed(() => {
   justify-content: center;
   align-items: center;
   background-color: #fff;
-  color: #606266;
+  color:;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -794,8 +794,8 @@ const currentPanelComponent = computed(() => {
   font-weight: 400;
 
   &:hover:not(.active) {
-    background-color: #f5f7fa;
-    color: #303133;
+    background-color:;
+    color:;
   }
 
   &.active {
@@ -810,7 +810,7 @@ const currentPanelComponent = computed(() => {
 
   &.no-active {
     background-color: #fff;
-    color: #606266;
+    color:;
   }
 
   & + .tab {
@@ -834,7 +834,7 @@ const currentPanelComponent = computed(() => {
     position: relative;
     width: 200px;
     height: 150px;
-    border: 1px solid #dcdfe6;
+    border: 1px solid;
     border-radius: 4px;
     overflow: hidden;
 
@@ -875,14 +875,14 @@ const currentPanelComponent = computed(() => {
     .upload-trigger {
       width: 100%;
       height: 100%;
-      border: 1px dashed #dcdfe6;
+      border: 1px dashed;
       border-radius: 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: #999;
+      color:;
       transition: border-color 0.3s;
 
       &:hover {
@@ -899,7 +899,7 @@ const currentPanelComponent = computed(() => {
 
   .cover-tip {
     font-size: 12px;
-    color: #999;
+    color:;
     margin-top: 8px;
   }
 }
@@ -915,7 +915,7 @@ const currentPanelComponent = computed(() => {
   position: relative;
   width: 120px;
   height: 90px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid;
   border-radius: 4px;
   overflow: hidden;
   img {
@@ -934,14 +934,14 @@ const currentPanelComponent = computed(() => {
   .intro-trigger {
     width: 120px;
     height: 90px;
-    border: 1px dashed #dcdfe6;
+    border: 1px dashed;
     border-radius: 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #999;
+    color:;
     font-size: 11px;
     text-align: center;
     padding: 4px;

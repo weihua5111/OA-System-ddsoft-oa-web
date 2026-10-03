@@ -304,13 +304,13 @@ const setBackgroundImage = () => {
   @include flex-grid-layout-children(5, 16%);
 
   &:hover .shape {
-    background-color: #ccc;
+    background-color: #c0c0c0;
   }
 
   .shape {
     width: 40px;
     height: 40px;
-    background-color: #e1e1e1;
+    background-color: #e0e0e0;
   }
 }
 // 2026-10-03 chenweihua：裁剪按钮组统一高度与圆角衔接

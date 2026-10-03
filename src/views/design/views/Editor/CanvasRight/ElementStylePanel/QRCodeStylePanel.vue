@@ -198,7 +198,7 @@ const generateQRCode = async (style?: QRCodeType) => {
 // 分组小标题：深色加粗，间距收紧
 .title {
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
   font-weight: 500;
   margin-bottom: 8px;
 }
@@ -216,13 +216,13 @@ const generateQRCode = async (style?: QRCodeType) => {
   @include flex-grid-layout-children(5, 16%);
 
   &:hover .shape {
-    background-color: #ccc;
+    background-color: #c0c0c0;
   }
 
   .shape {
     width: 40px;
     height: 40px;
-    background-color: #e1e1e1;
+    background-color: #e0e0e0;
   }
 }
 .config-margin {

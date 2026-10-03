@@ -228,7 +228,8 @@ onMounted(loadFromContainer);
 
 .bc-fill-tip {
   font-size: 12px;
-  color: #909399;
+  color: $textMuted;
+
   line-height: 1.5;
   padding: 0 2px;
 }
@@ -280,7 +281,8 @@ onMounted(loadFromContainer);
 
   .corner-icon {
     font-size: 12px;
-    color: #999;
+    color: $textMuted;
+
     width: 14px;
     flex-shrink: 0;
     text-align: center;

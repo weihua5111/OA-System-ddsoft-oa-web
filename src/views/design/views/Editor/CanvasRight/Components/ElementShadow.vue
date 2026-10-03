@@ -158,14 +158,26 @@ const toggleShadow = () => {
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
+}
+.switch-wrapper {
+  text-align: right;
+}
+.slider {
+  flex: 3;
+}
+.slider-name {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: $textPrimary;
 }
 .slider-num {
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #909399;
+  color: $textMuted;
 }
 // 2026-10-03 chenweihua：滑杆mark圆角精细化
 :deep(.el-slider) {

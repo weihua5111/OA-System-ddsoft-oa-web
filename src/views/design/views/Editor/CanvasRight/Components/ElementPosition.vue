@@ -227,7 +227,7 @@ const changeFixedRatio = (status: boolean) => {
       justify-content: center;
       position: absolute;
       right: var(--el-input-number-unit-offset-x);
-      color: #999999;
+      color: $textMuted;
     }
   }
 }
@@ -238,11 +238,11 @@ const changeFixedRatio = (status: boolean) => {
   cursor: pointer;
   border-radius: 6px;
   font-size: 12px;
-  color: #666;
+  color: $textSecondary;
   // 2026-10-03 chenweihua：增加过渡动画
   transition: background-color 0.15s ease;
   &:hover {
-    background-color: #f0f0f0;
+    background-color: $bgHover;
   }
 }
 </style>

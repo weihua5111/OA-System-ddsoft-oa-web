@@ -99,7 +99,7 @@ const updateOutlineColor = (color: string) => {
 }
 .label {
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
   font-weight: 500;
 }
 .switch-wrapper {

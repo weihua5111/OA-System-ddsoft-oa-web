@@ -21,7 +21,7 @@ const updateOpacity = () => {
   <div class="element-opacity">
     <ElRow>
       <ElCol :span="7" class="slider-name">
-        <b>{{ $t('style.opacity') }}></b>
+        <b>{{ $t('style.opacity') }}</b>
       </ElCol>
       <ElCol :span="13">
         <ElSlider v-model="opacity" class="slider" :min="0" :max="1" :step="0.01" @change="updateOpacity"></ElSlider>
@@ -36,13 +36,13 @@ const updateOpacity = () => {
 .element-opacity {
   .slider-name {
     font-size: 13px;
-    color: #333;
+    color: $textPrimary;
     font-weight: 500;
   }
 
   .slider-num {
     font-size: 12px;
-    color: #666;
+    color: $textSecondary;
     font-weight: 500;
   }
 }

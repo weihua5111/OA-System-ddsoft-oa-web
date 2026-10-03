@@ -1071,14 +1071,14 @@ const generateShadingBackgroundRandom = () => {
   display: flex;
   align-items: center;
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
 }
 .slider-num {
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: #909399;
+  color: $textMuted;
 }
 .mb-10 {
   margin-bottom: 8px;
@@ -1178,19 +1178,19 @@ const generateShadingBackgroundRandom = () => {
     justify-content: center;
     align-items: center;
     display: none;
-    background-color: rgba($color: #000, $alpha: 0.25);
+    background-color: rgba($textPrimary, $alpha: 0.25);
   }
   .btn {
     width: 72px;
     padding: 5px 0;
     text-align: center;
     background-color: $themeColor;
-    color: #fff;
+    color: $bgBase;
     font-size: 12px;
     border-radius: $borderRadius;
 
     &:hover {
-      background-color: #c42f19;
+      background-color: #d93418;
     }
 
     & + .btn {
@@ -1265,12 +1265,10 @@ const generateShadingBackgroundRandom = () => {
   // box-shadow: 0 0 20px 2px rgb(0 0 0 / 40%);
   width: calc(100% - 2px) !important;
   cursor: pointer;
-  border-color: $themeColor;
+  border-color: $borderHover;
 }
-.color-item {
-  height: 42px;
-  border: 1px solid transparent;
-  border-color: #d9d9d9;
+:deep(.el-slider__button:hover) {
+  border-color: $borderPrimary;
   border-radius: 5px;
   flex: 1;
   display: inline-block;

@@ -124,7 +124,7 @@ const toggleStroke = () => {
 .stroke-name {
   flex: 2;
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
   font-weight: 500;
 }
 .stroke-option {

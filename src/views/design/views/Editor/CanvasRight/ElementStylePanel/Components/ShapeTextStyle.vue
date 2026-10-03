@@ -141,7 +141,7 @@ const toggleStyle = (prop: string) => {
     font-weight: 500;
     font-size: 12px;
     margin-bottom: 8px;
-    color: #333;
+    color: $textPrimary;
   }
 
   .mt-10 {
@@ -151,7 +151,7 @@ const toggleStyle = (prop: string) => {
   .label {
     line-height: 32px;
     font-size: 12px;
-    color: #333;
+    color: $textPrimary;
   }
 
   .full-width-group {

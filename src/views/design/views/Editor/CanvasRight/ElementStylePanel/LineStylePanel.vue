@@ -119,7 +119,7 @@ const updateTemplateElement = (options: Record<string, any>) => {
 }
 .label {
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
   font-weight: 500;
 }
 .line-btn {

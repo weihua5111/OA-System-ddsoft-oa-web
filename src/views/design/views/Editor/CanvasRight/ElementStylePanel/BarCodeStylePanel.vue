@@ -165,7 +165,7 @@ const generateBarCode = async () => {
 // 分组小标题：深色加粗，间距收紧
 .title {
   font-size: 12px;
-  color: #333;
+  color: $textPrimary;
   font-weight: 500;
   margin-bottom: 8px;
 }

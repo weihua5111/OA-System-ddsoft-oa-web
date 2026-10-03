@@ -236,7 +236,7 @@ const updateRadius = () => {
       .corner-icon {
         width: 16px;
         text-align: center;
-        color: #999;
+        color: $textPrimary;
         font-size: 14px;
       }
 
