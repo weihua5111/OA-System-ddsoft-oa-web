@@ -48,24 +48,49 @@ describe('fetchAllRows', () => {
     vi.mocked(fetchDataPage).mockReset();
   });
 
-  it('循环分页拉全量，直到拉满 total', async () => {
-    const first = Array.from({ length: 2 }, (_, i) => ({ id: String(i) }));
-    const second = Array.from({ length: 1 }, (_, i) => ({ id: String(i + 2) }));
+  const pageRows = (n: number, start = 0) => Array.from({ length: n }, (_, i) => ({ id: String(start + i) }));
+
+  it('满页继续、不满页即末页：拉全量直到 natural cutoff', async () => {
+    // 第一页恰好满 200 → 继续翻页；第二页 50 条不满一页 → 判定为末页
+    const first = pageRows(200);
+    const second = pageRows(50, 200);
     vi.mocked(fetchDataPage)
-      .mockResolvedValueOnce({ data: { records: first, total: 3 } } as any)
-      .mockResolvedValueOnce({ data: { records: second, total: 3 } } as any);
+      .mockResolvedValueOnce({ data: { records: first, total: 250 } } as any)
+      .mockResolvedValueOnce({ data: { records: second, total: 250 } } as any);
 
     const rows = await fetchAllRows('cfg1', { sortField: 'create_time' });
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(250);
     expect(fetchDataPage).toHaveBeenCalledTimes(2);
+    // P1-6：外部参数先展开、page/limit 由循环控制，不得被外部覆盖
     expect(fetchDataPage).toHaveBeenNthCalledWith(1, 'cfg1', { page: 1, limit: 200, sortField: 'create_time' });
     expect(fetchDataPage).toHaveBeenNthCalledWith(2, 'cfg1', { page: 2, limit: 200, sortField: 'create_time' });
   });
 
-  it('total 为 0 或后端没返回记录时不再翻页', async () => {
-    vi.mocked(fetchDataPage).mockResolvedValueOnce({ data: { records: [], total: 0 } } as any);
+  it('P1-5：total 缺失（0）时不再只拉一页就误返回——满页继续、直到不满页', async () => {
+    const first = pageRows(200);
+    const second = pageRows(1, 200);
+    vi.mocked(fetchDataPage)
+      .mockResolvedValueOnce({ data: { records: first, total: 0 } } as any)
+      .mockResolvedValueOnce({ data: { records: second, total: 0 } } as any);
+
     const rows = await fetchAllRows('cfg1');
-    expect(rows).toEqual([]);
+    expect(rows).toHaveLength(201);
+    expect(fetchDataPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('单页数据不满一页时只请求一次', async () => {
+    vi.mocked(fetchDataPage).mockResolvedValueOnce({ data: { records: pageRows(5), total: 5 } } as any);
+    const rows = await fetchAllRows('cfg1');
+    expect(rows).toHaveLength(5);
+    expect(fetchDataPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('total 明确且首页已凑齐时提前终止：不再发第二页空请求', async () => {
+    const first = pageRows(200);
+    vi.mocked(fetchDataPage).mockResolvedValueOnce({ data: { records: first, total: 200 } } as any);
+
+    const rows = await fetchAllRows('cfg1');
+    expect(rows).toHaveLength(200);
     expect(fetchDataPage).toHaveBeenCalledTimes(1);
   });
 });
@@ -82,6 +107,16 @@ describe('parseImportSheet', () => {
     ];
     const rows = parseImportSheet(sheet, columns);
     expect(rows).toEqual([{ name: '张三', age: 30 }, { name: '李四' }]);
+  });
+
+  it('P2-1：纯空格字符串视为空值剔除', () => {
+    const sheet = [
+      ['姓名', '年龄'],
+      ['张三', '   '],
+      ['   ', 30]
+    ];
+    const rows = parseImportSheet(sheet, columns);
+    expect(rows).toEqual([{ name: '张三' }, { age: 30 }]);
   });
 
   it('只有表头没有数据行时返回空', () => {

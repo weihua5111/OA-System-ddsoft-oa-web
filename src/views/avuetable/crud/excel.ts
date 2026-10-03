@@ -29,20 +29,29 @@ export function buildExportColumns(columns: AvueColumn[]): ExportColumn[] {
   return out;
 }
 
-/** 循环分页拉全量（后端单页上限 200），供导出用 */
+/** 循环分页拉全量（后端单页上限 200），供导出用
+ * 终止条件：① 当前页不满一页（最后页必然不满）→ 自然到末页；② total 明确且已凑齐 → 提前停；
+ * ③ 页数达到安全上限（total 缺失/异常时防死循环）。total 缺失（0）时不依赖它判断，不会再只拉一页就误返回。
+ */
 export async function fetchAllRows(configId: string, params?: Record<string, any>): Promise<Record<string, any>[]> {
   const pageSize = 200;
+  // 页数安全上限：单页 200，上限 5000 页 = 100 万行，超出视为异常数据量，停止避免死循环
+  const MAX_PAGES = 5000;
   const rows: Record<string, any>[] = [];
   let page = 1;
   for (;;) {
     // 分页翻页天然串行（下一页依赖上一页的 total），此处 await 属于必要顺序
     // eslint-disable-next-line no-await-in-loop
-    const { data } = await fetchDataPage(configId, { page, limit: pageSize, ...(params || {}) });
+    const { data } = await fetchDataPage(configId, {
+      ...(params || {}), // 外部筛选参数先展开，page/limit 固定由循环控制，防止外部值覆盖翻页参数
+      page,
+      limit: pageSize
+    });
     const records = data?.records || [];
     rows.push(...records);
     const total = data?.total || 0;
     page += 1;
-    if (records.length === 0 || rows.length >= total) {
+    if (records.length < pageSize || (total > 0 && rows.length >= total) || page > MAX_PAGES) {
       return rows;
     }
   }
@@ -69,7 +78,9 @@ export function parseImportSheet(sheetRows: unknown[][], columns: AvueColumn[]):
       const prop = propByLabel.get(label);
       if (!prop) return;
       const value = line[idx];
-      if (value === null || value === undefined || value === '') return;
+      if (value === null || value === undefined) return;
+      // 字符串空白视为空值（Excel 单元格可能粘贴进纯空格，trim 后再判空）
+      if (typeof value === 'string' && value.trim() === '') return;
       row[prop] = value;
       filled = true;
     });

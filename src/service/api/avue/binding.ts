@@ -94,6 +94,7 @@ export function fetchGetBinding(configId: string) {
 
 /** 保存绑定 */
 export function fetchSaveBinding(configId: string, vo: AvueBindingVO) {
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- 全项目 API 既有惯例（app-admin.ts 等多处同款），void 表示无响应体
   return request<void>({
     url: `/avue/binding/${configId}`,
     method: 'put',
@@ -144,6 +145,7 @@ export function fetchDataAdd(configId: string, data: Record<string, any>) {
 
 /** 编辑 */
 export function fetchDataEdit(configId: string, rowId: string, data: Record<string, any>) {
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- 全项目 API 既有惯例，void 表示无响应体
   return request<void>({
     url: `/avue/data/${configId}/${rowId}`,
     method: 'put',

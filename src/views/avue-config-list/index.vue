@@ -2,13 +2,7 @@
 import { h, onActivated, onMounted, ref } from 'vue';
 import { NButton, NCard, NDataTable, NInput, NPopconfirm, NSpace, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
-
-
-import {
-  type AvueConfigRecord,
-  fetchAvueConfigList,
-  fetchDeleteAvueConfig
-} from '@/service/api/avue/config';
+import { type AvueConfigRecord, fetchAvueConfigList, fetchDeleteAvueConfig } from '@/service/api/avue/config';
 
 defineOptions({ name: 'AvueConfigList' });
 
@@ -183,7 +177,7 @@ const columns: DataTableColumns<AvueConfigRecord> = [
     title: '状态',
     key: 'status',
     width: 80,
-    render: (row) => (row.status === '0' ? '正常' : '停用')
+    render: row => (row.status === '0' ? '正常' : '停用')
   },
   { title: '创建者', key: 'createBy', width: 100 },
   { title: '创建时间', key: 'createTime', width: 170 },
@@ -193,7 +187,7 @@ const columns: DataTableColumns<AvueConfigRecord> = [
     key: 'actions',
     width: 220,
     fixed: 'right',
-    render: (row) =>
+    render: row =>
       h(NSpace, { size: 'small' }, () => [
         h(NButton, { size: 'small', type: 'primary', text: true, onClick: () => handleEdit(row) }, () => '编辑'),
         h(NButton, { size: 'small', type: 'info', text: true, onClick: () => handlePreview(row) }, () => '预览'),
