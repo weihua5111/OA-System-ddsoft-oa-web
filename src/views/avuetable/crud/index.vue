@@ -11,11 +11,23 @@ import {
   type AvueBindingVO,
   fetchDataAdd,
   fetchDataEdit,
+  fetchDataImport,
   fetchDataPage,
+  fetchDataRef,
   fetchDataRemove,
   fetchGetBinding
 } from '@/service/api/avue/binding';
+import { exportToExcel } from '@/composables/useExport';
 import UserSelectorModal from '@/components/UserSelectorModal.vue';
+import { type SummaryMap, toSummaryRow } from '@/views/avuetable/summary';
+import {
+  type AvueColumn,
+  buildCascadeMap,
+  buildExportColumns,
+  buildRowValue,
+  fetchAllRows,
+  parseImportSheet
+} from './excel';
 
 // 20261003-chenweihua：Avue 表格运行时页（A7）
 // 从配置器导出的 option 渲染表格，数据走 /avue/data，新建行为按绑定分发：
@@ -38,6 +50,8 @@ const page = ref({ total: 0, currentPage: 1, pageSize: 20 });
 const sortField = ref('');
 const sortOrder = ref('');
 const searchParams = ref<Record<string, any>>({});
+// G4：列汇总（后端在配置了汇总列时随分页返回；物理列=全量 SQL 口径，公式列=当前页口径）
+const summary = ref<SummaryMap | null>(null);
 
 // 解析后的 option；process 行为下禁用编辑/删除、显示查看，按钮文案随行为变化
 const option = computed(() => {
@@ -45,6 +59,16 @@ const option = computed(() => {
   try {
     const parsed = JSON.parse(config.value.optionJson);
     if (!parsed.column || !Array.isArray(parsed.column)) parsed.column = [];
+    // G4：有汇总数据才开启合计行（option 与 ref 联动，避免空表也渲染合计行）
+    parsed.showSummary = Boolean(summary.value);
+    // G3：级联列由运行时托管选项——去掉 dicUrl（避免 avue 拿裸 URL 发请求），
+    // 选项在表单值变化时由 onFieldChange 按父字段值动态拉取
+    for (const col of parsed.column) {
+      if (col && col.cascadeFrom) {
+        col.dicData = [];
+        delete col.dicUrl;
+      }
+    }
     const behavior = binding.value?.addBehavior || 'crud';
     if (behavior === 'process') {
       parsed.editBtn = false;
@@ -80,9 +104,15 @@ async function loadData() {
     }
     tableData.value = data?.records || [];
     page.value.total = data?.total || 0;
+    summary.value = data?.summary ?? null;
   } finally {
     loading.value = false;
   }
+}
+
+// G4：把后端 summary 映射成 el-table 汇总行（透传给 @smallwei/avue 的 summaryMethod prop）
+function summaryMethod(param: { columns: Array<{ property?: string }> }) {
+  return toSummaryRow(param.columns, summary.value);
 }
 
 function onLoad(p: any, sort?: any) {
@@ -100,6 +130,75 @@ function onSearch(params: any, done?: any) {
   page.value.currentPage = 1;
   loadData();
   done?.();
+}
+
+// ===================== G3 级联引用（子列选项随父字段选中值动态过滤） =====================
+const crudRef = ref<any>(null);
+
+async function onFieldChange(form: Record<string, any>) {
+  if (!configId.value) return;
+  const cascades = buildCascadeMap((option.value.column || []) as AvueColumn[]);
+  if (cascades.size === 0) return;
+  const crud = crudRef.value;
+  if (!crud) return;
+  // 各子列选项互不依赖，并行拉取；父字段无值 → 空选项，有值 → 后端按 filterFromRow 过滤
+  const settled = await Promise.all(
+    [...cascades.entries()].map(async ([childProp, parentProp]) => {
+      const rowValue = buildRowValue(form || {}, parentProp);
+      const { data, error } = await fetchDataRef(configId.value, childProp, { rowValue });
+      return { childProp, options: error ? null : data || [] };
+    })
+  );
+  // 请求失败的子列保留原选项（options 为 null 时跳过不更新）
+  for (const { childProp, options } of settled.filter(item => item.options !== null)) {
+    crud.updateDic(childProp, options);
+  }
+}
+
+// ===================== G3 Excel 导出 / 导入 =====================
+function exportName() {
+  return config.value?.configName || '表格数据';
+}
+
+async function onExport() {
+  const columns = buildExportColumns((option.value.column || []) as AvueColumn[]);
+  const rows = await fetchAllRows(configId.value, searchParams.value);
+  if (rows.length === 0) {
+    message.warning('没有可导出的数据');
+    return;
+  }
+  await exportToExcel({ data: rows, columns, fileName: exportName() });
+  message.success('导出成功');
+}
+
+const fileInput = ref<HTMLInputElement | null>(null);
+
+function onImportClick() {
+  fileInput.value?.click();
+}
+
+async function onImportFile(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  // xlsx 体积较大，与 useExport 一致采用按需加载，避免打进首屏 chunk
+  const XLSX = await import('xlsx');
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const sheetRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1 });
+  const rows = parseImportSheet(sheetRows, (option.value.column || []) as AvueColumn[]);
+  if (rows.length === 0) {
+    message.warning('未解析到有效数据（请确认表头与列标签一致）');
+    return;
+  }
+  const { data, error } = await fetchDataImport(configId.value, rows);
+  if (error) {
+    message.error(error.message || '导入失败');
+    return;
+  }
+  message.success(`导入完成：${data?.success ?? 0}/${data?.total ?? rows.length} 条`);
+  loadData();
 }
 
 // ===================== 增删改 =====================
@@ -241,6 +340,12 @@ onMounted(async () => {
         <NSpace align="center">
           <span>{{ config?.configName || '数据表格' }}</span>
           <NButton size="small" @click="loadData">刷新</NButton>
+          <!-- G3：导入仅 crud 直存放行（freeflow/process 有流程语义，后端拒绝绕过）；导出对所有行为可用 -->
+          <template v-if="addBehavior === 'crud'">
+            <NButton size="small" @click="onImportClick">导入</NButton>
+            <input ref="fileInput" type="file" accept=".xlsx,.xls" style="display: none" @change="onImportFile" />
+          </template>
+          <NButton size="small" @click="onExport">导出</NButton>
         </NSpace>
       </template>
 
@@ -248,11 +353,14 @@ onMounted(async () => {
         <div v-if="ready && config && option.column.length > 0" class="avue-crud-container">
           <component
             :is="AvueCrud"
+            ref="crudRef"
             :data="tableData"
             :option="option"
             :page="page"
+            :summary-method="summaryMethod"
             @on-load="onLoad"
             @search-change="onSearch"
+            @change="onFieldChange"
             @row-save="onRowSave"
             @row-update="onRowUpdate"
             @row-del="onRowDel"

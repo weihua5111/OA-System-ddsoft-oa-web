@@ -111,12 +111,13 @@ export function fetchBindingByForm(formId: string) {
 
 // ===================== 运行时数据 =====================
 
-/** 分页查询表格数据，返回记录、总数、实例列映射 */
+/** 分页查询表格数据，返回记录、总数、实例列映射；G4：配置了汇总列时附 summary（prop → 聚合值） */
 export function fetchDataPage(configId: string, params: Record<string, any>) {
   return request<{
     records: Record<string, any>[];
     total: number;
     instanceColumns?: Record<string, any>;
+    summary?: Record<string, number | string | null>;
   }>({
     url: `/avue/data/${configId}/page`,
     method: 'get',
@@ -158,10 +159,23 @@ export function fetchDataRemove(configId: string, rowIds: string[]) {
   });
 }
 
-/** 列数据引用选项（下拉类列的 dicUrl 用） */
-export function fetchDataRef(configId: string, field: string) {
+/**
+ * 列数据引用选项（下拉类列用）。返回 [{label, value}]。
+ * @param params.rowValue 级联过滤值（父字段当前选中值，透传后端 filterFromRow 条件），省略时走固定过滤
+ */
+export function fetchDataRef(configId: string, field: string, params?: Record<string, any>) {
   return request<Record<string, any>[]>({
     url: `/avue/data/ref/${configId}/${field}`,
-    method: 'get'
+    method: 'get',
+    params
+  });
+}
+
+/** Excel 批量导入（仅 crud 直存行为放行，后端整批单事务）。返回 {total, success} */
+export function fetchDataImport(configId: string, rows: Record<string, any>[]) {
+  return request<{ total: number; success: number }>({
+    url: `/avue/data/${configId}/import`,
+    method: 'post',
+    data: rows
   });
 }
