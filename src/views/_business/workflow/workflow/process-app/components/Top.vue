@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { NDatePicker } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { FlowableInfo, HeadSetting } from '../types';
 
 interface Props {
@@ -65,7 +66,7 @@ const handleDateChange = (timestamp: number | null) => {
     <div class="process-top-content">
       <div class="top-left">
         <div class="top-left-title">{{ formData.title }}</div>
-        <div class="top-left-desc" v-html="formData.content"></div>
+        <div class="top-left-desc" v-html="sanitizeRichTextHtml(formData.content)"></div>
         <div class="top-left-btns">
           <template v-for="item in headSetting" :key="item.id">
             <div v-if="item.title" class="top-btn">

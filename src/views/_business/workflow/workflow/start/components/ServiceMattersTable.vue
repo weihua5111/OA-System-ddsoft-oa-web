@@ -42,6 +42,7 @@ import {
 } from '@/service/api/workflow';
 import { fetchGetDeptList } from '@/service/api/system/dept';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import Icon from '@/components/common/Icon.vue';
 import { useProcessImage } from '../../../composables/use-process-image';
@@ -376,7 +377,7 @@ function handleCustomButtonClick(button: CustomButtonItem, _flow: FlowDefinition
     if (parts[0] === 'showIm') {
       window.dispatchEvent(new CustomEvent('open-im-chat', { detail: { userId: parts[1] } }));
     } else {
-      window.open(button.url, '_blank');
+      safeOpenUrl(button.url, '_blank');
     }
   }
 }

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<{
   config?: any;
@@ -777,7 +778,7 @@ const handleFloatingClick = (type: string) => {
                   @mouseenter="handleMouseEnter(item.key)"
                   @mouseleave="handleMouseLeave"
                 >
-                  <div class="btn-icon" v-html="item.icon"></div>
+                  <div class="btn-icon" v-html="sanitizeRichTextHtml(item.icon)"></div>
                   <p>{{ item.label }}</p>
                   <div
                     v-show="hoveredItem === item.key"
@@ -789,7 +790,7 @@ const handleFloatingClick = (type: string) => {
                     <ul class="itemUl clearfix">
                       <li v-for="popupItem in getPopupItems(item.key)" :key="popupItem.name">
                         <a href="#" :title="popupItem.name">
-                          <span class="item-icon" v-html="popupItem.icon"></span>
+                          <span class="item-icon" v-html="sanitizeRichTextHtml(popupItem.icon)"></span>
                           {{ popupItem.name }}
                         </a>
                       </li>
@@ -813,7 +814,7 @@ const handleFloatingClick = (type: string) => {
               <div class="quick-access">
                 <div v-for="item in quickLinks" :key="item.id" class="quick-item">
                   <div class="quick-item-inner">
-                    <div class="quick-icon" v-html="item.icon"></div>
+                    <div class="quick-icon" v-html="sanitizeRichTextHtml(item.icon)"></div>
                     <span class="quick-text">{{ item.name }}</span>
                   </div>
                 </div>
@@ -867,7 +868,7 @@ const handleFloatingClick = (type: string) => {
           </div>
           <div class="quick-grid">
             <div v-for="item in gridItems" :key="item.id" class="grid-item">
-              <div class="grid-icon" v-html="item.icon"></div>
+              <div class="grid-icon" v-html="sanitizeRichTextHtml(item.icon)"></div>
               <span class="grid-name">{{ item.name }}</span>
             </div>
           </div>
@@ -933,7 +934,7 @@ const handleFloatingClick = (type: string) => {
             <div class="service-cards">
               <div v-for="service in paginatedServices" :key="service.id" class="service-card">
                 <div class="card-content">
-                  <div class="card-icon" v-html="service.icon"></div>
+                  <div class="card-icon" v-html="sanitizeRichTextHtml(service.icon)"></div>
                   <div class="card-body">
                     <h3 class="card-title">{{ service.name }}</h3>
                     <p class="card-desc">{{ service.description }}</p>
@@ -1291,7 +1292,7 @@ const handleFloatingClick = (type: string) => {
             </h3>
             <div class="my-services">
               <div v-for="svc in myServices" :key="svc.name" class="service-item">
-                <div class="service-icon" v-html="svc.icon"></div>
+                <div class="service-icon" v-html="sanitizeRichTextHtml(svc.icon)"></div>
                 <span class="service-name">{{ svc.name }}</span>
               </div>
             </div>

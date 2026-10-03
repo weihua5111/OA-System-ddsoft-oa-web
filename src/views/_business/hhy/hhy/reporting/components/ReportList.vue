@@ -3,6 +3,7 @@ import { computed, h, onMounted, reactive, ref } from 'vue';
 import { NAvatar, NButton, NDataTable, NIcon, NImage, NPopconfirm, NSpace, NTag, useMessage } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { getLocale } from '@/utils/format';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 interface ReportItem {
   ureportId: string | number;
@@ -92,7 +93,7 @@ const columns: DataTableColumns<ReportItem> = [
     ellipsis: { tooltip: true },
     render: row => {
       if (!row.description) return '-';
-      return h('span', { innerHTML: row.description, style: { maxWidth: '200px' } });
+      return h('span', { innerHTML: sanitizeRichTextHtml(row.description), style: { maxWidth: '200px' } });
     }
   },
   {

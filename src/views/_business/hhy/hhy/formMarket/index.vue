@@ -34,6 +34,7 @@ import {
 } from '@vicons/ionicons5';
 import { Icon } from '@iconify/vue';
 import { fetchFormMarketDetail, fetchFormMarketList } from '@/service/api/market';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 interface FormTemplate {
   id: number;
@@ -87,10 +88,11 @@ const filteredList = computed(() => {
   return list;
 });
 
+// 模板名/分类等字段来自后端，拼接后交给 v-html，必须消毒后再返回
 const introduceHtml = computed(() => {
   if (!currentItem.value) return '';
   const item = currentItem.value;
-  return `
+  return sanitizeRichTextHtml(`
     <p><strong>${item.name}</strong> 是一套开箱即用的表单模板，适用于${getCategoryName(item.category)}场景。</p>
     <p>模板包含 <strong>${item.fieldCount || 4}</strong> 个常用字段，支持单行文本、多行文本、下拉选择、日期选择等组件。</p>
     <p>特点：</p>
@@ -100,7 +102,7 @@ const introduceHtml = computed(() => {
       <li>可一键导出采集数据</li>
       <li>已累计被使用 <strong>${item.usageCount}</strong> 次</li>
     </ul>
-  `;
+  `);
 });
 
 const formFeatures = computed(() => {

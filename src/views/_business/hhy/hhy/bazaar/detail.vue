@@ -22,6 +22,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchMarketAppDetail } from '@/service/api/market/hhy';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const route = useRoute();
 const router = useRouter();
@@ -167,7 +168,7 @@ onMounted(() => {
     <NCard class="app-content-card" :bordered="false">
       <NTabs v-model:value="activeTab" type="line">
         <NTabPane name="intro" tab="应用介绍">
-          <div class="intro-content" v-html="appDetail.appDescription"></div>
+          <div class="intro-content" v-html="sanitizeRichTextHtml(appDetail.appDescription)"></div>
         </NTabPane>
         <NTabPane name="version" tab="版本历史">
           <NTimeline v-if="versionList.length > 0">

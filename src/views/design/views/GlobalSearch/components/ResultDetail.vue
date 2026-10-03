@@ -2,6 +2,7 @@
 import dayjs from 'dayjs';
 import { Clock, Close, Download, Share, User, View } from '@element-plus/icons-vue';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import 'dayjs/locale/zh-cn';
 
 defineProps<Props>();
@@ -85,7 +86,7 @@ const handleClose = () => {
 
       <div v-if="result._source.content" class="content-section">
         <h4>内容</h4>
-        <div class="content-text" v-html="result._source.content"></div>
+        <div class="content-text" v-html="sanitizeRichTextHtml(result._source.content)"></div>
       </div>
 
       <div v-if="result._source.tags && result._source.tags.length" class="content-section">

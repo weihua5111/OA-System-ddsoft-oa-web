@@ -17,6 +17,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchGetAppDetails, fetchInstallApp } from '@/service/api/bazaar';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'BazaarDetail' });
 
@@ -190,7 +191,11 @@ onMounted(() => {
           <template #header>
             <span class="section-title">软件介绍</span>
           </template>
-          <div v-if="appData.appDescription" class="app-description" v-html="appData.appDescription"></div>
+          <div
+            v-if="appData.appDescription"
+            class="app-description"
+            v-html="sanitizeRichTextHtml(appData.appDescription)"
+          ></div>
           <NEmpty v-else description="暂无详细说明" />
         </NCard>
       </template>

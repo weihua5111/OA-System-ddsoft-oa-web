@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Icon } from '@iconify/vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { TabSetting } from '../types';
 
 interface Props {
@@ -29,7 +30,7 @@ const tabKey = ref<number>(0);
           <div v-for="(i, idx) in item.tabList" :key="idx" class="box-content">
             <div>
               <div class="card-title">{{ i.title }}</div>
-              <div class="content-html" v-html="i.content"></div>
+              <div class="content-html" v-html="sanitizeRichTextHtml(i.content)"></div>
               <div v-if="i.fileList && i.fileList.length > 0" class="file-list">
                 <div class="file-label">附件：</div>
                 <NGrid :cols="4" :x-gap="12" :y-gap="8">

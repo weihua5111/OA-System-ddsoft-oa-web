@@ -46,6 +46,7 @@ import {
   getFormFormdesignChart,
   getFormWarningHistory
 } from '@/service/api/formDesign/formDesign';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import UserInfoCard from '@/components/UserInfoCard/index.vue';
 
 defineOptions({ name: 'TargetChartNew' });
@@ -350,14 +351,15 @@ function getCompanyList() {
                       <Icon icon="ion:-info-circle-outline" aria-hidden="true" />
                     </NIcon>
                   </template>
-                  <div v-html="chartObj.introduce"></div>
+                  <div v-html="sanitizeRichTextHtml(chartObj.introduce)"></div>
                 </NTooltip>
                 <NIcon
                   :color="ifFollowWithInterest ? 'red' : ''"
                   size="14"
                   style="cursor: pointer; margin-left: 10px"
                   aria-hidden="true"
-                 @click="handleLike">
+                  @click="handleLike"
+                >
                   <component :is="ifFollowWithInterest ? Heart : HeartOutline" />
                 </NIcon>
               </div>
@@ -385,12 +387,7 @@ function getCompanyList() {
                   />
                 </NFormItem>
                 <NFormItem label="统计时间">
-                  <NDatePicker
-                    v-model:value="contrachDate"
-                    type="daterange"
-                    clearable
-                    @update:value="onChangeDate"
-                  />
+                  <NDatePicker v-model:value="contrachDate" type="daterange" clearable @update:value="onChangeDate" />
                 </NFormItem>
                 <NFormItem v-if="isShowExportFlag" label="">
                   <NButton text type="primary" @click="exportDetail">导出明细</NButton>
@@ -507,12 +504,7 @@ function getCompanyList() {
                   <NGi :span="6">
                     <NPopover trigger="hover" placement="bottom">
                       <template #trigger>
-                        <NAvatar
-                          :size="16"
-                          :src="'/api' + item.photo"
-                          style="cursor: pointer"
-                          @error="onAvatarError"
-                        />
+                        <NAvatar :size="16" :src="'/api' + item.photo" style="cursor: pointer" @error="onAvatarError" />
                       </template>
                       <UserInfoCard :user-id="item.userId" />
                     </NPopover>

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import { Bottom, Check, Delete, Top } from '@element-plus/icons-vue';
 import { nanoid } from 'nanoid';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { CarouselConfig } from '@/views/design/types/businessContainer';
 import { CarouselImage, createCarouselImage } from '@/views/design/types/businessContainer';
 import FileInput from '@/views/design/components/FileInput.vue';
@@ -177,7 +178,7 @@ const removeImage = (index: number) => {
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            <div class="style-preview" v-html="style.svg"></div>
+            <div class="style-preview" v-html="sanitizeRichTextHtml(style.svg)"></div>
             <div v-if="styleId === style.id" class="selected-icon">
               <ElIcon><Check /></ElIcon>
             </div>

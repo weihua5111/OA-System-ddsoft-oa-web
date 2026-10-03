@@ -4,7 +4,7 @@
  * 展示关键数据指标的卡片式概览
  * 使用 ECharts 展示环形进度
  */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { NCard, NGi, NGrid, NIcon, NSpace, NSpin, NTooltip } from 'naive-ui';
 import * as echarts from 'echarts';
 import type { OverviewData } from '@/types/api/bi';
@@ -130,6 +130,11 @@ onMounted(() => {
   initCharts();
   updateCharts();
   window.addEventListener('resize', handleResize);
+});
+
+// 不解绑的话，组件销毁后回调仍会持有已销毁的图表实例，反复进出页面会持续堆积
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
 });
 
 watch(

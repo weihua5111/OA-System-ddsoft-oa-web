@@ -14,6 +14,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useDialog, useMessage } from 'naive-ui';
 import { AddCircle, PersonOutline } from '@vicons/ionicons5';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -556,7 +557,7 @@ function openUrl() {
     return;
   }
   const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
-  window.open(fullUrl, '_blank');
+  safeOpenUrl(fullUrl, '_blank');
 }
 
 /**

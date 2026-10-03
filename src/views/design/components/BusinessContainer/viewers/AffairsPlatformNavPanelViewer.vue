@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 // 20260429-支持动态标题配置
 withDefaults(
@@ -204,7 +205,7 @@ const showAllServices = () => console.log('查看全部服务');
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            v-html="tab.icon"
+            v-html="sanitizeRichTextHtml(tab.icon)"
           ></svg>
           <span>{{ tab.name }}</span>
         </div>
@@ -231,7 +232,7 @@ const showAllServices = () => console.log('查看全部服务');
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            v-html="category.icon"
+            v-html="sanitizeRichTextHtml(category.icon)"
           ></svg>
         </div>
         <span class="category-name">{{ category.name }}</span>
@@ -267,7 +268,7 @@ const showAllServices = () => console.log('查看全部服务');
               fill="none"
               stroke="currentColor"
               stroke-width="2"
-              v-html="service.icon"
+              v-html="sanitizeRichTextHtml(service.icon)"
             ></svg>
           </div>
           <div class="hot-info">

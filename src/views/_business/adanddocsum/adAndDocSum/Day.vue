@@ -21,6 +21,7 @@ import {
 import type { DataTableColumns } from 'naive-ui';
 import { SearchOutline } from '@vicons/ionicons5';
 import { type DocSumItem, type DocSumQuery, getDayAdAndDocSumList } from '@/service/api/adAndDocSum';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLocale } from '@/utils/format';
 
 const message = useMessage();
@@ -105,7 +106,7 @@ const columns: DataTableColumns<DocSumItem> = [
       if (!row.content) return h('span', { style: { color: '#999' } }, '暂无内容');
       const text = row.content.replace(/\n/g, '<br />');
       return h('div', {
-        innerHTML: text,
+        innerHTML: sanitizeRichTextHtml(text),
         style: { whiteSpace: 'pre-wrap', wordBreak: 'break-word' }
       });
     }

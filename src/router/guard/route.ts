@@ -11,6 +11,7 @@ import { useRouteStore } from '@/store/modules/route';
 import { getToken } from '@/store/modules/auth/shared';
 import { localStg } from '@/utils/storage';
 import { getCurrentBackend, getLoginUser } from '@/utils/sso';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { getRouteName } from '@/router/elegant/transform';
 
 /** 2026-09-14 chenweihua：项目编辑器深链（含 /design/editor/:projectId） */
@@ -470,7 +471,8 @@ function ensureAuthRouteInit(routeStore: ReturnType<typeof useRouteStore>): Prom
 
 function handleRouteSwitch(to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext) {
   if (to.meta.href) {
-    window.open(to.meta.href, '_blank');
+    // 路由 meta 里的外链同样走协议白名单，避免配置 javascript: 时被直接执行
+    safeOpenUrl(to.meta.href, '_blank');
     next({ path: from.fullPath, replace: true, query: from.query, hash: to.hash });
     return;
   }

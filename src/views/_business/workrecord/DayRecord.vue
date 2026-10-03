@@ -29,6 +29,7 @@ import type { DataTableColumns, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
 import { ReloadOutlined as Refresh, SearchOutlined as Search } from '@vicons/antd';
 import { fetchCheckinType, fetchDayWorkRecordList } from '@/service/api/workRecord';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { $t } from '@/locales';
 import type { CheckinTypeOption, DayRecordSearchParams, DayWorkRecord } from '@/types/api/workRecord';
 
@@ -111,7 +112,7 @@ const columns: DataTableColumns<DayWorkRecord> = [
       }
       const formattedContent = row.content.replace(/\n/g, '<br/>');
       return h('div', {
-        innerHTML: formattedContent,
+        innerHTML: sanitizeRichTextHtml(formattedContent),
         style: {
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',

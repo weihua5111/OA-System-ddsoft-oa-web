@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchGetFlowableInfo, fetchGuideConfigList } from '@/service/api/workflow';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Top from '../components/Top.vue';
 import ProcessLeft from '../components/ProcessLeft.vue';
 
@@ -245,7 +246,7 @@ onMounted(async () => {
         <div v-for="(item, index) in formData.rightSetting" :key="index" class="right-box">
           <NTabs default-value="1">
             <NTabPane name="1" :tab="item.title">
-              <div class="right-box-content" v-html="item.content"></div>
+              <div class="right-box-content" v-html="sanitizeRichTextHtml(item.content)"></div>
               <div class="right-box-btns">
                 <NGrid :cols="2" :x-gap="24" :y-gap="10">
                   <NGi v-for="(btn, idx) in item.btnList" :key="idx">

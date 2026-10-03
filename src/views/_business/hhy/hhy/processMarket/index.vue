@@ -37,6 +37,7 @@ import {
 } from '@vicons/ionicons5';
 import { Icon } from '@iconify/vue';
 import { fetchProcessMarketDetail, fetchProcessMarketList } from '@/service/api/market';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 interface ProcessTemplate {
   id: number;
@@ -92,10 +93,11 @@ const filteredList = computed(() => {
 });
 
 // 介绍/特性/版本/评价：根据当前流程动态生成
+// 模板名/审批层级等字段来自后端，拼接后交给 v-html，必须消毒后再返回
 const introduceHtml = computed(() => {
   if (!currentItem.value) return '';
   const item = currentItem.value;
-  return `
+  return sanitizeRichTextHtml(`
     <p><strong>${item.name}</strong> 是一套开箱即用的业务流程模板，适用于${getCategoryName(item.category)}场景。</p>
     <p>本流程包含 <strong>${item.nodeCount}</strong> 个节点，${item.approvers} 级审批，支持灵活配置。</p>
     <p>特点：</p>
@@ -105,7 +107,7 @@ const introduceHtml = computed(() => {
       <li>支持条件分支与自动跳过</li>
       <li>已累计被使用 <strong>${item.usageCount}</strong> 次</li>
     </ul>
-  `;
+  `);
 });
 
 const processFeatures = computed(() => {

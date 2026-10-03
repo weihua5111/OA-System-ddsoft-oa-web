@@ -22,6 +22,7 @@ import {
 } from 'naive-ui';
 import type { UploadFileInfo, UploadShorthand } from 'naive-ui';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { extractList, isOk } from '@/utils/response';
 import CarbonIcon from '@/components/icon/CarbonIcon.vue';
 import { useScreenCapture } from '../composables/useScreenCapture';
@@ -1269,7 +1270,7 @@ function insertMention(mentionText: string) {
           @click="selectTip(tip)"
           @keydown.enter.prevent="$event.currentTarget?.click()"
           @keydown.space.prevent="$event.currentTarget?.click()"
-          v-html="tip.msg"
+          v-html="sanitizeRichTextHtml(tip.msg)"
         />
       </div>
     </div>

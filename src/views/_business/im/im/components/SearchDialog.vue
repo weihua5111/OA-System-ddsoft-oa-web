@@ -26,6 +26,7 @@ import {
   unwrapMessageSearchPage
 } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 import { sessionPeerId } from '../utils/im-ids';
 import { resolveImStaticUrl } from '../utils/media-url';
 import { getCurrentUserId } from '../utils/user-cache';
@@ -177,11 +178,13 @@ function isMine(result: MessageSearchResult): boolean {
 }
 
 /** 高亮关键词 */
+// 检索命中的是聊天正文，先转义再插 <em>；关键词同样转义后再匹配
 function highlightKeyword(text: string, kw: string): string {
-  if (!text || !kw) return text || '';
-  const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const safeText = escapeHtml(text || '');
+  if (!safeText || !kw) return safeText;
+  const escaped = escapeHtml(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${escaped})`, 'gi');
-  return text.replace(regex, '<em class="highlight">$1</em>');
+  return safeText.replace(regex, '<em class="highlight">$1</em>');
 }
 
 function loadLocalSearchHistory() {

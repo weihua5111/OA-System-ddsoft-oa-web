@@ -22,17 +22,36 @@ const BLOCKED_TAGS = new Set([
   'input',
   'button',
   'textarea',
-  'select'
+  'select',
+  // SVG 内可内嵌任意 HTML 片段，等同于绕过标签黑名单
+  'foreignobject'
 ]);
 
 /** 允许出现的 URL 协议白名单之外的危险协议 */
 const DANGEROUS_PROTOCOL = /^(javascript|vbscript|data|file)\s*:/i;
 
+/**
+ * HTML 文本转义（拼接 HTML 字符串时使用）。
+ *
+ * 与 sanitizeRichTextHtml 的分工：本函数用于「先转义再拼接」的场景
+ * （如把后端字段拼进模板串再 v-html），消毒则用于「整段 HTML 来自外部」的场景。
+ * 只转义五个字符即可阻断标签与属性注入，引号必须转义否则可闭合属性。
+ */
+export function escapeHtml(input?: string | null): string {
+  const raw = typeof input === 'string' ? input : '';
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /** 无 DOM 环境回退：剥脚本与事件属性 */
 function sanitizeRichTextHtmlFallback(html: string): string {
   return html
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
-    .replace(/<\/?(iframe|object|embed|link|meta|style|base)[^>]*>/gi, '')
+    .replace(/<\/?(iframe|object|embed|link|meta|style|base|foreignobject)[^>]*>/gi, '')
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/(href|src|xlink:href)\s*=\s*(['"])\s*(javascript|vbscript|data|file)\s*:[^'"]*\2/gi, '$1=$2#$2');
 }

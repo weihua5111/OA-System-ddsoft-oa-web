@@ -12,6 +12,7 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { type NoticeItem, useNoticeStore } from '@/store/modules/notice';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { openImChatPage } from '@/views/_business/im/im/composables/useImWebSocket';
 
 defineOptions({
@@ -62,7 +63,7 @@ function handleClickNotice(notice: NoticeItem) {
 
   // OA / 流程：有跳转链接则打开
   if (notice.message?.contentUrl) {
-    window.open(notice.message.contentUrl, '_blank');
+    safeOpenUrl(notice.message.contentUrl, '_blank');
   }
 }
 

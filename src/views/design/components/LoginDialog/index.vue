@@ -360,18 +360,21 @@ const loginGithub = async () => {
   // 20260310-陈伟华-修复：后端返回的成功状态码是字符串"0"，不是数字 00
   if (res.data && (res.data.code === '0' || res.data.code === 0)) {
     const oauthWindow = window.open(res.data.data, '_blank', 'width=600,height=400,menubar=no,toolbar=no,location=no');
-    window.addEventListener('message', (event: any) => {
-      if (event.origin === window.location.origin) {
-        loginStatus.value = true;
-        const userResult = event.data as UserResult;
-        // 同时写入两个 key
-        window.localStorage.setItem('access_token', userResult.access_token);
-        window.localStorage.setItem('token', JSON.stringify(userResult.access_token));
-        username.value = userResult.user.username;
-        oauthWindow?.close();
-        emit('close', false);
-      }
-    });
+    // 命名函数以便解绑：匿名监听器无法移除，每授权一次就多注册一个，后续消息会被重复处理
+    const handleOAuthMessage = (event: any) => {
+      // 只认同源消息，避免第三方窗口 postMessage 伪造登录结果
+      if (event.origin !== window.location.origin) return;
+      window.removeEventListener('message', handleOAuthMessage);
+      loginStatus.value = true;
+      const userResult = event.data as UserResult;
+      // 同时写入两个 key
+      window.localStorage.setItem('access_token', userResult.access_token);
+      window.localStorage.setItem('token', JSON.stringify(userResult.access_token));
+      username.value = userResult.user.username;
+      oauthWindow?.close();
+      emit('close', false);
+    };
+    window.addEventListener('message', handleOAuthMessage);
   }
 };
 

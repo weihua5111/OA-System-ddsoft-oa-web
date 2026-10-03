@@ -4,6 +4,7 @@
  */
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { ElMessage } from 'element-plus';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type {
   BanShiTongConfig,
   BanShiTongDynamicStat,
@@ -523,7 +524,7 @@ function onTrack() {
               class="bst-cat"
               @click="onDemo(`主题分类 · ${cat.title}`)"
             >
-              <div class="bst-cat-icon" v-html="cat.icon" />
+              <div class="bst-cat-icon" v-html="sanitizeRichTextHtml(cat.icon)" />
               <h3>{{ cat.title }}</h3>
               <p>{{ cat.desc }}</p>
               <span v-if="cat.count" class="bst-count">{{ cat.count }}</span>

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onMounted, ref, watch } from 'vue';
 import { Check } from '@element-plus/icons-vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { SearchConfig } from '@/views/design/types/businessContainer';
 
 const props = defineProps<{
@@ -177,7 +178,7 @@ const styleList = [
           @keydown.enter.prevent="$event.currentTarget?.click()"
           @keydown.space.prevent="$event.currentTarget?.click()"
         >
-          <div class="style-preview" v-html="styledSvgList[idx]"></div>
+          <div class="style-preview" v-html="sanitizeRichTextHtml(styledSvgList[idx])"></div>
           <div v-if="localStyleId === style.id" class="selected-icon">
             <ElIcon><Check /></ElIcon>
           </div>

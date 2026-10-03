@@ -12,7 +12,7 @@
  * - first=7: 左侧分类+右侧应用
  */
 import { defineOptions } from 'vue';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   NAvatar,
@@ -292,6 +292,10 @@ onMounted(() => {
   parseFirstParam();
   refresh();
   window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
 });
 
 watch(

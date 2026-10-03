@@ -27,6 +27,7 @@ import {
 import type { DataTableColumns, SelectOption } from 'naive-ui';
 import dayjs from 'dayjs';
 import { fetchQuarterWorkRecordList } from '@/service/api/workRecord';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { QuarterRecordSearchParams, QuarterWorkRecord } from '@/types/api/workRecord';
 
 defineOptions({ name: 'QuarterRecord' });
@@ -122,7 +123,7 @@ const columns: DataTableColumns<QuarterWorkRecord> = [
       }
       const formattedContent = row.content.replace(/\n/g, '<br/>');
       return h('div', {
-        innerHTML: formattedContent,
+        innerHTML: sanitizeRichTextHtml(formattedContent),
         style: {
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',

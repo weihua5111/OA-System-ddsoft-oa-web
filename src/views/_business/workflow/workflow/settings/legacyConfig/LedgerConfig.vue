@@ -2,6 +2,7 @@
 // 20260117-陈伟华-流程台账配置组件
 import { computed, h, reactive, ref, watch } from 'vue';
 import { NIcon, useDialog, useMessage } from 'naive-ui';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { getLedgerConfig, refreshLedgerUrl, saveLedgerConfig } from '@/api-legacy/flow';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -492,7 +493,7 @@ function openUrl() {
     return;
   }
   const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
-  window.open(fullUrl, '_blank');
+  safeOpenUrl(fullUrl, '_blank');
 }
 
 // 20260117-陈伟华-复制URL

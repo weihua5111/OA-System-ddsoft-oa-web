@@ -8,6 +8,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { NButton, NImage, NInput, NModal, NScrollbar, NSpin, NTabPane, NTabs } from 'naive-ui';
 import { request } from '@/service/request';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { extractList, isOk } from '@/utils/response';
 import { openFilePreview } from '@/components/file-viewer';
 import type { AssistantSetting, Message, SearchTip } from '../types/im';
@@ -593,7 +594,7 @@ watch(inputText, () => {
                 <div v-else-if="msg.contentType === 'SYS_HELPER'" class="rich-content">
                   <template v-for="(item, idx) in parseContent(msg.content)" :key="idx">
                     <!-- 文字内容 -->
-                    <div v-if="item.wordContent" class="rich-text" v-html="item.wordContent" />
+                    <div v-if="item.wordContent" class="rich-text" v-html="sanitizeRichTextHtml(item.wordContent)" />
 
                     <!-- 应用卡片 -->
                     <div v-if="item.applactions?.length > 0" class="rich-apps">
@@ -617,7 +618,7 @@ watch(inputText, () => {
                     <div v-if="item.datas?.length > 0" class="rich-datas">
                       <div v-for="(data, dataIdx) in item.datas" :key="dataIdx" class="rich-data-item">
                         <span class="data-module">{{ data.moduleName }}</span>
-                        <span class="data-text" v-html="data.dataContent" />
+                        <span class="data-text" v-html="sanitizeRichTextHtml(data.dataContent)" />
                       </div>
                     </div>
 

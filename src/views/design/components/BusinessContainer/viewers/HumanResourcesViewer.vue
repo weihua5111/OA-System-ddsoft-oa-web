@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 function formatNumber(value: number | undefined | null): string {
   if (value === undefined || value === null) return '-';
@@ -389,7 +390,7 @@ const getStatusTag = status => {
             @keydown.enter.prevent="$event.currentTarget?.click()"
             @keydown.space.prevent="$event.currentTarget?.click()"
           >
-            <div class="menu-icon" v-html="item.icon"></div>
+            <div class="menu-icon" v-html="sanitizeRichTextHtml(item.icon)"></div>
             <span class="menu-text">{{ item.label }}</span>
           </div>
         </div>
@@ -988,7 +989,7 @@ const getStatusTag = status => {
         <div v-if="showOtherModules" class="other-module">
           <div class="page-header">
             <h2>
-              <div class="page-icon" v-html="getCurrentMenuIcon()"></div>
+              <div class="page-icon" v-html="sanitizeRichTextHtml(getCurrentMenuIcon())"></div>
               {{ getCurrentMenuLabel() }}
             </h2>
           </div>

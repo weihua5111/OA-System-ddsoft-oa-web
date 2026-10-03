@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const isDark = ref(false);
 const searchQuery = ref('');
@@ -236,7 +237,7 @@ const queryTicket = () => {
       <div class="tool-grid">
         <div v-for="item in toolCards" :key="item.id" class="tool-card">
           <div class="tool-icon" :style="{ background: item.color + '20', color: item.color }">
-            <span v-html="item.icon"></span>
+            <span v-html="sanitizeRichTextHtml(item.icon)"></span>
           </div>
           <div class="tool-text">
             <h4>{{ item.name }}</h4>
@@ -258,7 +259,7 @@ const queryTicket = () => {
       <div class="grid">
         <div v-for="item in helpCards" :key="item.id" class="card">
           <div class="card-icon" :style="{ background: item.color + '20', color: item.color }">
-            <span v-html="item.icon"></span>
+            <span v-html="sanitizeRichTextHtml(item.icon)"></span>
           </div>
           <h3>{{ item.name }}</h3>
           <p>{{ item.desc }}</p>
@@ -342,7 +343,7 @@ const queryTicket = () => {
       <div class="contact-grid">
         <div v-for="item in contactItems" :key="item.id" class="contact-item">
           <div class="contact-icon" :style="{ color: '#165DFF' }">
-            <span v-html="item.icon"></span>
+            <span v-html="sanitizeRichTextHtml(item.icon)"></span>
           </div>
           <h4>{{ item.name }}</h4>
           <p>{{ item.value }}</p>

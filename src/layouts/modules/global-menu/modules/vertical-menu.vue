@@ -14,6 +14,7 @@ import { useRouteStore } from '@/store/modules/route';
 import { useAuthStore } from '@/store/modules/auth';
 import { useTabStore } from '@/store/modules/tab';
 import { useRouterPush } from '@/hooks/common/router';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import {
   type AppMenuOption,
   convertMenuNodesToTree,
@@ -203,7 +204,12 @@ function resolvePopupSize(node: MenuItem): { width: number; height: number } {
   return { width, height };
 }
 
-/** 打开 URL，按打开方式分发。返回是否处理成功（true 表示已处理） */
+/**
+ * 打开 URL，按打开方式分发。返回是否处理成功（true 表示已处理）。
+ *
+ * 菜单地址由后台配置，一律走 safeOpenUrl 做协议白名单，
+ * 否则配一条 `javascript:` 就能让点击者执行任意脚本。
+ */
 function openByBehavior(node: MenuItem): boolean {
   const url = getNodeClickUrl(node);
   if (!url) return false;
@@ -212,17 +218,17 @@ function openByBehavior(node: MenuItem): boolean {
     case 'tab':
       // 应用内标签页仅在 SPA 路由导航时生效（handleMenuSelect 已处理）；
       // 此处为外部链接兜底场景：外部链接无法进应用内标签栏，退化当前窗口整页打开
-      window.open(url, '_self');
+      safeOpenUrl(url, '_self');
       return true;
     case 'newtab':
       // 新浏览器窗口：站内路径附加 _full=1 隐藏系统布局（与 handleMenuSelect 一致）
-      window.open(buildNewWindowUrl(url), '_blank');
+      safeOpenUrl(buildNewWindowUrl(url), '_blank');
       return true;
     case 'popup': {
       const { width, height } = resolvePopupSize(node);
       const left = Math.max(0, Math.round((window.screen.width - width) / 2));
       const top = Math.max(0, Math.round((window.screen.height - height) / 2));
-      window.open(
+      safeOpenUrl(
         url,
         'popup',
         `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes,location=no,status=no`
@@ -232,11 +238,11 @@ function openByBehavior(node: MenuItem): boolean {
     case 'panel':
     case 'notify':
       // 暂不支持的面板/通知方式，退化成新窗口，避免点击无响应
-      window.open(url, '_blank');
+      safeOpenUrl(url, '_blank');
       return true;
     case 'self':
     default:
-      window.open(url, '_self');
+      safeOpenUrl(url, '_self');
       return true;
   }
 }
@@ -303,7 +309,7 @@ function handleMenuSelect(key: string, item: AppMenuOption) {
     if (url) {
       // 新浏览器窗口：站内路径统一附加 _full=1，BaseLayout 据此隐藏系统布局只显示业务内容；
       // 双模式路由（工作台等）不带 _nav，新窗口内同样全屏。
-      window.open(buildNewWindowUrl(url), '_blank');
+      safeOpenUrl(buildNewWindowUrl(url), '_blank');
       return;
     }
   }
@@ -351,7 +357,7 @@ function handleMenuSelect(key: string, item: AppMenuOption) {
     if (url) {
       // 当前窗口整页跳转（无对应 vue 路由的站内路径也按当前窗口打开）
       if (behavior === 'self' || behavior === 'tab') {
-        window.open(url.startsWith('/') ? window.location.origin + url : url, '_self');
+        safeOpenUrl(url.startsWith('/') ? window.location.origin + url : url, '_self');
         return;
       }
       return openByBehavior(node);

@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NCarousel, NEmpty, NImage, NImageGroup, NSpin, NTag, useMessage } from 'naive-ui';
 import { getFormDetails } from '@/service/api/formDesign/formDesign';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'FormMarketDetail' });
 
@@ -168,7 +169,7 @@ onMounted(() => {
           <template #header>
             <span class="section-title">软件介绍</span>
           </template>
-          <div v-if="formData.introduce" class="form-introduce" v-html="formData.introduce"></div>
+          <div v-if="formData.introduce" class="form-introduce" v-html="sanitizeRichTextHtml(formData.introduce)"></div>
           <NEmpty v-else description="暂无详细介绍" />
         </NCard>
       </template>

@@ -36,6 +36,7 @@ import {
   fetchProcessDefinitionList,
   getProcessListNum
 } from '@/service/api/processStart';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { ProcessCategory, ProcessDefinition, ProcessListNum } from '@/types/api/processStart';
 
 const message = useMessage();
@@ -107,9 +108,10 @@ const columns: DataTableColumns<ProcessDefinition> = [
     ellipsis: { tooltip: true },
     render(row) {
       const desc = row.description || '-';
+      // 流程描述由管理员在后台维护，仍需消毒后再以 innerHTML 渲染
       return h('span', {
         class: 'process-desc',
-        innerHTML: desc.length > 50 ? `${desc.substring(0, 50)}...` : desc
+        innerHTML: sanitizeRichTextHtml(desc.length > 50 ? `${desc.substring(0, 50)}...` : desc)
       });
     }
   },

@@ -28,6 +28,7 @@ import type { DataTableColumns } from 'naive-ui';
 import dayjs from 'dayjs';
 import { ReloadOutlined as Refresh, SearchOutlined as Search } from '@vicons/antd';
 import { fetchMonthWorkRecordList } from '@/service/api/workRecord';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import type { MonthRecordSearchParams, MonthWorkRecord } from '@/types/api/workRecord';
 
 defineOptions({ name: 'MonthRecord' });
@@ -103,7 +104,7 @@ const columns: DataTableColumns<MonthWorkRecord> = [
       }
       const formattedContent = row.content.replace(/\n/g, '<br/>');
       return h('div', {
-        innerHTML: formattedContent,
+        innerHTML: sanitizeRichTextHtml(formattedContent),
         style: {
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',

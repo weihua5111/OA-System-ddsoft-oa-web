@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { NAlert, NButton, NCard, NFormItem, NInput, NSelect, NSpace, NSwitch } from 'naive-ui';
+import { safeOpenUrl } from '@/utils/safeUrl';
 
 const props = defineProps<Props>();
 
@@ -75,7 +76,7 @@ function handleUrlTypeChange(value: string) {
 function handleOpenWindow() {
   if (localConfig.value.href) {
     const target = localConfig.value.urlOpen === '1' ? '_blank' : '_self';
-    window.open(localConfig.value.href, target);
+    safeOpenUrl(localConfig.value.href, target);
   }
 }
 </script>

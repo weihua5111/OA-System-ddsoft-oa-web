@@ -20,6 +20,7 @@ import {
   useMessage
 } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { type TaskFile, type TaskFinishRecord, fetchTaskFinishList } from './api';
 
 const props = withDefaults(
@@ -79,9 +80,10 @@ const columns = computed<DataTableColumns<TaskFinishRecord>>(() => [
     key: 'content',
     ellipsis: { tooltip: true },
     render: row => {
+      // 申请内容由填报人提交，innerHTML 直出等同把脚本执行权交给提交者
       return h('div', {
         class: 'content-cell',
-        innerHTML: row.content || '-'
+        innerHTML: sanitizeRichTextHtml(row.content) || '-'
       });
     }
   },
@@ -205,7 +207,7 @@ function handleViewDetail(record: TaskFinishRecord) {
           h('strong', null, '申请内容: '),
           h('div', {
             style: 'margin-top: 8px; padding: 12px; background: var(--hover-bg-color); border-radius: 4px;',
-            innerHTML: record.content
+            innerHTML: sanitizeRichTextHtml(record.content)
           })
         ])
       ];

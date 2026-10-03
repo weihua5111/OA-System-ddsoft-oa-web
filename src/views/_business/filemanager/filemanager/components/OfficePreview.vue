@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { NEmpty, NSpin } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 interface Props {
   fileUrl: string;
@@ -142,10 +143,10 @@ onMounted(() => {
 
     <div v-else class="preview-content">
       <!-- Word预览 -->
-      <div v-if="isDocx" class="docx-preview" v-html="previewContent"></div>
+      <div v-if="isDocx" class="docx-preview" v-html="sanitizeRichTextHtml(previewContent)"></div>
 
       <!-- Excel预览 -->
-      <div v-if="isXlsx" class="xlsx-preview" v-html="previewContent"></div>
+      <div v-if="isXlsx" class="xlsx-preview" v-html="sanitizeRichTextHtml(previewContent)"></div>
 
       <!-- PowerPoint预览 -->
       <div v-if="isPptx" class="pptx-preview">

@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue';
 import type { FormInstance } from 'element-plus';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import formFieldVersionApi from '@/service/api/formFieldVersion';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const props = defineProps<{
   formId: string;
@@ -262,7 +263,7 @@ defineExpose({
           </span>
           <span class="preview-date">{{ previewVersion.createDate }}</span>
         </div>
-        <div class="preview-content" v-html="previewVersion.fieldContent"></div>
+        <div class="preview-content" v-html="sanitizeRichTextHtml(previewVersion.fieldContent)"></div>
       </div>
     </ElDialog>
   </div>

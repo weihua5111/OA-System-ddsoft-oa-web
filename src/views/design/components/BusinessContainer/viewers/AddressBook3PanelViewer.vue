@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 const activeTab = ref('company');
 const keyword = ref('');
@@ -112,7 +113,7 @@ const handleGroupClick = (group: any) => {
             fill="none"
             stroke="currentColor"
             stroke-width="2"
-            v-html="tab.icon"
+            v-html="sanitizeRichTextHtml(tab.icon)"
           ></svg>
           <span>{{ tab.label }}</span>
         </div>

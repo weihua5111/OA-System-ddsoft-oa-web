@@ -46,6 +46,7 @@ import { fetchLoadFormData } from '@/service/api/workflow';
 // FormCreateRenderer 用 form-create 运行时渲染，与设计器预览页 100% 一致
 import { getAuthorization } from '@/service/request/shared';
 import { useAuthStore } from '@/store/modules/auth';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLoginUser } from '@/utils/sso';
 import RichTextEditor from '@/components/workflow/RichTextEditor.vue';
 import FormCreateRenderer from './FormCreateRenderer.vue';
@@ -1056,7 +1057,7 @@ defineExpose({
       <div v-if="relevantDataUnfold" class="wf-padten">
         <div v-for="(item, idx) in safeRelatedDataList" :key="idx" class="wf-related-item">
           <NTag type="info" size="small">{{ item.moduleName }}</NTag>
-          <div v-if="item.dataContent" class="wf-related-content" v-html="item.dataContent"></div>
+          <div v-if="item.dataContent" class="wf-related-content" v-html="sanitizeRichTextHtml(item.dataContent)"></div>
           <!-- 删除按钮：仅待办时显示 -->
           <a
             v-if="canEditStepData"
@@ -1125,7 +1126,7 @@ defineExpose({
                  - 含 HTML 标签（'<'）→ v-html 渲染富文本格式
                  - 否则 → v-text 纯文本（防御 XSS） 
 -->
-            <span v-if="opi.content && opi.content.includes('<')" v-html="opi.content" />
+            <span v-if="opi.content && opi.content.includes('<')" v-html="sanitizeRichTextHtml(opi.content)" />
             <span v-else>{{ opi.content }}</span>
           </div>
 

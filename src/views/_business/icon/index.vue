@@ -50,6 +50,7 @@ import {
   uploadIconFile
 } from '@/service/api/system/icon';
 import { useAuthStore } from '@/store/modules/auth';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'IconManagement' });
 
@@ -265,12 +266,24 @@ function handleDelete(icon: SysIcon) {
 }
 
 /**
+ * 图标预览 HTML（供 v-html 使用）
+ * url / name 来自图标库数据，拼进属性前必须转义，否则可闭合引号注入 onerror
+ */
+function iconPreviewHtml(icon: SysIcon | null) {
+  if (!icon) return '';
+  if (icon.svgContent) return icon.svgContent;
+  if (icon.url) return `<img src="${escapeHtml(icon.url)}" alt="${escapeHtml(icon.name ?? '')}" />`;
+  return icon.code ?? '';
+}
+
+/**
  * 获取图标渲染内容
  */
 function getIconRender(icon: SysIcon) {
   if (icon.svgContent) {
     return h('div', {
-      innerHTML: icon.svgContent,
+      // svgContent 由图标上传方提供，SVG 可内嵌 script/事件属性，渲染前必须消毒
+      innerHTML: sanitizeRichTextHtml(icon.svgContent),
       class: 'icon-svg-container'
     });
   }
@@ -332,12 +345,7 @@ onMounted(() => {
               <NGi v-for="icon in filteredSystemIcons" :key="icon.id">
                 <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div
-                      class="icon-preview"
-                      v-html="
-                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
-                      "
-                    ></div>
+                    <div class="icon-preview" v-html="sanitizeRichTextHtml(iconPreviewHtml(icon))"></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -393,12 +401,7 @@ onMounted(() => {
               <NGi v-for="icon in filteredUserIcons" :key="icon.id">
                 <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div
-                      class="icon-preview"
-                      v-html="
-                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
-                      "
-                    ></div>
+                    <div class="icon-preview" v-html="sanitizeRichTextHtml(iconPreviewHtml(icon))"></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -456,12 +459,7 @@ onMounted(() => {
               <NGi v-for="icon in filteredCollection" :key="icon.id">
                 <NCard class="icon-card" hoverable @click="handlePreview(icon)">
                   <div class="icon-content">
-                    <div
-                      class="icon-preview"
-                      v-html="
-                        icon.svgContent || (icon.url ? `<img src='${icon.url}' alt='${icon.name}' />` : icon.code)
-                      "
-                    ></div>
+                    <div class="icon-preview" v-html="sanitizeRichTextHtml(iconPreviewHtml(icon))"></div>
                     <div class="icon-name">{{ icon.name }}</div>
                   </div>
                   <div class="icon-actions">
@@ -499,13 +497,7 @@ onMounted(() => {
     <NModal v-model:show="previewVisible" preset="card" title="图标预览" style="width: 500px">
       <NSpace vertical>
         <div v-if="previewIcon" class="preview-icon">
-          <div
-            class="icon-large"
-            v-html="
-              previewIcon.svgContent ||
-              (previewIcon.url ? `<img src='${previewIcon.url}' alt='${previewIcon.name}' />` : previewIcon.code)
-            "
-          ></div>
+          <div class="icon-large" v-html="sanitizeRichTextHtml(iconPreviewHtml(previewIcon))"></div>
         </div>
         <NDescriptions v-if="previewIcon" :column="1" label-placement="left">
           <NDescriptionsItem label="名称">{{ previewIcon.name }}</NDescriptionsItem>

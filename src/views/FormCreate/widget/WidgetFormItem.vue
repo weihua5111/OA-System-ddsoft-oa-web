@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer';
 const props = withDefaults(defineProps<Props>(), {
   detail: false,
@@ -225,6 +226,7 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :min="item.min"
     :max="item.max"
     :minlength="item.minlength"
+    v-model="form[item.prop]"
     :maxlength="item.maxlength"
     :min-rows="item.minRows"
     :max-rows="item.maxRows"
@@ -235,7 +237,6 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :parent="item.parent"
     :picker-options="item.pickerOptions"
     :placeholder="getPlaceholder(item)"
-    v-model="form[item.prop]"
     :precision="item.precision"
     :prefix-icon="item.prefixIcon"
     :prepend="item.prepend"
@@ -280,7 +281,7 @@ function uploadPreview(file: Record<string, any>, column: Record<string, any>, d
     :height="getEditorHeight(item)"
     @field-click="handleFieldClick"
   >
-    <span v-html="item.params ? item.params.html : ''"></span>
+    <span v-html="sanitizeRichTextHtml(item.params ? item.params.html : '')"></span>
   </component>
 </template>
 

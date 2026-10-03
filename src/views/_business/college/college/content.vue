@@ -25,6 +25,7 @@ import {
   fetchCollegeMyLearning,
   fetchCollegeUpdateProgress
 } from '@/service/api/market';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLocale } from '@/utils/format';
 
 const route = useRoute();
@@ -437,7 +438,7 @@ const handleSaveNote = async () => {
             <NTabPane name="intro" tab="课程介绍">
               <div class="course-intro">
                 <h3>课程简介</h3>
-                <div class="intro-content" v-html="courseInfo.description"></div>
+                <div class="intro-content" v-html="sanitizeRichTextHtml(courseInfo.description)"></div>
 
                 <h3>课程大纲</h3>
                 <div class="outline-list">
@@ -470,7 +471,7 @@ const handleSaveNote = async () => {
                     </div>
                   </div>
                 </div>
-                <div class="teacher-bio" v-html="courseInfo.teacherBio"></div>
+                <div class="teacher-bio" v-html="sanitizeRichTextHtml(courseInfo.teacherBio)"></div>
               </div>
             </NTabPane>
 

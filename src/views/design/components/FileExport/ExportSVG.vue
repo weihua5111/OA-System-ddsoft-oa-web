@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import useCanvasExport from '@/views/design/hooks/useCanvasExport';
 
 const emit = defineEmits<{ (event: 'close'): void }>();
@@ -20,7 +21,7 @@ const exportSVG = () => _exportSVG();
 
 <template>
   <div class="export-svg-dialog">
-    <div class="preview" v-html="svgHtml"></div>
+    <div class="preview" v-html="sanitizeRichTextHtml(svgHtml)"></div>
     <div class="btns">
       <ElButton class="btn export" type="primary" @click="exportSVG()">导出 SVG</ElButton>
       <ElButton class="btn close" @click="emit('close')">关闭</ElButton>

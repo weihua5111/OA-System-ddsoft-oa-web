@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 // 20260429-支持动态标题配置
 withDefaults(
@@ -147,7 +148,7 @@ const handleBuiltinMore = () => {
               fill="none"
               stroke="currentColor"
               stroke-width="2"
-              v-html="topic.icon"
+              v-html="sanitizeRichTextHtml(topic.icon)"
             ></svg>
           </div>
           <div class="topic-info">

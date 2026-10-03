@@ -12,6 +12,7 @@ import { type Component, computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type CarouselImage, fetchCarouselById } from '@/service/api/carousel';
 import { type MenuItem, fetchGetMenuByMenuType } from '@/service/api/system/menu-admin';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import WecomIcon from './WecomIcon.vue';
 
 /**
@@ -626,7 +627,7 @@ function handleNav(item: HallNavItem) {
 
 /** 打开外部链接（供模板中“更多”按钮调用） */
 function openLink(url?: string) {
-  if (url) window.open(url, '_blank');
+  if (url) safeOpenUrl(url, '_blank');
 }
 
 /** 文件下载地址统一经过后端代理，兼容包含空格和括号的文件名 */

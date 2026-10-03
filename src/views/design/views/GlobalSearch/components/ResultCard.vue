@@ -20,6 +20,7 @@ import {
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn';
 import { ElMessage } from 'element-plus';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 import { addFavorite, deleteFavorite } from '@/views/design/api/globalSearch';
 import { shareSearchResult } from '@/views/design/api/user';
 import { bizErrorMessage, isBizSuccess } from '@/views/design/utils/apiResponse';
@@ -237,18 +238,23 @@ const getScoreColor = (score: number) => {
   return '#f56c6c';
 };
 
+/** 转义正则元字符，关键词由用户输入，直接拼进 RegExp 会改变语义或被用于 ReDoS */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // 高亮文本 - 修复，处理空值和未定义
+// 结果来自检索索引，原文可能携带 HTML；必须先转义再插 <mark>，否则 v-html 会把脚本执行权交给数据
 const highlightText = (text: string | undefined | null) => {
   if (!text) return '';
-  if (!props.keyword) return text;
 
   // 限制显示长度
   const maxLength = 200;
   const displayText = text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+  const escaped = escapeHtml(displayText);
+  if (!props.keyword) return escaped;
 
-  // 高亮关键词
-  const regex = new RegExp(`(${props.keyword})`, 'gi');
-  return displayText.replace(regex, '<mark>$1</mark>');
+  // 关键词同样要转义后再参与匹配，否则原文中的 &lt; 无法被 `<` 命中
+  const regex = new RegExp(`(${escapeRegExp(escapeHtml(props.keyword))})`, 'gi');
+  return escaped.replace(regex, '<mark>$1</mark>');
 };
 
 // 格式化时间

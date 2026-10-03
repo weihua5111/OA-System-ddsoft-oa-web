@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { NButton, NCard, NCarousel, NEmpty, NImage, NImageGroup, NSpin, NTag, useMessage } from 'naive-ui';
 import { fetchGetProcessDetails, fetchInstallProcess, fetchLoadProcates } from '@/service/api/flow';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 defineOptions({ name: 'ProcessMarketDetail' });
 
@@ -218,7 +219,11 @@ onMounted(async () => {
           <template #header>
             <span class="section-title">软件介绍</span>
           </template>
-          <div v-if="processData.description" class="process-introduce" v-html="processData.description"></div>
+          <div
+            v-if="processData.description"
+            class="process-introduce"
+            v-html="sanitizeRichTextHtml(processData.description)"
+          ></div>
           <NEmpty v-else description="暂无详细介绍" />
         </NCard>
       </template>

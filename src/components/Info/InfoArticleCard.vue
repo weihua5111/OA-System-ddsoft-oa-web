@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { InfoArticle } from '@/service/api/info/types';
 import { saveInfoLike } from '@/service/api/info/interaction';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { formatTime, resolveMediaUrl, stripHtml } from '@/utils/info';
 
 const props = defineProps<Props>();
@@ -85,7 +86,7 @@ const titleStyle = computed(() => {
 function goDetail() {
   // 外链文章直接跳转
   if (props.article.link) {
-    window.open(resolveMediaUrl(props.article.link), '_blank');
+    safeOpenUrl(resolveMediaUrl(props.article.link), '_blank');
     return;
   }
   router.push(`/info/article/detail/${props.article.id}`);

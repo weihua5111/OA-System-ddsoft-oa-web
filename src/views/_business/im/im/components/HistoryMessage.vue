@@ -10,6 +10,7 @@ import { NButton, NDatePicker, NImage, NInput, NModal, NPagination, NSpin, NTabP
 import { request } from '@/service/request';
 import { searchMessages, unwrapMessageSearchPage } from '@/service/api/im-message';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { escapeHtml, sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getDefaultAvatarBySex, normalizeSexValue } from '@/utils/avatar';
 import { openFilePreview } from '@/components/file-viewer';
 import { getImFileNameFromPath, looksLikeDurationOnly } from '../utils/message-normalize';
@@ -659,11 +660,13 @@ function handleDateChange(value: [number, number] | null) {
 }
 
 /** 高亮搜索关键字 */
+// 聊天正文来自对端，先转义再插 <mark>；关键词同样转义后再匹配，否则原文中的 &lt; 无法被 `<` 命中
 function highlightKeyword(text: string, keyword: string): string {
-  if (!keyword || !text) return text;
-  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const safeText = escapeHtml(text || '');
+  if (!keyword || !safeText) return safeText;
+  const escaped = escapeHtml(keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${escaped})`, 'gi');
-  return text.replace(regex, '<mark class="search-highlight">$1</mark>');
+  return safeText.replace(regex, '<mark class="search-highlight">$1</mark>');
 }
 
 /** 分页变化 */
@@ -908,7 +911,7 @@ watch(activeTab, () => {
                     <div
                       v-else
                       class="text-content"
-                      v-html="msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? ''"
+                      v-html="sanitizeRichTextHtml(msg?.content ?? msg?.msgContent ?? msg?.message ?? msg?.text ?? '')"
                     />
                   </div>
 

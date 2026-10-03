@@ -49,6 +49,7 @@ import {
   useMessage
 } from 'naive-ui';
 import { fetchLedgerConfig, fetchRefreshLedgerUrl, fetchSaveLedgerConfig } from '@/service/api/workflow';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { $t } from '@/locales';
 import UserSelector from '@/views/design/components/UserSelector/index.vue';
 
@@ -695,7 +696,7 @@ function openUrl() {
     return;
   }
   const fullUrl = `${window.location.origin}/flow/ledger/${ledgerUrl.value}`;
-  window.open(fullUrl, '_blank');
+  safeOpenUrl(fullUrl, '_blank');
 }
 
 /** 复制URL */

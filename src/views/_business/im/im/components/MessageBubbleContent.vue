@@ -4,6 +4,7 @@
  * 从 MessageArea 抽出，便于后续 VirtualMessageList slot 复用。
  */
 import { NImage } from 'naive-ui';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 import { openFilePreview } from '@/components/file-viewer';
 import type { Message } from '../types/im';
 import { resolveImStaticUrl } from '../utils/media-url';
@@ -134,9 +135,11 @@ const gifEmojiMap: Record<string, string> = {
   '99': '🎵'
 };
 
+// 消息正文来自对端，v-html 直出等同把脚本执行权交给发送方；
+// 先转义再替换表情标记——标记本身是纯文本 emoji，转义不影响匹配
 function renderTextContent(content: string): string {
   if (!content) return '';
-  return content.replace(/\[emoji\]([^[]*)\[\/emoji\]/g, (_m, key) => gifEmojiMap[key] || `[E${key}]`);
+  return escapeHtml(content).replace(/\[emoji\]([^[]*)\[\/emoji\]/g, (_m, key) => gifEmojiMap[key] || `[E${key}]`);
 }
 
 function getContentType(msg: any): string {

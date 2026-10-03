@@ -4,7 +4,7 @@
  * @author chenweihua
  * @description 指标数据报表展示，包含多种图表类型
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import type { VNode } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -116,6 +116,11 @@ onMounted(async () => {
   }
   // 监听窗口变化
   window.addEventListener('resize', handleResize);
+});
+
+// 不解绑的话，组件销毁后回调仍会持有已销毁的图表实例
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
 });
 
 function handleResize() {

@@ -1,4 +1,6 @@
 <script setup>
+import { computed, defineAsyncComponent, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 /**
  * 基础设置（副本）
  *
@@ -10,7 +12,6 @@
  * 替换为系统监控/运维导航项，点击后在右侧内容区动态渲染对应监控页面
  * （原生 Vue 组件，无 iframe、无整页跳转、无系统导航）。
  */
-import { computed, defineAsyncComponent, ref } from 'vue';
 
 // 左侧菜单项（key 对应下方 viewMap 的视图组件）
 const menuList = [
@@ -100,7 +101,7 @@ function onMenuClick(item) {
               :class="{ active: item.key === activeKey }"
               @click="onMenuClick(item)"
             >
-              <span class="menu-icon" v-html="item.icon"></span>
+              <span class="menu-icon" v-html="sanitizeRichTextHtml(item.icon)"></span>
               <span class="menu-text">{{ item.name }}</span>
             </li>
           </ul>

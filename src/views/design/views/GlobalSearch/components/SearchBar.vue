@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { Close, Search } from '@element-plus/icons-vue';
+import { escapeHtml } from '@/utils/sanitizeHtml';
 import { getSearchSuggestions } from '@/views/design/api/globalSearch';
 
 interface Props {
@@ -117,10 +118,13 @@ const handleArrowUp = () => {
 };
 
 // 高亮关键词
+// 建议项来自后端检索，原文可能携带 HTML；先转义再插 <mark>，避免 v-html 直接执行
 const highlightKeyword = (text: string) => {
-  if (!localKeyword.value) return text;
-  const regex = new RegExp(`(${localKeyword.value})`, 'gi');
-  return text.replace(regex, '<mark>$1</mark>');
+  const escaped = escapeHtml(text);
+  if (!localKeyword.value) return escaped;
+  // 关键词由用户输入，需转义正则元字符后再拼进 RegExp
+  const regex = new RegExp(`(${escapeHtml(localKeyword.value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return escaped.replace(regex, '<mark>$1</mark>');
 };
 </script>
 

@@ -54,6 +54,7 @@ import {
 import { request } from '@/service/request';
 import { fetchGetDeptList } from '@/service/api/system/dept';
 import type { FlowCategory, FlowDefinition } from '@/service/api/workflow/types';
+import { safeOpenUrl } from '@/utils/safeUrl';
 import { getServiceBaseURL } from '@/utils/service';
 import Icon from '@/components/common/Icon.vue';
 import { $t } from '@/locales';
@@ -863,7 +864,7 @@ function handleCustomButtonClick(button: CustomButtonItem, flow: FlowDefinition)
         })
       );
     } else {
-      window.open(button.url, '_blank');
+      safeOpenUrl(button.url, '_blank');
     }
   }
 }

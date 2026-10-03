@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue';
 import { NAvatar, NBadge, NButton, NDivider, NGi, NGrid, useMessage } from 'naive-ui';
 import { request } from '@/service/request';
 import { useSystemDesignStore } from '@/store/modules/systemDesign';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { isOk } from '@/utils/response';
 // IM模块样式 - 与j前端 userInfo.vue 100% 对齐
 import '../styles/im-module.scss';
@@ -242,7 +243,7 @@ watch(
           @click="handleChangeHistory(item.content)"
           @keydown.enter.prevent="$event.currentTarget?.click()"
           @keydown.space.prevent="$event.currentTarget?.click()"
-          v-html="item.content"
+          v-html="sanitizeRichTextHtml(item.content)"
         ></div>
       </template>
     </template>

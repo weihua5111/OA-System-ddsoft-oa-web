@@ -7,6 +7,7 @@ import { fetchUpdateUserPassword, fetchUpdateUserProfile } from '@/service/api/s
 import { fetchGetOnlineDeviceList, fetchKickOutCurrentDevice } from '@/service/api/monitor/online';
 import { useUserStore } from '@/store';
 import { useSiteSettingsStore } from '@/store/modules/site-settings';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLoginUser } from '@/utils/sso';
 import FloatWidgetTable from '@/views/_common/float-widget/modules/float-widget-table.vue';
 import FloatWidgetForm from '@/views/_common/float-widget/modules/float-widget-form.vue';
@@ -514,7 +515,7 @@ const menuList = [
               :class="{ active: activeMenu === item.key }"
               @click="activeMenu = item.key"
             >
-              <span class="menu-icon" v-html="item.icon"></span>
+              <span class="menu-icon" v-html="sanitizeRichTextHtml(item.icon)"></span>
               <span class="menu-text">{{ item.name }}</span>
             </li>
           </ul>

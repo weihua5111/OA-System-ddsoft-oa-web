@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 
 // 20260429-支持动态标题配置
 withDefaults(
@@ -212,7 +213,7 @@ const showHistory = () => console.log('申请记录');
               fill="none"
               stroke="currentColor"
               stroke-width="2"
-              v-html="flow.icon"
+              v-html="sanitizeRichTextHtml(flow.icon)"
             ></svg>
           </div>
           <div class="flow-info">
@@ -270,7 +271,7 @@ const showHistory = () => console.log('申请记录');
               fill="none"
               stroke="currentColor"
               stroke-width="2"
-              v-html="flow.icon"
+              v-html="sanitizeRichTextHtml(flow.icon)"
             ></svg>
           </div>
           <div class="flow-details">

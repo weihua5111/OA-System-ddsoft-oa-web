@@ -1,5 +1,6 @@
 <script>
 import { marked } from 'marked';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import hljs from '../../utils/highlight/highlight.min';
 import { copyTextToClipboard } from '../../utils';
 import viewForm from '../../utils/form';
@@ -54,8 +55,9 @@ export default {
       // 渲染 markdown
       const html = marked.parse(this.content);
 
-      // 后处理，添加交互功能
-      return this.postprocessHtml(html);
+      // 内容来自大模型返回，Markdown 允许内嵌原始 HTML；
+      // 必须先消毒再补交互属性——顺序反了会把 postprocess 追加的 onclick 一并剥掉
+      return this.postprocessHtml(sanitizeRichTextHtml(html));
     }
   },
 

@@ -55,10 +55,27 @@ const replaceVariables = (str: string | undefined | null, context: Record<string
   });
 };
 
+/**
+ * 把事件配置里的地址收敛成安全的绝对 URL。
+ *
+ * 背景：url 由设计者填写，直接拼进 innerHTML 的 iframe src 时，
+ * 只要出现一个双引号就能闭合属性、注入任意 HTML。这里先按 http/https 白名单校验，
+ * 再交给 URL 归一化（href 会把引号等字符百分号编码），双重保证无法逃逸出属性。
+ */
+const resolveSafeUrl = (raw: string): string => {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.href);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+};
+
 // 执行打开URL行为 - 同步执行，极速响应
 // 20260321-修复：性能优化，移除生成环境 console.log 日志输出，消除 I/O 阀值和序列化开销
 const executeOpenUrl = (action: OpenUrlAction) => {
-  const url = replaceVariables(action.url);
+  const url = resolveSafeUrl(replaceVariables(action.url));
 
   if (!url) {
     return;

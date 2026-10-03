@@ -11,6 +11,7 @@
 import { defineOptions } from 'vue';
 import { computed, ref, watch } from 'vue';
 import { NCard, NDatePicker, NGi, NGrid, useMessage } from 'naive-ui';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import Icon from '@/components/common/Icon.vue';
 
 const props = withDefaults(defineProps<Props>(), {
@@ -104,7 +105,7 @@ function getCurrentMonthTimestamp(): number {
       <!-- 左侧：标题和快捷按钮 -->
       <div class="top-left">
         <h1 class="top-title">{{ title }}</h1>
-        <p class="top-description" v-html="content"></p>
+        <p class="top-description" v-html="sanitizeRichTextHtml(content)"></p>
         <div class="top-buttons">
           <div
             v-for="btn in headButtons"

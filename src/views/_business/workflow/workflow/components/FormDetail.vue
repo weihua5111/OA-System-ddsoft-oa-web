@@ -48,6 +48,7 @@ import {
   fetchSaveInstinfoUeditor,
   fetchSaveMoreFormData
 } from '@/service/api/workflow';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 // 20260825-修复：formCommon.ts 无默认导出，改为命名空间导入（用法 (formCommon as any).getdataJson 不变）
 import * as formCommon from '@/views/FormCreate/common/formCommon';
 const props = withDefaults(
@@ -606,7 +607,7 @@ watch(
           style="border-left: 2px solid #1890ff; padding-left: 12px; margin-bottom: 16px"
         >
           <div style="color: #999; font-size: 12px">{{ item.startime }} · {{ item.username }}</div>
-          <div v-html="item.updateString" />
+          <div v-html="sanitizeRichTextHtml(item.updateString)" />
         </div>
       </div>
     </NDrawer>

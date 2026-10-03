@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { NAvatar, NBadge, NButton, NEmpty, NIcon, NInput, NTag, NTooltip } from 'naive-ui';
 import { CallOutline, HappyOutline, SearchOutline } from '@vicons/ionicons5';
 import { fetchPcImConfig } from '@/service/api/market';
+import { sanitizeRichTextHtml } from '@/utils/sanitizeHtml';
 import { getLocale } from '@/utils/format';
 
 interface Message {
@@ -348,7 +349,7 @@ onMounted(async () => {
           >
             <NAvatar v-if="!msg.isSelf" :src="msg.avatar" :size="36" round />
             <div class="message-bubble">
-              <div class="message-content" v-html="msg.content"></div>
+              <div class="message-content" v-html="sanitizeRichTextHtml(msg.content)"></div>
               <div class="message-time">{{ msg.time }}</div>
             </div>
             <NAvatar v-if="msg.isSelf" :src="msg.avatar" :size="36" round />
