@@ -12,6 +12,9 @@ let lastAlertAt = 0;
 const ALERT_COOLDOWN_MS = 4000;
 let monitoring = false;
 let checkTimer: ReturnType<typeof setTimeout> | null = null;
+/** 轮询句柄：离开设计器后必须能停掉，否则 3 秒一次的画布巡检会常驻到关页 */
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+let monitoredCanvas: any = null;
 let lastOk = true;
 /** 最近一次 object:removed(WorkSpaceDrawType) 快照，便于丢失时对照 */
 let lastRemovedWsSnapshot: Record<string, unknown> | null = null;
@@ -388,6 +391,7 @@ export async function checkWorkSpaceAfterPaint(canvas: any, trigger: string) {
 export function ensureWorkSpaceMonitor(canvas: any) {
   if (!canvas || monitoring) return;
   monitoring = true;
+  monitoredCanvas = canvas;
 
   canvas.on('object:removed', (e: any) => {
     if (e.target?.id !== WorkSpaceDrawType) return;
@@ -422,8 +426,27 @@ export function ensureWorkSpaceMonitor(canvas: any) {
     }, 150);
   });
 
-  window.setInterval(() => {
+  pollTimer = window.setInterval(() => {
+    // 画布 DOM 脱离文档即说明编辑器已卸载，此时巡检没有意义，直接停表
+    if (monitoredCanvas?.lowerCanvasEl && !monitoredCanvas.lowerCanvasEl.isConnected) {
+      stopWorkSpaceMonitor();
+      return;
+    }
     if (isDesignCanvasPaintInFlight()) return;
     void checkWorkSpaceAfterPaint(canvas, 'interval.poll');
   }, 3000);
+}
+
+/** 停止巡检轮询。画布销毁或离开设计器时调用，monitoring 复位后下次进入可重新注册 */
+export function stopWorkSpaceMonitor() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  if (checkTimer) {
+    clearTimeout(checkTimer);
+    checkTimer = null;
+  }
+  monitoring = false;
+  monitoredCanvas = null;
 }
